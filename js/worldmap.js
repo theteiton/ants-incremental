@@ -11,9 +11,16 @@
 // where the rival colonies stand never change under the player -- not when the
 // game reloads and not when this generator is changed later.
 //
-// Imports only terrain.js, so it sits beside hunt.js below everything else.
+// The thirty sectors are cut along the land (regions.js): each keeps its ring
+// and sector, and also where it sits, which sectors it touches and whether it
+// touches the level below. That is kept with the rest, so the ground the
+// colony can step onto never moves either.
+//
+// Imports only terrain.js and regions.js, so it sits beside hunt.js below
+// everything else.
 
-import { landRng, surveyWorld, placeAreas } from "./terrain.js";
+import { landRng, surveyWorld, placeAreas, worldField } from "./terrain.js";
+import { boardRegions, REGION_GRID, REGION_VIEW } from "./regions.js";
 
 export const WORLD_RINGS = 5;
 export const WORLD_SECTORS = 6;
@@ -87,6 +94,33 @@ export function levelOpen(game, index, reach) {
   return !!(game.hunt && game.hunt.open) && reach >= level.unlockAt;
 }
 
+// which way the sectors are cut; a level kept under an older cut gets the
+// new one laid over it (see openLevels)
+export const GEOMETRY = 1;
+
+// A level's regions, from the same land as its ground.
+export function levelGeometry(seed, index) {
+  const level = LEVELS[index];
+  if (!level || !seed) return null;
+  const view = worldField(seed).sampler((level.radius * 2 * REGION_VIEW) / REGION_GRID,
+    level.radius * REGION_VIEW);
+  return boardRegions(seed + "|" + level.id, WORLD_RINGS, WORLD_SECTORS,
+    (x, y) => view.height(x * level.radius, y * level.radius));
+}
+
+// where each sector sits, what it touches and whether it touches the level below
+function attachGeometry(cells, seed, index) {
+  const geo = levelGeometry(seed, index);
+  if (!geo) return;
+  cells.forEach((c, i) => {
+    const at = geo.map.centres[i];
+    c.x = Math.round(at.x * 1000) / 1000;
+    c.y = Math.round(at.y * 1000) / 1000;
+    c.adj = geo.map.adj[i].slice();
+    c.home = !!geo.map.home[i];
+  });
+}
+
 function rollKind(level, roll) {
   const total = level.kinds.reduce((n, k) => n + k.w, 0);
   let r = roll * total;
@@ -108,6 +142,7 @@ export function generateLevel(seed, index) {
     }
   }
   surveyWorld(cells, seed, level.radius, WORLD_RINGS, WORLD_SECTORS);
+  attachGeometry(cells, seed, index);
   const fits = {};
   for (const k of level.kinds) fits[k.id] = k.fit;
   // the rarest ground chooses first, the commonest takes what is left
@@ -115,10 +150,11 @@ export function generateLevel(seed, index) {
   placeAreas(cells.map(c => { c.area = c.kind; return c; }),
     cells.map(c => c.kind), (id, e, w) => fits[id](e, w), order, rng);
   for (const c of cells) { c.kind = c.area; delete c.area; }
-  // rival colonies, never in the innermost ring (that is the colony's own)
+  // rival colonies, never in the innermost ring or on ground touching the
+  // level below (that is the colony's own)
   const [lo, hi] = level.rivals;
   const count = lo + Math.floor(rng() * (hi - lo + 1));
-  const spots = cells.filter(c => c.ring > 1);
+  const spots = cells.filter(c => c.ring > 1 && !c.home);
   for (let i = 0; i < count && spots.length; i++) {
     const pick = spots.splice(Math.floor(rng() * spots.length), 1)[0];
     pick.rival = RIVAL_KINDS[Math.floor(rng() * RIVAL_KINDS.length)];
@@ -135,8 +171,18 @@ export function openLevels(game, reach) {
   const opened = [];
   for (let i = 1; i < LEVELS.length; i++) {
     const id = LEVELS[i].id;
-    if (h.world[id] || !levelOpen(game, i, reach)) continue;
-    h.world[id] = { cells: generateLevel(h.land, i) };
+    const kept = h.world[id];
+    if (kept && Array.isArray(kept.cells)) {
+      // kept before the sectors were cut along the land: lay the cut over
+      // them, leaving their ground, rivals and what is held as they were
+      if (kept.geometry !== GEOMETRY && kept.cells.length === WORLD_RINGS * WORLD_SECTORS) {
+        attachGeometry(kept.cells, h.land, i);
+        kept.geometry = GEOMETRY;
+      }
+      continue;
+    }
+    if (!levelOpen(game, i, reach)) continue;
+    h.world[id] = { cells: generateLevel(h.land, i), geometry: GEOMETRY };
     opened.push(id);
   }
   return opened;

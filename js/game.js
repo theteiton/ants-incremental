@@ -237,7 +237,7 @@ function blankGame() {
     wings: 0,
     wingStrip: 0,
     queenName: "",
-    settings: { exileEnabled: true, hideLocked: false, hideOwned: false, theme: "dark",
+    settings: { exileEnabled: true, hideLocked: false, hideOwned: false, theme: "atlas", screen: "auto",
       upgradeFilter: "all", upgradeSort: "default", feedBrood: true,
       autoShed: true, autoBuy: true, autoLay: true, autoRatio: true, foodReserve: 0,
       stickyInspector: false, awayReport: true, tutorial: true,

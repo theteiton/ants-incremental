@@ -185,7 +185,7 @@
         </div>
         <div class="map-levels" id="mapLevels"></div>
         <canvas id="huntMap" class="hunt-map"></canvas>
-        <p class="map-key dim"><span class="key-held"></span>held <span class="key-open"></span>not yet <span class="key-rival"></span>rival nest <span class="key-next"></span>next push</p>
+        <p class="map-key dim"><span class="key-held"></span>held <span class="key-fog"></span>unexplored <span class="key-rival"></span>rival nest <span class="key-next"></span>next push <span class="key-fight"></span>fight</p>
         <p class="dim" id="huntHint"></p>
         <div class="hunt-controls" id="huntControls" hidden>
           <span id="huntTarget"></span>
@@ -391,8 +391,17 @@
       </label>
       <label class="toggle row-toggle"><input type="checkbox" id="setStickyInspector"> Keep the details panel on screen while scrolling</label>
       <p class="dim" id="stickyInspectorNote"></p>
+      <label class="field">Screen style
+        <select id="setScreen">
+          <option value="auto">Automatic — by the size of the screen</option>
+          <option value="desk">Atlas desk — menu on the left, colony on the right</option>
+          <option value="compact">Compact — one column, menu along the bottom</option>
+        </select>
+      </label>
+      <p class="dim" id="screenNote"></p>
       <label class="field">Theme
         <select id="setTheme">
+          <option value="atlas">Atlas — paper and ink</option>
           <option value="dark">Dark</option>
           <option value="light">Light</option>
           <option value="soil">Soil</option>

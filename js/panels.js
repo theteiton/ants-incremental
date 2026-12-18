@@ -490,6 +490,10 @@ export function buildSettings(handlers) {
     setSetting("awayReport", event.target.checked);
     handlers.refresh();
   };
+  el("setScreen").onchange = event => {
+    setSetting("screen", event.target.value);
+    handlers.applyLayout();
+  };
   el("setStickyInspector").onchange = event => {
     setSetting("stickyInspector", event.target.checked);
     handlers.applyLayout();
@@ -570,6 +574,13 @@ export function renderSettings() {
   renderAutomation();
   el("setExile").checked = !!game.settings.exileEnabled;
   el("setTheme").value = game.settings.theme || "dark";
+  const screen = game.settings.screen || "auto";
+  el("setScreen").value = screen;
+  el("screenNote").textContent = screen === "auto"
+    ? "Compact on a phone or a narrow window, the desk layout on anything wider."
+    : screen === "compact"
+      ? "One column and a menu along the bottom, whatever the size of the screen."
+      : "The menu down the left, the tab in the middle and the colony on the right, once the window is wide enough for all three.";
   el("setNotation").value = game.settings.notation || "suffix";
   const assistant = game.settings.tutorial !== false;
   el("setAssistant").checked = assistant;

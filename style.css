@@ -15,6 +15,28 @@
   --header: #140e0d;
 }
 
+/* Atlas: paper and ink, the colours of the combat map carried across the
+   whole game. Checked against the same floors as the other themes. */
+:root[data-theme="atlas"] {
+  --bg: #ece2cb;
+  --panel: #f8f2e3;
+  --panel2: #ebdfc6;
+  --line: #cdb994;
+  --text: #33261a;
+  --dim: #6b5643;
+  --accent: #a8402a;
+  --accent-soft: #8c3320;
+  --good: #3f6e2e;
+  --danger: #a52e1d;
+  --glow: #f7f0de;
+  --btn-text: #fffaf0;
+  --hover: #f2e7cf;
+  --header: #efe6d0;
+}
+:root[data-theme="atlas"] h1,
+:root[data-theme="atlas"] .panel h2 { font-family: Georgia, "Times New Roman", serif; }
+:root[data-theme="atlas"] .panel { box-shadow: 0 1px 2px rgba(80, 58, 30, 0.12); }
+
 :root[data-theme="light"] {
   --bg: #f4ece7;
   --panel: #fffaf7;
@@ -1193,10 +1215,15 @@ body.map-open { overflow: hidden; }
   vertical-align: -1px; border-radius: 2px;
 }
 .map-key span:first-child { margin-left: 0; }
-.map-key .key-held { background: var(--good); opacity: 0.8; box-shadow: 0 0 0 2px var(--good); }
-.map-key .key-open { background: #000; opacity: 0.45; }
-.map-key .key-rival { background: var(--accent); border-radius: 50%; }
-.map-key .key-next { border: 1.5px dashed var(--text); }
+/* the same inks as the map itself (atlas.js), whatever the theme */
+.map-key .key-held { background: #c9d6a8; box-shadow: inset 0 0 0 2px #34702c; }
+.map-key .key-fog { background: #ded2b6; box-shadow: inset 0 0 0 1px #b8a888; }
+.map-key .key-rival { background: #c64834; border-radius: 50%; box-shadow: 0 0 0 1px #38281c; }
+.map-key .key-next { border-top: 2px dashed currentColor; height: 0; width: 14px; vertical-align: 3px; border-radius: 0; }
+.map-key .key-fight {
+  background: linear-gradient(45deg, transparent 42%, currentColor 42% 58%, transparent 58%),
+              linear-gradient(-45deg, transparent 42%, currentColor 42% 58%, transparent 58%);
+}
 .map-levels {
   display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 0;
 }
@@ -1233,3 +1260,76 @@ body.map-open { overflow: hidden; }
   display: block; margin-top: 4px; font-size: 11px; color: var(--good);
   line-height: 1.35;
 }
+
+/* ------------------------------------------------------- screen styles
+   Chosen in Settings; "automatic" picks compact below 760px (ui.js). */
+
+/* Atlas desk: the menu down the left, the tab in the middle, the colony
+   (queen, brood, details) down the right, and the header on one line. */
+@media (min-width: 1000px) {
+  :root[data-screen="desk"] main { max-width: 1600px; }
+  :root[data-screen="desk"] header {
+    display: flex; align-items: center; gap: 28px; padding: 10px 24px;
+  }
+  :root[data-screen="desk"] h1 { margin: 0; white-space: nowrap; }
+  :root[data-screen="desk"] .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+  }
+  :root[data-screen="desk"] .col.status { order: 2; }
+  :root[data-screen="desk"] .col.action {
+    display: grid; grid-template-columns: 180px minmax(0, 1fr);
+    column-gap: 18px; align-items: start;
+  }
+  :root[data-screen="desk"] .col.action > * { grid-column: 2; }
+  :root[data-screen="desk"] .col.action > nav.tabs {
+    grid-column: 1; grid-row: 1 / span 30;
+    flex-direction: column; flex-wrap: nowrap; gap: 4px; margin: 0;
+    position: sticky; top: calc(var(--header-h, 72px) + 12px);
+  }
+  :root[data-screen="desk"] nav.tabs button {
+    width: 100%; text-align: left; border-radius: 8px; padding: 10px 14px;
+    border-left-width: 3px;
+  }
+  :root[data-screen="desk"] nav.tabs button.active { border-left-color: var(--accent); }
+}
+
+/* Compact: one column, a small header, the menu along the bottom where a
+   thumb reaches it, and the tab that is open above the colony (except on
+   the Ants tab, where the queen and the brood are the point). */
+:root[data-screen="compact"] header { padding: 8px 12px; }
+:root[data-screen="compact"] h1 { display: none; }
+:root[data-screen="compact"] .readouts {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 8px; row-gap: 6px;
+}
+:root[data-screen="compact"] .readout-group { display: contents; }
+:root[data-screen="compact"] .readout { min-width: 0; }
+:root[data-screen="compact"] #readoutPopulation,
+:root[data-screen="compact"] #readoutRaidIn { grid-column: span 2; }
+:root[data-screen="compact"] .readout b {
+  font-size: 14px; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+:root[data-screen="compact"] .readout i {
+  font-size: 9px; letter-spacing: 0.3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+:root[data-screen="compact"] main { max-width: 680px; padding: 10px 10px 84px; }
+:root[data-screen="compact"] .columns { display: flex; flex-direction: column; }
+:root[data-screen="compact"] .col.action { order: -1; }
+:root[data-screen="compact"][data-tab="ants"] .col.action { order: 0; }
+:root[data-screen="compact"] .panel { padding: 12px; margin-bottom: 10px; border-radius: 8px; }
+:root[data-screen="compact"] .inspector {
+  position: static; max-height: none; overflow-y: visible; box-shadow: none; margin-top: 0;
+}
+:root[data-screen="compact"] nav.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 12;
+  margin: 0; gap: 2px; flex-wrap: nowrap; overflow-x: auto;
+  background: var(--header); border-top: 1px solid var(--line);
+  padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+}
+:root[data-screen="compact"] nav.tabs button {
+  flex: 0 0 auto; border: 0; background: transparent;
+  padding: 10px 12px; font-size: 13px; border-radius: 8px; min-height: 44px;
+}
+:root[data-screen="compact"] nav.tabs button.active { background: var(--panel2); color: var(--text); }

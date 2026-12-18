@@ -211,13 +211,16 @@ import { RAID_UNLOCK } from "./raids.js";
 import { huntTerritory, SPECIALISTS } from "./ants.js";
 import { territoryOpen, territory, reachable, targetPower, offence, patrolDefence,
   heldCount, nestsTaken, nextTarget, setTerritoryPick, setTerritoryAuto,
-  territoryHuntMult, sprayCut, SORTIE_SECONDS, RIVAL_RAID_SECONDS } from "./territory.js";
+  territoryHuntMult, sprayCut, SORTIE_SECONDS, RIVAL_RAID_SECONDS, neighbours, touchesHome,
+  BATTLE_SHOWN } from "./territory.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
-  setGarrison, garrisonAvailable, garrisonedGuards, marchShare, areaById} from "./hunt.js";
-import { paintLand, paintWorld, heightEdge, heightWord } from "./terrain.js";
-import { LEVELS, WORLD_RINGS, WORLD_SECTORS, levelOpen, levelCells, generateLevel,
+  setGarrison, garrisonAvailable, garrisonedGuards, marchShare, areaById, travelTime } from "./hunt.js";
+import { heightEdge, heightWord, landscape, NEST_FRACTION } from "./terrain.js";
+import { LEVELS, levelOpen, levelCells, generateLevel, levelGeometry,
   kindOf } from "./worldmap.js";
+import { boardRegions, regionAt, REGION_VIEW } from "./regions.js";
+import { paintAtlas, composeAtlas, scaleWord, ATLAS_INK } from "./atlas.js";
 import { BANDS, MONSTERS, topGradeFor, bandById, trophyKindAt,
   trophyGradeValue } from "./bestiary.js";
 import { bandMonsters, bandHeld, bandComplete, bandMultiplier, trophyGrade,
@@ -236,6 +239,8 @@ let combatTabChosen = false;
 
 function selectTab(name) {
   activeTab = name;
+  // the compact style shows the queen and the brood first only on the Ants tab
+  document.documentElement.setAttribute("data-tab", name);
   if (name === "combat" && !combatTabChosen && huntUnlocked(game) && combatTab !== "hunt") {
     combatTab = "hunt";
     COMBAT_TABS.forEach(tab => { el("combatPanel-" + tab.id).hidden = tab.id !== "hunt"; });
@@ -282,11 +287,21 @@ function applyTheme() {
   document.documentElement.setAttribute("data-theme", game.settings.theme || "dark");
 }
 
-// Whether the inspector follows the scroll. Same pattern as the theme: one
-// attribute on the root, and the CSS decides what it means.
+// Whether the inspector follows the scroll, and which screen style is in use.
+// Same pattern as the theme: one attribute on the root, and the CSS decides
+// what it means. "Automatic" picks compact below COMPACT_BELOW pixels.
+const COMPACT_BELOW = 760;
+function screenStyle() {
+  const chosen = game.settings.screen || "auto";
+  if (chosen === "desk" || chosen === "compact") return chosen;
+  const width = (typeof window !== "undefined" && window.innerWidth) || 1400;
+  return width < COMPACT_BELOW ? "compact" : "desk";
+}
+
 function applyLayout() {
   document.documentElement.setAttribute("data-inspector",
     game.settings.stickyInspector === false ? "static" : "sticky");
+  document.documentElement.setAttribute("data-screen", screenStyle());
 }
 
 function renderQueen() {
@@ -598,22 +613,6 @@ let huntPick = -1;
 let mapLevel = 0;
 const mapPicks = {};
 
-function huntCellAt(x, y, size) {
-  // which cell a click landed in, in the same polar frame the drawing uses
-  const cx = size / 2;
-  const cy = size / 2;
-  const dx = x - cx;
-  const dy = y - cy;
-  const dist = Math.sqrt(dx * dx + dy * dy);
-  const inner = size * 0.11;
-  const band = (size / 2 - inner) / RINGS;
-  const ring = Math.ceil((dist - inner) / band);
-  if (ring < 1 || ring > RINGS) return -1;
-  let angle = Math.atan2(dy, dx) + Math.PI / 2;
-  while (angle < 0) angle += Math.PI * 2;
-  const sector = Math.floor((angle / (Math.PI * 2)) * SECTORS) % SECTORS;
-  return (ring - 1) * SECTORS + sector;
-}
 
 
 // What a brood row says it is. The stage is the interesting part -- an egg, a
@@ -701,41 +700,12 @@ function renderNetwork() {
   }
 }
 
-// The ground under the board, painted once per circle by terrain.js and kept:
-// the noise is the expensive part and it only changes when the circle does.
+// What each kind of ground tints the paper of the atlas.
 const GROUND_COLOURS = {
   forage: [138, 122, 84], aphid: [96, 132, 72], seedbed: [176, 152, 88],
   carrion: [128, 84, 72], midden: [104, 92, 80], ridge: [140, 136, 128],
   loam: [92, 70, 52], seep: [72, 110, 118], default: [120, 110, 90]
 };
-const GROUND_PIXELS = 160;
-let groundKey = "";
-let groundImage = null;
-
-function groundLayer(h) {
-  if (!h || !h.land || !h.cells || typeof document === "undefined") return null;
-  const key = h.land + "|" + h.tier + "|" + h.cells.map(c => c.area).join(",");
-  if (key === groundKey) return groundImage;
-  groundKey = key;
-  groundImage = null;
-  // anything missing -- an old browser, the test shim -- and the map is drawn
-  // as it always was, on bare background
-  try {
-    const off = document.createElement("canvas");
-    if (!off || !off.getContext) return null;
-    off.width = GROUND_PIXELS;
-    off.height = GROUND_PIXELS;
-    const octx = off.getContext("2d");
-    if (!octx || !octx.createImageData || !octx.putImageData) return null;
-    const img = octx.createImageData(GROUND_PIXELS, GROUND_PIXELS);
-    img.data.set(paintLand(h.land, h.tier, h.cells, GROUND_PIXELS, GROUND_COLOURS, RINGS, SECTORS));
-    octx.putImageData(img, 0, 0);
-    groundImage = off;
-  } catch (e) {
-    groundImage = null;
-  }
-  return groundImage;
-}
 
 // "Deep loam, low ground" and what the height does to a march there
 function groundText(cell) {
@@ -751,7 +721,7 @@ function edgeText(cell) {
   return pct > 0 ? "uphill, +" + pct + "% to it" : "downhill, " + pct + "% to it";
 }
 
-// the wider levels, painted the same way and kept per level
+// and the wider levels' ground
 const WORLD_COLOURS = {
   litter: [122, 92, 60], grass: [128, 140, 78], stone: [140, 136, 128], tree: [86, 120, 66],
   roots: [98, 76, 56], puddle: [72, 110, 128],
@@ -763,32 +733,6 @@ const WORLD_COLOURS = {
   delta: [92, 126, 112], islands: [120, 140, 110],
   default: [120, 110, 90]
 };
-const worldImages = {};
-
-function worldLayer(h, index, cells) {
-  if (!h || !h.land || !cells || typeof document === "undefined") return null;
-  const level = LEVELS[index];
-  const key = h.land + "|" + cells.map(c => c.kind).join(",");
-  const kept = worldImages[level.id];
-  if (kept && kept.key === key) return kept.image;
-  worldImages[level.id] = { key, image: null };
-  try {
-    const off = document.createElement("canvas");
-    if (!off || !off.getContext) return null;
-    off.width = GROUND_PIXELS;
-    off.height = GROUND_PIXELS;
-    const octx = off.getContext("2d");
-    if (!octx || !octx.createImageData || !octx.putImageData) return null;
-    const img = octx.createImageData(GROUND_PIXELS, GROUND_PIXELS);
-    img.data.set(paintWorld(h.land, level.radius, cells, GROUND_PIXELS, WORLD_COLOURS,
-      WORLD_RINGS, WORLD_SECTORS));
-    octx.putImageData(img, 0, 0);
-    worldImages[level.id].image = off;
-  } catch (e) {
-    return null;
-  }
-  return worldImages[level.id].image;
-}
 
 // A locked level is shown under fog from the same seed, so the player can see
 // the land waiting for them. Nothing is kept until it opens.
@@ -833,147 +777,323 @@ function renderMapLevels() {
   }
 }
 
-// Held ground has to read at a glance against land that is already green, so
-// held sectors are lit and ringed, rival ground is tinted, and everything the
-// colony does not hold sits under a dark veil. The path is already set.
-function shadeSector(ctx, state, colours) {
-  if (state === "fog") return;
-  if (state === "open" || state === "rival") {
-    ctx.fillStyle = "#000";
-    ctx.globalAlpha = 0.38;
-    ctx.fill();
-    if (state === "rival") {
-      ctx.fillStyle = colours.accent;
-      ctx.globalAlpha = 0.22;
-      ctx.fill();
-    }
-  } else {
-    ctx.fillStyle = state === "monster" ? colours.accent : colours.good;
-    ctx.globalAlpha = state === "monster" ? 0.6 : 0.3;
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}
+// ------------------------------------------------------------------ the atlas
+//
+// Every level is drawn as one sheet of an atlas: paper, contours and water
+// from the land seed, the thirty sectors cut along the ground (regions.js), and
+// the colony's ground, its neighbours and its fights inked over the top. The
+// sheet is painted once per board and recoloured only when what is held
+// changes; the marks on top are drawn every frame.
 
-// the colony's border: every edge of a held sector that faces ground it does
-// not hold, drawn thick so the shape of the territory stands out
-function drawBorder(ctx, cells, size, rings, sectors, colour) {
-  const cx = size / 2, cy = size / 2;
-  const inner = size * 0.11;
-  const band = (size / 2 - inner) / rings;
-  const held = (ring, sector) => {
-    if (ring < 1) return true;   // the level below is the colony's
-    if (ring > rings) return false;
-    const c = cells[(ring - 1) * sectors + (((sector % sectors) + sectors) % sectors)];
-    return !!(c && c.held);
-  };
-  ctx.strokeStyle = colour;
-  ctx.lineWidth = Math.max(2, size * 0.006);
-  for (const cell of cells) {
-    if (!cell.held) continue;
-    const r0 = inner + (cell.ring - 1) * band;
-    const r1 = inner + cell.ring * band;
-    const a0 = (cell.sector / sectors) * Math.PI * 2 - Math.PI / 2;
-    const a1 = ((cell.sector + 1) / sectors) * Math.PI * 2 - Math.PI / 2;
-    if (!held(cell.ring + 1, cell.sector)) {
-      ctx.beginPath(); ctx.arc(cx, cy, r1, a0, a1); ctx.stroke();
-    }
-    if (!held(cell.ring - 1, cell.sector)) {
-      ctx.beginPath(); ctx.arc(cx, cy, r0, a0, a1); ctx.stroke();
-    }
-    for (const [side, a] of [[-1, a0], [1, a1]]) {
-      if (held(cell.ring, cell.sector + side)) continue;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-      ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-      ctx.stroke();
-    }
-  }
-}
+const atlasPapers = new Map();
+let atlasSheet = { key: "", image: null };
+const atlasAnchors = new Map();
 
-function drawSectors(ctx, cells, size, pick, colours) {
-  const cx = size / 2, cy = size / 2;
-  const inner = size * 0.11;
-  const band = (size / 2 - inner) / WORLD_RINGS;
-  for (let i = 0; i < cells.length; i++) {
-    const cell = cells[i];
-    const r0 = inner + (cell.ring - 1) * band;
-    const r1 = inner + cell.ring * band;
-    const a0 = (cell.sector / WORLD_SECTORS) * Math.PI * 2 - Math.PI / 2;
-    const a1 = ((cell.sector + 1) / WORLD_SECTORS) * Math.PI * 2 - Math.PI / 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r1, a0, a1);
-    ctx.arc(cx, cy, r0, a1, a0, true);
-    ctx.closePath();
-    shadeSector(ctx, !colours.rivals ? "fog" : cell.held ? "held" : cell.rival ? "rival" :
-      colours.veil ? "open" : "fog", colours);
-    const next = i === colours.next;
-    ctx.strokeStyle = i === pick || next ? colours.text : colours.line;
-    ctx.lineWidth = i === pick ? 2.5 : next ? 1.5 : 1;
-    if (next && ctx.setLineDash) ctx.setLineDash([size * 0.012, size * 0.012]);
-    ctx.stroke();
-    if (next && ctx.setLineDash) ctx.setLineDash([]);
-    if (cell.taken && colours.rivals) {
-      const mid = (a0 + a1) / 2;
-      const mr = (r0 + r1) / 2;
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(mid) * mr, cy + Math.sin(mid) * mr, Math.max(4, size * 0.014), 0, Math.PI * 2);
-      ctx.strokeStyle = colours.good;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-    if (cell.rival && colours.rivals) {
-      const mid = (a0 + a1) / 2;
-      const mr = (r0 + r1) / 2;
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(mid) * mr, cy + Math.sin(mid) * mr, Math.max(4, size * 0.014), 0, Math.PI * 2);
-      ctx.fillStyle = colours.accent;
-      ctx.fill();
-      ctx.strokeStyle = colours.text;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
+// the regions of the level on screen, and the cells they stand for
+function mapBoard(index) {
+  const h = game.hunt;
+  if (!h || !h.land) return null;
+  if (index === 0) {
+    if (!Array.isArray(h.cells) || !h.cells.length) return null;
+    const land = landscape(h.land, h.tier);
+    const key = h.land + "|doorstep|" + (h.tier || 0);
+    return { key, cells: h.cells, open: true,
+      geo: boardRegions(key, RINGS, SECTORS, (x, y) => land.height(x, y)) };
   }
-}
-
-function drawWorldMap(ctx, size, colours) {
-  const index = mapLevel;
-  const level = LEVELS[index];
   const shown = shownCells(index);
-  const ground = worldLayer(game.hunt, index, shown.cells);
-  if (ground && ctx.drawImage) {
+  const geo = levelGeometry(h.land, index);
+  if (!geo) return null;
+  return { key: h.land + "|" + LEVELS[index].id, cells: shown.cells, open: shown.open, geo };
+}
+
+// Where a region's marks go: its middle, unless the region curls round so far
+// that its middle is somewhere else, and then the point it grew from.
+function anchorsOf(board) {
+  let list = atlasAnchors.get(board.key);
+  if (list) return list;
+  const { map, points } = board.geo;
+  list = map.centres.map((c, i) => regionAt(map, c.x, c.y) === i ? c : points[i]);
+  if (atlasAnchors.size > 12) atlasAnchors.clear();
+  atlasAnchors.set(board.key, list);
+  return list;
+}
+
+// On the Territory the map grows with the colony: the rings it has reached
+// and one beyond, and anything next to what it holds. Wider levels are seen
+// whole once open; a locked level is all fog.
+function territorySeen(cells) {
+  let reach = 2;
+  for (const c of cells) if (c.held) reach = Math.max(reach, c.ring + 1);
+  return cells.map(c => c.held || c.ring <= reach || touchesHome(c) ||
+    (c.adj || []).some(j => cells[j] && cells[j].held));
+}
+
+function atlasStates(index, board) {
+  const { cells, open } = board;
+  if (!open) return cells.map(() => "fog");
+  if (index === 0) return cells.map(c => c.monster ? "rival" : c.held ? "held" : "open");
+  if (index !== 1) return cells.map(c => c.rival ? "rival" : "open");
+  const seen = territorySeen(cells);
+  return cells.map((c, i) => !seen[i] ? "fog" : c.held ? "held" : c.rival ? "rival" : "open");
+}
+
+function atlasImage(index, board, states, pick) {
+  if (typeof document === "undefined") return null;
+  const ground = board.cells.map(c => c.kind || c.area).join(",");
+  const paperKey = board.key + "|" + ground;
+  const key = paperKey + "|" + states.join(",") + "|" + pick;
+  if (atlasSheet.key === key) return atlasSheet.image;
+  atlasSheet = { key, image: null };
+  // anything missing -- an old browser, the test shim -- and the marks are
+  // drawn on bare background
+  try {
+    const size = board.geo.map.size;
+    const off = document.createElement("canvas");
+    if (!off || !off.getContext) return null;
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext("2d");
+    if (!octx || !octx.createImageData || !octx.putImageData) return null;
+    let paper = atlasPapers.get(paperKey);
+    if (!paper) {
+      paper = paintAtlas(board.geo.map, board.geo.elev, label => {
+        const cell = label >= 0 ? board.cells[label] : null;
+        return cell ? (GROUND_COLOURS[cell.area] || WORLD_COLOURS[cell.kind] || GROUND_COLOURS.default) : null;
+      });
+      if (atlasPapers.size > 8) atlasPapers.clear();
+      atlasPapers.set(paperKey, paper);
+    }
+    const img = octx.createImageData(size, size);
+    img.data.set(composeAtlas(board.geo.map, paper, states, pick));
+    octx.putImageData(img, 0, 0);
+    atlasSheet.image = off;
+  } catch (e) {
+    atlasSheet.image = null;
+  }
+  return atlasSheet.image;
+}
+
+// two blades crossed: a fight under way, or one just fought
+function drawSwords(ctx, x, y, r, colour) {
+  ctx.save();
+  ctx.strokeStyle = colour;
+  ctx.lineCap = "round";
+  for (const side of [-1, 1]) {
+    ctx.lineWidth = Math.max(1.5, r * 0.22);
+    ctx.beginPath();
+    ctx.moveTo(x - r * side, y + r);
+    ctx.lineTo(x + r * side, y - r);
+    ctx.stroke();
+    // the guard, across the blade near its hilt
+    const gx = x - r * side * 0.55, gy = y + r * 0.55;
+    ctx.lineWidth = Math.max(1, r * 0.16);
+    ctx.beginPath();
+    ctx.moveTo(gx - r * 0.3, gy - r * 0.3 * side);
+    ctx.lineTo(gx + r * 0.3, gy + r * 0.3 * side);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawArrow(ctx, from, to, r, colour) {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const len = Math.hypot(dx, dy);
+  if (len < r * 2) return;
+  const ux = dx / len, uy = dy / len;
+  const end = { x: to.x - ux * r * 1.2, y: to.y - uy * r * 1.2 };
+  ctx.save();
+  ctx.strokeStyle = colour;
+  ctx.fillStyle = colour;
+  ctx.lineWidth = Math.max(1.5, r * 0.2);
+  if (ctx.setLineDash) ctx.setLineDash([r * 0.6, r * 0.45]);
+  ctx.beginPath();
+  ctx.moveTo(from.x + ux * r, from.y + uy * r);
+  ctx.lineTo(end.x, end.y);
+  ctx.stroke();
+  if (ctx.setLineDash) ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(end.x + ux * r * 0.9, end.y + uy * r * 0.9);
+  ctx.lineTo(end.x - uy * r * 0.55, end.y + ux * r * 0.55);
+  ctx.lineTo(end.x + uy * r * 0.55, end.y - ux * r * 0.55);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function atlasLabel(ctx, text, x, y, px, colour, weight) {
+  ctx.font = (weight || "") + " " + Math.round(px) + "px Georgia, 'Times New Roman', serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  // a paper halo, so a name reads over a contour or a border
+  ctx.lineWidth = Math.max(2, px * 0.28);
+  ctx.strokeStyle = ATLAS_INK.paper;
+  ctx.lineJoin = "round";
+  if (ctx.strokeText) ctx.strokeText(text, x, y);
+  ctx.fillStyle = colour;
+  ctx.fillText(text, x, y);
+}
+
+function drawAtlas(ctx, size, index) {
+  const board = mapBoard(index);
+  if (!board) return;
+  const level = LEVELS[index];
+  const { cells, open } = board;
+  const pick = index === 0 ? huntPick : open ? (mapPicks[index] ?? -1) : -1;
+  const states = atlasStates(index, board);
+  const image = atlasImage(index, board, states, pick);
+  if (image && ctx.drawImage) {
     ctx.save();
-    ctx.globalAlpha = shown.open ? 0.85 : 0.35;
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(ground, 0, 0, size, size);
+    if ("imageSmoothingQuality" in ctx) ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(image, 0, 0, size, size);
     ctx.restore();
   }
-  const next = index === 1 && shown.open && territoryOpen(game) && territory(game).auto !== false
-    ? nextTarget(game) : -1;
-  const fought = index === 1 && shown.open;   // the one wider level the colony holds ground on
-  drawSectors(ctx, shown.cells, size, shown.open ? (mapPicks[index] ?? -1) : -1,
-    Object.assign({ rivals: shown.open, next, veil: fought }, colours));
-  if (fought) drawBorder(ctx, shown.cells, size, WORLD_RINGS, WORLD_SECTORS, colours.good);
-  // the level below, which is where the colony actually is
-  const cx = size / 2, cy = size / 2, inner = size * 0.11;
+  const scale = size / 2 / REGION_VIEW;
+  const at = p => ({ x: size / 2 + p.x * scale, y: size / 2 + p.y * scale });
+  const anchors = anchorsOf(board).map(at);
+  const mark = Math.max(5, size * 0.016);
+  const px = Math.max(10, size * 0.024);
+  // names of the ground only on a big sheet: on a phone they crowd the marks
+  const wide = size >= 800;
+  const nest = { x: size / 2, y: size / 2 };
+
+  // the nest, or on a wider level the level below it
   ctx.beginPath();
-  ctx.arc(cx, cy, inner, 0, Math.PI * 2);
-  ctx.fillStyle = colours.good;
-  ctx.globalAlpha = 0.5;
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = colours.line;
-  ctx.lineWidth = 1;
+  ctx.arc(nest.x, nest.y, NEST_FRACTION * 0.9 * scale, 0, Math.PI * 2);
+  ctx.strokeStyle = ATLAS_INK.held;
+  ctx.lineWidth = Math.max(1.5, size * 0.004);
   ctx.stroke();
-  ctx.fillStyle = colours.dim;
-  ctx.font = Math.round(size * 0.03) + "px monospace";
-  ctx.textAlign = "center";
-  ctx.fillText(LEVELS[index - 1].name.toLowerCase(), cx, cy + size * 0.01);
-  if (!shown.open) {
-    ctx.fillStyle = colours.text;
-    ctx.font = Math.round(size * 0.04) + "px monospace";
-    ctx.fillText("opens at " + fmt(level.unlockAt) + " ants", cx, size * 0.06);
+  atlasLabel(ctx, index === 0 ? "nest" : LEVELS[index - 1].name.toLowerCase(), nest.x, nest.y, px,
+    ATLAS_INK.ink, "italic");
+
+  // the names of the ground, where there is room to print them
+  if (wide && open) {
+    cells.forEach((c, i) => {
+      if (states[i] === "fog" || c.rival || c.monster) return;
+      const name = index === 0 ? areaById(c.area).name : (kindOf(index, c.kind) || {}).name;
+      if (name) atlasLabel(ctx, name, anchors[i].x, anchors[i].y, px * 0.7, ATLAS_INK.ink, "italic");
+    });
   }
+
+  if (index === 0) {
+    // what lives on the doorstep, who stands guard, and the columns out
+    cells.forEach((c, i) => {
+      const a = anchors[i];
+      if (c.monster) {
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, mark, 0, Math.PI * 2);
+        ctx.fillStyle = ATLAS_INK.rival;
+        ctx.fill();
+        ctx.strokeStyle = ATLAS_INK.ink;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      if (c.guard > 0) {
+        ctx.beginPath();
+        ctx.arc(a.x + mark * 1.4, a.y - mark * 0.8, mark * 0.45, 0, Math.PI * 2);
+        ctx.fillStyle = ATLAS_INK.ink;
+        ctx.fill();
+      }
+    });
+    for (const m of marchesOut(game)) {
+      const cell = cells[m.cell];
+      const a = anchors[m.cell];
+      if (!cell || !a) continue;
+      const trip = Math.max(1, travelTime(cell));
+      const t = m.out > 0 ? 1 - m.out / trip : Math.max(0, m.home / trip);
+      ctx.save();
+      ctx.strokeStyle = ATLAS_INK.ink;
+      ctx.lineWidth = Math.max(1, size * 0.003);
+      if (ctx.setLineDash) ctx.setLineDash([mark * 0.5, mark * 0.5]);
+      ctx.beginPath();
+      ctx.moveTo(nest.x, nest.y);
+      ctx.lineTo(a.x, a.y);
+      ctx.stroke();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(nest.x + (a.x - nest.x) * t, nest.y + (a.y - nest.y) * t, mark * 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = ATLAS_INK.held;
+      ctx.fill();
+      if (m.out > 0 && cell.monster) drawSwords(ctx, a.x, a.y - mark * 2.2, mark, ATLAS_INK.ink);
+    }
+  } else if (open) {
+    // rival colonies, the nests taken from them, and on the Territory where
+    // the next push goes and where the last fights were
+    cells.forEach((c, i) => {
+      if (states[i] === "fog") return;
+      const a = anchors[i];
+      if (c.rival) {
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, mark, 0, Math.PI * 2);
+        ctx.fillStyle = ATLAS_INK.rival;
+        ctx.fill();
+        ctx.strokeStyle = ATLAS_INK.ink;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        if (size >= 480) atlasLabel(ctx, c.rival, a.x, a.y + mark * 2, px * 0.8, ATLAS_INK.rival, "bold");
+      } else if (c.taken) {
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, mark, 0, Math.PI * 2);
+        ctx.strokeStyle = ATLAS_INK.held;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+    });
+    if (index === 1 && territoryOpen(game)) {
+      const t = territory(game);
+      const next = t.auto !== false ? nextTarget(game) : -1;
+      if (next >= 0 && anchors[next]) {
+        // from the held ground next to it, or from the nest
+        let from = nest, best = Infinity;
+        for (const j of neighbours(cells[next])) {
+          if (!cells[j] || !cells[j].held) continue;
+          const d = Math.hypot(anchors[j].x - anchors[next].x, anchors[j].y - anchors[next].y);
+          if (d < best) { best = d; from = anchors[j]; }
+        }
+        drawArrow(ctx, from, anchors[next], mark, ATLAS_INK.ink);
+      }
+      const now = Number.isFinite(t.clock) ? t.clock : 0;
+      for (const event of t.log || []) {
+        if (!Number.isFinite(event.at) || now - event.at > BATTLE_SHOWN) continue;
+        const a = anchors[event.cell];
+        if (a) drawSwords(ctx, a.x + mark * 1.6, a.y - mark * 1.6, mark,
+          event.won ? ATLAS_INK.ink : ATLAS_INK.rival);
+      }
+    }
+  }
+
+  // the scale and north, as on any sheet of an atlas
+  const half = level.radius / 2;
+  const bar = scale / 2;
+  const bx = size * 0.05, by = size * 0.95;
+  ctx.fillStyle = ATLAS_INK.ink;
+  ctx.fillRect(bx, by - 3, bar, 3);
+  ctx.fillRect(bx, by - 8, 2, 8);
+  ctx.fillRect(bx + bar - 2, by - 8, 2, 8);
+  atlasLabel(ctx, scaleWord(half), bx + bar / 2, by - px * 0.9, px * 0.8, ATLAS_INK.ink);
+  const nx = size * 0.94, ny = size * 0.07;
+  ctx.beginPath();
+  ctx.moveTo(nx, ny - mark * 1.4);
+  ctx.lineTo(nx + mark * 0.6, ny + mark * 0.6);
+  ctx.lineTo(nx, ny + mark * 0.2);
+  ctx.lineTo(nx - mark * 0.6, ny + mark * 0.6);
+  ctx.closePath();
+  ctx.fillStyle = ATLAS_INK.ink;
+  ctx.fill();
+  atlasLabel(ctx, "N", nx, ny + mark * 1.6, px * 0.8, ATLAS_INK.ink, "bold");
+
+  if (!open) {
+    atlasLabel(ctx, level.name + " opens at " + fmt(level.unlockAt) + " ants", size / 2, size * 0.06,
+      px * 1.1, ATLAS_INK.ink, "bold");
+  }
+}
+
+// which sector a click landed in, read off the same regions the sheet shows
+function atlasCellAt(x, y, size) {
+  const board = mapBoard(mapLevel);
+  if (!board || !board.open) return -1;
+  const scale = size / 2 / REGION_VIEW;
+  return regionAt(board.geo.map, (x - size / 2) / scale, (y - size / 2) / scale);
 }
 
 // The canvas is drawn at the size it is shown, so a full-width map on a phone
@@ -981,13 +1101,7 @@ function drawWorldMap(ctx, size, colours) {
 function mapPixels(canvas) {
   const shown = canvas.clientWidth || 0;
   const ratio = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
-  return Math.max(320, Math.min(1024, Math.round(shown * ratio) || 320));
-}
-
-// The disc is drawn inside a margin, so its outer ring, the dashed target and
-// a rival dot on the rim are never cut by the canvas edge.
-function mapPad(full) {
-  return Math.round(full * 0.035);
+  return Math.max(320, Math.min(1400, Math.round(shown * ratio) || 320));
 }
 
 function drawHuntMap() {
@@ -998,81 +1112,7 @@ function drawHuntMap() {
   if (canvas.height !== full) canvas.height = full;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, full, full);
-  const pad = mapPad(full);
-  ctx.save();
-  ctx.translate(pad, pad);
-  try {
-    drawHuntDisc(ctx, full - pad * 2);
-  } finally {
-    ctx.restore();
-  }
-}
-
-function drawHuntDisc(ctx, size) {
-  const css = getComputedStyle(document.documentElement);
-  const line = css.getPropertyValue("--line").trim() || "#3a2320";
-  const good = css.getPropertyValue("--good").trim() || "#7fa653";
-  const accent = css.getPropertyValue("--accent").trim() || "#c8443a";
-  const dim = css.getPropertyValue("--dim").trim() || "#ab8880";
-  const text = css.getPropertyValue("--text").trim() || "#f2e6e2";
-  if (mapLevel > 0) {
-    drawWorldMap(ctx, size, { line, good, accent, dim, text });
-    return;
-  }
-
-  const cx = size / 2;
-  const cy = size / 2;
-  const inner = size * 0.11;
-  const band = (size / 2 - inner) / RINGS;
-  const cells = (game.hunt && game.hunt.cells) || [];
-
-  const ground = groundLayer(game.hunt);
-  if (ground && ctx.drawImage) {
-    ctx.save();
-    ctx.globalAlpha = 0.8;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(ground, 0, 0, size, size);
-    ctx.restore();
-  }
-
-  for (let i = 0; i < cells.length; i++) {
-    const cell = cells[i];
-    const r0 = inner + (cell.ring - 1) * band;
-    const r1 = inner + cell.ring * band;
-    const a0 = (cell.sector / SECTORS) * Math.PI * 2 - Math.PI / 2;
-    const a1 = ((cell.sector + 1) / SECTORS) * Math.PI * 2 - Math.PI / 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r1, a0, a1);
-    ctx.arc(cx, cy, r0, a1, a0, true);
-    ctx.closePath();
-    shadeSector(ctx, cell.monster ? "monster" : cell.held ? "held" : "open", { good, accent });
-    ctx.strokeStyle = i === huntPick ? text : line;
-    ctx.lineWidth = i === huntPick ? 2 : 1;
-    ctx.stroke();
-    if (cell.guard > 0) {
-      const mid = (a0 + a1) / 2;
-      const mr = (r0 + r1) / 2;
-      ctx.fillStyle = text;
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(mid) * mr, cy + Math.sin(mid) * mr, Math.max(2.5, size * 0.008), 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  drawBorder(ctx, cells, size, RINGS, SECTORS, good);
-  // the nest
-  ctx.beginPath();
-  ctx.arc(cx, cy, inner, 0, Math.PI * 2);
-  ctx.fillStyle = good;
-  ctx.globalAlpha = 0.5;
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = line;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = dim;
-  ctx.font = Math.max(10, Math.round(size * 0.03)) + "px monospace";
-  ctx.textAlign = "center";
-  ctx.fillText("nest", cx, cy + size * 0.01);
+  drawAtlas(ctx, full, mapLevel);
 }
 
 // what the hint and summary say on a wider level: read-only in this phase
@@ -3252,10 +3292,8 @@ el("huntMap").onclick = event => {
   const box = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: 320, height: 320 };
   const full = canvas.width || 320;
   const scale = box.width ? full / box.width : 1;
-  const pad = mapPad(full);
-  const picked = huntCellAt((event.clientX - box.left) * scale - pad, (event.clientY - box.top) * scale - pad,
-    full - pad * 2);
-  if (mapLevel > 0) mapPicks[mapLevel] = picked;   // same grid shape at every level
+  const picked = atlasCellAt((event.clientX - box.left) * scale, (event.clientY - box.top) * scale, full);
+  if (mapLevel > 0) mapPicks[mapLevel] = picked;
   else huntPick = picked;
   render();
 };
@@ -3570,6 +3608,21 @@ load();
 claimSave();
 applyTheme();
 applyLayout();
+document.documentElement.setAttribute("data-tab", activeTab);
+// the desk menu sticks just under the header, however tall the header is
+{
+  const header = document.querySelector && document.querySelector("header");
+  if (header && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => document.documentElement.style.setProperty("--header-h",
+      header.offsetHeight + "px")).observe(header);
+  }
+}
+// an automatic screen style follows the window as it is resized or turned
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("resize", () => {
+    if ((game.settings.screen || "auto") === "auto") applyLayout();
+  });
+}
 markSeen("upgrades", affordableUpgrades());
 seedSeenTracks(game);
 selectTab("ants");

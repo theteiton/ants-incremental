@@ -55,21 +55,28 @@ function cellIndex(ring, sector) {
   return (ring - 1) * WORLD_SECTORS + s;
 }
 
-// the sectors next to one: either side in the same ring, and in and out
+// The sectors next to one. Sectors cut along the land carry their own list,
+// read off the map the player sees; a bare ring-and-sector cell (a level
+// built before that) has the sectors either side and in and out.
 export function neighbours(cell) {
+  if (Array.isArray(cell.adj)) return cell.adj;
   const out = [cellIndex(cell.ring, cell.sector - 1), cellIndex(cell.ring, cell.sector + 1)];
   if (cell.ring > 1) out.push(cellIndex(cell.ring - 1, cell.sector));
   if (cell.ring < WORLD_RINGS) out.push(cellIndex(cell.ring + 1, cell.sector));
   return out;
 }
 
-// The innermost ring touches the Doorstep, so it can always be reached; beyond
-// it, a sector is reached across ground the colony already holds.
+// Ground touching the Doorstep can always be reached; beyond it, a sector is
+// reached across ground the colony already holds.
+export function touchesHome(cell) {
+  return typeof cell.home === "boolean" ? cell.home : cell.ring === 1;
+}
+
 export function reachable(game, index) {
   const t = territory(game);
   const cell = t && t.cells[index];
   if (!cell || cell.held) return false;
-  if (cell.ring === 1) return true;
+  if (touchesHome(cell)) return true;
   return neighbours(cell).some(i => t.cells[i] && t.cells[i].held);
 }
 
@@ -169,7 +176,11 @@ export function nextTarget(game) {
   return best;
 }
 
+// what the map marks as a recent fight, in seconds of the Territory's clock
+export const BATTLE_SHOWN = 90;
+
 function remember(t, event) {
+  event.at = Number.isFinite(t.clock) ? t.clock : 0;
   if (!Array.isArray(t.log)) t.log = [];
   t.log.unshift(event);
   if (t.log.length > LOG_LENGTH) t.log.length = LOG_LENGTH;
@@ -238,8 +249,13 @@ export function rivalRaid(game, roll) {
   let target = held[0], best = Infinity;
   for (const i of held) {
     const c = t.cells[i];
-    const around = Math.min(Math.abs(c.sector - from.sector), WORLD_SECTORS - Math.abs(c.sector - from.sector));
-    const d = Math.abs(c.ring - from.ring) + around;
+    let d;
+    if (Number.isFinite(c.x) && Number.isFinite(from.x)) {
+      d = Math.hypot(c.x - from.x, c.y - from.y);
+    } else {
+      const around = Math.min(Math.abs(c.sector - from.sector), WORLD_SECTORS - Math.abs(c.sector - from.sector));
+      d = Math.abs(c.ring - from.ring) + around;
+    }
     if (d < best) { best = d; target = i; }
   }
   const power = sectorPower(game, from) * RIVAL_RAID_SHARE;
@@ -266,6 +282,7 @@ export function territoryTick(game, dt) {
   const t = territory(game);
   if (!t) return [];
   const events = [];
+  t.clock = (Number.isFinite(t.clock) ? t.clock : 0) + dt;
   if (!Number.isFinite(t.sortieTimer)) t.sortieTimer = SORTIE_SECONDS;
   if (!Number.isFinite(t.rivalTimer)) t.rivalTimer = RIVAL_RAID_SECONDS;
   t.sortieTimer -= dt;
