@@ -1,0 +1,155 @@
+// The world around the Hunt: one map, from the doorstep out to a coast.
+//
+// Level 1 is the Hunt board itself (hunt.js), a metre across. The four levels
+// beyond it are drawn from the same land seed on terrain.js's world field, so
+// zooming out shows the same hillside rather than a new one, and each opens as
+// the nest grows. In this first phase they can be seen and read but not fought
+// over: combat still happens on the doorstep.
+//
+// A level's sectors are generated ONCE, the first time it opens, and kept in the
+// save. The drawing is repainted from the seed, but which ground a sector is and
+// where the rival colonies stand never change under the player -- not when the
+// game reloads and not when this generator is changed later.
+//
+// Imports only terrain.js, so it sits beside hunt.js below everything else.
+
+import { landRng, surveyWorld, placeAreas } from "./terrain.js";
+
+export const WORLD_RINGS = 5;
+export const WORLD_SECTORS = 6;
+
+// A sector's ground at each scale. `w` is how often a level rolls it, `fit`
+// where it belongs (height and wetness are ranks, 0 to 1, within the level).
+const K = (id, name, w, fit, note) => ({ id, name, w, fit, note });
+
+export const LEVELS = [
+  { id: "doorstep", name: "Doorstep", span: "1 m", radius: 1, unlockAt: 0,
+    note: "The ground the colony can reach in a morning. This is where the Hunt is fought." },
+  { id: "territory", name: "Territory", span: "30 m", radius: 30, unlockAt: 2500,
+    note: "Every stone and stem the colony's trails run past, and the trails of its neighbours.",
+    kinds: [
+      K("litter", "Leaf litter", 26, (e, w) => 1 - Math.abs(w - 0.55) * 2, "Dead leaves a hand deep, and everything that lives in them."),
+      K("grass", "Grass tussocks", 24, (e, w) => (1 - w) - Math.abs(e - 0.5), "Stems to climb and seed to carry."),
+      K("stone", "Flat stone", 12, (e) => e * 2, "Warm in the morning, and something always lives under it."),
+      K("tree", "Aphid tree", 12, (e, w) => w * 1.2 + (1 - Math.abs(e - 0.5)), "A trunk with a herd on every twig."),
+      K("roots", "Root mat", 12, (e) => (1 - e) * 1.2, "Soft soil held together by roots, easy to dig."),
+      K("puddle", "Puddle", 6, (e, w) => w * 2 + (1 - e), "Water that stays a day after the rain.")
+    ],
+    rivals: [2, 3] },
+  { id: "meadow", name: "Meadow", span: "1 km", radius: 1000, unlockAt: 25000,
+    note: "The field the nest is one point in, with other colonies at every edge.",
+    kinds: [
+      K("meadow", "Open meadow", 28, (e, w) => 1 - Math.abs(e - 0.5) - Math.abs(w - 0.5), "Grass and flowers as far as an ant can walk in a week."),
+      K("edge", "Woodland edge", 18, (e, w) => w + e * 0.5, "Shade, deadwood and the first trees."),
+      K("hedge", "Hedgerow", 14, (e) => 1 - Math.abs(e - 0.6) * 2, "A line of thorn with a world inside it."),
+      K("knoll", "Rocky knoll", 12, (e) => e * 2, "Thin soil over stone, the warmest ground in the field."),
+      K("bare", "Bare ground", 14, (e, w) => (1 - w) * 1.5, "Packed earth where nothing grows and everything crosses."),
+      K("stream", "Stream", 8, (e, w) => (1 - e) * 1.5 + w, "Running water, and a bank that floods.")
+    ],
+    rivals: [3, 5] },
+  { id: "valley", name: "Valley", span: "30 km", radius: 30000, unlockAt: 250000,
+    note: "Habitats rather than places: each one decides which ants can live there at all.",
+    kinds: [
+      K("woodland", "Woodland", 22, (e, w) => w + e * 0.4, "Old trees, deep litter, cool summers."),
+      K("steppe", "Steppe", 20, (e, w) => (1 - w) * 1.5, "Dry grass to the horizon; harvesters thrive here."),
+      K("farmland", "Farmland", 18, (e) => 1 - Math.abs(e - 0.35) * 2, "Turned every spring, which is hard on a nest."),
+      K("hills", "Hills", 14, (e) => e * 2, "Stone, scrub and long slopes to the sun."),
+      K("scrub", "Scrub", 14, (e, w) => 1 - Math.abs(w - 0.4) * 2, "Thorn and bare patches, hot and open."),
+      K("river", "Riverbank", 12, (e, w) => (1 - e) * 1.5 + w, "Wet ground along the river, rich and often flooded.")
+    ],
+    rivals: [0, 0] },
+  { id: "coast", name: "Coast", span: "3,000 km", radius: 1500000, unlockAt: 2500000,
+    note: "The scale of the largest colonies ever found: one line of nests along a whole coast.",
+    kinds: [
+      K("plain", "Coastal plain", 24, (e) => 1 - e, "Flat, warm and easy to cross."),
+      K("forest", "Forest belt", 20, (e, w) => w + 0.3, "Forest from the hills to the sea."),
+      K("interior", "Dry interior", 18, (e, w) => (1 - w) * 1.5 + e * 0.3, "Hot and dry, with long gaps between water."),
+      K("mountains", "Mountains", 14, (e) => e * 2, "A wall no colony crosses on foot."),
+      K("delta", "River delta", 10, (e, w) => (1 - e) + w * 1.5, "Silt and channels where the rivers reach the sea."),
+      K("islands", "Island chain", 14, (e, w) => 1 - Math.abs(e - 0.3) - w * 0.3, "Land in pieces, reached only by flight.")
+    ],
+    rivals: [0, 0] }
+];
+
+// what the colony's neighbours are, by the game's own species
+const RIVAL_KINDS = ["Leafcutter", "Fire ant", "Carpenter ant", "Army ant", "Honeypot ant", "Amazon ant"];
+
+export function levelById(id) {
+  return LEVELS.find(l => l.id === id) || null;
+}
+
+// A level opens by the size the nest has reached this run, so the map grows as
+// the colony does.
+export function levelOpen(game, index, reach) {
+  const level = LEVELS[index];
+  if (!level) return false;
+  if (index === 0) return !!(game.hunt && game.hunt.open);
+  return !!(game.hunt && game.hunt.open) && reach >= level.unlockAt;
+}
+
+function rollKind(level, roll) {
+  const total = level.kinds.reduce((n, k) => n + k.w, 0);
+  let r = roll * total;
+  for (const k of level.kinds) { r -= k.w; if (r <= 0) return k.id; }
+  return level.kinds[0].id;
+}
+
+// Builds a level's thirty sectors from the land seed. Deterministic: the same
+// seed always gives the same sectors, so a save that somehow lost them gets the
+// same ones back.
+export function generateLevel(seed, index) {
+  const level = LEVELS[index];
+  if (!level || !level.kinds) return null;
+  const rng = landRng(seed + "|level|" + level.id);
+  const cells = [];
+  for (let ring = 1; ring <= WORLD_RINGS; ring++) {
+    for (let sector = 0; sector < WORLD_SECTORS; sector++) {
+      cells.push({ ring, sector, kind: rollKind(level, rng()), rival: null });
+    }
+  }
+  surveyWorld(cells, seed, level.radius, WORLD_RINGS, WORLD_SECTORS);
+  const fits = {};
+  for (const k of level.kinds) fits[k.id] = k.fit;
+  // the rarest ground chooses first, the commonest takes what is left
+  const order = level.kinds.slice().sort((a, b) => a.w - b.w).map(k => k.id);
+  placeAreas(cells.map(c => { c.area = c.kind; return c; }),
+    cells.map(c => c.kind), (id, e, w) => fits[id](e, w), order, rng);
+  for (const c of cells) { c.kind = c.area; delete c.area; }
+  // rival colonies, never in the innermost ring (that is the colony's own)
+  const [lo, hi] = level.rivals;
+  const count = lo + Math.floor(rng() * (hi - lo + 1));
+  const spots = cells.filter(c => c.ring > 1);
+  for (let i = 0; i < count && spots.length; i++) {
+    const pick = spots.splice(Math.floor(rng() * spots.length), 1)[0];
+    pick.rival = RIVAL_KINDS[Math.floor(rng() * RIVAL_KINDS.length)];
+  }
+  return cells;
+}
+
+// Generates and keeps every level that has opened and is not yet kept. Called
+// from the tick; cheap once everything open is stored.
+export function openLevels(game, reach) {
+  const h = game.hunt;
+  if (!h || !h.open || !h.land) return [];
+  if (!h.world || typeof h.world !== "object") h.world = {};
+  const opened = [];
+  for (let i = 1; i < LEVELS.length; i++) {
+    const id = LEVELS[i].id;
+    if (h.world[id] || !levelOpen(game, i, reach)) continue;
+    h.world[id] = { cells: generateLevel(h.land, i) };
+    opened.push(id);
+  }
+  return opened;
+}
+
+export function levelCells(game, index) {
+  if (index === 0) return (game.hunt && game.hunt.cells) || [];
+  const level = LEVELS[index];
+  const kept = game.hunt && game.hunt.world && level && game.hunt.world[level.id];
+  return kept ? kept.cells : null;
+}
+
+export function kindOf(index, id) {
+  const level = LEVELS[index];
+  return (level && level.kinds && level.kinds.find(k => k.id === id)) || null;
+}

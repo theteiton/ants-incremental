@@ -95,6 +95,7 @@ js/library.js       the lexicon and the player-facing changelog
 js/bestiary.js      the forty-nine creatures, their bands and the modifier words
 js/hunt.js          the board, the march, held ground and the merged tiers
 js/terrain.js       the land under the board: seeded noise, height, relief (from WGS Engine)
+js/worldmap.js      the wider map: four levels beyond the board, opened by nest size
 js/trophies.js      what is kept from what the colony beats
 js/sprites.js       pixel art drawn onto canvas
 js/ui.js            tab shell, header, brood controls, frame loop
@@ -152,7 +153,7 @@ This is settled. Do not redesign it. If you think something is wrong, say so in 
 
 Last updated 3 September 2026. Published and playable at the Pages URL below.
 
-**18 December 2026 (local branch `fix-bugs-wgs-map`, not shipped).** Fixed from the playtest: Standing Orders no longer waits on an egg dearer than the food cap (the Honeypot freeze at 7,213 ants), Blight is judged only from 10 ants, the Matriline hint no longer sends a player who has begun a line back to the jelly gate, and the Repletes ask reads "Hold … food banked at once". The Hunt board now has land under it; see the Hunt section.
+**18 December 2026 (local branch `fix-bugs-wgs-map`, not shipped).** Fixed from the playtest: Standing Orders no longer waits on an egg dearer than the food cap (the Honeypot freeze at 7,213 ants), Blight is judged only from 10 ants, the Matriline hint no longer sends a player who has begun a line back to the jelly gate, and the Repletes ask reads "Hold … food banked at once". The Hunt board now has land under it, and a four-level world map beyond it (view only so far); see the Hunt section.
 
 **Built and working.** The founding phase plays end to end: the queen sheds her wings for 100 `reserves`, eggs cost 20 reserves each until the first worker emerges, the first four workers emerge as `nanitics` regardless of the caste chosen, and from then on eggs cost food and hatch into the selected caste. Foragers, excavators and nurses all do their jobs. Population gates at 16 / 64 / 256 are in.
 
@@ -681,6 +682,17 @@ breach's by the reverse — ±15% at the extremes, exactly ×1.000 averaged over
 circle, so it decides where a fight is hard and not how hard the Hunt is.
 `HEIGHT_EDGE = 0` takes it out. A save from before it keeps its ground kinds and
 is only surveyed for height.
+
+**The map runs from the doorstep to a coast, and a level never changes once it
+opens.** `js/worldmap.js` adds Territory (30 m), Meadow (1 km), Valley (30 km)
+and Coast (3,000 km) around the board, all from `hunt.land` on one multi-scale
+field (`worldField`: fixed-wavelength octaves, each view summing only the ones
+it can show, so two zooms agree on the ground they share). A level opens by the
+run's peak population (2,500 / 25,000 / 250,000 / 2.5M — `unlockAt`, untuned)
+and its thirty sectors are generated then and **kept in `hunt.world`**, so the
+ground and the rival colonies stay as first drawn even if the generator
+changes. Locked levels show under fog from the same seed. Phase 1 is view-only:
+combat still happens on the doorstep, and the Combat tab opens on the map.
 
 ---
 

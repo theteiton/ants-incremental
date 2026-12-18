@@ -47,7 +47,7 @@ import {
   upgradeBranch,
   upgradeOwned,
   upgradeUnlocked, spawnRate,
-  maxMarches, eggPricer, LARVA_FROM, LARVA_TO} from "./ants.js";
+  maxMarches, eggPricer, LARVA_FROM, LARVA_TO, runPeakCount} from "./ants.js";
 import {
   foodPerProtein,
   EGG_PROTEIN_COST,
@@ -144,6 +144,7 @@ import { initHunt, huntTick, huntUnlocked, marchTick, mergeTier, heldCells,
   SPAWN_SECONDS, ADVANCE_SECONDS, setGarrison, garrisonAvailable, marchesOut,
   seedBoard, canOccupy,
   garrisonedGuards, clampGarrisons } from "./hunt.js";
+import { openLevels } from "./worldmap.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
 import { awardTrophy, trophyCount } from "./trophies.js";
@@ -1692,6 +1693,8 @@ export function tick(dt, background) {
       game.stats.circlesEver = (game.stats.circlesEver || 0) + 1;
       chronicle("circle", game.stats.circlesEver);
     }
+    // the wider map opens a level at a time as the nest grows (worldmap.js)
+    openLevels(game, runPeakCount(game, "population"));
   }
 
   // The Blight. Infection grows on the infected and on the share it already

@@ -210,7 +210,9 @@ import { huntTerritory } from "./ants.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
   setGarrison, garrisonAvailable, garrisonedGuards, marchShare, areaById} from "./hunt.js";
-import { paintLand, heightEdge, heightWord } from "./terrain.js";
+import { paintLand, paintWorld, heightEdge, heightWord } from "./terrain.js";
+import { LEVELS, WORLD_RINGS, WORLD_SECTORS, levelOpen, levelCells, generateLevel,
+  kindOf } from "./worldmap.js";
 import { BANDS, MONSTERS, topGradeFor, bandById, trophyKindAt,
   trophyGradeValue } from "./bestiary.js";
 import { bandMonsters, bandHeld, bandComplete, bandMultiplier, trophyGrade,
@@ -223,8 +225,19 @@ let activeTab = "ants";
 const casteButtons = {};
 
 
+// When combat is open, the Combat tab opens on the map -- until the player
+// picks another sub-tab themselves, which is then respected for the session.
+let combatTabChosen = false;
+
 function selectTab(name) {
   activeTab = name;
+  if (name === "combat" && !combatTabChosen && huntUnlocked(game) && combatTab !== "hunt") {
+    combatTab = "hunt";
+    COMBAT_TABS.forEach(tab => { el("combatPanel-" + tab.id).hidden = tab.id !== "hunt"; });
+    for (const button of el("combatTabs").children) {
+      button.classList.toggle("active", button.dataset.tab === "hunt");
+    }
+  }
   TABS.forEach(tab => {
     el("tab-" + tab).hidden = tab !== name;
     el("tabButton-" + tab).classList.toggle("active", tab === name);
@@ -575,6 +588,10 @@ function renderCombatBar() {
 // and every write goes through setText so a render that changes nothing writes
 // nothing.
 let huntPick = -1;
+// which level of the world map is on screen (0 = the doorstep, the Hunt board)
+// and which sector of it is picked; each level remembers its own pick
+let mapLevel = 0;
+const mapPicks = {};
 
 function huntCellAt(x, y, size) {
   // which cell a click landed in, in the same polar frame the drawing uses
@@ -729,12 +746,169 @@ function edgeText(cell) {
   return pct > 0 ? "uphill, +" + pct + "% to it" : "downhill, " + pct + "% to it";
 }
 
+// the wider levels, painted the same way and kept per level
+const WORLD_COLOURS = {
+  litter: [122, 92, 60], grass: [128, 140, 78], stone: [140, 136, 128], tree: [86, 120, 66],
+  roots: [98, 76, 56], puddle: [72, 110, 128],
+  meadow: [132, 146, 82], edge: [80, 112, 68], hedge: [100, 118, 70], knoll: [146, 138, 120],
+  bare: [150, 128, 96], stream: [70, 112, 134],
+  woodland: [74, 108, 64], steppe: [168, 150, 96], farmland: [150, 136, 82], hills: [132, 122, 104],
+  scrub: [140, 126, 86], river: [76, 118, 120],
+  plain: [150, 150, 96], forest: [70, 104, 62], interior: [176, 146, 98], mountains: [130, 126, 124],
+  delta: [92, 126, 112], islands: [120, 140, 110],
+  default: [120, 110, 90]
+};
+const worldImages = {};
+
+function worldLayer(h, index, cells) {
+  if (!h || !h.land || !cells || typeof document === "undefined") return null;
+  const level = LEVELS[index];
+  const key = h.land + "|" + cells.map(c => c.kind).join(",");
+  const kept = worldImages[level.id];
+  if (kept && kept.key === key) return kept.image;
+  worldImages[level.id] = { key, image: null };
+  try {
+    const off = document.createElement("canvas");
+    if (!off || !off.getContext) return null;
+    off.width = GROUND_PIXELS;
+    off.height = GROUND_PIXELS;
+    const octx = off.getContext("2d");
+    if (!octx || !octx.createImageData || !octx.putImageData) return null;
+    const img = octx.createImageData(GROUND_PIXELS, GROUND_PIXELS);
+    img.data.set(paintWorld(h.land, level.radius, cells, GROUND_PIXELS, WORLD_COLOURS,
+      WORLD_RINGS, WORLD_SECTORS));
+    octx.putImageData(img, 0, 0);
+    worldImages[level.id].image = off;
+  } catch (e) {
+    return null;
+  }
+  return worldImages[level.id].image;
+}
+
+// A locked level is shown under fog from the same seed, so the player can see
+// the land waiting for them. Nothing is kept until it opens.
+const previewCells = {};
+function shownCells(index) {
+  const kept = levelCells(game, index);
+  if (kept) return { cells: kept, open: true };
+  const h = game.hunt;
+  if (!h || !h.land) return { cells: [], open: false };
+  const key = h.land + "|" + index;
+  if (!previewCells[key]) previewCells[key] = generateLevel(h.land, index) || [];
+  return { cells: previewCells[key], open: false };
+}
+
+function mapReach() {
+  return runPeakCount(game, "population");
+}
+
+function buildMapLevels() {
+  const bar = el("mapLevels");
+  if (!bar || bar.children.length) return;
+  LEVELS.forEach((level, i) => {
+    const button = document.createElement("button");
+    button.dataset.level = String(i);
+    button.onclick = () => { mapLevel = i; render(); };
+    bar.appendChild(button);
+  });
+}
+
+function renderMapLevels() {
+  buildMapLevels();
+  const bar = el("mapLevels");
+  if (!bar) return;
+  const reach = mapReach();
+  for (const button of bar.children) {
+    const i = Number(button.dataset.level);
+    const level = LEVELS[i];
+    const open = levelOpen(game, i, reach);
+    setText(button, level.name + " · " + level.span);
+    button.classList.toggle("active", i === mapLevel);
+    button.classList.toggle("locked", !open);
+  }
+}
+
+function drawSectors(ctx, cells, size, pick, colours) {
+  const cx = size / 2, cy = size / 2;
+  const inner = size * 0.11;
+  const band = (size / 2 - inner) / WORLD_RINGS;
+  for (let i = 0; i < cells.length; i++) {
+    const cell = cells[i];
+    const r0 = inner + (cell.ring - 1) * band;
+    const r1 = inner + cell.ring * band;
+    const a0 = (cell.sector / WORLD_SECTORS) * Math.PI * 2 - Math.PI / 2;
+    const a1 = ((cell.sector + 1) / WORLD_SECTORS) * Math.PI * 2 - Math.PI / 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r1, a0, a1);
+    ctx.arc(cx, cy, r0, a1, a0, true);
+    ctx.closePath();
+    ctx.strokeStyle = i === pick ? colours.text : colours.line;
+    ctx.lineWidth = i === pick ? 2.5 : 1;
+    ctx.stroke();
+    if (cell.rival && colours.rivals) {
+      const mid = (a0 + a1) / 2;
+      const mr = (r0 + r1) / 2;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(mid) * mr, cy + Math.sin(mid) * mr, Math.max(4, size * 0.014), 0, Math.PI * 2);
+      ctx.fillStyle = colours.accent;
+      ctx.fill();
+      ctx.strokeStyle = colours.text;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+}
+
+function drawWorldMap(ctx, size, colours) {
+  const index = mapLevel;
+  const level = LEVELS[index];
+  const shown = shownCells(index);
+  const ground = worldLayer(game.hunt, index, shown.cells);
+  if (ground && ctx.drawImage) {
+    ctx.save();
+    ctx.globalAlpha = shown.open ? 0.85 : 0.35;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(ground, 0, 0, size, size);
+    ctx.restore();
+  }
+  drawSectors(ctx, shown.cells, size, shown.open ? (mapPicks[index] ?? -1) : -1,
+    Object.assign({ rivals: shown.open }, colours));
+  // the level below, which is where the colony actually is
+  const cx = size / 2, cy = size / 2, inner = size * 0.11;
+  ctx.beginPath();
+  ctx.arc(cx, cy, inner, 0, Math.PI * 2);
+  ctx.fillStyle = colours.good;
+  ctx.globalAlpha = 0.5;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = colours.line;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = colours.dim;
+  ctx.font = Math.round(size * 0.03) + "px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(LEVELS[index - 1].name.toLowerCase(), cx, cy + size * 0.01);
+  if (!shown.open) {
+    ctx.fillStyle = colours.text;
+    ctx.font = Math.round(size * 0.04) + "px monospace";
+    ctx.fillText("opens at " + fmt(level.unlockAt) + " ants", cx, size * 0.06);
+  }
+}
+
+// The canvas is drawn at the size it is shown, so a full-width map on a phone
+// or a large screen stays sharp instead of stretching a 320px picture.
+function mapPixels(canvas) {
+  const shown = canvas.clientWidth || 0;
+  const ratio = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+  return Math.max(320, Math.min(1024, Math.round(shown * ratio) || 320));
+}
+
 function drawHuntMap() {
   const canvas = el("huntMap");
   if (!canvas || !canvas.getContext) return;
-  const size = 320;
-  canvas.width = size;
-  canvas.height = size;
+  const size = mapPixels(canvas);
+  if (canvas.width !== size) canvas.width = size;
+  if (canvas.height !== size) canvas.height = size;
   const ctx = canvas.getContext("2d");
   const css = getComputedStyle(document.documentElement);
   const line = css.getPropertyValue("--line").trim() || "#3a2320";
@@ -743,6 +917,10 @@ function drawHuntMap() {
   const dim = css.getPropertyValue("--dim").trim() || "#ab8880";
   const text = css.getPropertyValue("--text").trim() || "#f2e6e2";
   ctx.clearRect(0, 0, size, size);
+  if (mapLevel > 0) {
+    drawWorldMap(ctx, size, { line, good, accent, dim, text });
+    return;
+  }
 
   const cx = size / 2;
   const cy = size / 2;
@@ -783,7 +961,7 @@ function drawHuntMap() {
       const mr = (r0 + r1) / 2;
       ctx.fillStyle = text;
       ctx.beginPath();
-      ctx.arc(cx + Math.cos(mid) * mr, cy + Math.sin(mid) * mr, 2.5, 0, Math.PI * 2);
+      ctx.arc(cx + Math.cos(mid) * mr, cy + Math.sin(mid) * mr, Math.max(2.5, size * 0.008), 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -798,9 +976,37 @@ function drawHuntMap() {
   ctx.lineWidth = 1;
   ctx.stroke();
   ctx.fillStyle = dim;
-  ctx.font = "10px monospace";
+  ctx.font = Math.max(10, Math.round(size * 0.03)) + "px monospace";
   ctx.textAlign = "center";
-  ctx.fillText("nest", cx, cy + 3);
+  ctx.fillText("nest", cx, cy + size * 0.01);
+}
+
+// what the hint and summary say on a wider level: read-only in this phase
+function renderWorldInfo() {
+  const level = LEVELS[mapLevel];
+  const shown = shownCells(mapLevel);
+  setHidden(el("huntControls"), true);
+  setHidden(el("huntGarrison"), true);
+  if (!shown.open) {
+    setText(el("huntSummary"), level.name + ", " + level.span + " across. " + level.note);
+    setText(el("huntHint"), "It opens when the nest reaches " + fmt(level.unlockAt) +
+      " ants. " + fmt(mapReach()) + " so far.");
+    return;
+  }
+  const rivals = shown.cells.filter(c => c.rival).length;
+  setText(el("huntSummary"), level.name + ", " + level.span + " across. " + level.note +
+    (rivals ? " " + rivals + (rivals === 1 ? " rival colony" : " rival colonies") + " in sight." : ""));
+  const pick = mapPicks[mapLevel] ?? -1;
+  const cell = pick >= 0 ? shown.cells[pick] : null;
+  if (!cell) {
+    setText(el("huntHint"), "Tap a sector to see what is there. The colony fights on the Doorstep for now.");
+    return;
+  }
+  const kind = kindOf(mapLevel, cell.kind);
+  const word = heightWord(cell);
+  setText(el("huntHint"), (kind ? kind.name : cell.kind) + (word ? ", " + word : "") + ". " +
+    (kind ? kind.note : "") +
+    (cell.rival ? " A " + cell.rival + " colony holds it." : ""));
 }
 
 function renderHunt() {
@@ -821,7 +1027,10 @@ function renderHunt() {
     " — ground is worth x" + fmtFactor(huntTerritory(game)) + " food. " +
     there + (there === 1 ? " thing is" : " things are") + " out there.");
 
+  renderMapLevels();
   drawHuntMap();
+  if (mapLevel > 0) { renderWorldInfo(); return; }
+  setHidden(el("huntHint"), false);
 
   const cell = huntPick >= 0 ? cellAt(game, huntPick) : null;
   const canSend = marchReady(game, maxMarches(game)) && cell && cell.monster;
@@ -1096,7 +1305,7 @@ function buildCombatTabs() {
     const button = document.createElement("button");
     button.textContent = tab.name;
     button.dataset.tab = tab.id;
-    button.onclick = () => selectCombatTab(tab.id);
+    button.onclick = () => { combatTabChosen = true; selectCombatTab(tab.id); };
     el("combatTabs").appendChild(button);
   });
   selectCombatTab("overview");
@@ -2794,8 +3003,11 @@ el("broodDirection").onchange = event => {
 el("huntMap").onclick = event => {
   const canvas = el("huntMap");
   const box = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: 320, height: 320 };
-  const scale = box.width ? 320 / box.width : 1;
-  huntPick = huntCellAt((event.clientX - box.left) * scale, (event.clientY - box.top) * scale, 320);
+  const size = canvas.width || 320;
+  const scale = box.width ? size / box.width : 1;
+  const picked = huntCellAt((event.clientX - box.left) * scale, (event.clientY - box.top) * scale, size);
+  if (mapLevel > 0) mapPicks[mapLevel] = picked;   // same grid shape at every level
+  else huntPick = picked;
   render();
 };
 el("huntSend").onclick = () => {

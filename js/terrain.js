@@ -313,3 +313,114 @@ export function paintLand(seed, tier, cells, size, colours, rings, sectors) {
   }
   return px;
 }
+
+// ------------------------------------------------------------ the wider world
+// One field for every scale, the way WGS keeps a town on the same river at
+// every zoom. Octave k has a fixed wavelength in metres and its own slice of
+// the noise, so any two views that share an octave agree on it exactly: the
+// hillside seen at thirty metres is the same hillside, smoothed, seen at a
+// kilometre. A view only sums the octaves it can show -- finer than two pixels
+// is invisible and coarser than eight times its span is a flat tilt that the
+// ranks remove anyway -- so painting a continent costs what painting a garden
+// does.
+const WORLD_TOP = 4194304;           // metres: the longest wavelength, ~4,000 km
+const WORLD_OCTAVES = 24;            // down to a quarter of a metre
+
+export function worldField(seed) {
+  const key = seed + "|world";
+  let field = fields.get(key);
+  if (field) return field;
+  const n = makeNoise(landRng(seed + "|world-ground"));
+  const w = makeNoise(landRng(seed + "|world-water"));
+  const span = (fine, coarse) => {
+    const out = [];
+    for (let k = 0; k < WORLD_OCTAVES; k++) {
+      const wave = WORLD_TOP / Math.pow(2, k);
+      if (wave > coarse * 8 || wave < fine * 2) continue;
+      // rougher than plain fbm (gain 0.6 rather than 0.5), so every scale has relief
+      out.push({ f: 1 / wave, z: k * 7.31, a: Math.pow(0.6, k) });
+    }
+    return out;
+  };
+  field = {
+    // height and wetness at (x, y) metres from the nest, for a view whose
+    // pixels are `pixel` metres across and whose radius is `radius` metres
+    sampler(pixel, radius) {
+      const oct = span(pixel, radius);
+      let norm = 0;
+      for (const o of oct) norm += o.a;
+      norm = norm || 1;
+      return {
+        height(x, y) {
+          let s = 0;
+          for (const o of oct) s += o.a * n.noise(x * o.f, y * o.f, o.z);
+          return s / norm * 0.5 + 0.5;
+        },
+        wet(x, y) {
+          let s = 0;
+          for (const o of oct) s += o.a * w.noise(x * o.f, y * o.f, o.z + 3.1);
+          return s / norm * 0.5 + 0.5;
+        }
+      };
+    }
+  };
+  fields.set(key, field);
+  return field;
+}
+
+// paintLand's twin for a wider view: same light, same contours, but the height
+// comes from worldField and the cells are this level's sectors
+export function paintWorld(seed, radius, sectors, size, colours, rings, sectorCount) {
+  const view = worldField(seed).sampler((radius * 2) / size, radius);
+  const px = new Uint8ClampedArray(size * size * 4);
+  const elev = new Float32Array(size * size);
+  const half = size / 2;
+  let lo = Infinity, hi = -Infinity;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const e = view.height(((x - half) / half) * radius, ((y - half) / half) * radius);
+      elev[y * size + x] = e;
+      if (e < lo) lo = e;
+      if (e > hi) hi = e;
+    }
+  }
+  // stretch to the view, so a flat valley still reads as relief
+  const range = Math.max(1e-6, hi - lo);
+  for (let i = 0; i < elev.length; i++) elev[i] = (elev[i] - lo) / range;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const k = y * size + x;
+      const index = cellIndexAt((x - half) / half, (y - half) / half, rings, sectorCount);
+      if (index < 0 || !sectors[index]) continue;
+      const base = colours[sectors[index].kind] || colours.default || [120, 110, 90];
+      const e = elev[k];
+      const ex = elev[k + (x < size - 1 ? 1 : 0)] - elev[k - (x > 0 ? 1 : 0)];
+      const ey = elev[k + (y < size - 1 ? size : 0)] - elev[k - (y > 0 ? size : 0)];
+      const sh = Math.max(0.6, Math.min(1.3, 1 + (-ex - ey) * size * SHADE_GAIN * 0.6));
+      const lift = sh * (1 + (e - 0.5) * 0.7);
+      let r = base[0] * lift, g = base[1] * lift, b = base[2] * lift;
+      const band = Math.floor(e * 10);
+      const right = Math.floor(elev[k + (x < size - 1 ? 1 : 0)] * 10);
+      const below = Math.floor(elev[k + (y < size - 1 ? size : 0)] * 10);
+      if (band !== right || band !== below) { r *= 0.8; g *= 0.8; b *= 0.8; }
+      const o = k * 4;
+      px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = 255;
+    }
+  }
+  return px;
+}
+
+// a level's sectors, surveyed on the world field at their centres
+export function surveyWorld(cells, seed, radius, rings, sectorCount) {
+  const view = worldField(seed).sampler(radius / 40, radius);
+  const hs = [], ws = [];
+  for (const c of cells) {
+    const p = cellCentre(c.ring, c.sector, rings, sectorCount);
+    const h = view.height(p.x * radius, p.y * radius);
+    hs.push(h);
+    ws.push(view.wet(p.x * radius, p.y * radius) - 0.5 * h);
+  }
+  const hr = ranks(hs), wr = ranks(ws);
+  cells.forEach((c, i) => { c.elev = hr[i]; c.wet = wr[i]; });
+  return cells;
+}

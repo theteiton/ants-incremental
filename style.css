@@ -1137,15 +1137,26 @@ ul { list-style: none; margin: 0; padding: 0; }
 }
 
 /* ---------------------------------------------------------------- the Hunt */
+/* The map is the screen when the Hunt is open: as wide as the panel, square,
+   and never taller than the window leaves room for. */
 .hunt-map {
   display: block;
   width: 100%;
-  max-width: 320px;
+  max-width: min(100%, 760px, calc(100vh - 220px));
+  min-width: 260px;
+  aspect-ratio: 1;
   height: auto;
+  touch-action: manipulation;
   margin: 10px auto;
   cursor: pointer;
   image-rendering: auto;
 }
+.map-levels {
+  display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 0;
+}
+.map-levels button { font-size: 12px; padding: 6px 10px; min-height: 36px; }
+.map-levels button.locked { opacity: 0.55; }
+.map-levels button.active { color: var(--text); border-color: var(--accent); }
 .hunt-controls {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
   margin: 10px 0 0; font-size: 13px;
