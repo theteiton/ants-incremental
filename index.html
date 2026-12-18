@@ -179,9 +179,13 @@
     <div id="combatPanel-hunt" hidden>
       <p class="dim" id="huntLocked" hidden></p>
       <div id="huntBoard" hidden>
-        <p id="huntSummary"></p>
+        <div class="map-head">
+          <p id="huntSummary"></p>
+          <button id="mapFull" aria-pressed="false">Full screen</button>
+        </div>
         <div class="map-levels" id="mapLevels"></div>
         <canvas id="huntMap" class="hunt-map"></canvas>
+        <p class="map-key dim"><span class="key-held"></span>held <span class="key-open"></span>not yet <span class="key-rival"></span>rival nest <span class="key-next"></span>next push</p>
         <p class="dim" id="huntHint"></p>
         <div class="hunt-controls" id="huntControls" hidden>
           <span id="huntTarget"></span>

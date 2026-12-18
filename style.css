@@ -12,7 +12,7 @@
   --glow: #24120f;
   --btn-text: #1c0f0d;
   --hover: #2c1c19;
-  --header: rgba(16, 11, 10, 0.92);
+  --header: #140e0d;
 }
 
 :root[data-theme="light"] {
@@ -29,7 +29,7 @@
   --glow: #fffdfb;
   --btn-text: #fff7f5;
   --hover: #fdf1e9;
-  --header: rgba(244, 236, 231, 0.92);
+  --header: #f4ece7;
 }
 
 :root[data-theme="soil"] {
@@ -46,7 +46,7 @@
   --glow: #33220f;
   --btn-text: #1c0f0d;
   --hover: #3b2e1f;
-  --header: rgba(23, 19, 16, 0.92);
+  --header: #1b1612;
 }
 
 * { box-sizing: border-box; }
@@ -109,6 +109,31 @@ h1 {
 }
 
 main { max-width: 860px; margin: 0 auto; padding: 20px; }
+
+/* On a phone the bar took about 270px of an 844px screen: four groups wrapping
+   to six rows at 18px, with widths reserved for desktop. Here every readout
+   goes into one four-column grid at a smaller size, about 110px in all, and
+   the title gives up its line. The bar was also see-through (--header was 92%
+   opaque), so cards showed through it; it is solid now in every theme. */
+@media (max-width: 699px) {
+  header { padding: 8px 12px; }
+  h1 { display: none; }
+  .readouts {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px 8px; row-gap: 6px;
+  }
+  .readout-group { display: contents; }
+  .readout { min-width: 0; }
+  /* the two that can run long: "132K / 148K" and "gone to ground" */
+  #readoutPopulation, #readoutRaidIn { grid-column: span 2; }
+  .readout b, #readoutPopulation b, #readoutRaidIn b,
+  #readoutColonyAge b, #readoutMatriline b {
+    font-size: 14px; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .readout i { font-size: 9px; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main { padding: 12px; }
+}
 
 /* The left column is everything you watch and press -- queen, raid, brood,
    inspector -- and it stays put whichever tab is open. The right column is the
@@ -1151,6 +1176,27 @@ ul { list-style: none; margin: 0; padding: 0; }
   cursor: pointer;
   image-rendering: auto;
 }
+.map-head { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.map-head p { margin: 0; }
+.map-head button { flex: none; font-size: 12px; padding: 6px 10px; min-height: 36px; }
+/* the map on its own, over everything but the dialogs */
+#huntBoard.map-full {
+  position: fixed; inset: 0; z-index: 15;
+  background: var(--bg); overflow-y: auto;
+  padding: 12px max(12px, calc((100vw - 900px) / 2));
+}
+#huntBoard.map-full .hunt-map { max-width: min(100%, calc(100vh - 170px)); }
+body.map-open { overflow: hidden; }
+.map-key { text-align: center; font-size: 12px; margin: 0; }
+.map-key span {
+  display: inline-block; width: 11px; height: 11px; margin: 0 4px 0 10px;
+  vertical-align: -1px; border-radius: 2px;
+}
+.map-key span:first-child { margin-left: 0; }
+.map-key .key-held { background: var(--good); opacity: 0.8; box-shadow: 0 0 0 2px var(--good); }
+.map-key .key-open { background: #000; opacity: 0.45; }
+.map-key .key-rival { background: var(--accent); border-radius: 50%; }
+.map-key .key-next { border: 1.5px dashed var(--text); }
 .map-levels {
   display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 0;
 }

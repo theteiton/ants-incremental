@@ -833,6 +833,64 @@ function renderMapLevels() {
   }
 }
 
+// Held ground has to read at a glance against land that is already green, so
+// held sectors are lit and ringed, rival ground is tinted, and everything the
+// colony does not hold sits under a dark veil. The path is already set.
+function shadeSector(ctx, state, colours) {
+  if (state === "fog") return;
+  if (state === "open" || state === "rival") {
+    ctx.fillStyle = "#000";
+    ctx.globalAlpha = 0.38;
+    ctx.fill();
+    if (state === "rival") {
+      ctx.fillStyle = colours.accent;
+      ctx.globalAlpha = 0.22;
+      ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = state === "monster" ? colours.accent : colours.good;
+    ctx.globalAlpha = state === "monster" ? 0.6 : 0.3;
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// the colony's border: every edge of a held sector that faces ground it does
+// not hold, drawn thick so the shape of the territory stands out
+function drawBorder(ctx, cells, size, rings, sectors, colour) {
+  const cx = size / 2, cy = size / 2;
+  const inner = size * 0.11;
+  const band = (size / 2 - inner) / rings;
+  const held = (ring, sector) => {
+    if (ring < 1) return true;   // the level below is the colony's
+    if (ring > rings) return false;
+    const c = cells[(ring - 1) * sectors + (((sector % sectors) + sectors) % sectors)];
+    return !!(c && c.held);
+  };
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = Math.max(2, size * 0.006);
+  for (const cell of cells) {
+    if (!cell.held) continue;
+    const r0 = inner + (cell.ring - 1) * band;
+    const r1 = inner + cell.ring * band;
+    const a0 = (cell.sector / sectors) * Math.PI * 2 - Math.PI / 2;
+    const a1 = ((cell.sector + 1) / sectors) * Math.PI * 2 - Math.PI / 2;
+    if (!held(cell.ring + 1, cell.sector)) {
+      ctx.beginPath(); ctx.arc(cx, cy, r1, a0, a1); ctx.stroke();
+    }
+    if (!held(cell.ring - 1, cell.sector)) {
+      ctx.beginPath(); ctx.arc(cx, cy, r0, a0, a1); ctx.stroke();
+    }
+    for (const [side, a] of [[-1, a0], [1, a1]]) {
+      if (held(cell.ring, cell.sector + side)) continue;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.stroke();
+    }
+  }
+}
+
 function drawSectors(ctx, cells, size, pick, colours) {
   const cx = size / 2, cy = size / 2;
   const inner = size * 0.11;
@@ -847,12 +905,8 @@ function drawSectors(ctx, cells, size, pick, colours) {
     ctx.arc(cx, cy, r1, a0, a1);
     ctx.arc(cx, cy, r0, a1, a0, true);
     ctx.closePath();
-    if (cell.held) {
-      ctx.fillStyle = colours.good;
-      ctx.globalAlpha = 0.4;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
+    shadeSector(ctx, !colours.rivals ? "fog" : cell.held ? "held" : cell.rival ? "rival" :
+      colours.veil ? "open" : "fog", colours);
     const next = i === colours.next;
     ctx.strokeStyle = i === pick || next ? colours.text : colours.line;
     ctx.lineWidth = i === pick ? 2.5 : next ? 1.5 : 1;
@@ -896,8 +950,10 @@ function drawWorldMap(ctx, size, colours) {
   }
   const next = index === 1 && shown.open && territoryOpen(game) && territory(game).auto !== false
     ? nextTarget(game) : -1;
+  const fought = index === 1 && shown.open;   // the one wider level the colony holds ground on
   drawSectors(ctx, shown.cells, size, shown.open ? (mapPicks[index] ?? -1) : -1,
-    Object.assign({ rivals: shown.open, next }, colours));
+    Object.assign({ rivals: shown.open, next, veil: fought }, colours));
+  if (fought) drawBorder(ctx, shown.cells, size, WORLD_RINGS, WORLD_SECTORS, colours.good);
   // the level below, which is where the colony actually is
   const cx = size / 2, cy = size / 2, inner = size * 0.11;
   ctx.beginPath();
@@ -928,20 +984,37 @@ function mapPixels(canvas) {
   return Math.max(320, Math.min(1024, Math.round(shown * ratio) || 320));
 }
 
+// The disc is drawn inside a margin, so its outer ring, the dashed target and
+// a rival dot on the rim are never cut by the canvas edge.
+function mapPad(full) {
+  return Math.round(full * 0.035);
+}
+
 function drawHuntMap() {
   const canvas = el("huntMap");
   if (!canvas || !canvas.getContext) return;
-  const size = mapPixels(canvas);
-  if (canvas.width !== size) canvas.width = size;
-  if (canvas.height !== size) canvas.height = size;
+  const full = mapPixels(canvas);
+  if (canvas.width !== full) canvas.width = full;
+  if (canvas.height !== full) canvas.height = full;
   const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, full, full);
+  const pad = mapPad(full);
+  ctx.save();
+  ctx.translate(pad, pad);
+  try {
+    drawHuntDisc(ctx, full - pad * 2);
+  } finally {
+    ctx.restore();
+  }
+}
+
+function drawHuntDisc(ctx, size) {
   const css = getComputedStyle(document.documentElement);
   const line = css.getPropertyValue("--line").trim() || "#3a2320";
   const good = css.getPropertyValue("--good").trim() || "#7fa653";
   const accent = css.getPropertyValue("--accent").trim() || "#c8443a";
   const dim = css.getPropertyValue("--dim").trim() || "#ab8880";
   const text = css.getPropertyValue("--text").trim() || "#f2e6e2";
-  ctx.clearRect(0, 0, size, size);
   if (mapLevel > 0) {
     drawWorldMap(ctx, size, { line, good, accent, dim, text });
     return;
@@ -972,12 +1045,7 @@ function drawHuntMap() {
     ctx.arc(cx, cy, r1, a0, a1);
     ctx.arc(cx, cy, r0, a1, a0, true);
     ctx.closePath();
-    ctx.fillStyle = cell.monster ? accent : cell.held ? good : "transparent";
-    if (cell.monster || cell.held) {
-      ctx.globalAlpha = cell.monster ? 0.6 : 0.4;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
+    shadeSector(ctx, cell.monster ? "monster" : cell.held ? "held" : "open", { good, accent });
     ctx.strokeStyle = i === huntPick ? text : line;
     ctx.lineWidth = i === huntPick ? 2 : 1;
     ctx.stroke();
@@ -990,6 +1058,7 @@ function drawHuntMap() {
       ctx.fill();
     }
   }
+  drawBorder(ctx, cells, size, RINGS, SECTORS, good);
   // the nest
   ctx.beginPath();
   ctx.arc(cx, cy, inner, 0, Math.PI * 2);
@@ -3181,13 +3250,26 @@ el("broodDirection").onchange = event => {
 el("huntMap").onclick = event => {
   const canvas = el("huntMap");
   const box = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: 320, height: 320 };
-  const size = canvas.width || 320;
-  const scale = box.width ? size / box.width : 1;
-  const picked = huntCellAt((event.clientX - box.left) * scale, (event.clientY - box.top) * scale, size);
+  const full = canvas.width || 320;
+  const scale = box.width ? full / box.width : 1;
+  const pad = mapPad(full);
+  const picked = huntCellAt((event.clientX - box.left) * scale - pad, (event.clientY - box.top) * scale - pad,
+    full - pad * 2);
   if (mapLevel > 0) mapPicks[mapLevel] = picked;   // same grid shape at every level
   else huntPick = picked;
   render();
 };
+// The map can take the whole window: on a phone it otherwise sits under the
+// queen and the brood, a long scroll down.
+function setMapFull(on) {
+  const board = el("huntBoard");
+  board.classList.toggle("map-full", on);
+  el("mapFull").setAttribute("aria-pressed", on ? "true" : "false");
+  setText(el("mapFull"), on ? "Close" : "Full screen");
+  if (document.body && document.body.classList) document.body.classList.toggle("map-open", on);
+  render();
+}
+el("mapFull").onclick = () => setMapFull(!el("huntBoard").classList.contains("map-full"));
 el("huntSend").onclick = () => {
   const share = Number(el("huntShare").value) || 0.5;
   sendMarch(game, huntPick, share, maxMarches(game));
@@ -3426,6 +3508,7 @@ document.addEventListener("keydown", event => {
   if (key === "e") { event.preventDefault(); openInspectModal(); }
   else if (key === "escape") {
     if (!el("awayModal").hidden) closeAwayReport();
+    else if (el("huntBoard").classList.contains("map-full") && el("inspectModal").hidden) setMapFull(false);
     else el("inspectModal").hidden = true;
   }
 });
