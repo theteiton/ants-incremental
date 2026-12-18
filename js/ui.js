@@ -361,7 +361,9 @@ function milestoneText() {
     return "The flight is open. Next is the Royal Lineage — " + lineage + " of " +
       PRESTIGE_UPGRADES.length + " adaptations bought, and the last of them opens the Trials.";
   }
-  if (!matrilineVisible(game) || !matrilineReady(game)) {
+  // only before the first matriline: once a line has begun, the gate is for
+  // the NEXT reset and the line in hand is what the player is working on
+  if (!matrilineCount(game) && (!matrilineVisible(game) || !matrilineReady(game))) {
     const need = matrilineJellyNeeded(game);
     const have = jellyBanked(game);
     return "The lineage is complete. Next is the Matriline, at " + fmt(need) +

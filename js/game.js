@@ -542,6 +542,15 @@ export function autoShedOn() {
 // Standing Orders picks the caste furthest below the share you asked for, and
 // digs first when the nest is running out of room -- a colony that cannot grow
 // is the one case where a ratio is the wrong answer.
+// An egg dearer than everything the colony can hold can never be laid. Under a
+// food cap (Myrmecocystus, the Repletes) a nurse egg passed it at 7,213 ants and
+// the automation waited on it for ever: food sat at the cap and nothing hatched.
+function beyondFoodCap(casteId) {
+  const holds = foodCap(game);
+  if (holds <= 0 || game.emerged === 0) return false;
+  return eggCost(game, casteId).amount > holds;
+}
+
 export function managedCaste() {
   const cap = populationCap(game);
   const pop = population(game);
@@ -549,13 +558,13 @@ export function managedCaste() {
   // permanently tight, so this was true every tick and Standing Orders spent
   // the whole trial laying diggers that widened nothing.
   if (cap - pop < Math.max(8, pop * 0.12) && isUnlocked(game, "excavator") &&
-      capPerExcavator(game) > 0) return "excavator";
+      capPerExcavator(game) > 0 && !beyondFoodCap("excavator")) return "excavator";
   const ratios = game.settings.ratios || {};
   let want = null;
   let worst = 0;
   for (const id of layableCastes(game)) {
     const target = (ratios[id] || 0) / 100;
-    if (target <= 0 || !isUnlocked(game, id)) continue;
+    if (target <= 0 || !isUnlocked(game, id) || beyondFoodCap(id)) continue;
     const deficit = target - casteStock(game, id) / Math.max(1, pop);
     if (deficit > worst) { worst = deficit; want = id; }
   }
@@ -581,7 +590,8 @@ export function autoCaste() {
   if (!isUnlocked(game, caste)) return fallback;
   // under dulosis the queen lays nothing but soldiers, so a stale selection
   // has to fall through to what she can actually lay
-  return layableCastes(game).indexOf(caste) >= 0 ? caste : fallback;
+  if (layableCastes(game).indexOf(caste) < 0) return fallback;
+  return beyondFoodCap(caste) && !beyondFoodCap(fallback) ? fallback : caste;
 }
 
 // how many eggs the automation may lay in one tick

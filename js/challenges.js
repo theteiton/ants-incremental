@@ -25,7 +25,7 @@ export const TARGET_KINDS = {
     of: "with this one colony", scales: 0.25 },
   // the repletes are asked for food STANDING rather than food gathered: the
   // whole trial is that there is nowhere to put it, so banking it is the test
-  banked: { noun: "food banked at once", verb: "Bank", gerund: "banking",
+  banked: { noun: "food banked at once", verb: "Hold", gerund: "having",
     of: "in the bodies of living ants", scales: 0.5 }
 };
 
@@ -47,6 +47,11 @@ export const BLIGHT_CEILING = 0.62;       // this share infected ends the run
 export const BLIGHT_HOLD = 0.35;          // and the target must be met under this
 export const BLIGHT_SCALE = 1.34;         // per level
 export const BLIGHT_TARGET = 500;
+// The three infected on day one are most of a four-ant founding, so the share
+// read past the ceiling for the first seconds and the trial showed as lost, told
+// the player to abandon it, and then recovered on its own. A colony has to exist
+// before it can fall: below this headcount the share is not a verdict.
+export const BLIGHT_JUDGED_FROM = 10;
 
 // The Slave-Maker. Polyergus, which raids other nests for brood and cannot feed
 // itself. The mechanic is already built as her active; this applies the same
@@ -72,7 +77,8 @@ export const REPLETE_TARGET_FOOD = 400000;
 
 export const FAIL_KINDS = {
   blight: {
-    test: game => blightShare(game) >= BLIGHT_CEILING,
+    test: game => ((game.run && game.run.population) || 0) >= BLIGHT_JUDGED_FROM &&
+      blightShare(game) >= BLIGHT_CEILING,
     rule: "The colony falls when the infected are " +
       Math.round(100 * BLIGHT_CEILING) + "% of it. Exiling is the only cure.",
     lost: "The fungus has the nest. Abandon the trial to found a clean colony."
