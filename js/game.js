@@ -31,6 +31,7 @@ import {
   naniticLifespan,
   SOLDIER_RANKS,
   RANK_IDS,
+  specialistOf,
   soldierCount,
   RALLY_COOLDOWN,
   RALLY_DURATION,
@@ -145,6 +146,7 @@ import { initHunt, huntTick, huntUnlocked, marchTick, mergeTier, heldCells,
   seedBoard, canOccupy,
   garrisonedGuards, clampGarrisons } from "./hunt.js";
 import { openLevels } from "./worldmap.js";
+import { territoryTick, territoryOpen } from "./territory.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
 import { awardTrophy, trophyCount } from "./trophies.js";
@@ -197,7 +199,7 @@ function blankGame() {
     trophies: {},
     trophyKills: {},
     ants: { nanitic: 0, forager: 0, bigforager: 0, excavator: 0, nurse: 0, soldier: 0,
-      major: 0, supermajor: 0, guard: 0 },
+      major: 0, supermajor: 0, guard: 0, patroller: 0, raider: 0, sprayer: 0 },
     bigForagers: [],
     foragersSinceBig: 0,
     protein: 0,
@@ -1132,6 +1134,25 @@ export function trainSoldiers(index, count) {
   return { trained: n - lost, lost, spent: n * to.cost };
 }
 
+// A specialist is trained from a plain soldier, for protein, and nobody dies
+// of it: the job is learned, not grown into. They open with the Territory.
+export function specialistTrainable(id) {
+  const job = specialistOf(id);
+  if (!job || !territoryOpen(game)) return 0;
+  return Math.max(0, Math.min(game.ants.soldier || 0, Math.floor(game.protein / job.cost)));
+}
+
+export function trainSpecialists(id, count) {
+  const job = specialistOf(id);
+  const n = Math.min(Math.floor(count), specialistTrainable(id));
+  if (!job || !(n > 0)) return null;
+  game.protein -= n * job.cost;
+  game.ants.soldier -= n;
+  game.ants[id] = (game.ants[id] || 0) + n;
+  game.stats.trained = (game.stats.trained || 0) + n;
+  return { id, trained: n, spent: n * job.cost };
+}
+
 export function setQueenName(name) {
   game.queenName = String(name || "").slice(0, 24);
   return game.queenName;
@@ -1695,6 +1716,8 @@ export function tick(dt, background) {
     }
     // the wider map opens a level at a time as the nest grows (worldmap.js)
     openLevels(game, runPeakCount(game, "population"));
+    // and the Territory fights itself: pushes out and pushes back (territory.js)
+    territoryTick(game, dt);
   }
 
   // The Blight. Infection grows on the infected and on the share it already

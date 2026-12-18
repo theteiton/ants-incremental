@@ -11,11 +11,16 @@ const PALETTES = {
   // and heavier, not as three unrelated ants.
   major: { d: "#5c1e17", h: "#7a281e", t: "#69231a", b: "#551b14", a: "#3f120c" },
   supermajor: { d: "#4a1712", h: "#652018", t: "#571b15", b: "#451410", a: "#330d08" },
-  guard: { d: "#3a110d", h: "#521913", t: "#461510", b: "#360f0b", a: "#260805" }
+  guard: { d: "#3a110d", h: "#521913", t: "#461510", b: "#360f0b", a: "#260805" },
+  // the specialists, placeholder colouring on the soldier's body like the grades
+  patroller: { d: "#5e3a1c", h: "#7a4c24", t: "#6a4220", b: "#55341a", a: "#3e2410" },
+  raider: { d: "#6b2a3c", h: "#8a344c", t: "#772e43", b: "#632738", a: "#4a1a28" },
+  sprayer: { d: "#5a5a1c", h: "#767624", t: "#666620", b: "#52521a", a: "#3c3c10" }
 };
 
 // the grades share the soldier's silhouette for now
-const BODY_ALIAS = { major: "soldier", supermajor: "soldier", guard: "soldier" };
+const BODY_ALIAS = { major: "soldier", supermajor: "soldier", guard: "soldier",
+  patroller: "soldier", raider: "soldier", sprayer: "soldier" };
 
 const EXTRA = {
   g: "#7fa653",

@@ -39,6 +39,8 @@ import {
   affordableProtein,
   autoCaste,
   trainSoldiers,
+  trainSpecialists,
+  specialistTrainable,
   trainCost,
   trainLossChance,
   trainableCount,
@@ -206,7 +208,10 @@ import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
 // the static headings showed and none of the live content did.
 import { fmtFactor } from "./panels.js";
 import { RAID_UNLOCK } from "./raids.js";
-import { huntTerritory } from "./ants.js";
+import { huntTerritory, SPECIALISTS } from "./ants.js";
+import { territoryOpen, territory, reachable, targetPower, offence, patrolDefence,
+  heldCount, nestsTaken, nextTarget, setTerritoryPick, setTerritoryAuto,
+  territoryHuntMult, sprayCut, SORTIE_SECONDS, RIVAL_RAID_SECONDS } from "./territory.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
   setGarrison, garrisonAvailable, garrisonedGuards, marchShare, areaById} from "./hunt.js";
@@ -842,9 +847,27 @@ function drawSectors(ctx, cells, size, pick, colours) {
     ctx.arc(cx, cy, r1, a0, a1);
     ctx.arc(cx, cy, r0, a1, a0, true);
     ctx.closePath();
-    ctx.strokeStyle = i === pick ? colours.text : colours.line;
-    ctx.lineWidth = i === pick ? 2.5 : 1;
+    if (cell.held) {
+      ctx.fillStyle = colours.good;
+      ctx.globalAlpha = 0.4;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    const next = i === colours.next;
+    ctx.strokeStyle = i === pick || next ? colours.text : colours.line;
+    ctx.lineWidth = i === pick ? 2.5 : next ? 1.5 : 1;
+    if (next && ctx.setLineDash) ctx.setLineDash([size * 0.012, size * 0.012]);
     ctx.stroke();
+    if (next && ctx.setLineDash) ctx.setLineDash([]);
+    if (cell.taken && colours.rivals) {
+      const mid = (a0 + a1) / 2;
+      const mr = (r0 + r1) / 2;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(mid) * mr, cy + Math.sin(mid) * mr, Math.max(4, size * 0.014), 0, Math.PI * 2);
+      ctx.strokeStyle = colours.good;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     if (cell.rival && colours.rivals) {
       const mid = (a0 + a1) / 2;
       const mr = (r0 + r1) / 2;
@@ -871,8 +894,10 @@ function drawWorldMap(ctx, size, colours) {
     ctx.drawImage(ground, 0, 0, size, size);
     ctx.restore();
   }
+  const next = index === 1 && shown.open && territoryOpen(game) && territory(game).auto !== false
+    ? nextTarget(game) : -1;
   drawSectors(ctx, shown.cells, size, shown.open ? (mapPicks[index] ?? -1) : -1,
-    Object.assign({ rivals: shown.open }, colours));
+    Object.assign({ rivals: shown.open, next }, colours));
   // the level below, which is where the colony actually is
   const cx = size / 2, cy = size / 2, inner = size * 0.11;
   ctx.beginPath();
@@ -987,6 +1012,9 @@ function renderWorldInfo() {
   const shown = shownCells(mapLevel);
   setHidden(el("huntControls"), true);
   setHidden(el("huntGarrison"), true);
+  setHidden(el("territoryControls"), true);
+  setHidden(el("territoryLog"), true);
+  if (mapLevel === 1 && shown.open && territoryOpen(game)) { renderTerritory(shown.cells); return; }
   if (!shown.open) {
     setText(el("huntSummary"), level.name + ", " + level.span + " across. " + level.note);
     setText(el("huntHint"), "It opens when the nest reaches " + fmt(level.unlockAt) +
@@ -1007,6 +1035,76 @@ function renderWorldInfo() {
   setText(el("huntHint"), (kind ? kind.name : cell.kind) + (word ? ", " + word : "") + ". " +
     (kind ? kind.note : "") +
     (cell.rival ? " A " + cell.rival + " colony holds it." : ""));
+}
+
+// The Territory, the one wider level that is fought over (territory.js). The
+// colony pushes and defends on its own; all the player chooses is where next.
+function territoryLine(event) {
+  if (!event) return "";
+  const cells = territory(game).cells;
+  const cell = cells[event.cell];
+  const kind = cell ? kindOf(1, cell.kind) : null;
+  const where = (kind ? kind.name : "a sector") + " at ring " + (cell ? cell.ring : "?");
+  const dead = Object.values(event.dead || {}).reduce((n, v) => n + v, 0);
+  if (event.kind === "sortie") {
+    return "Took " + where + (event.rival ? " and the " + event.rival + " nest in it" : "") +
+      (event.captured > 0 ? ", " + fmt(event.captured) + " brood carried home" : "") +
+      (dead > 0 ? ", " + fmt(dead) + " lost" : ", nobody lost") + ".";
+  }
+  return (event.won ? "Patrollers held " : "Lost ") + where + " to the " + event.rival +
+    " colony" + (dead > 0 ? ", " + fmt(dead) + " Patrollers lost" : "") + ".";
+}
+
+function renderTerritory(cells) {
+  const t = territory(game);
+  const held = heldCount(game);
+  const nests = nestsTaken(game);
+  const rivals = cells.filter(c => c.rival).length;
+  setText(el("huntSummary"), "Territory, 30 m across. " + held + " of " + cells.length + " sectors held" +
+    (nests ? ", " + nests + (nests === 1 ? " rival nest" : " rival nests") + " taken" : "") +
+    (rivals ? ", " + rivals + (rivals === 1 ? " rival nest" : " rival nests") +
+      (nests ? " still standing" : " in it") : "") +
+    ". Hunting x" + fmtFactor(territoryHuntMult(game)) + ".");
+  const pick = mapPicks[1] ?? -1;
+  const cell = pick >= 0 ? cells[pick] : null;
+  const strength = offence(game);
+  const cut = sprayCut(game);
+  let hint;
+  if (!cell) {
+    const next = t.auto !== false ? nextTarget(game) : -1;
+    hint = t.auto === false
+      ? "The colony is holding what it has. Tick the box to let it push outward again."
+      : next < 0
+        ? "Every sector the colony can reach is held."
+        : "The next push, every " + Math.round(SORTIE_SECONDS / 60 * 10) / 10 + " minutes, goes to the dashed sector" +
+          (strength >= targetPower(game, cells[next]) ? "." : ", once the column is strong enough. It needs " +
+            fmt(targetPower(game, cells[next])) + " and has " + fmt(strength) + ".");
+    hint += " Tap a sector to choose where it goes instead. Neighbours push back every " +
+      Math.round(RIVAL_RAID_SECONDS / 60) + " minutes, against Patrollers worth " + fmt(patrolDefence(game)) + ".";
+  } else {
+    const kind = kindOf(1, cell.kind);
+    const word = heightWord(cell);
+    hint = (kind ? kind.name : cell.kind) + (word ? ", " + word : "") + ". " + (kind ? kind.note : "");
+    if (cell.held) {
+      hint += cell.taken ? " Taken from a " + cell.taken + " colony; it is the colony's now." : " The colony holds it.";
+    } else {
+      if (cell.rival) hint += " A " + cell.rival + " colony holds it.";
+      hint += reachable(game, pick)
+        ? " Taking it needs " + fmt(targetPower(game, cell)) + (cut > 0 ? " after the Sprayers" : "") +
+          "; the column has " + fmt(strength) + "."
+        : " Out of reach: take a sector next to it first.";
+    }
+  }
+  setText(el("huntHint"), hint);
+  const canPick = cell && !cell.held && reachable(game, pick);
+  setHidden(el("territoryControls"), false);
+  setHidden(el("territoryPick"), !canPick);
+  setText(el("territoryPick"), t.pick === pick && canPick ? "Pushing here next" : "Push here next");
+  setText(el("territoryTarget"), "");
+  el("territoryAuto").checked = t.auto !== false;
+  const log = (t.log || []).slice(0, 3).map(territoryLine).filter(Boolean);
+  setHidden(el("territoryLog"), !log.length);
+  if (log.length) setText(el("territoryLog"), log.join(" "));
 }
 
 function renderHunt() {
@@ -1393,15 +1491,95 @@ function trainAmount() {
 
 let lastTraining = null;
 
+// The specialists open with the Territory, not with the Siege: they are jobs
+// for the wider map, so a colony can have them before it has any grades.
+const specialistRows = {};
+
+function specialistAmount() {
+  const n = parseAmount(el("specialistAmount").value);
+  return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+function specialistStat(job) {
+  const parts = [];
+  if (job.march > 0) parts.push(fmt(job.march) + "× on a push");
+  if (job.patrol > 0) parts.push(fmt(job.patrol) + "× holding ground");
+  parts.push(fmt(job.gate) + "× at the gate");
+  parts.push(job.hunt > 0 ? "hunts at " + fmt(job.hunt * 100) + "%" : "never hunts");
+  return parts.join(" · ");
+}
+
+function buildSpecialists() {
+  const list = el("specialistList");
+  SPECIALISTS.forEach(job => {
+    const row = document.createElement("div");
+    row.className = "rank-row";
+    const art = document.createElement("div");
+    art.className = "caste-art";
+    art.appendChild(spriteFor(job.id, 3));
+    const body = document.createElement("div");
+    body.innerHTML = '<span class="rank-name"></span><span class="rank-role"></span>' +
+      '<span class="rank-stat"></span>';
+    const count = document.createElement("div");
+    count.className = "rank-count";
+    const train = document.createElement("div");
+    train.className = "rank-train";
+    const button = document.createElement("button");
+    const note = document.createElement("span");
+    note.className = "dim";
+    train.append(button, note);
+    button.onclick = () => { trainSpecialists(job.id, specialistAmount()); render(); };
+    row.append(art, body, count, train);
+    watch(row, { title: CASTES[job.id].name, body: CASTES[job.id].role,
+      note: () => fmt(game.ants[job.id] || 0) + " in the colony. In plain soldiers she is worth " +
+        specialistStat(job) + ". Trained from a plain soldier for " + fmt(job.cost) +
+        " protein; nobody dies of it." });
+    specialistRows[job.id] = { row, button, note, count,
+      name: body.querySelector(".rank-name"), role: body.querySelector(".rank-role"),
+      stat: body.querySelector(".rank-stat") };
+    list.appendChild(row);
+  });
+}
+
+function renderSpecialists() {
+  const open = territoryOpen(game);
+  el("specialistBody").hidden = !open;
+  if (!open) return false;
+  el("specialistIntro").textContent =
+    "Jobs for the Territory, each trained from a plain soldier. Raiders and Sprayers lead every push " +
+    "outward, and Raiders carry a rival nest's brood home; Patrollers hold the ground once it is taken. " +
+    "Raiders are weak at the gate, so a nest that trains too many of them leaves its own door open.";
+  const n = specialistAmount();
+  for (const job of SPECIALISTS) {
+    const ui = specialistRows[job.id];
+    const held = game.ants[job.id] || 0;
+    setText(ui.name, CASTES[job.id].name);
+    setText(ui.role, CASTES[job.id].role);
+    setText(ui.stat, specialistStat(job));
+    setText(ui.count, fmt(held));
+    ui.row.classList.toggle("locked", held <= 0);
+    const can = Math.min(n, specialistTrainable(job.id));
+    ui.button.disabled = can <= 0;
+    setText(ui.button, "Train " + fmt(can) + " → " + CASTES[job.id].name);
+    setText(ui.note, fmt(job.cost) + " protein each");
+  }
+  el("specialistNote").textContent = "Protein banked: " + fmt(game.protein) + ". " +
+    fmt(game.ants.soldier || 0) + " plain soldiers to train from.";
+  return true;
+}
+
 function renderUnits() {
   const open = unitsUnlocked();
+  const jobs = renderSpecialists();
   el("unitsLocked").hidden = open;
   el("unitsBody").hidden = !open;
   if (!open) {
     el("unitsLocked").textContent =
       "Locked. The colony has never had to make a better soldier, so it does not know how. " +
       "Clear one level of Endless Siege on the Trials tab and this opens — the trial that " +
-      "demands soldiers is the one that teaches them.";
+      "demands soldiers is the one that teaches them." +
+      (jobs ? " The specialists below are another matter: they opened with the Territory."
+        : " The specialists open sooner, with the Territory on the map.");
     return;
   }
   el("unitsIntro").textContent =
@@ -3016,6 +3194,12 @@ el("huntSend").onclick = () => {
   render();
 };
 el("huntRecall").onclick = () => { recallMarch(game); render(); };   // all of them
+el("territoryPick").onclick = () => {
+  const pick = mapPicks[1] ?? -1;
+  if (pick >= 0) setTerritoryPick(game, pick);
+  render();
+};
+el("territoryAuto").onchange = event => { setTerritoryAuto(game, event.target.checked); render(); };
 el("networkBudBtn").onclick = () => {
   const spots = buddableCells(game);
   if (!spots.length) return;
@@ -3264,6 +3448,7 @@ setInstinctBuyer(id => { if (buyInstinct(id)) render(); });
 buildLibraryTabs();
 buildCombatTabs();
 buildRanks();
+buildSpecialists();
 buildSettingsTabs();
 buildSettings({
   refresh: render,

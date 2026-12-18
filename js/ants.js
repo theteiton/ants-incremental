@@ -83,6 +83,27 @@ export const CASTES = {
     unlockAt: 256,
     layable: false,
     role: "Her head is a living door, shaped to plug the tunnel. She never leaves it, and never hunts."
+  },
+  // The specialists. Not a grade above a soldier but a job beside her: each is
+  // trained from a plain soldier and is worth more in one place and less in
+  // every other. They exist for the Territory (territory.js), and open with it.
+  patroller: {
+    name: "Patroller",
+    unlockAt: 256,
+    layable: false,
+    role: "Walks the edge of the territory and meets the neighbours first. Holds the ground the colony has taken."
+  },
+  raider: {
+    name: "Raider",
+    unlockAt: 256,
+    layable: false,
+    role: "Built for the column, not the gate. Leads every push into new ground and carries rival brood home."
+  },
+  sprayer: {
+    name: "Sprayer",
+    unlockAt: 256,
+    layable: false,
+    role: "Sprays formic acid before the fight starts, so whatever holds the ground meets the column already weakened."
   }
 };
 
@@ -98,6 +119,32 @@ export const SOLDIER_RANKS = [
 
 export const RANK_IDS = SOLDIER_RANKS.map(r => r.id);
 
+// What each specialist is worth, in plain soldiers, in each place she can be:
+// `gate` at the nest, `march` in a push into the Territory, `patrol` holding
+// ground the colony has already taken, and `hunt` as a share of a plain
+// soldier's protein. Trained from a soldier for `cost` protein, nobody lost.
+//
+// The jobs come from real ants. Pogonomyrmex barbatus sends patrollers out
+// first and it is the patrollers who fight the neighbours; slave-making species
+// raid other nests and carry the larvae and pupae home; Formica wood ants spray
+// formic acid at whatever threatens them. The Phragmotic Guard already plays the
+// door-plugging head of Colobopsis and Cephalotes, so there is no second one.
+export const SPECIALISTS = [
+  { id: "patroller", gate: 1, march: 0.5, patrol: 6, hunt: 1, cost: 60 },
+  { id: "raider", gate: 0.5, march: 4, patrol: 0, hunt: 0.5, cost: 90, carry: 1 },
+  { id: "sprayer", gate: 2, march: 1, patrol: 0, hunt: 0.25, cost: 150 }
+];
+
+export const SPECIALIST_IDS = SPECIALISTS.map(s => s.id);
+
+export function specialistOf(id) {
+  return SPECIALISTS.find(s => s.id === id) || null;
+}
+
+// Everything that fights, cheapest first: a won fight takes the plain soldiers,
+// then the specialists, then the grades protein was spent on.
+export const FIGHTER_IDS = ["soldier"].concat(SPECIALIST_IDS, RANK_IDS.slice(1));
+
 export function rankAt(index) {
   return SOLDIER_RANKS[index] || null;
 }
@@ -112,7 +159,7 @@ export function rankOf(id) {
 // the army had already passed.
 export function soldierCount(game) {
   let total = 0;
-  for (const id of RANK_IDS) total += game.ants[id] || 0;
+  for (const id of FIGHTER_IDS) total += game.ants[id] || 0;
   return total;
 }
 

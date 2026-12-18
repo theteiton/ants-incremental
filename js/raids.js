@@ -1,5 +1,6 @@
 import { capPerExcavator, effectTotal, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
-  SOLDIER_RANKS, RANK_IDS, rankOf, soldierCount } from "./ants.js";
+  SOLDIER_RANKS, FIGHTER_IDS, rankOf, specialistOf, SPECIALISTS, soldierCount } from "./ants.js";
+import { territoryHuntMult } from "./territory.js";
 import { prestigeSoldierMult } from "./prestige.js";
 import { instinctCombat, instinctProtein } from "./instincts.js";
 import {
@@ -64,8 +65,8 @@ const COMBAT_EFFECT = {
 
 // Lowest rank first, so the ants you spent protein on are the last to fall,
 // and every soldier grade still dies before the castes that feed the colony.
-export const DEATH_ORDER = ["soldier", "major", "supermajor", "guard",
-  "forager", "bigforager", "nanitic", "nurse", "excavator"];
+export const DEATH_ORDER = ["soldier", "patroller", "raider", "sprayer",
+  "major", "supermajor", "guard", "forager", "bigforager", "nanitic", "nurse", "excavator"];
 
 // A won raid is not free. Losses scale with how close it was, so an army that
 // barely holds is chewed down and one that overmatches walks away almost whole
@@ -94,6 +95,8 @@ export function combatPerRank(game, id) {
 
 export function combatPerCaste(game, caste) {
   if (rankOf(caste)) return combatPerRank(game, caste);
+  const job = specialistOf(caste);
+  if (job) return combatPerSoldier(game) * job.gate;
   if (caste === "bigforager") {
     return effectTotal(game, COMBAT_EFFECT.forager) * BIG_FORAGER_COMBAT_MULT;
   }
@@ -162,6 +165,7 @@ export function hunting(game) {
 export function huntingSoldiers(game) {
   let effective = 0;
   for (const rank of SOLDIER_RANKS) effective += (game.ants[rank.id] || 0) * rank.hunt;
+  for (const job of SPECIALISTS) effective += (game.ants[job.id] || 0) * job.hunt;
   return effective;
 }
 
@@ -177,7 +181,7 @@ export function huntRate(game) {
   return (1 - away) * huntingSoldiers(game) * HUNT_PROTEIN_PER_SOLDIER *
     (1 + effectTotal(game, "proteinYield")) *
     passiveHunt(game) * speciesHuntMult(game) * instinctProtein(game) *
-    trophySpeed(game) * trophyHunt(game);
+    trophySpeed(game) * trophyHunt(game) * territoryHuntMult(game);
 }
 
 
@@ -454,12 +458,12 @@ export function raidImminent(game) {
   return raidsUnlocked(game) && game.raidTimer <= RAID_WARNING;
 }
 
-// Only the ranks, lowest first. A won raid costs soldiers and nothing else --
+// Only the fighters, cheapest first. A won raid costs soldiers and nothing else --
 // the workers never came out.
 function killSoldiers(game, toll) {
   const dead = {};
   let remaining = Math.floor(toll);
-  for (const id of RANK_IDS) {
+  for (const id of FIGHTER_IDS) {
     if (remaining <= 0) break;
     const held = game.ants[id] || 0;
     if (held <= 0) continue;

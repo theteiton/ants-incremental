@@ -200,6 +200,12 @@
           <button id="huntPost">Post a Guard</button>
           <button id="huntUnpost" hidden>Bring her home</button>
         </div>
+        <div class="hunt-controls" id="territoryControls" hidden>
+          <span id="territoryTarget"></span>
+          <button id="territoryPick">Push here next</button>
+          <label class="field inline"><input type="checkbox" id="territoryAuto" checked> push outward on its own</label>
+        </div>
+        <p class="hunt-march" id="territoryLog" hidden></p>
         <p class="hunt-march" id="huntMarch" hidden></p>
         <button id="huntRecall" hidden>Call them home</button>
       </div>
@@ -222,6 +228,17 @@
           <span class="dim" id="trainNote"></span>
         </div>
         <p class="dim" id="trainRecord"></p>
+      </div>
+      <div id="specialistBody" hidden>
+        <h2>Specialists</h2>
+        <p class="dim" id="specialistIntro"></p>
+        <div class="rank-list" id="specialistList"></div>
+        <div class="train-row">
+          <label class="field inline">Train
+            <input type="text" id="specialistAmount" value="10" spellcheck="false" title="Accepts 10, 1k, 25k">
+          </label>
+          <span class="dim" id="specialistNote"></span>
+        </div>
       </div>
     </div>
 

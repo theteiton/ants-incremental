@@ -96,6 +96,7 @@ js/bestiary.js      the forty-nine creatures, their bands and the modifier words
 js/hunt.js          the board, the march, held ground and the merged tiers
 js/terrain.js       the land under the board: seeded noise, height, relief (from WGS Engine)
 js/worldmap.js      the wider map: four levels beyond the board, opened by nest size
+js/territory.js     the Territory fights: auto pushes, rival raids, specialists' jobs
 js/trophies.js      what is kept from what the colony beats
 js/sprites.js       pixel art drawn onto canvas
 js/ui.js            tab shell, header, brood controls, frame loop
@@ -153,7 +154,7 @@ This is settled. Do not redesign it. If you think something is wrong, say so in 
 
 Last updated 3 September 2026. Published and playable at the Pages URL below.
 
-**18 December 2026 (local branch `fix-bugs-wgs-map`, not shipped).** Fixed from the playtest: Standing Orders no longer waits on an egg dearer than the food cap (the Honeypot freeze at 7,213 ants), Blight is judged only from 10 ants, the Matriline hint no longer sends a player who has begun a line back to the jelly gate, and the Repletes ask reads "Hold … food banked at once". The Hunt board now has land under it, and a four-level world map beyond it (view only so far); see the Hunt section.
+**18 December 2026 (local branch `fix-bugs-wgs-map`, not shipped).** Fixed from the playtest: Standing Orders no longer waits on an egg dearer than the food cap (the Honeypot freeze at 7,213 ants), Blight is judged only from 10 ants, the Matriline hint no longer sends a player who has begun a line back to the jelly gate, and the Repletes ask reads "Hold … food banked at once". The Hunt board now has land under it, and a four-level world map beyond it; the Territory level is fought over automatically, with three new specialist castes (Patroller, Raider, Sprayer). See the Hunt section.
 
 **Built and working.** The founding phase plays end to end: the queen sheds her wings for 100 `reserves`, eggs cost 20 reserves each until the first worker emerges, the first four workers emerge as `nanitics` regardless of the caste chosen, and from then on eggs cost food and hatch into the selected caste. Foragers, excavators and nurses all do their jobs. Population gates at 16 / 64 / 256 are in.
 
@@ -691,8 +692,36 @@ it can show, so two zooms agree on the ground they share). A level opens by the
 run's peak population (2,500 / 25,000 / 250,000 / 2.5M — `unlockAt`, untuned)
 and its thirty sectors are generated then and **kept in `hunt.world`**, so the
 ground and the rival colonies stay as first drawn even if the generator
-changes. Locked levels show under fog from the same seed. Phase 1 is view-only:
-combat still happens on the doorstep, and the Combat tab opens on the map.
+changes. Locked levels show under fog from the same seed. The Combat tab opens
+on the map. Meadow, Valley and Coast are still view-only.
+
+**The Territory is fought over, and nobody plays the fights.** `js/territory.js`
+runs two clocks on the kept Territory sectors: every 150 s the colony pushes
+into one reachable sector (ring 1, or next to held ground) — the player's pick
+if they set one, else the easiest — and it **only marches at a fight it wins**,
+so a push costs bodies by closeness (`SORTIE_LOSS` × closeness³) and never a
+rout. Every 300 s a rival nest pushes back at the nearest held sector, met by
+the Patrollers plus a tenth of home defence; losing gives the sector up and
+kills Patrollers, never workers. A sector's strength is `monsterPower` × 0.75 ×
+1.5 per ring × 2 for a rival nest, so the Territory scales with the nest the
+way raids do. **It pays protein, never food**: hunting ×(1 + 0.04 per sector +
+0.1 per rival nest taken), and a rival nest's brood comes home with the Raiders
+as foragers, only into room under the cap. Protein's food value is
+self-normalising (`foodPerProtein` divides by the protein rate), so the food
+bound is untouched.
+
+**The specialists are jobs, not grades** (`SPECIALISTS` in ants.js): Patroller,
+Raider and Sprayer, trained from a plain soldier for protein with nobody lost,
+opening with the Territory rather than the Siege. Each is worth a different
+number of soldiers at the gate, on a push and holding ground; Sprayers cut a
+target's strength by up to 40% when they are a fifth of the column. They count
+as soldiers everywhere (`FIGHTER_IDS`), and die after plain soldiers and before
+the grades. Their jobs are taken from real ants (Pogonomyrmex patrollers,
+slave-maker brood raids, Formica acid); the door-plugging head is already the
+Phragmotic Guard. Measured with the harness player: with lineage, 27 of 30
+sectors in about two and a half hours and hunting ×2.08; without lineage the
+harness army never matches a raid and takes nothing. A nest that converts too
+many soldiers to Raiders (gate 0.5) loses raids at home.
 
 ---
 
