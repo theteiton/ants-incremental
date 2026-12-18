@@ -291,6 +291,7 @@ export { MONSTERS, BANDS, BAND_TOP_GRADE, bandById } from "./bestiary.js";
 // separate crashes, each of which only fired on one code path.
 import { MODIFIERS, MODIFIER_WEIGHTS, modifierById, topGradeFor, monsterById,
   monsterChoices, monsterFullName, modifierPower } from "./bestiary.js";
+import { heightEdge } from "./terrain.js";
 import { cellPower, marchShare, territoryStrength, territoryProtein,
   garrisonedGuards, clampGarrisons, holdPressure, clearBase } from "./hunt.js";
 import { awardTrophy, trophyStrength, trophyProtein, trophySpeed, trophyHunt,
@@ -567,8 +568,10 @@ export function resolveRaid(game, cell, attacking) {
   // gently at a fifth of it, x5 with the whole of it held. Expansion pays in
   // food and costs in exposure, so rushing every cell is not free.
   const pressure = attacking ? 1 : holdPressure(game);
+  // ...and the ground itself takes a side: uphill is harder whichever way the
+  // fight runs (terrain.js), mean-neutral across a circle.
   const power = (cell
-    ? cellPower(game, cell, monsterPower(game))
+    ? cellPower(game, cell, monsterPower(game)) * heightEdge(cell, attacking)
     : monsterPower(game) * modifierPower(monsterById(which), game.monsterMod)) * pressure;
   // Three different bodies of soldiers can be the ones fighting, and which it
   // is depends entirely on where the battle is:

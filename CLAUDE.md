@@ -92,6 +92,7 @@ js/challenges.js    the trials: debuff and reward curves, what each one does
 js/library.js       the lexicon and the player-facing changelog
 js/bestiary.js      the forty-nine creatures, their bands and the modifier words
 js/hunt.js          the board, the march, held ground and the merged tiers
+js/terrain.js       the land under the board: seeded noise, height, relief (from WGS Engine)
 js/trophies.js      what is kept from what the colony beats
 js/sprites.js       pixel art drawn onto canvas
 js/ui.js            tab shell, header, brood controls, frame loop
@@ -148,6 +149,8 @@ This is settled. Do not redesign it. If you think something is wrong, say so in 
 ## Current state
 
 Last updated 3 September 2026. Published and playable at the Pages URL below.
+
+**18 December 2026 (local branch `fix-bugs-wgs-map`, not shipped).** Fixed from the playtest: Standing Orders no longer waits on an egg dearer than the food cap (the Honeypot freeze at 7,213 ants), Blight is judged only from 10 ants, the Matriline hint no longer sends a player who has begun a line back to the jelly gate, and the Repletes ask reads "Hold … food banked at once". The Hunt board now has land under it; see the Hunt section.
 
 **Built and working.** The founding phase plays end to end: the queen sheds her wings for 100 `reserves`, eggs cost 20 reserves each until the first worker emerges, the first four workers emerge as `nanitics` regardless of the caste chosen, and from then on eggs cost food and hatch into the selected caste. Foragers, excavators and nurses all do their jobs. Population gates at 16 / 64 / 256 are in.
 
@@ -661,6 +664,21 @@ decision the game was short of.
 marched filled 27 of 30 cells in an hour, which is exactly the wall of red the
 design refused — a full board reads as "you have already lost" rather than as
 somewhere to go. Capped at ten, the pressure is real and the board stays legible.
+
+**The board stands on land, and the land is seeded.** `js/terrain.js` is adapted
+from WGS Engine (its cyrb128/sfc32 generator, simplex fbm and ridged noise, and
+the hill-shade). `hunt.land` is a seed rolled per nest and kept through merges;
+the tier picks the slice, so each circle out is new ground in the same country.
+A cell's `elev` and `wet` are **ranks within its circle**, 0 to 1, so every
+circle has the same spread. The mix of ground kinds is still rolled with the
+same weights and only **placed** by fit (ridges high, seeps and loam low,
+aphids damp, seed beds dry); measured over 3,000 boards the food territory of a
+full board is unchanged (0.6417 both ways). **High ground takes a side:**
+`heightEdge` multiplies a march's foe by `1 + HEIGHT_EDGE × (elev - 0.5)` and a
+breach's by the reverse — ±15% at the extremes, exactly ×1.000 averaged over a
+circle, so it decides where a fight is hard and not how hard the Hunt is.
+`HEIGHT_EDGE = 0` takes it out. A save from before it keeps its ground kinds and
+is only surveyed for height.
 
 ---
 

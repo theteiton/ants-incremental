@@ -5,11 +5,12 @@
 // ground multiplies foraging, so the army becomes leverage on the 79.4% that
 // goes to foragers rather than a tax on it. That is the whole idea.
 //
-// Imports nothing but bestiary.js, which is itself a leaf: ants.js needs the
+// Imports nothing but bestiary.js and terrain.js, which are both leaves: ants.js needs the
 // territory figure and raids.js needs the board, so this has to sit below both.
 
 import { monsterChoices, monsterById, modifierById, topGradeFor, monsterFullName,
   MODIFIERS, modifierPower } from "./bestiary.js";
+import { newLandSeed, surveyCells, placeAreas } from "./terrain.js";
 
 export const SECTORS = 6;
 export const RINGS = 5;
@@ -119,16 +120,43 @@ export function huntUnlocked(game) {
   return !!(game.hunt && game.hunt.open);
 }
 
+// How well each kind of ground suits a spot, from its height and wetness (both
+// ranks in [0, 1] within the circle, so 0.5 is the middle of this board). The
+// order is who chooses first: the rarest and most particular ground goes down
+// before the plain kinds, and foraging ground, which grows anywhere, takes what
+// is left. Only WHERE a kind sits changes; how many of each was rolled does not.
+const AREA_ORDER = ["seep", "ridge", "loam", "aphid", "seedbed", "midden", "carrion", "forage"];
+
+function areaFit(id, elev, wet) {
+  switch (id) {
+    case "ridge": return elev * 2 - wet * 0.3;               // the tops
+    case "seep": return wet * 1.5 + (1 - elev);              // warm and wet and low
+    case "loam": return (1 - elev) * 1.5 + wet * 0.3;        // soil collects in hollows
+    case "aphid": return wet * 1.5 - Math.abs(elev - 0.5);   // green, damp, midslope
+    case "seedbed": return (1 - wet) * 1.5 - Math.abs(elev - 0.6); // dry open grass
+    case "midden": return 1 - Math.abs(elev - 0.4) * 2;      // an old nest, on a shoulder
+    case "carrion": return 1 - Math.abs(wet - 0.5) * 2;      // wherever it fell
+    default: return 0;
+  }
+}
+
 // ------------------------------------------------------------------ the board
 // A fresh circle is rolled, not laid out, so no two are the same and a player
 // is reading a new board each tier rather than the same thirty cells again.
-export function newBoard(rng) {
+// With a `land` seed the ground is surveyed first and each kind placed where it
+// belongs (terrain.js); without one it is the old independent roll, which is
+// what a test that only wants thirty cells still gets.
+export function newBoard(rng, land, tier) {
   const cells = [];
   for (let ring = 1; ring <= RINGS; ring++) {
     for (let sector = 0; sector < SECTORS; sector++) {
       cells.push({ ring, sector, area: rollArea(rng), monster: null, mod: null,
         held: false, guard: 0 });
     }
+  }
+  if (land) {
+    surveyCells(cells, land, tier || 0, RINGS, SECTORS);
+    placeAreas(cells, cells.map(c => c.area), areaFit, AREA_ORDER, rng);
   }
   return cells;
 }
@@ -188,8 +216,18 @@ export function holdPressure(game) {
 export function initHunt(game) {
   if (!game.hunt) game.hunt = {};
   const h = game.hunt;
-  if (!h.cells || h.cells.length !== CELLS) h.cells = newBoard();
   if (typeof h.tier !== "number") h.tier = 0;
+  // The lie of the land. A new nest (or a new flight, which drops the cells)
+  // gets new ground; a save from before there was any keeps the ground kinds it
+  // already had and is only surveyed for height, so nothing under the player
+  // changes but the relief.
+  if (!h.cells || h.cells.length !== CELLS) {
+    h.land = newLandSeed();
+    h.cells = newBoard(null, h.land, h.tier);
+  } else if (!h.land || h.cells.some(c => typeof c.elev !== "number")) {
+    if (!h.land) h.land = newLandSeed();
+    surveyCells(h.cells, h.land, h.tier, RINGS, SECTORS);
+  }
   if (typeof h.spawnTimer !== "number") h.spawnTimer = SPAWN_SECONDS;
   // a save from before the residents existed has an open board with none on it;
   // it is treated as already broken rather than retro-seeded under the player
@@ -476,7 +514,9 @@ export function mergeTier(game) {
   // postings, which is the whole of bringing them home -- the ants themselves
   // were never off the roster.
   // a new circle is rolled fresh, so the ground beyond is never the ground behind
-  h.cells = newBoard();
+  // the same country further out: the land seed stays and the tier moves the slice
+  if (!h.land) h.land = newLandSeed();
+  h.cells = newBoard(null, h.land, h.tier);
   h.baseLeft = 0;
   h.baseCount = 0;
   h.spawnTimer = SPAWN_SECONDS;

@@ -209,7 +209,8 @@ import { RAID_UNLOCK } from "./raids.js";
 import { huntTerritory } from "./ants.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
-  setGarrison, garrisonAvailable, garrisonedGuards, marchShare} from "./hunt.js";
+  setGarrison, garrisonAvailable, garrisonedGuards, marchShare, areaById} from "./hunt.js";
+import { paintLand, heightEdge, heightWord } from "./terrain.js";
 import { BANDS, MONSTERS, topGradeFor, bandById, trophyKindAt,
   trophyGradeValue } from "./bestiary.js";
 import { bandMonsters, bandHeld, bandComplete, bandMultiplier, trophyGrade,
@@ -678,6 +679,56 @@ function renderNetwork() {
   }
 }
 
+// The ground under the board, painted once per circle by terrain.js and kept:
+// the noise is the expensive part and it only changes when the circle does.
+const GROUND_COLOURS = {
+  forage: [138, 122, 84], aphid: [96, 132, 72], seedbed: [176, 152, 88],
+  carrion: [128, 84, 72], midden: [104, 92, 80], ridge: [140, 136, 128],
+  loam: [92, 70, 52], seep: [72, 110, 118], default: [120, 110, 90]
+};
+const GROUND_PIXELS = 160;
+let groundKey = "";
+let groundImage = null;
+
+function groundLayer(h) {
+  if (!h || !h.land || !h.cells || typeof document === "undefined") return null;
+  const key = h.land + "|" + h.tier + "|" + h.cells.map(c => c.area).join(",");
+  if (key === groundKey) return groundImage;
+  groundKey = key;
+  groundImage = null;
+  // anything missing -- an old browser, the test shim -- and the map is drawn
+  // as it always was, on bare background
+  try {
+    const off = document.createElement("canvas");
+    if (!off || !off.getContext) return null;
+    off.width = GROUND_PIXELS;
+    off.height = GROUND_PIXELS;
+    const octx = off.getContext("2d");
+    if (!octx || !octx.createImageData || !octx.putImageData) return null;
+    const img = octx.createImageData(GROUND_PIXELS, GROUND_PIXELS);
+    img.data.set(paintLand(h.land, h.tier, h.cells, GROUND_PIXELS, GROUND_COLOURS, RINGS, SECTORS));
+    octx.putImageData(img, 0, 0);
+    groundImage = off;
+  } catch (e) {
+    groundImage = null;
+  }
+  return groundImage;
+}
+
+// "Deep loam, low ground" and what the height does to a march there
+function groundText(cell) {
+  if (!cell) return "";
+  const word = heightWord(cell);
+  return areaById(cell.area).name + (word ? ", " + word : "");
+}
+
+function edgeText(cell) {
+  const edge = heightEdge(cell, true);
+  const pct = Math.round((edge - 1) * 100);
+  if (pct === 0) return "the ground favours no one";
+  return pct > 0 ? "uphill, +" + pct + "% to it" : "downhill, " + pct + "% to it";
+}
+
 function drawHuntMap() {
   const canvas = el("huntMap");
   if (!canvas || !canvas.getContext) return;
@@ -699,6 +750,15 @@ function drawHuntMap() {
   const band = (size / 2 - inner) / RINGS;
   const cells = (game.hunt && game.hunt.cells) || [];
 
+  const ground = groundLayer(game.hunt);
+  if (ground && ctx.drawImage) {
+    ctx.save();
+    ctx.globalAlpha = 0.8;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(ground, 0, 0, size, size);
+    ctx.restore();
+  }
+
   for (let i = 0; i < cells.length; i++) {
     const cell = cells[i];
     const r0 = inner + (cell.ring - 1) * band;
@@ -711,7 +771,7 @@ function drawHuntMap() {
     ctx.closePath();
     ctx.fillStyle = cell.monster ? accent : cell.held ? good : "transparent";
     if (cell.monster || cell.held) {
-      ctx.globalAlpha = cell.monster ? 0.65 : 0.35;
+      ctx.globalAlpha = cell.monster ? 0.6 : 0.4;
       ctx.fill();
       ctx.globalAlpha = 1;
     }
@@ -768,7 +828,8 @@ function renderHunt() {
   setHidden(el("huntControls"), !canSend);
   if (canSend) {
     setText(el("huntTarget"), cellName(cell) + " at ring " + cell.ring +
-      ", strength " + fmt(cellPower(game, cell, monsterPower(game))) +
+      " on " + groundText(cell).toLowerCase() + " (" + edgeText(cell) + ")" +
+      ", strength " + fmt(cellPower(game, cell, monsterPower(game)) * heightEdge(cell, true)) +
       " against your " + fmt(combatPower(game)) + ".");
   }
   // Posting a Guard is the other half of the board. An ungarrisoned cell drags
@@ -790,9 +851,9 @@ function renderHunt() {
   }
 
   setText(el("huntHint"), cell
-    ? (cell.monster ? "" : cell.held
+    ? (groundText(cell) + ". " + (cell.monster ? "" : cell.held
         ? "Held. Nothing to fight here."
-        : "Empty ground — nothing holds it.")
+        : "Empty ground — nothing holds it.")).trim()
     : "Point at a cell to choose where to send the army.");
 
   // War Parties buys more than one column, so this is a list now. Each says
