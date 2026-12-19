@@ -1321,7 +1321,7 @@ body.map-open { overflow: hidden; }
   font-size: 9px; letter-spacing: 0.3px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-:root[data-screen="compact"] main { max-width: 680px; padding: 10px 10px 84px; }
+:root[data-screen="compact"] main { max-width: 680px; padding: 10px 10px 124px; }
 :root[data-screen="compact"] .columns { display: flex; flex-direction: column; }
 :root[data-screen="compact"] .col.action { order: -1; }
 :root[data-screen="compact"][data-tab="ants"] .col.action { order: 0; }
@@ -1331,14 +1331,14 @@ body.map-open { overflow: hidden; }
 }
 :root[data-screen="compact"] nav.tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 12;
-  margin: 0; gap: 2px; flex-wrap: nowrap; overflow-x: auto;
+  /* wraps to a second row rather than scrolling: Settings and the Library
+     sat off the right edge with nothing to say they were there */
+  margin: 0; gap: 2px; flex-wrap: wrap; justify-content: center;
   background: var(--header); border-top: 1px solid var(--line);
   padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
 }
-:root[data-screen="compact"] nav.tabs { scrollbar-width: none; }
-:root[data-screen="compact"] nav.tabs::-webkit-scrollbar { display: none; }
 :root[data-screen="compact"] nav.tabs button {
   flex: 0 0 auto; border: 0; background: transparent;
-  padding: 10px 10px; font-size: 13px; border-radius: 8px; min-height: 44px;
+  padding: 8px 9px; font-size: 12px; border-radius: 8px; min-height: 40px;
 }
 :root[data-screen="compact"] nav.tabs button.active { background: var(--panel2); color: var(--text); }

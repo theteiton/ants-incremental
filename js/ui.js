@@ -1063,8 +1063,11 @@ function drawAtlas(ctx, size, index) {
   }
 
   // the scale and north, as on any sheet of an atlas
-  const half = level.radius / 2;
-  const bar = scale / 2;
+  // a round length, about a fifth of the way across
+  const across = level.across || level.radius * 2;
+  const step = Math.pow(10, Math.floor(Math.log10(across / 5)));
+  const half = [5, 2, 1].map(k => k * step).find(v => v <= across / 5) || step;
+  const bar = (half / across) * 2 * scale;
   const bx = size * 0.05, by = size * 0.95;
   ctx.fillStyle = ATLAS_INK.ink;
   ctx.fillRect(bx, by - 3, bar, 3);
@@ -1093,7 +1096,9 @@ function atlasCellAt(x, y, size) {
   const board = mapBoard(mapLevel);
   if (!board || !board.open) return -1;
   const scale = size / 2 / REGION_VIEW;
-  return regionAt(board.geo.map, (x - size / 2) / scale, (y - size / 2) / scale);
+  const i = regionAt(board.geo.map, (x - size / 2) / scale, (y - size / 2) / scale);
+  // ground under fog is unknown: tapping it shows nothing, rather than what is there
+  return i >= 0 && atlasStates(mapLevel, board)[i] === "fog" ? -1 : i;
 }
 
 // The canvas is drawn at the size it is shown, so a full-width map on a phone
@@ -1104,10 +1109,37 @@ function mapPixels(canvas) {
   return Math.max(320, Math.min(1400, Math.round(shown * ratio) || 320));
 }
 
+// What the sheet on screen depends on. render() runs every frame, and a 1000px
+// sheet with its lettering repainted sixty times a second for no change is a
+// phone's battery spent on nothing; it is redrawn when this key changes.
+let mapDrawn = "";
+function mapKey(full) {
+  const h = game.hunt || {};
+  const parts = [mapLevel, full, game.settings.theme, huntPick, mapPicks[mapLevel] ?? -1,
+    h.land, h.tier, levelOpen(game, mapLevel, mapReach())];
+  const cells = mapLevel === 0 ? h.cells : levelCells(game, mapLevel);
+  if (cells) parts.push(cells.map(c => (c.held ? 1 : 0) + (c.monster ? 2 : 0) + (c.rival ? 4 : 0) +
+    (c.taken ? 8 : 0) + "." + (c.guard || 0)).join(""));
+  if (mapLevel === 0) {
+    // a column's dot moves about a pixel per 1/400 of its trip
+    for (const m of marchesOut(game)) parts.push(m.cell + ":" + Math.round(m.out * 4) + ":" + Math.round(m.home * 4));
+  } else if (mapLevel === 1 && territoryOpen(game)) {
+    const t = territory(game);
+    parts.push(t.auto !== false ? nextTarget(game) : -1);
+    const now = Number.isFinite(t.clock) ? t.clock : 0;
+    parts.push((t.log || []).filter(e => Number.isFinite(e.at) && now - e.at <= BATTLE_SHOWN)
+      .map(e => e.cell + (e.won ? "w" : "l")).join(","));
+  }
+  return parts.join("|");
+}
+
 function drawHuntMap() {
   const canvas = el("huntMap");
   if (!canvas || !canvas.getContext) return;
   const full = mapPixels(canvas);
+  const key = mapKey(full);
+  if (key === mapDrawn && canvas.width === full) return;
+  mapDrawn = key;
   if (canvas.width !== full) canvas.width = full;
   if (canvas.height !== full) canvas.height = full;
   const ctx = canvas.getContext("2d");
@@ -1168,11 +1200,12 @@ function renderTerritory(cells) {
   const t = territory(game);
   const held = heldCount(game);
   const nests = nestsTaken(game);
-  const rivals = cells.filter(c => c.rival).length;
+  const seen = territorySeen(cells);
+  const rivals = cells.filter((c, i) => c.rival && seen[i]).length;
   setText(el("huntSummary"), "Territory, 30 m across. " + held + " of " + cells.length + " sectors held" +
     (nests ? ", " + nests + (nests === 1 ? " rival nest" : " rival nests") + " taken" : "") +
     (rivals ? ", " + rivals + (rivals === 1 ? " rival nest" : " rival nests") +
-      (nests ? " still standing" : " in it") : "") +
+      (nests ? " still standing in sight" : " in sight") : "") +
     ". Hunting x" + fmtFactor(territoryHuntMult(game)) + ".");
   const pick = mapPicks[1] ?? -1;
   const cell = pick >= 0 ? cells[pick] : null;
@@ -1185,7 +1218,7 @@ function renderTerritory(cells) {
       ? "The colony is holding what it has. Tick the box to let it push outward again."
       : next < 0
         ? "Every sector the colony can reach is held."
-        : "The next push, every " + Math.round(SORTIE_SECONDS / 60 * 10) / 10 + " minutes, goes to the dashed sector" +
+        : "The next push, every " + Math.round(SORTIE_SECONDS / 60 * 10) / 10 + " minutes, goes where the arrow points" +
           (strength >= targetPower(game, cells[next]) ? "." : ", once the column is strong enough. It needs " +
             fmt(targetPower(game, cells[next])) + " and has " + fmt(strength) + ".");
     hint += " Tap a sector to choose where it goes instead. Neighbours push back every " +
