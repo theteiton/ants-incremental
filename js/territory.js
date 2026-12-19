@@ -19,13 +19,17 @@ import { combatPerSoldier, combatMultiplier, homeDefence, monsterPower } from ".
 import { SOLDIER_RANKS, SPECIALISTS, population, populationCap } from "./ants.js";
 import { WORLD_SECTORS, WORLD_RINGS } from "./worldmap.js";
 
-export const SORTIE_SECONDS = 150;       // how often the colony pushes outward
+export const SORTIE_SECONDS = 150;       // how often the colony pushes outward, at first
+// Each sector held adds this to the wait before the next push: a wider
+// frontier takes longer to supply, which is what keeps a colony with every
+// lineage bonus from sweeping the map in an hour.
+export const SORTIE_PER_HELD = 12;
 export const RIVAL_RAID_SECONDS = 300;   // how often a neighbour pushes back
 // The line soldiers that go with a push. The specialists built for it all go;
 // a quarter of everyone else follows, and the rest stays at the gate.
 export const SORTIE_SHARE = 0.25;
-export const TERRITORY_BASE = 0.75;      // open ground at ring 1, as a share of a raid
-export const TERRITORY_RING = 1.5;       // each ring out is this much harder
+export const TERRITORY_BASE = 0.5;       // open ground at ring 1, as a share of a raid
+export const TERRITORY_RING = 1.4;       // each ring out is this much harder
 export const RIVAL_MULT = 2;             // a sector with a rival nest in it
 export const RIVAL_RAID_SHARE = 0.5;     // a neighbour attacks with half its nest
 // Sprayers soften the target before the fight: up to SPRAY_CUT off its
@@ -78,6 +82,11 @@ export function reachable(game, index) {
   if (!cell || cell.held) return false;
   if (touchesHome(cell)) return true;
   return neighbours(cell).some(i => t.cells[i] && t.cells[i].held);
+}
+
+// seconds between pushes, longer the more the colony already holds
+export function sortieWait(game) {
+  return SORTIE_SECONDS + SORTIE_PER_HELD * heldCount(game);
 }
 
 export function heldCount(game) {
@@ -283,11 +292,11 @@ export function territoryTick(game, dt) {
   if (!t) return [];
   const events = [];
   t.clock = (Number.isFinite(t.clock) ? t.clock : 0) + dt;
-  if (!Number.isFinite(t.sortieTimer)) t.sortieTimer = SORTIE_SECONDS;
+  if (!Number.isFinite(t.sortieTimer)) t.sortieTimer = sortieWait(game);
   if (!Number.isFinite(t.rivalTimer)) t.rivalTimer = RIVAL_RAID_SECONDS;
   t.sortieTimer -= dt;
   if (t.sortieTimer <= 0) {
-    t.sortieTimer = SORTIE_SECONDS;
+    t.sortieTimer = sortieWait(game);
     if (t.auto !== false) {
       const target = nextTarget(game);
       const done = target >= 0 ? sortie(game, target) : null;

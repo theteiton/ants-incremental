@@ -15,7 +15,8 @@ function paletteFor(header) {
 const THEMES = {
   dark: paletteFor(":root {"),
   light: paletteFor(':root[data-theme="light"]'),
-  soil: paletteFor(':root[data-theme="soil"]')
+  soil: paletteFor(':root[data-theme="soil"]'),
+  atlas: paletteFor(':root[data-theme="atlas"]')
 };
 
 const lum = hex => {
@@ -56,10 +57,10 @@ const REQUIRED = [
 const missing = REQUIRED.filter(r => !css.includes(r));
 
 console.log("=== CONTRAST, every control against every theme ===\n");
-console.log("  control                    floor    dark    light    soil");
+console.log("  control                    floor    dark    light    soil   atlas");
 const bad = [];
 for (const [name, fg, bg, floor] of CASES) {
-  const cells = ["dark", "light", "soil"].map(t => {
+  const cells = Object.keys(THEMES).map(t => {
     const r = ratio(THEMES[t][fg], THEMES[t][bg]);
     if (r < floor) bad.push(name + " in " + t + ": " + r.toFixed(2) + ":1 (needs " + floor + ")");
     return r.toFixed(2) + (r < floor ? "!" : " ");
@@ -80,5 +81,5 @@ for (const m of css.matchAll(/([^\n{}]+)\{([^}]*)\}/g)) {
 }
 console.log("  same colour as its own background: " + (selfPaint.length ? selfPaint.join("; ") : "none"));
 
-console.log("\n--- " + (bad.length || missing.length ? "FAILURES\n" + bad.join("\n") : "every control clears its floor in all three themes") + " ---");
+console.log("\n--- " + (bad.length || missing.length ? "FAILURES\n" + bad.join("\n") : "every control clears its floor in all four themes") + " ---");
 process.exit(bad.length || missing.length ? 1 : 0);

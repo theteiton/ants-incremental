@@ -211,15 +211,15 @@ import { RAID_UNLOCK } from "./raids.js";
 import { huntTerritory, SPECIALISTS } from "./ants.js";
 import { territoryOpen, territory, reachable, targetPower, offence, patrolDefence,
   heldCount, nestsTaken, nextTarget, setTerritoryPick, setTerritoryAuto,
-  territoryHuntMult, sprayCut, SORTIE_SECONDS, RIVAL_RAID_SECONDS, neighbours, touchesHome,
+  territoryHuntMult, sprayCut, sortieWait, RIVAL_RAID_SECONDS, neighbours, touchesHome,
   BATTLE_SHOWN } from "./territory.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
   setGarrison, garrisonAvailable, garrisonedGuards, marchShare, areaById, travelTime } from "./hunt.js";
-import { heightEdge, heightWord, landscape, NEST_FRACTION } from "./terrain.js";
+import { heightEdge, heightWord, NEST_FRACTION } from "./terrain.js";
 import { LEVELS, levelOpen, levelCells, generateLevel, levelGeometry,
   kindOf } from "./worldmap.js";
-import { boardRegions, regionAt, REGION_VIEW } from "./regions.js";
+import { doorstepRegions, regionsReady, regionAt, REGION_VIEW } from "./regions.js";
 import { paintAtlas, composeAtlas, scaleWord, ATLAS_INK } from "./atlas.js";
 import { BANDS, MONSTERS, topGradeFor, bandById, trophyKindAt,
   trophyGradeValue } from "./bestiary.js";
@@ -795,10 +795,8 @@ function mapBoard(index) {
   if (!h || !h.land) return null;
   if (index === 0) {
     if (!Array.isArray(h.cells) || !h.cells.length) return null;
-    const land = landscape(h.land, h.tier);
     const key = h.land + "|doorstep|" + (h.tier || 0);
-    return { key, cells: h.cells, open: true,
-      geo: boardRegions(key, RINGS, SECTORS, (x, y) => land.height(x, y)) };
+    return { key, cells: h.cells, open: true, geo: doorstepRegions(h.land, h.tier, RINGS, SECTORS) };
   }
   const shown = shownCells(index);
   const geo = levelGeometry(h.land, index);
@@ -1218,7 +1216,7 @@ function renderTerritory(cells) {
       ? "The colony is holding what it has. Tick the box to let it push outward again."
       : next < 0
         ? "Every sector the colony can reach is held."
-        : "The next push, every " + Math.round(SORTIE_SECONDS / 60 * 10) / 10 + " minutes, goes where the arrow points" +
+        : "The next push, every " + Math.round(sortieWait(game) / 60 * 10) / 10 + " minutes, goes where the arrow points" +
           (strength >= targetPower(game, cells[next]) ? "." : ", once the column is strong enough. It needs " +
             fmt(targetPower(game, cells[next])) + " and has " + fmt(strength) + ".");
     hint += " Tap a sector to choose where it goes instead. Neighbours push back every " +
@@ -3656,6 +3654,32 @@ if (typeof window !== "undefined" && window.addEventListener) {
     if ((game.settings.screen || "auto") === "auto") applyLayout();
   });
 }
+// Working out a board's regions takes about a third of a second, and it used
+// to happen at the moment it was needed: a level opening, a circle taken. It is
+// done here instead, one board at a time while the browser has nothing else to
+// do: this circle, the next one, and the next level of the map.
+function warmRegions() {
+  const h = game.hunt;
+  if (h && h.open && h.land) {
+    const tier = h.tier || 0;
+    for (const t of [tier, tier + 1]) {
+      if (!regionsReady(h.land + "|doorstep|" + t)) { doorstepRegions(h.land, t, RINGS, SECTORS); return; }
+    }
+    const next = LEVELS.findIndex((level, i) => i > 0 && !levelCells(game, i));
+    if (next > 0 && !regionsReady(h.land + "|" + LEVELS[next].id)) { shownCells(next); return; }
+  }
+}
+function scheduleWarm() {
+  const run = () => { try { warmRegions(); } catch (e) { /* a later pass tries again */ } scheduleWarm(); };
+  if (typeof window === "undefined") return;
+  if (typeof window.requestIdleCallback === "function") {
+    window.setTimeout(() => window.requestIdleCallback(run, { timeout: 5000 }), 4000);
+  } else {
+    window.setTimeout(run, 4000);
+  }
+}
+scheduleWarm();
+
 markSeen("upgrades", affordableUpgrades());
 seedSeenTracks(game);
 selectTab("ants");

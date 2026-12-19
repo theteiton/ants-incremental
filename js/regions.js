@@ -13,7 +13,7 @@
 // regions to the pixel, in the generator (worldmap.js, which keeps the result
 // in the save) and in the drawing (ui.js). Imports only terrain.js.
 
-import { landRng, makeNoise, cellCentre, NEST_FRACTION } from "./terrain.js";
+import { landRng, makeNoise, cellCentre, NEST_FRACTION, landscape } from "./terrain.js";
 
 // how far the picture reaches past the rim of the board, in board radii
 export const REGION_VIEW = 1.16;
@@ -220,4 +220,18 @@ export function boardRegions(key, rings, sectors, height) {
   const board = { map, elev, points };
   boards.set(key, board);
   return board;
+}
+
+// The Doorstep's regions: the Hunt board of a circle, cut along its own ground.
+// One place for the key, so the board the monsters walk on (hunt.js) and the
+// board the player sees (ui.js) are the same one.
+export function doorstepRegions(land, tier, rings, sectors) {
+  const ground = landscape(land, tier || 0);
+  return boardRegions(land + "|doorstep|" + (tier || 0), rings, sectors, (x, y) => ground.height(x, y));
+}
+
+// Whether a board has been worked out already (so a caller can do it ahead of
+// time, when nothing is waiting on it).
+export function regionsReady(key) {
+  return boards.has(key);
 }

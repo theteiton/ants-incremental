@@ -11,6 +11,7 @@
 import { monsterChoices, monsterById, modifierById, topGradeFor, monsterFullName,
   MODIFIERS, modifierPower } from "./bestiary.js";
 import { newLandSeed, surveyCells, placeAreas } from "./terrain.js";
+import { doorstepRegions } from "./regions.js";
 
 export const SECTORS = 6;
 export const RINGS = 5;
@@ -393,6 +394,30 @@ function spawn(game, basePower, rng) {
   return cell;
 }
 
+// Where a monster steps next: one ring in, onto ground its region borders on
+// the map (regions.js), keeping to its own sector when that one borders and
+// otherwise taking the nearest that does. A board with no land seed, or a
+// region that borders nothing further in, falls back to straight down the
+// sector, which is how the board walked before it was cut along the land.
+function inwardFrom(h, index) {
+  const cell = h.cells[index];
+  const straight = h.cells.find(c => c.ring === cell.ring - 1 && c.sector === cell.sector);
+  if (!h.land) return straight;
+  let links;
+  try {
+    links = doorstepRegions(h.land, h.tier, RINGS, SECTORS).map.adj[index];
+  } catch (e) {
+    return straight;
+  }
+  const inward = (links || []).map(j => h.cells[j]).filter(c => c && c.ring === cell.ring - 1);
+  if (!inward.length) return straight;
+  const around = c => {
+    const d = Math.abs(c.sector - cell.sector);
+    return Math.min(d, SECTORS - d);
+  };
+  return inward.sort((a, b) => around(a) - around(b) || a.sector - b.sector)[0];
+}
+
 // Everything on the board steps one ring inward. A monster reaching ring 1 does
 // not "arrive at the nest" -- held ground IS the nest, so it has already been
 // fought for wherever it walked into held ground.
@@ -400,10 +425,11 @@ function advance(game) {
   const h = game.hunt;
   const moved = [];
   // innermost first, so two monsters never swap through each other
-  const order = h.cells.slice().sort((a, b) => a.ring - b.ring);
-  for (const cell of order) {
+  const order = h.cells.map((c, i) => i).sort((a, b) => h.cells[a].ring - h.cells[b].ring);
+  for (const i of order) {
+    const cell = h.cells[i];
     if (!cell.monster || cell.ring <= 1) continue;
-    const target = h.cells.find(c => c.ring === cell.ring - 1 && c.sector === cell.sector);
+    const target = inwardFrom(h, i);
     if (!target || target.monster) continue;
     target.monster = cell.monster;
     target.mod = cell.mod;

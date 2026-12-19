@@ -1279,6 +1279,7 @@ body.map-open { overflow: hidden; }
     display: flex; align-items: center; gap: 28px; padding: 10px 24px;
   }
   :root[data-screen="desk"] h1 { margin: 0; white-space: nowrap; }
+
   :root[data-screen="desk"] .columns {
     grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
   }
@@ -1298,6 +1299,20 @@ body.map-open { overflow: hidden; }
     border-left-width: 3px;
   }
   :root[data-screen="desk"] nav.tabs button.active { border-left-color: var(--accent); }
+}
+
+@media (min-width: 1360px) {
+  /* the desk header on one line: the readouts give up the room the desktop
+     bar reserves for its widest values and the gaps narrow. Below 1360px
+     eleven readouts cannot fit one row, so they wrap as before. */
+  :root[data-screen="desk"] .readouts { flex-wrap: nowrap; min-width: 0; }
+  :root[data-screen="desk"] .readout-group { gap: 14px; padding: 0 12px; flex-wrap: nowrap; }
+  :root[data-screen="desk"] .readout b,
+  :root[data-screen="desk"] #readoutPopulation b,
+  :root[data-screen="desk"] #readoutRaidIn b,
+  :root[data-screen="desk"] #readoutColonyAge b,
+  :root[data-screen="desk"] #readoutMatriline b { font-size: 16px; min-width: 0; white-space: nowrap; }
+  :root[data-screen="desk"] .readout i { font-size: 10px; white-space: nowrap; }
 }
 
 /* Compact: one column, a small header, the menu along the bottom where a
