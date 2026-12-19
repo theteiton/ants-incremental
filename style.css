@@ -1227,9 +1227,16 @@ body.map-open { overflow: hidden; }
 .map-levels {
   display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 0;
 }
-.map-levels button { font-size: 12px; padding: 6px 10px; min-height: 36px; }
+/* chips, not filled buttons: five solid red blocks hid which one was open,
+   and the open one's dark text sat on red */
+.map-levels button {
+  font-size: 12px; padding: 6px 10px; min-height: 36px;
+  background: transparent; color: var(--dim); border: 1px solid var(--line);
+}
 .map-levels button.locked { opacity: 0.55; }
-.map-levels button.active { color: var(--text); border-color: var(--accent); }
+.map-levels button.active {
+  color: var(--text); border-color: var(--accent); background: var(--panel2); font-weight: 600;
+}
 .hunt-controls {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
   margin: 10px 0 0; font-size: 13px;
@@ -1328,8 +1335,10 @@ body.map-open { overflow: hidden; }
   background: var(--header); border-top: 1px solid var(--line);
   padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
 }
+:root[data-screen="compact"] nav.tabs { scrollbar-width: none; }
+:root[data-screen="compact"] nav.tabs::-webkit-scrollbar { display: none; }
 :root[data-screen="compact"] nav.tabs button {
   flex: 0 0 auto; border: 0; background: transparent;
-  padding: 10px 12px; font-size: 13px; border-radius: 8px; min-height: 44px;
+  padding: 10px 10px; font-size: 13px; border-radius: 8px; min-height: 44px;
 }
 :root[data-screen="compact"] nav.tabs button.active { background: var(--panel2); color: var(--text); }
