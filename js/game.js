@@ -695,7 +695,8 @@ function sampleBottleneck(dt) {
 export const TUTORIAL_STEPS = [
   { id: "shed",
     when: () => !game.wingsShed,
-    text: "She has landed and mated, and she will never fly again. Shedding her wings is the only thing she can do — and the 100 reserves it frees are the only ones she will ever have." },
+    // the queen panel right above already says why; this only says where to start
+    text: "Start here: press Shed her wings. Everything else in the colony waits on it." },
   { id: "lay",
     when: () => game.emerged === 0 && game.eggs.length === 0,
     text: "Lay an egg. Each costs 20 reserves, so there are five in her — and the first four hatch as nanitics whatever caste you choose. That is how you get them; they cannot be laid on purpose.",

@@ -28,7 +28,7 @@ import {
   WING_STRIP_TIME,
   broodStage, broodFedShare,
   maxMarches, achievementSpawnBonus, achievementSpawnUnlocked, ACHIEVEMENT_SPAWN_RATE, ACHIEVEMENT_SPAWN_UNLOCK} from "./ants.js";
-import { nests as nestList, buddableCells, traitById, INHERIT_WIDTH } from "./supercolony.js";
+import { nests as nestList, buddableCells, traitById, INHERIT_WIDTH, TRAITS } from "./supercolony.js";
 import { combatPerCaste, combatPower, hunting, huntRate, inHiding, HIDING_LOSS_STREAK,
   monsterPower, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
@@ -417,8 +417,10 @@ function milestoneText() {
       " species finished. A trial level as her is worth two, a flight one.";
   }
   if (done < SPECIES.length) {
+    const sc = superProgress();
     return speciesName(line) + " is finished — " + done + " of " + SPECIES.length +
-      " species banked. Begin another matriline to commit to the next one.";
+      " species banked. Begin another matriline to commit to the next one." +
+      (sc.have < sc.need ? " Finish " + sc.need + " and the supercolony opens on the Matriline tab." : "");
   }
   return "Every species is finished and every milestone this line has is behind her. " +
     "Deeper layers are being built for the beta.";
@@ -651,15 +653,35 @@ function renderChronicle() {
 // traits its mother chose to send.
 function renderNetwork() {
   const open = superReady();
-  setHidden(el("networkBox"), !open);
-  if (!open) return;
+  // The supercolony used to appear out of nowhere at two finished species, with
+  // one dense paragraph and no word of what it was for. The box now shows from
+  // the moment the Matriline does, as a goal, and once open it says what a nest
+  // is, how to switch, how to found one and how traits are earned.
+  setHidden(el("networkBox"), false);
+  if (!open) {
+    const progress = superProgress();
+    setText(el("networkNote"), "Opens when " + progress.need + " species are finished (" +
+      progress.have + " so far). From then the line stops only resetting: it buds daughter " +
+      "nests, and every nest keeps running at once.");
+    setHidden(el("networkTraits"), true);
+    setHidden(el("networkList"), true);
+    setHidden(el("networkBud"), true);
+    return;
+  }
+  setHidden(el("networkList"), false);
   const list = nestList(game);
   const hours = networkHours() / 3600;
   setText(el("networkNote"), networkNests() + (networkNests() === 1 ? " nest" : " nests") +
-    " running, " + hours.toFixed(2) + " nest-hours between them. A daughter is founded on " +
-    "ground you hold and walks out with a tenth of the workers; she keeps running whether " +
-    "you are watching her or not, and she carries exactly " + INHERIT_WIDTH +
-    " of this nest's traits — what you do not send, she never has.");
+    " running, " + hours.toFixed(1) + " nest-hours between them. Every nest is a whole colony " +
+    "that keeps playing while you play another. Click a nest below to switch to it; the one " +
+    "you leave carries on.");
+  const held = inheritableTraits();
+  const next = TRAITS.filter(t => held.indexOf(t) < 0).slice(0, 3);
+  setHidden(el("networkTraits"), false);
+  setText(el("networkTraits"), "Traits are earned by how a nest is played, and a daughter " +
+    "inherits " + INHERIT_WIDTH + " of them. This nest holds " +
+    (held.length ? held.map(t => t.name).join(", ") : "none yet") + "." +
+    (next.length ? " Next to earn: " + next.map(t => t.name + " (" + t.earn + ")").join(", ") + "." : ""));
 
   // NOT through fillRows: that helper owns the brood picker and binds every row
   // it builds to it, so a network row would quietly reach into the brood.
@@ -692,12 +714,16 @@ function renderNetwork() {
   });
 
   const spots = buddableCells(game);
-  setHidden(el("networkBud"), spots.length === 0);
+  setHidden(el("networkBud"), false);
+  setHidden(el("networkBudBtn"), spots.length === 0);
   if (spots.length) {
     const carry = inheritableTraits().slice(0, INHERIT_WIDTH);
     setText(el("networkBudNote"), spots.length + " held cell" + (spots.length === 1 ? "" : "s") +
-      " to found on. She would carry " +
+      " to found on. She takes a tenth of the workers and carries " +
       (carry.length ? carry.map(t => t.name).join(", ") : "nothing — this nest has earned no traits yet") + ".");
+  } else {
+    setText(el("networkBudNote"), "A daughter needs held ground. Take and hold a cell on the " +
+      "Hunt map (Combat tab), then found her here.");
   }
 }
 
@@ -1750,9 +1776,8 @@ function renderSpecialists() {
   el("specialistBody").hidden = !open;
   if (!open) return false;
   el("specialistIntro").textContent =
-    "Jobs for the Territory, each trained from a plain soldier. Raiders and Sprayers lead every push " +
-    "outward, and Raiders carry a rival nest's brood home; Patrollers hold the ground once it is taken. " +
-    "Raiders are weak at the gate, so a nest that trains too many of them leaves its own door open.";
+    "Territory jobs, trained from plain soldiers. Raiders and Sprayers lead each push and Raiders " +
+    "bring rival brood home; Patrollers hold taken ground. Too many Raiders leave the nest's own door weak.";
   const n = specialistAmount();
   for (const job of SPECIALISTS) {
     const ui = specialistRows[job.id];
@@ -1779,18 +1804,15 @@ function renderUnits() {
   el("unitsBody").hidden = !open;
   if (!open) {
     el("unitsLocked").textContent =
-      "Locked. The colony has never had to make a better soldier, so it does not know how. " +
-      "Clear one level of Endless Siege on the Trials tab and this opens — the trial that " +
-      "demands soldiers is the one that teaches them." +
+      "Locked. Clear one level of Endless Siege on the Trials tab to open soldier grades." +
       (jobs ? " The specialists below are another matter: they opened with the Territory."
         : " The specialists open sooner, with the Territory on the map.");
     return;
   }
   el("unitsIntro").textContent =
-    "Every grade fights harder and hunts worse. An army of nothing but guards fields enormous " +
-    "strength and brings home no protein at all, which is the protein that trained it. " +
-    "Surviving a raid promotes " + Math.round(VETERAN_SHARE * 100) + "% of the rank and file into " +
-    "Majors on its own; everything above that is bought here, and paid for in ants.";
+    "Each grade fights harder and hunts worse, so an army of guards brings home no protein. " +
+    "Surviving a raid promotes " + Math.round(VETERAN_SHARE * 100) + "% of the rank and file to " +
+    "Majors; every grade above that is bought here, paid for in ants.";
 
   const n = trainAmount();
   SOLDIER_RANKS.forEach((rank, index) => {
@@ -2241,7 +2263,10 @@ function renderBadges() {
   setBadge("badge-upgrades", activeTab === "upgrades" ? 0 : upgrades);
   setBadge("badge-achievements", activeTab === "achievements" ? 0 : achievements);
   setBadge("badge-prestige", activeTab === "prestige" ? 0 : prestige);
-  setBadge("badge-library", activeTab === "library" ? 0 : unread);
+  // A first colony opened on "Library 12" before the queen had done anything.
+  // The entries are still there; the count waits for the first workers.
+  const settled = game.emerged > 0 || (game.prestige && game.prestige.flightsTaken || 0) > 0;
+  setBadge("badge-library", activeTab === "library" || !settled ? 0 : unread);
   setBadge("badge-matriline", activeTab === "matriline" ? 0 : matriline);
 }
 
@@ -2592,21 +2617,16 @@ function renderChallenges() {
       (soldierMastery > 1 ? " — and × " + fmt(soldierMastery) + " soldier strength from Hardened Line" : "")
     : "no reward held yet";
   el("challengeIntro").textContent = running ? "" :
-    "A trial founds a brand new colony under conditions that should kill it. The Royal Lineage's " +
-    "automation comes with her — Nest Memory, Brood Instinct, Standing Orders, Granary Instinct — " +
-    "and its strength does not: no food multipliers, no extra cap, brood or reserves. Everything " +
-    "earned on the Achievements tab still pays, and Colony and Combat upgrades are still bought " +
-    "as normal. Point at a trial for the full list. Abandon whenever you like; you lose the colony " +
-    "and nothing else." +
+    "A trial founds a new colony under conditions that should kill it. The Royal Lineage's " +
+    "automation comes along, its multipliers do not; achievements and upgrades work as normal. " +
+    "Point at a trial for the details. Abandoning costs the colony and nothing else." +
     // Trial clears are per species now, so a new line starts these ladders from
     // nothing -- and is not meant to climb all of them. Which masteries this
     // line needs is the whole decision: the food ones or the fighting ones.
     (currentSpecies(game) !== GENERIC
-      ? " This line is " + speciesName(currentSpecies(game)) + ", and the ladders start from " +
-        "nothing for her — but every bonus the matriline has ever earned is still paying, and " +
-        "always will be. Clearing a trial unlocks its bonus and nothing else, so none of these " +
-        "have to be climbed twice. Climb them as her for the points that finish a species, and " +
-        "for the compounding food a cleared level pays this colony."
+      ? " As " + speciesName(currentSpecies(game)) + " the ladders start from zero, but every " +
+        "bonus already earned keeps paying. Climb them again for her species points and the food " +
+        "a cleared level pays."
       : "");
 
   const note = el("challengeRunning");
@@ -2717,6 +2737,13 @@ function setHidden(node, value) {
 function render() {
   const reserves = el("readoutReserves");
   setHidden(reserves, game.emerged > 0);
+  // Before the wings are shed there is no food, no brood and no population to
+  // read: six zeros across the top made the first screen look busier than the
+  // single button it actually offers. They appear with the first click.
+  const founding = !game.wingsShed;
+  setHidden(el("readoutFood"), founding);
+  setHidden(el("readoutRate"), founding);
+  setHidden(el("colonyGroup"), founding);
   setText(reserves.querySelector("[data-value]"), fmt(game.reserves));
   setText(el("valFood"), fmt(game.food));
   setText(el("valRate"), fmt(foodPerSecond(game)) + "/s");
@@ -2751,6 +2778,9 @@ function render() {
   renderInspector();
   renderQueen();
   renderWings();
+  // the call is to the foragers, so it waits for the first of them -- on the
+  // opening screen it sat beside Shed her wings as a second, useless red button
+  setHidden(el("rallyRow"), !game.wingsShed || game.emerged === 0);
   renderMilestone();
   renderBrood();
   renderCombatBar();
