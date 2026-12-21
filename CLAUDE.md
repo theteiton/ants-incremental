@@ -99,7 +99,8 @@ js/territory.js     the Territory fights: auto pushes, rival raids, specialists'
 js/trophies.js      what is kept from what the colony beats
 js/sprites.js       pixel art drawn onto canvas
 js/ui.js            tab shell, header, brood controls, frame loop
-js/dev.js           dev mode, only with ?dev=1: clock speed x1-x1000, skip ahead, test saves
+js/dev.js           dev mode, only with ?dev=1: any clock speed, skip ahead any length, test saves
+js/devlog.js        the dev log (dev mode only): events and snapshots, bounded, NDJSON and CSV export
 dev/saves/          the test saves dev mode loads, one per stage and gate (made by test/make-saves.mjs)
 test/               the regression harness -- plain node, no deps, never shipped
 test/run.mjs        the gate: node test/run.mjs, or --slow for pacing and fuzz
