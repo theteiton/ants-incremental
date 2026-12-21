@@ -243,6 +243,11 @@ export function applySave(game, fresh, data) {
   game.monster = data.monster || null;
   game.monsterMod = data.monsterMod || null;
   game.monsterName = data.monsterName || null;
+  // a nest saved before names has no key, and a missing key would let the
+  // focused nest's name ride along when the nests swap (game.js swapIn)
+  if (Array.isArray(game.nests)) {
+    for (const n of game.nests) if (n && typeof n === "object" && !("monsterName" in n)) n.monsterName = null;
+  }
   game.challenge = data.challenge || null;
   game.challenges = Object.assign({}, data.challenges || {});
   game.wings = data.wings || 0;

@@ -300,6 +300,7 @@ import { cellPower, marchShare, territoryStrength, territoryProtein,
   garrisonedGuards, clampGarrisons, holdPressure, clearBase, rosterFor,
   NAMED_GRADE, BOSS_REWARD } from "./hunt.js";
 import { creatureName } from "./names.js";
+import { startRegion } from "./worldmap.js";
 import { awardTrophy, trophyStrength, trophyProtein, trophySpeed, trophyHunt,
   trophySalvage, trophyCapture } from "./trophies.js";
 export { modifierById, topGradeFor, monsterById, monsterChoices, monsterFullName };
@@ -338,8 +339,10 @@ export function rollMonster(game) {
   game.monsterName = null;
   const h = game.hunt;
   if (h && h.land && modifierById(game.monsterMod).grade >= NAMED_GRADE) {
-    if (typeof h.named !== "number") h.named = 0;
-    game.monsterName = creatureName(h.land, h.named++, null, false);
+    // its own count, so the door's timing never moves the names on the board
+    if (typeof h.doorNamed !== "number") h.doorNamed = 0;
+    const start = startRegion(h.land);
+    game.monsterName = creatureName(h.land, "door" + h.doorNamed++, start ? start.id : null, false);
   }
   return game.monster;
 }
@@ -605,6 +608,8 @@ export function resolveRaid(game, cell, attacking) {
   const boss = !!(cell && cell.boss);
   const name = cell ? cell.name || null : game.monsterName || null;
   const reward = raidRewards(game, power);
+  // a loss salvages from the plain spoils: the boss bonus is for killing it
+  const plainProtein = reward.protein * mod.reward;
   reward.protein = Math.round(reward.protein * mod.reward * (boss ? BOSS_REWARD : 1));
   reward.food = Math.round(reward.food * mod.reward * (boss ? BOSS_REWARD : 1));
 
@@ -657,7 +662,7 @@ export function resolveRaid(game, cell, attacking) {
       speciesLossMult(game) * masteryLosses(game)));
     dead = killAnts(game, toll);
   }
-  const salvage = Math.round(reward.protein * (defence / power) *
+  const salvage = Math.round(plainProtein * (defence / power) *
     passiveSalvage(game) * trophySalvage(game));
   game.protein += salvage;
   game.stats.proteinEarned = (game.stats.proteinEarned || 0) + salvage;
