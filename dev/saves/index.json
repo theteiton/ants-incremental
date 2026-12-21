@@ -1,0 +1,92 @@
+[
+ {
+  "file": "01-founding.json",
+  "name": "1. Founding: wings just shed",
+  "about": "Queen landed, wings shed, 100 reserves, nothing hatched."
+ },
+ {
+  "file": "02-nanitics.json",
+  "name": "2. First four nanitics out",
+  "about": "Founding generation hatched; nanitic upgrades open."
+ },
+ {
+  "file": "03-excavators-16.json",
+  "name": "3. 16 ants: Excavators open",
+  "about": "Gate: Excavators."
+ },
+ {
+  "file": "04-nurses-64.json",
+  "name": "4. 64 ants: Nurses open",
+  "about": "Gate: Nurses."
+ },
+ {
+  "file": "05-soldiers-256.json",
+  "name": "5. 256 ants: Soldiers, raids, Hunt board",
+  "about": "Gate: Soldiers, raids and the Hunt board open."
+ },
+ {
+  "file": "06-flight-ready.json",
+  "name": "6. 1,000 ants: Nuptial flight ready",
+  "about": "Gate: the first flight. Not taken."
+ },
+ {
+  "file": "07-first-flight.json",
+  "name": "7. Just flown once",
+  "about": "First flight taken, jelly unspent, new founding queen."
+ },
+ {
+  "file": "08-automation.json",
+  "name": "8. Second run with automation",
+  "about": "CRAFTED: the automation adaptations granted. 256 ants."
+ },
+ {
+  "file": "09-territory-2500.json",
+  "name": "9. 2,500 ants: Territory map level",
+  "about": "Gate: the Territory level, its fights and the specialist castes."
+ },
+ {
+  "file": "10-trials-open.json",
+  "name": "10. Full lineage: Trials open",
+  "about": "CRAFTED: every lineage adaptation granted (Trials included). Same colony as 9."
+ },
+ {
+  "file": "11-meadow-25k.json",
+  "name": "11. 25,000 ants: Meadow map level",
+  "about": "CRAFTED lineage, then played. Gate: the Meadow level."
+ },
+ {
+  "file": "12-valley-peak.json",
+  "name": "12. Valley map level (peak raised)",
+  "about": "CRAFTED: Meadow colony with this run's peak set to 250,000, which opens the Valley. Ant count unchanged."
+ },
+ {
+  "file": "13-coast-peak.json",
+  "name": "13. All five map levels (peak raised)",
+  "about": "CRAFTED: peak set to 2.5M, which opens the Coast. Ant count unchanged."
+ },
+ {
+  "file": "14-matriline-ready.json",
+  "name": "14. Matriline ready",
+  "about": "CRAFTED: full lineage and 120 jelly banked. Layer 2 can be taken."
+ },
+ {
+  "file": "15-first-matriline.json",
+  "name": "15. After the first matriline",
+  "about": "Layer 2 taken, playing Leafcutter. Haplotype to spend."
+ },
+ {
+  "file": "16-supercolony-ready.json",
+  "name": "16. Supercolony ready",
+  "about": "CRAFTED: full lineage, two species marked finished, 2,500 ants with a Hunt board."
+ },
+ {
+  "file": "17-hunt-ground-held.json",
+  "name": "17. Hunt under way: ground held",
+  "about": "CRAFTED lineage, then played with marches. A few Doorstep cells held, the circle's boss still standing."
+ },
+ {
+  "file": "18-hunt-circle-3.json",
+  "name": "18. Hunt circle 3: two bosses",
+  "about": "CRAFTED: two circles marked taken from save 17 and merged by the game; the new circle has two bosses."
+ }
+]

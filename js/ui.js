@@ -28,6 +28,7 @@ import {
   WING_STRIP_TIME,
   broodStage, broodFedShare,
   maxMarches, achievementSpawnBonus, achievementSpawnUnlocked, ACHIEVEMENT_SPAWN_RATE, ACHIEVEMENT_SPAWN_UNLOCK} from "./ants.js";
+import { devOn, devScale, mountDevPanel } from "./dev.js";
 import { nests as nestList, buddableCells, traitById, INHERIT_WIDTH, TRAITS } from "./supercolony.js";
 import { combatPerCaste, combatPower, hunting, huntRate, inHiding, HIDING_LOSS_STREAK,
   monsterPower, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
@@ -3794,9 +3795,9 @@ selectTab("ants");
 let lastFrame = Date.now();
 function frame() {
   const now = Date.now();
-  const elapsed = Math.min(Math.max(0, (now - lastFrame) / 1000), OFFLINE_CAP);
+  const elapsed = Math.min(Math.max(0, (now - lastFrame) / 1000) * devScale(), OFFLINE_CAP);
   lastFrame = now;
-  const step = Math.max(0.25, elapsed / 600);
+  const step = Math.max(devScale() > 1 ? 1 : 0.25, elapsed / 600);
   for (let done = 0; done < elapsed; done += step) {
     tick(Math.min(step, elapsed - done));
   }
@@ -3807,4 +3808,5 @@ requestAnimationFrame(frame);
 
 setInterval(save, 10000);
 window.addEventListener("beforeunload", save);
+if (devOn()) mountDevPanel({ game, save, fmtTime });
 

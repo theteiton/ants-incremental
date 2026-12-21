@@ -97,6 +97,7 @@ import {
   speciesProteinCostMult, passiveFeedFree, dulosis, gardenActive,
   speciesOverflowsToProtein,
   finishedSpecies} from "./matriline.js";
+import { devScale } from "./dev.js";
 import { INSTINCTS, instinctById, instinctOwned, instinctPoints, instinctKeptFood
 } from "./instincts.js";
 import { discoverLibrary } from "./library.js";
@@ -1826,7 +1827,7 @@ export function load() {
   // twenty-two hours the colony did not work, and the old one-line note said
   // "while you were away -- 8h" and never mentioned it.
   const cap = offlineCapSeconds(game);
-  const requested = Math.max(0, (Date.now() - game.lastSave) / 1000);
+  const requested = Math.max(0, (Date.now() - game.lastSave) / 1000) * devScale();
   const elapsed = Math.min(requested, cap);
   const before = { food: game.stats.foodEarned, protein: game.stats.proteinEarned,
     hatched: game.stats.eggsHatched, won: game.raidsWon, lost: game.raidsLost,

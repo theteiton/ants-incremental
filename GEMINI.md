@@ -101,8 +101,11 @@ js/territory.js     the Territory fights: auto pushes, rival raids, specialists'
 js/trophies.js      what is kept from what the colony beats
 js/sprites.js       pixel art drawn onto canvas
 js/ui.js            tab shell, header, brood controls, frame loop
+js/dev.js           dev mode, only with ?dev=1: clock speed x1-x1000, skip ahead, test saves
+dev/saves/          the test saves dev mode loads, one per stage and gate (made by test/make-saves.mjs)
 test/               the regression harness -- plain node, no deps, never shipped
 test/run.mjs        the gate: node test/run.mjs, or --slow for pacing and fuzz
+test/make-saves.mjs rebuilds dev/saves/: node test/make-saves.mjs
 CLAUDE.md           instructions for Claude
 GEMINI.md           this file (instructions for Gemini)
 ROADMAP.md          what is planned and not yet settled

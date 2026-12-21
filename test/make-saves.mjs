@@ -1,0 +1,168 @@
+// Builds the test saves in dev/saves/ that dev mode (?dev=1) loads. Not a
+// suite: run it by hand when the save shape or the gates move.
+//
+//   node test/make-saves.mjs
+//
+// Every save is played by the harness player through the game's own tick, so
+// the state is one the game can reach. Where a run would take hours of clicks
+// a save is CRAFTED (lineage granted, jelly added, a species marked finished);
+// its "about" line says so.
+
+import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { A, C, G, P, S, game, seed, reset, grantAutomation, grantAllLineage, play } from "./harness.mjs";
+const W = await import("../js/worldmap.js");
+const M = await import("../js/matriline.js");
+const H = await import("../js/hunt.js");
+const SP = await import("../js/species.js");
+
+const OUT = fileURLToPath(new URL("../dev/saves/", import.meta.url));
+mkdirSync(OUT, { recursive: true });
+const index = [];
+const pop = () => A.population(game);
+
+// what must still be true once a save is loaded back
+const checks = {};
+function snap(file, name, about, check) {
+  checks[file] = { pop: pop(), check };
+  const data = JSON.parse(JSON.stringify(game));
+  // a date ahead of now reads as no time away (load() floors the gap at zero),
+  // so a save pasted through Settings > Import does not run eight hours first
+  data.lastSave = 4102444800000;
+  writeFileSync(OUT + file, JSON.stringify(data));
+  index.push({ file, name, about });
+  console.log("  " + file.padEnd(28) + Math.round(pop()).toString().padStart(9) + " ants  " +
+    (game.runTime / 60).toFixed(0).padStart(5) + " min  " + name);
+}
+
+function until(label, test, limit, opts = {}) {
+  const r = play(limit, Object.assign({ hand: true, stop: () => test() }, opts));
+  if (!test()) throw new Error(label + ": not reached in " + limit + " s (pop " + Math.round(pop()) + ")");
+  if (r.problems.length) throw new Error(label + ": " + r.problems[0]);
+}
+
+const reach = () => A.runPeakCount(game, "population");
+const levelIs = id => W.levelOpen(game, W.LEVELS.findIndex(l => l.id === id), reach());
+
+console.log("=== making test saves ===");
+
+// ---- run 1: a first colony, played by hand, nothing bought from the lineage
+reset();
+seed(2026);
+G.shedWings();
+snap("01-founding.json", "1. Founding: wings just shed", "Queen landed, wings shed, 100 reserves, nothing hatched.");
+until("nanitics", () => game.ants.nanitic >= 4, 600);
+snap("02-nanitics.json", "2. First four nanitics out", "Founding generation hatched; nanitic upgrades open.");
+until("16", () => pop() >= 16, 3600);
+snap("03-excavators-16.json", "3. 16 ants: Excavators open", "Gate: Excavators.", () => A.isUnlocked(game, "excavator"));
+until("64", () => pop() >= 64, 3600);
+snap("04-nurses-64.json", "4. 64 ants: Nurses open", "Gate: Nurses.", () => A.isUnlocked(game, "nurse"));
+until("256", () => pop() >= 256 && H.huntUnlocked(game), 4 * 3600);
+snap("05-soldiers-256.json", "5. 256 ants: Soldiers, raids, Hunt board", "Gate: Soldiers, raids and the Hunt board open.", () => A.isUnlocked(game, "soldier") && H.huntUnlocked(game));
+until("1000", () => G.flightReady(), 6 * 3600);
+snap("06-flight-ready.json", "6. 1,000 ants: Nuptial flight ready", "Gate: the first flight. Not taken.", () => G.flightReady());
+G.doFlight();
+snap("07-first-flight.json", "7. Just flown once", "First flight taken, jelly unspent, new founding queen.", () => game.prestige.flightsTaken === 1);
+
+// ---- run 2: automation bought (crafted), played up to the Territory
+grantAutomation();
+until("256 again", () => pop() >= 256, 4 * 3600);
+snap("08-automation.json", "8. Second run with automation", "CRAFTED: the automation adaptations granted. 256 ants.");
+until("territory", () => levelIs("territory"), 6 * 3600);
+snap("09-territory-2500.json", "9. 2,500 ants: Territory map level", "Gate: the Territory level, its fights and the specialist castes.", () => levelIs("territory"));
+
+// ---- every adaptation owned (crafted): trials, then the bigger map levels
+grantAllLineage();
+snap("10-trials-open.json", "10. Full lineage: Trials open", "CRAFTED: every lineage adaptation granted (Trials included). Same colony as 9.", () => C.challengesUnlocked(game));
+until("meadow", () => levelIs("meadow"), 10 * 3600);
+snap("11-meadow-25k.json", "11. 25,000 ants: Meadow map level", "CRAFTED lineage, then played. Gate: the Meadow level.", () => levelIs("meadow"));
+// Past the Meadow a run needs the matriline's bonuses, so the last two levels
+// are CRAFTED by raising the peak this run has reached. The ant count stays.
+function raisePeak(to) {
+  game.run.peakPopulation = Math.max(game.run.peakPopulation || 0, to);
+  G.tick(1);
+}
+raisePeak(250000);
+if (!levelIs("valley")) throw new Error("valley not open after crafting");
+snap("12-valley-peak.json", "12. Valley map level (peak raised)", "CRAFTED: Meadow colony with this run's peak set to 250,000, which opens the Valley. Ant count unchanged.", () => levelIs("valley"));
+raisePeak(2.5e6);
+if (!levelIs("coast")) throw new Error("coast not open after crafting");
+snap("13-coast-peak.json", "13. All five map levels (peak raised)", "CRAFTED: peak set to 2.5M, which opens the Coast. Ant count unchanged.", () => levelIs("coast"));
+
+// ---- the matriline: jelly banked to the gate (crafted)
+const need = M.matrilineJellyNeeded(game);
+game.prestige.royalJellyTotal = Math.max(game.prestige.royalJellyTotal || 0, need);
+game.prestige.royalJelly = Math.max(game.prestige.royalJelly || 0, need);
+if (!M.matrilineReady(game)) throw new Error("matriline not ready after crafting");
+snap("14-matriline-ready.json", "14. Matriline ready", "CRAFTED: full lineage and " + need + " jelly banked. Layer 2 can be taken.", () => M.matrilineReady(game));
+const first = SP.SPECIES[0].id;
+G.doMatrilineReset(first);
+snap("15-first-matriline.json", "15. After the first matriline", "Layer 2 taken, playing " + SP.SPECIES[0].name + ". Haplotype to spend.", () => M.matrilineCount(game) === 1);
+
+// ---- the network: two species marked finished (crafted), with a Hunt board to bud on
+reset();
+seed(4242);
+grantAllLineage();
+until("supercolony board", () => H.huntUnlocked(game) && pop() >= 2500, 6 * 3600);
+game.matriline.finished = SP.SPECIES.slice(0, 2).map(s => s.id);
+if (!G.superReady()) throw new Error("supercolony not ready after crafting");
+snap("16-supercolony-ready.json", "16. Supercolony ready", "CRAFTED: full lineage, two species marked finished, 2,500 ants with a Hunt board.", () => G.superReady());
+
+// ---- the Hunt under way. The harness player never marches, so this one does:
+//      every few seconds it sends half the army at the nearest beatable creature,
+//      or onto empty ground it may hold. Lineage CRAFTED so the army can win.
+reset();
+seed(99);
+grantAllLineage();
+const R = await import("../js/raids.js");
+let nextMarch = 0;
+function marchPolicy(t) {
+  if (t < nextMarch || !H.huntUnlocked(game)) return false;
+  nextMarch = t + 5;
+  if (!H.marchReady(game, A.maxMarches(game))) return false;
+  const army = R.combatPower(game);
+  const base = R.monsterPower(game);
+  const cells = game.hunt.cells.map((c, i) => ({ c, i }))
+    .filter(({ c }) => !c.held && !c.nest &&
+      (c.monster ? H.dangerOf(H.cellPower(game, c, base), army).id === "easy" : H.canOccupyCell(game, c)))
+    .sort((a, b) => a.c.ring - b.c.ring);
+  if (cells.length) H.sendMarch(game, cells[0].i, 0.5, A.maxMarches(game));
+  return false;
+}
+const tier = () => game.hunt.tier || 0;
+const huntUntil = (label, test, limit) => {
+  const r = play(limit, { hand: true, stop: t => marchPolicy(t) || test() });
+  if (!test()) throw new Error(label + ": not reached (tier " + tier() + ", held " + H.heldCells(game).length + ")");
+  if (r.problems.length) throw new Error(label + ": " + r.problems[0]);
+};
+huntUntil("held ground", () => H.heldCells(game).length >= 3, 4 * 3600);
+snap("17-hunt-ground-held.json", "17. Hunt under way: ground held", "CRAFTED lineage, then played with marches. A few Doorstep cells held, the circle's boss still standing.", () => H.heldCells(game).length >= 3);
+// Taking two full circles needs a boss beaten each time; the policy above only
+// picks fights it wins easily, so the circles are CRAFTED: the board is marked
+// taken and the game's own merge rolls the next one, residents and bosses too.
+for (let guard = 0; tier() < 2 && guard < 4; guard++) {
+  for (const c of game.hunt.cells) { c.held = true; c.monster = null; c.boss = false; }
+  game.hunt.marches = [];
+  play(5, { hand: true });
+}
+huntUntil("circle 3 settled", () => true, 1);
+snap("18-hunt-circle-3.json", "18. Hunt circle 3: two bosses", "CRAFTED: two circles marked taken from save 17 and merged by the game; the new circle has two bosses.", () => tier() >= 2 && H.bossesLeft(game) >= 2);
+
+writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
+
+// read each one back through the game's own load path
+let bad = 0;
+for (const entry of index) {
+  reset();
+  const data = JSON.parse(readFileSync(OUT + entry.file, "utf8"));
+  data.lastSave = Date.now();
+  if (!S.stashSave(data)) { console.log("  could not stash " + entry.file); bad++; continue; }
+  G.load();
+  const want = checks[entry.file];
+  if (Math.abs(pop() - want.pop) > 0.5 || (want.check && !want.check())) {
+    console.log("  bad load " + entry.file + " (pop " + pop() + ", saved " + want.pop + ")");
+    bad++;
+  }
+}
+console.log("\n" + index.length + " saves written to dev/saves/, " + bad + " failed to load back");
+if (bad) process.exitCode = 1;
