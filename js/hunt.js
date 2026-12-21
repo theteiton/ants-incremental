@@ -571,6 +571,7 @@ function spawn(game, basePower, rng) {
   cell.monster = picked.monster;
   cell.mod = picked.mod;
   cell.held = false;
+  delete cell.fed;
   nameCreature(game, cell, false);
   return cell;
 }
@@ -580,6 +581,10 @@ function spawn(game, basePower, rng) {
 // any direction. A boss never moves. Walking onto ground the colony holds is
 // what a defence battle IS, so those cells come back to be fought. A creature
 // carries its name with it, and a resident stays a resident wherever it walks.
+// A creature that has walked onto held ground once is `fed` and keeps off it
+// after: without that, one too strong for the nest wandered from held cell to
+// held cell for ever, each a lost defence, and a colony holding ground bled to
+// a few hundred ants (gates audit, 21 December).
 function roam(game, rng, pending) {
   const h = game.hunt;
   const roll = rng || Math.random;
@@ -595,7 +600,8 @@ function roam(game, rng, pending) {
     // one that has just walked onto held ground waits there to be fought
     if (!cell.monster || cell.boss || stepped.has(i) || (pending && pending.includes(cell))) continue;
     if (roll() >= ROAM_CHANCE) continue;
-    const open = neighboursOf(h, i).filter(j => h.cells[j] && !h.cells[j].monster);
+    const open = neighboursOf(h, i).filter(j => h.cells[j] && !h.cells[j].monster &&
+      !(cell.fed && h.cells[j].held));
     if (!open.length) continue;
     const to = open[Math.floor(roll() * open.length)];
     const target = h.cells[to];
@@ -604,6 +610,8 @@ function roam(game, rng, pending) {
     if (cell.name) target.name = cell.name; else delete target.name;
     target.base = !!cell.base;
     cell.base = false;
+    target.fed = !!cell.fed || !!target.held;
+    delete cell.fed;
     if (target.held) moved.push(target);
     target.held = false;
     cell.monster = null;

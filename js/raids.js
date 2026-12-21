@@ -623,6 +623,7 @@ export function resolveRaid(game, cell, attacking) {
       cell.monster = null;
       cell.mod = null;
       cell.boss = false;
+      delete cell.fed;
       delete cell.name;
       cell.held = true;
     }
