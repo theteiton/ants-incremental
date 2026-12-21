@@ -378,6 +378,15 @@ export function clearBase(game, cell) {
   h.baseLeft = Math.max(0, (h.baseLeft || 0) - 1);
 }
 
+// Workers posted to each region the colony holds, as a share of its foragers.
+// They gather there and stand with the Guards when something walks in, and
+// they die with the region if it falls.
+export const REGION_WORKERS = 0.01;
+
+export function postedWorkers(game) {
+  return Math.floor((game.ants.forager || 0) * REGION_WORKERS);
+}
+
 // What holding this much of a circle costs when something comes for it. Mild
 // early, steep at the end: at a fifth of the board it is x1.16, at half x2.00,
 // and with the whole circle held x5.00.

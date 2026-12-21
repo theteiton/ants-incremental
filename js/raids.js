@@ -298,7 +298,7 @@ import { MODIFIERS, MODIFIER_WEIGHTS, modifierById, topGradeFor, monsterById,
 import { heightEdge } from "./terrain.js";
 import { cellPower, marchShare, territoryStrength, territoryProtein,
   garrisonedGuards, clampGarrisons, holdPressure, clearBase, rosterFor,
-  NAMED_GRADE, BOSS_REWARD } from "./hunt.js";
+  NAMED_GRADE, BOSS_REWARD, postedWorkers } from "./hunt.js";
 import { creatureName } from "./names.js";
 import { startRegion } from "./worldmap.js";
 import { awardTrophy, trophyStrength, trophyProtein, trophySpeed, trophyHunt,
@@ -595,15 +595,19 @@ export function resolveRaid(game, cell, attacking) {
   // is depends entirely on where the battle is:
   //
   //   attacking   the detachment, fighting with what was SENT
-  //   garrisoned  that cell's own Guards, alone, and the nest never stirs
+  //   held ground that cell's own Guards and the workers posted there, alone;
+  //               the nest never stirs, and a loss takes all of them with it
   //   otherwise   the home army, less anything posted or away
   //
   // The march used to read `1 - share`, so a detachment fought with whatever
   // stayed behind and committing the whole army fought at zero.
-  const garrison = !attacking && cell ? cellDefence(game, cell) : 0;
+  const region = !attacking && !!cell;
+  const workers = region ? postedWorkers(game) : 0;
+  const garrison = region ? cellDefence(game, cell) +
+    workers * combatPerCaste(game, "forager") * combatMultiplier(game) : 0;
   const defence = attacking
     ? combatPower(game) * marchShare(game)
-    : (garrison > 0 ? garrison : homeDefence(game));
+    : (region ? garrison : homeDefence(game));
   const won = defence >= power;
   const boss = !!(cell && cell.boss);
   const name = cell ? cell.name || null : game.monsterName || null;
@@ -633,7 +637,9 @@ export function resolveRaid(game, cell, attacking) {
     game.raidsWon++;
     game.lossStreak = 0;
     game.stats.raidsWonTotal = (game.stats.raidsWonTotal || 0) + 1;
-    const fallen = killSoldiers(game, winToll(game, defence, power));
+    // a region's win costs its own Guards, never the nest's soldiers
+    const fallen = region ? regionToll(game, cell, winToll(game, defence, power))
+      : killSoldiers(game, winToll(game, defence, power));
     const promoted = promoteVeterans(game);
     const captured = captureBrood(game);
     game.lastRaid = { won: true, power, protein: reward.protein, food: reward.food,
@@ -647,15 +653,14 @@ export function resolveRaid(game, cell, attacking) {
   // A garrison that loses is overrun where it stands. The Guards posted there
   // die and the rest of the nest is untouched -- which is the point of posting
   // them: the cell is defended instead of the colony being dragged into it.
+  // A region that loses is lost whole: its ground, its yield, every Guard
+  // posted there and every worker posted there. Nothing else in the nest dies.
   let dead;
-  if (garrison > 0) {
-    const lost = Math.max(1, Math.floor(cell.guard * shortfall *
-      speciesLossMult(game) * masteryLosses(game)));
-    const fell = Math.min(cell.guard, lost, game.ants.guard || 0);
-    game.ants.guard = Math.max(0, (game.ants.guard || 0) - fell);
-    cell.guard = Math.max(0, cell.guard - fell);
-    clampGarrisons(game);
-    dead = fell > 0 ? { guard: fell } : {};
+  if (region) {
+    dead = regionToll(game, cell, Infinity);
+    const fell = Math.min(workers, game.ants.forager || 0);
+    game.ants.forager = Math.max(0, (game.ants.forager || 0) - fell);
+    if (fell > 0) dead.forager = fell;
   } else {
     const cap = siegeActive(game) ? SIEGE_LOSS_CAP : LOSS_CAP;
     const toll = Math.max(1, Math.floor(population(game) * cap * shortfall *
@@ -673,4 +678,14 @@ export function resolveRaid(game, cell, attacking) {
     monster: which, mod: mod.id, trophy: null, name, boss };
   if (!cell) rollMonster(game);
   return game.lastRaid;
+}
+
+// Guards posted on a region die there, up to `count`, and no one else does.
+function regionToll(game, cell, count) {
+  const fell = Math.min(cell.guard || 0, game.ants.guard || 0, Math.max(0, count));
+  if (!(fell > 0)) return {};
+  game.ants.guard = Math.max(0, (game.ants.guard || 0) - fell);
+  cell.guard = Math.max(0, (cell.guard || 0) - fell);
+  clampGarrisons(game);
+  return { guard: fell };
 }

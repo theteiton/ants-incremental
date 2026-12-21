@@ -215,7 +215,7 @@ import { territoryOpen, territory, reachable, targetPower, offence, patrolDefenc
   BATTLE_SHOWN } from "./territory.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower, guardOf, bossesLeft,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
-  setGarrison, garrisonAvailable, garrisonedGuards, marchShare, areaById, travelTime,
+  setGarrison, garrisonAvailable, garrisonedGuards, postedWorkers, marchShare, areaById, travelTime,
   dangerOf, DANGER } from "./hunt.js";
 import { heightEdge, heightWord, NEST_FRACTION } from "./terrain.js";
 import { LEVELS, levelOpen, levelCells, generateLevel, levelGeometry,
@@ -1368,20 +1368,22 @@ function renderHunt() {
       " against your " + fmt(combatPower(game)) + ": " + cellDanger(cell).name + "." +
       guardText(cell));
   }
-  // Posting a Guard is the other half of the board. An ungarrisoned cell drags
-  // the whole army out to the frontier when something walks into it; a
-  // garrisoned one answers its own door.
+  // Posting a Guard is the other half of the board. A held region answers its
+  // own door with the Guards and workers posted there, and if it falls they
+  // fall with it; the nest never stirs.
   const canGarrison = cell && cell.held && !cell.monster;
   const free = garrisonAvailable(game);
   setHidden(el("huntGarrison"), !canGarrison);
   if (canGarrison) {
+    const workers = postedWorkers(game);
+    const crew = fmt(workers) + (workers === 1 ? " worker" : " workers") + " posted here";
     setText(el("huntGarrisonState"), cell.guard > 0
-      ? cell.guard + (cell.guard === 1 ? " Guard holds" : " Guards hold") +
-        " this cell. It defends itself."
+      ? cell.guard + (cell.guard === 1 ? " Guard" : " Guards") + " and " + crew +
+        " hold this region. If it falls, they all die with it."
       : free > 0
-        ? "Undefended. " + free + " Guard" + (free === 1 ? "" : "s") +
-          " free — one posted here means the nest never stirs for it."
-        : "Undefended, and no Guard is free. Train one in Units.");
+        ? "Only " + crew + ". If something takes it, they die with it. " + free + " Guard" +
+          (free === 1 ? "" : "s") + " free to post here."
+        : "Only " + crew + ". If something takes it, they die with it. No Guard is free: train one in Units.");
     setHidden(el("huntPost"), free <= 0);
     setHidden(el("huntUnpost"), !cell.guard);
   }
