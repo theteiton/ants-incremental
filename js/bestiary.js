@@ -415,7 +415,7 @@ export function poolMonsters(poolId) {
 // least one. Then the gaps are closed, because the encounter roll needs
 // something at every strength: the Phorid Fly is always there (it is every
 // colony's first), and any four creatures in a row by strength keep at least
-// two, filled from pools already in before a missing pool is let in.
+// one, filled from pools already in before a missing pool is let in.
 //
 // The roster changes WHICH creature stands on a cell, never how strong it is:
 // strength comes from the colony's attacker, the ring and the modifier.

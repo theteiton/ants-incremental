@@ -405,6 +405,12 @@ export function initHunt(game) {
   // a save from before the residents existed has an open board with none on it;
   // it is treated as already broken rather than retro-seeded under the player
   if (typeof h.baseLeft !== "number") { h.baseLeft = 0; h.baseCount = 0; }
+  // Before step 2 a resident that walked off left its mark on the empty cell,
+  // and killing it elsewhere then never counted, so an old save can hold a
+  // circle that could not open. Marks sit only under a living creature, and the
+  // count is never more than the residents still standing.
+  for (const c of h.cells) if (c.base && !c.monster) c.base = false;
+  h.baseLeft = Math.min(h.baseLeft, h.cells.filter(c => c.base && c.monster).length);
   if (typeof h.advanceTimer !== "number") h.advanceTimer = ADVANCE_SECONDS;
   // A save from before War Parties carries a single `march`; it becomes a list
   // of one, and the old field is dropped so nothing can read it by accident.
@@ -574,7 +580,7 @@ function spawn(game, basePower, rng) {
 // any direction. A boss never moves. Walking onto ground the colony holds is
 // what a defence battle IS, so those cells come back to be fought. A creature
 // carries its name with it, and a resident stays a resident wherever it walks.
-function roam(game, rng) {
+function roam(game, rng, pending) {
   const h = game.hunt;
   const roll = rng || Math.random;
   const moved = [];
@@ -586,7 +592,8 @@ function roam(game, rng) {
   const stepped = new Set();
   for (const i of order) {
     const cell = h.cells[i];
-    if (!cell.monster || cell.boss || stepped.has(i)) continue;
+    // one that has just walked onto held ground waits there to be fought
+    if (!cell.monster || cell.boss || stepped.has(i) || (pending && pending.includes(cell))) continue;
     if (roll() >= ROAM_CHANCE) continue;
     const open = neighboursOf(h, i).filter(j => h.cells[j] && !h.cells[j].monster);
     if (!open.length) continue;
@@ -595,7 +602,8 @@ function roam(game, rng) {
     target.monster = cell.monster;
     target.mod = cell.mod;
     if (cell.name) target.name = cell.name; else delete target.name;
-    if (cell.base) { target.base = true; cell.base = false; }
+    target.base = !!cell.base;
+    cell.base = false;
     if (target.held) moved.push(target);
     target.held = false;
     cell.monster = null;
@@ -624,7 +632,7 @@ export function huntTick(game, dt, basePower, rng, rate) {
   h.advanceTimer -= dt;
   let guard = 0;
   while (h.advanceTimer <= 0 && guard++ < 64) {
-    breached = breached.concat(roam(game, roll));
+    breached = breached.concat(roam(game, roll, breached));
     h.advanceTimer += ADVANCE_SECONDS;
   }
   return { spawned, breached };
