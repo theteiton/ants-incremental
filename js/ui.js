@@ -1256,8 +1256,9 @@ function dangerSummary() {
   if (!parts.length) return "";
   const bosses = bossesLeft(game);
   return "Out there now: " + parts.join(", ") + ". The near rings hold the weaker ones." +
-    (bosses ? " " + (bosses === 1 ? "A boss holds" : bosses + " bosses hold") +
-      " ground in the diamond and never moves." : "");
+    (bosses ? " " + (bosses === 1
+      ? "A boss holds the ground in the diamond and never moves."
+      : bosses + " bosses hold the ground in the diamonds and never move.") : "");
 }
 
 // The Territory, the one wider level that is fought over (territory.js). The
@@ -2023,10 +2024,10 @@ function renderRaid() {
       "The rendering pit opens once the colony is hunting and raiding — it prices protein " +
       "against what the colony earns right now, and with nothing coming in there is no price.";
   }
-  if (combatTab !== "overview") return;
-
   el("combatTally").textContent = fmt(game.raidsWon || 0) +
     ((game.raidsWon || 0) === 1 ? " raid won" : " raids won");
+  if (combatTab !== "overview") return;
+
   el("combatRecord").textContent = (game.raidsLost || 0) > 0
     ? fmt(game.raidsLost) + " lost" : "none lost";
 
@@ -3106,7 +3107,10 @@ function openAwayReport(away) {
       "Crop Reserve and Full Crop both lengthen it.";
   }
   el("awayBottleneck").textContent = away.hiding
-    ? "She went to ground while you were gone \u2014 there are no soldiers, so nothing is attacking and foraging is halved."
+    ? (game.ants.soldier > 0
+      ? "She went to ground while you were gone \u2014 after " + HIDING_LOSS_STREAK +
+        " straight defeats, so nothing is attacking and foraging is halved."
+      : "She went to ground while you were gone \u2014 there are no soldiers, so nothing is attacking and foraging is halved.")
     : "";
   awayRows.forEach((ui, i) => {
     const figure = figures[i];

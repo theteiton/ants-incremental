@@ -136,7 +136,7 @@ export { GENERIC_NAME, PASSIVE_KINDS } from "./species.js";
 // creates no local binding
 import { speciesRatios } from "./species.js";
 import { broodStage, broodFedShare, LARVA_SPAN, BROOD_STAGES,
-  bigForagerName } from "./ants.js";
+  bigForagerRoster } from "./ants.js";
 import { monsterById } from "./bestiary.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
   nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED }
@@ -1196,6 +1196,7 @@ export function hardReset() {
   touchTrials();
   clearSaves();
   Object.assign(game, blankGame());
+  lastAway = null;
   touchBrood();
   return true;
 }
@@ -1665,7 +1666,8 @@ export function tick(dt, background) {
         let bornAt = game.stats.playtime;
         while (game.bigForagers.indexOf(bornAt) >= 0) bornAt += 1e-6;
         game.bigForagers.push(bornAt);
-        chronicle("big", bigForagerName(bornAt));
+        // the roster's name, which numbers a repeat ("Quick-Shanks II")
+        chronicle("big", bigForagerRoster(game).find(ant => ant.bornAt === bornAt).name);
         game.foragersSinceBig = 0;
       } else {
         game.ants[caste]++;
@@ -1806,6 +1808,7 @@ export function tick(dt, background) {
 
 export function load() {
   touchTrials();
+  lastAway = null;
   const data = readSave();
   if (!data) return 0;
 
