@@ -54,6 +54,9 @@ export const HIDING_LOSS_STREAK = 3;
 
 export const SOLDIER_COMBAT = 25;
 export const BIG_FORAGER_COMBAT_MULT = 3;
+// What every caste fights at before any Combat adaptation; the adaptations add
+// to it. A soldier is SOLDIER_COMBAT, so a worker is about a hundredth of one.
+export const BASE_COMBAT = { nanitic: 0.25, forager: 0.25, excavator: 2.5, nurse: 0.5 };
 export const HUNT_PROTEIN_PER_SOLDIER = 0.01;
 export const RAID_RAMP = [0.25, 0.5, 0.75];
 
@@ -98,10 +101,10 @@ export function combatPerCaste(game, caste) {
   const job = specialistOf(caste);
   if (job) return combatPerSoldier(game) * job.gate;
   if (caste === "bigforager") {
-    return effectTotal(game, COMBAT_EFFECT.forager) * BIG_FORAGER_COMBAT_MULT;
+    return (BASE_COMBAT.forager + effectTotal(game, COMBAT_EFFECT.forager)) * BIG_FORAGER_COMBAT_MULT;
   }
   const effect = COMBAT_EFFECT[caste];
-  return effect ? effectTotal(game, effect) : 0;
+  return (BASE_COMBAT[caste] || 0) + (effect ? effectTotal(game, effect) : 0);
 }
 
 // Everything that multiplies the whole army, in one place. The nest, a

@@ -92,6 +92,8 @@ reset(); seed(9); grantAllLineage();
 play(45 * 60, { hand: true });
 game.hunt.open = true;
 H.initHunt(game);
+// no boss on the board: one next to either cell would add its guard to one side only
+for (const c of game.hunt.cells) if (c.boss) { c.boss = false; c.monster = null; c.mod = null; }
 const high = game.hunt.cells.find(x => x.elev === 1);
 const low = game.hunt.cells.find(x => x.elev === 0);
 for (const cell of [high, low]) { cell.monster = "aardvark"; cell.mod = "plain"; }

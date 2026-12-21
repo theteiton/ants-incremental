@@ -125,7 +125,7 @@ export const LIBRARY = [
     known: game => isUnlocked(game, "soldier"),
     short: "Fights the things that attack the nest, and hunts between attacks for protein.",
     done: game => held(game, "soldier"),
-    full: "Soldiers fight from birth at twenty-five strength each. Every other caste fights at nothing until the Combat adaptations arm them. Between raids the soldiers are out hunting and come home in the last thirty seconds before an attack — workers never leave, which is why the colony only ever fights defensively." },
+    full: "Soldiers fight from birth at twenty-five strength each. Every other caste fights a little, a worker about a hundredth of a soldier, and the Combat adaptations make them fight harder. Between raids the soldiers are out hunting and come home in the last thirty seconds before an attack — workers never leave, which is why the colony only ever fights defensively." },
 
   { id: "major", group: "castes", term: "Major",
     known: game => held(game, "major") || held(game, "soldier"),
@@ -613,7 +613,7 @@ export const UPDATES = [
 
   { version: "0.0.4.0", name: "Raids, soldiers and protein",
     changes: [
-      "A monster attacks on a timer. Soldiers fight from birth; every other caste fights at nothing until the Combat adaptations arm them.",
+      "A monster attacks on a timer. Soldiers fight from birth; every other caste fights a little, and the Combat adaptations make them fight harder.",
       "Protein feeds the brood so eggs develop twice as fast, and buys its own branch of adaptations."
     ] },
 

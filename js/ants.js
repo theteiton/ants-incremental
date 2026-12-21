@@ -442,21 +442,21 @@ export const UPGRADES = [
     effect: { type: "combatForager" }, mastery: "soldier",
     levels: [
       { name: "Alarm Pheromone", cost: 30000, req: { caste: "population", count: 0 }, add: 1,
-        desc: "The whole nest answers an attack. Every forager fights at 1 strength." }
+        desc: "The whole nest answers an attack. Every forager fights 1 harder." }
     ] },
 
   { id: "combat_excavator", name: "Gallery Wardens", branch: "combat", afterFirstRaid: true,
     effect: { type: "combatExcavator" }, mastery: "soldier",
     levels: [
       { name: "Gallery Wardens", cost: 120000, req: { caste: "excavator", count: 20 }, add: 10,
-        desc: "Diggers block the tunnels with their bodies. Every excavator fights at 10." }
+        desc: "Diggers block the tunnels with their bodies. Every excavator fights 10 harder." }
     ] },
 
   { id: "combat_nurse", name: "Brood Defenders", branch: "combat", afterFirstRaid: true,
     effect: { type: "combatNurse" }, mastery: "soldier",
     levels: [
       { name: "Brood Defenders", cost: 200000, req: { caste: "nurse", count: 20 }, add: 2,
-        desc: "Nurses will not leave the brood. Every nurse fights at 2." }
+        desc: "Nurses will not leave the brood. Every nurse fights 2 harder." }
     ] },
 
   { id: "soldier_power", name: "Soldiery", branch: "combat", currency: "protein",

@@ -64,7 +64,8 @@ import {
   monsterRamp,
   raidRewards,
   raidsUnlocked,
-  SOLDIER_COMBAT
+  SOLDIER_COMBAT,
+  BASE_COMBAT
 } from "./raids.js";
 import {
   PRESTIGE_UPGRADES,
@@ -344,8 +345,9 @@ function soldierFormula(game) {
 }
 
 function armsFormula(game, caste, type) {
-  return formula(fmt(game.ants[caste] * effectTotal(game, type)), [
-    row("each fights at", f(effectTotal(game, type))),
+  const each = (BASE_COMBAT[caste] || 0) + effectTotal(game, type);
+  return formula(fmt(game.ants[caste] * each), [
+    row("each fights at", f(each)),
     row("× count", fmt(game.ants[caste]))
   ]);
 }
@@ -483,7 +485,8 @@ function formulaLines(upgrade, probe) {
     return [
       formulaText(armsFormula(game, caste, type)),
       "adds " + f(step.add) + " to " + casteName(caste) + " strength — " +
-        f(effectTotal(game, type)) + " → " + f(effectTotal(probe, type))
+        f((BASE_COMBAT[caste] || 0) + effectTotal(game, type)) + " → " +
+        f((BASE_COMBAT[caste] || 0) + effectTotal(probe, type))
     ];
   }
   if (type === "proteinYield") {
