@@ -170,5 +170,63 @@ console.log("  a v9 save's single march migrated to a list of " +
 if (H.marchesOut(G.game).length !== 1) bad.push("the old single march did not migrate");
 if ("march" in G.game.hunt) bad.push("the old march field survived the migration");
 
+// --- near and far: beatable close in, strong out at the rim -----------------
+{
+  let s = 12345;
+  const rng = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  const choices = B.monsterChoices(1e9);
+  const byRing = {};
+  for (let ring = 1; ring <= H.RINGS; ring++) {
+    let rank = 0, grade = 0, top = 0;
+    for (let i = 0; i < 2000; i++) {
+      const pick = H.residentFor(choices, ring, rng);
+      rank += choices.findIndex(m => m.id === pick.monster);
+      const g = B.modifierById(pick.mod).grade;
+      grade += g;
+      top = Math.max(top, g);
+    }
+    byRing[ring] = { rank: rank / 2000, grade: grade / 2000, top };
+  }
+  console.log("  by ring, mean kind rank / mean grade / deepest grade: " +
+    Object.entries(byRing).map(([r, v]) => r + ": " + v.rank.toFixed(2) + "/" + v.grade.toFixed(2) + "/" + v.top).join("  "));
+  for (let ring = 2; ring <= H.RINGS; ring++) {
+    if (byRing[ring].rank <= byRing[ring - 1].rank) bad.push("ring " + ring + " creatures are not stronger kinds than ring " + (ring - 1));
+  }
+  if (byRing[1].top > 2) bad.push("something heavier than plain stood in ring 1");
+  if (byRing[H.RINGS].grade <= byRing[1].grade) bad.push("the rim carries no heavier modifiers than ring 1");
+  if (byRing[H.RINGS].top < 5) bad.push("no Ancient ever turned up at the rim");
+
+  // the residents: one always close in, the layout seeded, strength rising outward
+  let near = 0, boards = 0;
+  const power = {};
+  for (let b = 0; b < 300; b++) {
+    G.game.hunt = { cells: H.newBoard(rng), tier: 0, open: true, marches: [] };
+    H.seedBoard(G.game, 1000, rng);
+    boards++;
+    if (G.game.hunt.cells.some(c => c.monster && c.ring <= H.NEAR_RINGS)) near++;
+    for (const c of G.game.hunt.cells) {
+      if (!c.monster) continue;
+      const p = H.cellPower(G.game, c, 1000);
+      power[c.ring] = power[c.ring] || [0, 0];
+      power[c.ring][0] += p; power[c.ring][1]++;
+    }
+  }
+  const mean = r => power[r] ? power[r][0] / power[r][1] : 0;
+  console.log("  residents close in on " + near + " of " + boards + " boards; mean strength by ring " +
+    [1, 2, 3, 4, 5].map(r => Math.round(mean(r))).join(" < "));
+  if (near !== boards) bad.push("a circle opened with nothing near the nest");
+  for (let r = 2; r <= H.RINGS; r++) if (mean(r) <= mean(r - 1)) bad.push("ring " + r + " residents are not stronger than ring " + (r - 1));
+  const lay = k => { let t = k; const r2 = () => { t = (t * 48271) % 2147483647; return t / 2147483647; };
+    G.game.hunt = { cells: H.newBoard(r2), tier: 0, open: true, marches: [] };
+    H.seedBoard(G.game, 1000, r2);
+    return JSON.stringify(G.game.hunt.cells.map(c => [c.monster, c.mod])); };
+  if (lay(99) !== lay(99)) bad.push("the same roll laid out the residents differently");
+
+  // the danger words follow the send choices
+  const words = [[40, 100], [50, 100], [80, 100], [150, 100], [500, 100], [1, 0]].map(([p, a]) => H.dangerOf(p, a).id);
+  console.log("  danger at 0.4 / 0.5 / 0.8 / 1.5 / 5 of the army, and with no army: " + words.join(", "));
+  if (words.join() !== "easy,easy,fair,hard,deadly,deadly") bad.push("the danger bands are off: " + words.join());
+}
+
 console.log("\n--- " + (bad.length ? bad.join("\n") : "the map, the march, the merge and the trophies all hold") + " ---");
 process.exit(bad.length ? 1 : 0);

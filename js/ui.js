@@ -215,12 +215,13 @@ import { territoryOpen, territory, reachable, targetPower, offence, patrolDefenc
   BATTLE_SHOWN } from "./territory.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
-  setGarrison, garrisonAvailable, garrisonedGuards, marchShare, areaById, travelTime } from "./hunt.js";
+  setGarrison, garrisonAvailable, garrisonedGuards, marchShare, areaById, travelTime,
+  dangerOf, DANGER } from "./hunt.js";
 import { heightEdge, heightWord, NEST_FRACTION } from "./terrain.js";
 import { LEVELS, levelOpen, levelCells, generateLevel, levelGeometry,
-  kindOf } from "./worldmap.js";
+  kindOf, startRegion } from "./worldmap.js";
 import { doorstepRegions, regionsReady, regionAt, REGION_VIEW } from "./regions.js";
-import { paintAtlas, composeAtlas, scaleWord, ATLAS_INK } from "./atlas.js";
+import { paintAtlas, composeAtlas, scaleWord, ATLAS_INK, DANGER_INK } from "./atlas.js";
 import { BANDS, MONSTERS, topGradeFor, bandById, trophyKindAt,
   trophyGradeValue } from "./bestiary.js";
 import { bandMonsters, bandHeld, bandComplete, bandMultiplier, trophyGrade,
@@ -931,6 +932,13 @@ function atlasLabel(ctx, text, x, y, px, colour, weight) {
   ctx.fillText(text, x, y);
 }
 
+// How hard each creature on the Doorstep would be to march on today, as the
+// marks show it and the panel words it.
+function cellDanger(cell) {
+  if (!cell || !cell.monster) return null;
+  return dangerOf(cellPower(game, cell, monsterPower(game)) * heightEdge(cell, true), combatPower(game));
+}
+
 function drawAtlas(ctx, size, index) {
   const board = mapBoard(index);
   if (!board) return;
@@ -978,13 +986,25 @@ function drawAtlas(ctx, size, index) {
     cells.forEach((c, i) => {
       const a = anchors[i];
       if (c.monster) {
+        // the colour says how hard, and the shape says it again for anyone
+        // who cannot tell the colours apart: hollow is beatable, a second
+        // ring round it is deadly
+        const danger = cellDanger(c);
+        const r = danger.id === "easy" ? mark * 0.85 : mark;
         ctx.beginPath();
-        ctx.arc(a.x, a.y, mark, 0, Math.PI * 2);
-        ctx.fillStyle = ATLAS_INK.rival;
+        ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = DANGER_INK[danger.id];
         ctx.fill();
         ctx.strokeStyle = ATLAS_INK.ink;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = danger.id === "easy" ? 2.5 : 1.5;
         ctx.stroke();
+        if (danger.id === "deadly") {
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, mark * 1.55, 0, Math.PI * 2);
+          ctx.strokeStyle = DANGER_INK.deadly;
+          ctx.lineWidth = Math.max(2, mark * 0.3);
+          ctx.stroke();
+        }
       }
       if (c.guard > 0) {
         ctx.beginPath();
@@ -1117,7 +1137,8 @@ function mapKey(full) {
     h.land, h.tier, levelOpen(game, mapLevel, mapReach())];
   const cells = mapLevel === 0 ? h.cells : levelCells(game, mapLevel);
   if (cells) parts.push(cells.map(c => (c.held ? 1 : 0) + (c.monster ? 2 : 0) + (c.rival ? 4 : 0) +
-    (c.taken ? 8 : 0) + "." + (c.guard || 0)).join(""));
+    (c.taken ? 8 : 0) + "." + (c.guard || 0) +
+    (mapLevel === 0 && c.monster ? DANGER.indexOf(cellDanger(c)) : "")).join(""));
   if (mapLevel === 0) {
     // a column's dot moves about a pixel per 1/400 of its trip
     for (const m of marchesOut(game)) parts.push(m.cell + ":" + Math.round(m.out * 4) + ":" + Math.round(m.home * 4));
@@ -1174,6 +1195,18 @@ function renderWorldInfo() {
   setText(el("huntHint"), (kind ? kind.name : cell.kind) + (word ? ", " + word : "") + ". " +
     (kind ? kind.note : "") +
     (cell.rival ? " A " + cell.rival + " colony holds it." : ""));
+}
+
+// how the creatures on the Doorstep stand against the army, counted
+function dangerSummary() {
+  const count = {};
+  for (const c of occupied(game)) {
+    const d = cellDanger(c);
+    count[d.id] = (count[d.id] || 0) + 1;
+  }
+  const parts = DANGER.filter(d => count[d.id]).map(d => count[d.id] + " " + d.name);
+  if (!parts.length) return "";
+  return "Out there now: " + parts.join(", ") + ". The near rings hold the weaker ones.";
 }
 
 // The Territory, the one wider level that is fought over (territory.js). The
@@ -1259,7 +1292,9 @@ function renderHunt() {
   const h = game.hunt;
   const held = heldCells(game).length;
   const there = occupied(game).length;
+  const start = startRegion(h.land);
   setText(el("huntSummary"),
+    (start ? "The nest stands in " + start.name.toLowerCase() + ". " : "") +
     held + " of " + CELLS + " held" +
     (h.tier > 0 ? ", " + h.tier + (h.tier === 1 ? " circle" : " circles") + " taken for good" : "") +
     " — ground is worth x" + fmtFactor(huntTerritory(game)) + " food. " +
@@ -1267,6 +1302,7 @@ function renderHunt() {
 
   renderMapLevels();
   drawHuntMap();
+  setHidden(el("dangerKey"), mapLevel !== 0);
   if (mapLevel > 0) { renderWorldInfo(); return; }
   setHidden(el("huntHint"), false);
 
@@ -1277,7 +1313,7 @@ function renderHunt() {
     setText(el("huntTarget"), cellName(cell) + " at ring " + cell.ring +
       " on " + groundText(cell).toLowerCase() + " (" + edgeText(cell) + ")" +
       ", strength " + fmt(cellPower(game, cell, monsterPower(game)) * heightEdge(cell, true)) +
-      " against your " + fmt(combatPower(game)) + ".");
+      " against your " + fmt(combatPower(game)) + ": " + cellDanger(cell).name + ".");
   }
   // Posting a Guard is the other half of the board. An ungarrisoned cell drags
   // the whole army out to the frontier when something walks into it; a
@@ -1301,7 +1337,7 @@ function renderHunt() {
     ? (groundText(cell) + ". " + (cell.monster ? "" : cell.held
         ? "Held. Nothing to fight here."
         : "Empty ground — nothing holds it.")).trim()
-    : "Point at a cell to choose where to send the army.");
+    : "Point at a cell to choose where to send the army. " + dangerSummary());
 
   // War Parties buys more than one column, so this is a list now. Each says
   // where it is and what it took with it; the last line says what is left at

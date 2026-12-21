@@ -28,6 +28,11 @@ const css = c => "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
 export const ATLAS_INK = { ink: css(PICK), held: css(HELD_LINE), rival: css(RIVAL), paper: css(PAPER),
   water: css(COAST_LINE) };
 
+// a creature's mark by how hard it would be to march on (hunt.js DANGER):
+// hollow paper, amber, the rival red, and a dried-blood red
+export const DANGER_INK = { easy: css(PAPER), fair: css([222, 158, 48]), hard: css(RIVAL),
+  deadly: css([122, 30, 24]) };
+
 function mix(c, to, t) {
   c[0] += (to[0] - c[0]) * t;
   c[1] += (to[1] - c[1]) * t;

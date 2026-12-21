@@ -82,5 +82,22 @@ for (let i = 3; i < px.length; i += 4) if (px[i]) painted++;
 console.log("  valley painted at 64x64: " + painted + " pixels");
 if (painted < 64 * 64 * 0.5) bad.push("the valley map painted too little");
 
+// --- the start region: named from whatever land the seed rolled -------------------
+{
+  const seen = {};
+  for (let i = 0; i < 300; i++) {
+    const land = "start-" + i;
+    const a = W.startRegion(land);
+    if (!a || !W.kindOf(3, a.id)) { bad.push("no start region for " + land); break; }
+    if (JSON.stringify(a) !== JSON.stringify(W.startRegion(land))) bad.push("the start region moved for " + land);
+    seen[a.id] = (seen[a.id] || 0) + 1;
+  }
+  console.log("  start regions over 300 seeds: " + Object.entries(seen).map(([k, n]) => k + " " + n).join(", "));
+  const kinds = W.LEVELS[3].kinds.map(k => k.id);
+  const missing = kinds.filter(k => !seen[k]);
+  if (missing.length) bad.push("these habitats never start a run: " + missing.join(", "));
+  if (W.startRegion(null) !== null) bad.push("a game with no land had a start region");
+}
+
 console.log("\n--- " + (bad.length ? bad.join("\n") : "the world map is seeded, opens with the nest and stays as it was drawn") + " ---");
 process.exit(bad.length ? 1 : 0);

@@ -19,7 +19,7 @@
 // Imports only terrain.js and regions.js, so it sits beside hunt.js below
 // everything else.
 
-import { landRng, surveyWorld, placeAreas, worldField } from "./terrain.js";
+import { landRng, surveyWorld, placeAreas, worldField, cellCentre } from "./terrain.js";
 import { boardRegions, REGION_GRID, REGION_VIEW } from "./regions.js";
 
 export const WORLD_RINGS = 5;
@@ -201,4 +201,57 @@ export function levelCells(game, index) {
 export function kindOf(index, id) {
   const level = LEVELS[index];
   return (level && level.kinds && level.kinds.find(k => k.id === id)) || null;
+}
+
+// ------------------------------------------------------------ the start region
+//
+// Whatever land a run's seed rolls, the nest stands somewhere on it, and this
+// names where: the Valley habitat that fits the ground under the nest best,
+// judged against the Valley's own thirty sectors (height and wetness as ranks,
+// the same way every sector is placed). Pure in the seed, so the same run
+// always starts in the same place, and nothing is kept in the save. Cheap: it
+// reads thirty-one points of the land, not a picture.
+const starts = new Map();
+function fitRange(kind) {
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i <= 10; i++) {
+    for (let j = 0; j <= 10; j++) {
+      const v = kind.fit(i / 10, j / 10);
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+  }
+  return [lo, hi];
+}
+export function startRegion(seed) {
+  if (!seed) return null;
+  const kept = starts.get(seed);
+  if (kept) return kept;
+  const level = levelById("valley");
+  const view = worldField(seed).sampler(level.radius / 40, level.radius);
+  const points = [{ x: 0, y: 0 }];
+  for (let ring = 1; ring <= WORLD_RINGS; ring++) {
+    for (let sector = 0; sector < WORLD_SECTORS; sector++) {
+      const c = cellCentre(ring, sector, WORLD_RINGS, WORLD_SECTORS);
+      points.push({ x: c.x * level.radius, y: c.y * level.radius });
+    }
+  }
+  const hs = points.map(p => view.height(p.x, p.y));
+  const ws = points.map((p, i) => view.wet(p.x, p.y) - 0.5 * hs[i]);
+  const rank = (list, v) => list.filter(x => x < v).length / (list.length - 1);
+  const elev = rank(hs, hs[0]);
+  const wet = rank(ws, ws[0]);
+  // each kind's fit is stretched to its own 0..1 first: the fits are written
+  // for ordering one kind's spots, and raw they would hand the river every start
+  let best = level.kinds[0];
+  let score = -Infinity;
+  for (const k of level.kinds) {
+    const [lo, hi] = fitRange(k);
+    const s = (k.fit(elev, wet) - lo) / Math.max(1e-6, hi - lo);
+    if (s > score) { score = s; best = k; }
+  }
+  const region = { id: best.id, name: best.name, note: best.note, elev, wet };
+  if (starts.size > 16) starts.clear();
+  starts.set(seed, region);
+  return region;
 }

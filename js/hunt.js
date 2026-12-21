@@ -162,6 +162,51 @@ export function newBoard(rng, land, tier) {
   return cells;
 }
 
+// ------------------------------------------------------------ near and far
+//
+// The ground reads outward from easy to deadly. A cell's strength already grows
+// by RING_SCALE with every ring; on top of that, WHAT stands there follows the
+// ring too: close to the nest the weaker of the creatures this colony can meet
+// and only the light modifiers, out at the rim the strongest and every modifier
+// up to Ancient. Nothing near the nest is ever an Ancient, and the best trophies
+// are out where the hard fights are.
+export const NEAR_RINGS = 2;
+
+// the deepest modifier grade a ring can carry: starveling and plain next to
+// the nest, Great from ring 2, Gravid from 3, Ancient from 4
+export function ringGradeCap(ring) {
+  return ring + 1;
+}
+
+// `choices` is weakest first (monsterChoices). Two draws per creature, the
+// same as before the gradient, so a seeded board stays as cheap to roll.
+export function residentFor(choices, ring, rng) {
+  const roll = rng || Math.random;
+  const list = choices && choices.length ? choices : monsterChoices(0);
+  const t = Math.max(0, Math.min(1, (ring - 1) / (RINGS - 1)));
+  const at = Math.round(t * (list.length - 1) + (roll() - 0.5) * 2);
+  const picked = list[Math.max(0, Math.min(list.length - 1, at))];
+  const top = Math.min(topGradeFor(picked), ringGradeCap(ring));
+  const open = MODIFIERS.filter(m => m.grade <= top);
+  return { monster: picked.id, mod: open[Math.floor(roll() * open.length)].id };
+}
+
+// How a fight looks from the nest before anyone marches: the creature's
+// strength against the whole army. The bands follow the send choices, so
+// "beatable" means half the army wins it and "too strong" means even
+// everything would lose today.
+export const DANGER = [
+  { id: "easy", name: "beatable", upTo: 0.5 },
+  { id: "fair", name: "a close fight", upTo: 1 },
+  { id: "hard", name: "too strong", upTo: 2 },
+  { id: "deadly", name: "deadly", upTo: Infinity }
+];
+
+export function dangerOf(strength, army) {
+  const ratio = army > 0 ? strength / army : Infinity;
+  return DANGER.find(d => ratio <= d.upTo) || DANGER[DANGER.length - 1];
+}
+
 // Puts the resident population on a fresh circle. Called wherever a board is
 // created, because a board without them can be occupied from the first second
 // and the whole point is that it cannot.
@@ -175,11 +220,15 @@ export function seedBoard(game, basePower, rng) {
   const choices = monsterChoices(Math.max(1, basePower) * Math.pow(TIER_SCALE, h.tier || 0));
   let placed = 0;
   for (let i = 0; i < want && free.length; i++) {
-    const cell = free.splice(Math.floor(roll() * free.length), 1)[0];
-    const picked = choices[Math.floor(roll() * choices.length)];
-    cell.monster = picked.id;
-    const open = MODIFIERS.filter(m => m.grade <= topGradeFor(picked));
-    cell.mod = open[Math.floor(roll() * open.length)].id;
+    // the first one always stands close in, so a new circle opens with
+    // something the colony can try itself against before the hard ground
+    const near = i === 0 ? free.filter(c => c.ring <= NEAR_RINGS) : [];
+    const pool = near.length ? near : free;
+    const cell = pool[Math.floor(roll() * pool.length)];
+    free.splice(free.indexOf(cell), 1);
+    const picked = residentFor(choices, cell.ring, roll);
+    cell.monster = picked.monster;
+    cell.mod = picked.mod;
     cell.base = true;
     placed++;
   }
@@ -385,11 +434,9 @@ function spawn(game, basePower, rng) {
   if (!rim.length) return null;
   const cell = rim[Math.floor(rng() * rim.length)];
   const choices = monsterChoices(basePower * Math.pow(TIER_SCALE, h.tier || 0));
-  const picked = choices[Math.floor(rng() * choices.length)];
-  cell.monster = picked.id;
-  const top = topGradeFor(picked);
-  const open = MODIFIERS.filter(m => m.grade <= top);
-  cell.mod = open[Math.floor(rng() * open.length)].id;
+  const picked = residentFor(choices, cell.ring, rng);
+  cell.monster = picked.monster;
+  cell.mod = picked.mod;
   cell.held = false;
   return cell;
 }
