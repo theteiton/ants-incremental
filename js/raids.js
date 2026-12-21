@@ -297,7 +297,9 @@ import { MODIFIERS, MODIFIER_WEIGHTS, modifierById, topGradeFor, monsterById,
   monsterChoices, monsterFullName, modifierPower } from "./bestiary.js";
 import { heightEdge } from "./terrain.js";
 import { cellPower, marchShare, territoryStrength, territoryProtein,
-  garrisonedGuards, clampGarrisons, holdPressure, clearBase } from "./hunt.js";
+  garrisonedGuards, clampGarrisons, holdPressure, clearBase, rosterFor,
+  NAMED_GRADE, BOSS_REWARD } from "./hunt.js";
+import { creatureName } from "./names.js";
 import { awardTrophy, trophyStrength, trophyProtein, trophySpeed, trophyHunt,
   trophySalvage, trophyCapture } from "./trophies.js";
 export { modifierById, topGradeFor, monsterById, monsterChoices, monsterFullName };
@@ -326,11 +328,19 @@ export function rollModifier(monster) {
   return open[open.length - 1].id;
 }
 
+// Only what lives in this run's land comes to the door (hunt.js rosterFor), and
+// anything Great or deeper comes with a name from the run's tongue.
 export function rollMonster(game) {
-  const choices = monsterChoices(monsterPower(game));
+  const choices = monsterChoices(monsterPower(game), rosterFor(game));
   const picked = choices[Math.floor(Math.random() * choices.length)];
   game.monster = picked.id;
   game.monsterMod = rollModifier(picked);
+  game.monsterName = null;
+  const h = game.hunt;
+  if (h && h.land && modifierById(game.monsterMod).grade >= NAMED_GRADE) {
+    if (typeof h.named !== "number") h.named = 0;
+    game.monsterName = creatureName(h.land, h.named++, null, false);
+  }
   return game.monster;
 }
 
@@ -344,7 +354,8 @@ export function attackerPower(game) {
 }
 
 export function attackerName(game) {
-  return monsterFullName(currentMonster(game), game.monsterMod || "plain");
+  const kind = monsterFullName(currentMonster(game), game.monsterMod || "plain");
+  return game.monsterName ? game.monsterName + ", " + kind : kind;
 }
 
 export function currentMonster(game) {
@@ -591,19 +602,23 @@ export function resolveRaid(game, cell, attacking) {
     ? combatPower(game) * marchShare(game)
     : (garrison > 0 ? garrison : homeDefence(game));
   const won = defence >= power;
+  const boss = !!(cell && cell.boss);
+  const name = cell ? cell.name || null : game.monsterName || null;
   const reward = raidRewards(game, power);
-  reward.protein = Math.round(reward.protein * mod.reward);
-  reward.food = Math.round(reward.food * mod.reward);
+  reward.protein = Math.round(reward.protein * mod.reward * (boss ? BOSS_REWARD : 1));
+  reward.food = Math.round(reward.food * mod.reward * (boss ? BOSS_REWARD : 1));
 
   if (won) {
-    // what you keep from it
-    const taken = which ? awardTrophy(game, which, mod.grade) : null;
+    // what you keep from it -- and a boss always hands over the grade it wore
+    const taken = which ? awardTrophy(game, which, mod.grade, boss ? () => 0 : undefined) : null;
     if (cell) {
       // the ground is the colony's again -- and if this was one of the circle's
       // residents, that is one fewer standing between the colony and open ground
       clearBase(game, cell);
       cell.monster = null;
       cell.mod = null;
+      cell.boss = false;
+      delete cell.name;
       cell.held = true;
     }
     game.protein += reward.protein;
@@ -617,7 +632,8 @@ export function resolveRaid(game, cell, attacking) {
     const promoted = promoteVeterans(game);
     const captured = captureBrood(game);
     game.lastRaid = { won: true, power, protein: reward.protein, food: reward.food,
-      dead: fallen, promoted, captured, monster: which, mod: mod.id, trophy: taken };
+      dead: fallen, promoted, captured, monster: which, mod: mod.id, trophy: taken,
+      name, boss };
     if (!cell) rollMonster(game);
     return game.lastRaid;
   }
@@ -649,7 +665,7 @@ export function resolveRaid(game, cell, attacking) {
   game.lossStreak = (game.lossStreak || 0) + 1;
   // a lost breach leaves the ground to whatever took it
   game.lastRaid = { won: false, power, protein: salvage, food: 0, dead, promoted: {},
-    monster: which, mod: mod.id, trophy: null };
+    monster: which, mod: mod.id, trophy: null, name, boss };
   if (!cell) rollMonster(game);
   return game.lastRaid;
 }

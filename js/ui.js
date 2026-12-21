@@ -213,7 +213,7 @@ import { territoryOpen, territory, reachable, targetPower, offence, patrolDefenc
   heldCount, nestsTaken, nextTarget, setTerritoryPick, setTerritoryAuto,
   territoryHuntMult, sprayCut, sortieWait, RIVAL_RAID_SECONDS, neighbours, touchesHome,
   BATTLE_SHOWN } from "./territory.js";
-import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower,
+import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower, guardOf, bossesLeft,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
   setGarrison, garrisonAvailable, garrisonedGuards, marchShare, areaById, travelTime,
   dangerOf, DANGER } from "./hunt.js";
@@ -1005,6 +1005,20 @@ function drawAtlas(ctx, size, index) {
           ctx.lineWidth = Math.max(2, mark * 0.3);
           ctx.stroke();
         }
+        // a boss stands inside a diamond: it does not move, and it guards
+        // the ground round it
+        if (c.boss) {
+          const d = mark * 2.2;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y - d);
+          ctx.lineTo(a.x + d, a.y);
+          ctx.lineTo(a.x, a.y + d);
+          ctx.lineTo(a.x - d, a.y);
+          ctx.closePath();
+          ctx.strokeStyle = ATLAS_INK.ink;
+          ctx.lineWidth = Math.max(1.5, mark * 0.25);
+          ctx.stroke();
+        }
       }
       if (c.guard > 0) {
         ctx.beginPath();
@@ -1197,6 +1211,14 @@ function renderWorldInfo() {
     (cell.rival ? " A " + cell.rival + " colony holds it." : ""));
 }
 
+// what a boss is, or which boss stands over this one
+function guardText(cell) {
+  if (!cell || !cell.monster) return "";
+  if (cell.boss) return " A boss: it never leaves this ground, and everything next to it fights harder while it lives.";
+  const boss = guardOf(game, cell);
+  return boss ? " " + (boss.name || "The " + cellName(boss)) + " guards this ground, so it fights harder here." : "";
+}
+
 // how the creatures on the Doorstep stand against the army, counted
 function dangerSummary() {
   const count = {};
@@ -1206,7 +1228,10 @@ function dangerSummary() {
   }
   const parts = DANGER.filter(d => count[d.id]).map(d => count[d.id] + " " + d.name);
   if (!parts.length) return "";
-  return "Out there now: " + parts.join(", ") + ". The near rings hold the weaker ones.";
+  const bosses = bossesLeft(game);
+  return "Out there now: " + parts.join(", ") + ". The near rings hold the weaker ones." +
+    (bosses ? " " + (bosses === 1 ? "A boss holds" : bosses + " bosses hold") +
+      " ground in the diamond and never moves." : "");
 }
 
 // The Territory, the one wider level that is fought over (territory.js). The
@@ -1313,7 +1338,8 @@ function renderHunt() {
     setText(el("huntTarget"), cellName(cell) + " at ring " + cell.ring +
       " on " + groundText(cell).toLowerCase() + " (" + edgeText(cell) + ")" +
       ", strength " + fmt(cellPower(game, cell, monsterPower(game)) * heightEdge(cell, true)) +
-      " against your " + fmt(combatPower(game)) + ": " + cellDanger(cell).name + ".");
+      " against your " + fmt(combatPower(game)) + ": " + cellDanger(cell).name + "." +
+      guardText(cell));
   }
   // Posting a Guard is the other half of the board. An ungarrisoned cell drags
   // the whole army out to the frontier when something walks into it; a
@@ -1334,9 +1360,11 @@ function renderHunt() {
   }
 
   setText(el("huntHint"), cell
-    ? (groundText(cell) + ". " + (cell.monster ? "" : cell.held
+    ? (groundText(cell) + ". " + (cell.monster ? guardText(cell).trim() : cell.held
         ? "Held. Nothing to fight here."
-        : "Empty ground — nothing holds it.")).trim()
+        : guardOf(game, cell)
+          ? "Empty ground, but " + (guardOf(game, cell).name || "the " + cellName(guardOf(game, cell))) + " guards it: it cannot be taken while the boss lives."
+          : "Empty ground — nothing holds it.")).trim()
     : "Point at a cell to choose where to send the army. " + dangerSummary());
 
   // War Parties buys more than one column, so this is a list now. Each says
@@ -2059,7 +2087,7 @@ function renderRaid() {
       .map(c => fmt(last.dead[c]) + " " + CASTES[c].name.toLowerCase()).join(", ");
     const risen = Object.keys(last.promoted || {})
       .map(c => fmt(last.promoted[c]) + " " + CASTES[c].name.toLowerCase()).join(", ");
-    const killed = last.monster ? "The " + monsterById(last.monster).name : "The last attacker";
+    const killed = raidWho(last);
     el("raidReport").textContent =
       killed + " was killed and stripped: +" + fmt(last.protein) +
       " protein, +" + fmt(last.food) + " food." +
@@ -2067,11 +2095,18 @@ function renderRaid() {
       (risen ? " " + risen + " came out of it promoted." : "");
   } else {
     const toll = Object.keys(last.dead).map(c => fmt(last.dead[c]) + " " + CASTES[c].name.toLowerCase()).join(", ");
-    const broke = last.monster ? "The " + monsterById(last.monster).name : "The last attacker";
+    const broke = raidWho(last);
     el("raidReport").textContent =
       broke + " broke through. Lost " + (toll || "nothing") +
       ". Salvaged " + fmt(last.protein) + " protein.";
   }
+}
+
+// "The Wolf Spider", or for a named one "Krazhik, the Monitor Lizard,"
+function raidWho(last) {
+  if (!last.monster) return "The last attacker";
+  const kind = monsterById(last.monster).name;
+  return last.name ? last.name + ", the " + kind + (last.boss ? " boss," : ",") : "The " + kind;
 }
 
 function prestigeUnlocked(game) {

@@ -241,6 +241,8 @@ export function applySave(game, fresh, data) {
   game.rallyTime = data.rallyTime || 0;
   game.rallyCooldown = data.rallyCooldown || 0;
   game.monster = data.monster || null;
+  game.monsterMod = data.monsterMod || null;
+  game.monsterName = data.monsterName || null;
   game.challenge = data.challenge || null;
   game.challenges = Object.assign({}, data.challenges || {});
   game.wings = data.wings || 0;

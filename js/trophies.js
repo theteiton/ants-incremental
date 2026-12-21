@@ -1,6 +1,6 @@
 // What you keep from something you beat.
 //
-// Forty-nine creatures, five grades tall: the modifier words are grades of one
+// Fifty-three creatures, five grades tall: the modifier words are grades of one
 // trophy rather than 250 separate entries, so a creature already caught stays
 // worth meeting in a bigger form.
 //

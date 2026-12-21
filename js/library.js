@@ -74,7 +74,7 @@ export const LIBRARY = [
 
   { id: "trophy", group: "hunt", term: "Trophies",
     known: game => huntUnlocked(game),
-    short: "What the colony keeps from something it beat. Forty-nine creatures, five grades deep, and the first kill always gives you one.",
+    short: "What the colony keeps from something it beat. Fifty-three creatures, five grades deep, and the first kill always gives you one.",
     done: game => trophyCount(game) > 0,
     full: "Three ways to earn one, mixed, because each alone has a flaw. The first kill always gives the trophy, so a fight is never wasted. Every kill after that rolls for the grade the creature actually wore, which is the reason to hunt further out. And a kill count raises it anyway as a floor, so bad luck can slow a trophy down but never block one. Every grade pays a different KIND — the Aardvark Claw gives room, then protein, then fighting strength, then cheaper brood — so a trophy keeps opening up rather than being a number that grows." },
 

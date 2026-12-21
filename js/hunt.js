@@ -5,22 +5,28 @@
 // ground multiplies foraging, so the army becomes leverage on the 79.4% that
 // goes to foragers rather than a tax on it. That is the whole idea.
 //
-// Imports nothing but bestiary.js and terrain.js, which are both leaves: ants.js needs the
+// Imports nothing but bestiary.js, names.js, terrain.js, regions.js and worldmap.js, which
+// sit below everything else: ants.js needs the
 // territory figure and raids.js needs the board, so this has to sit below both.
 
 import { monsterChoices, monsterById, modifierById, topGradeFor, monsterFullName,
-  MODIFIERS, modifierPower } from "./bestiary.js";
+  MODIFIERS, modifierPower, runRoster } from "./bestiary.js";
 import { newLandSeed, surveyCells, placeAreas } from "./terrain.js";
 import { doorstepRegions } from "./regions.js";
+import { startRegion } from "./worldmap.js";
+import { creatureName } from "./names.js";
 
 export const SECTORS = 6;
 export const RINGS = 5;
 export const CELLS = SECTORS * RINGS;      // thirty, shown at once, always
 
-// A monster advances one ring on this clock. From the outer ring that is about
-// seven and a half minutes to the nest, deliberately close to the six-minute
-// raid cadence the game already had, so the feel does not lurch.
+// On this clock everything that roams may take a step. It used to be a march
+// one ring inward, so the whole board walked at the nest; now each creature
+// wanders like an animal in its own country: ROAM_CHANCE of a step, to any
+// region its own borders on, in or out or round. One that blunders onto ground
+// the colony holds still fights for it, but nothing is walking at the nest.
 export const ADVANCE_SECONDS = 90;
+export const ROAM_CHANCE = 0.6;
 
 // how often something new appears on the rim
 export const SPAWN_SECONDS = 110;
@@ -217,7 +223,8 @@ export function seedBoard(game, basePower, rng) {
   const want = BASE_MONSTERS_MIN +
     Math.floor(roll() * (BASE_MONSTERS_MAX - BASE_MONSTERS_MIN + 1));
   const free = h.cells.filter(c => !c.monster && !c.held);
-  const choices = monsterChoices(Math.max(1, basePower) * Math.pow(TIER_SCALE, h.tier || 0));
+  const choices = monsterChoices(Math.max(1, basePower) * Math.pow(TIER_SCALE, h.tier || 0),
+    rosterFor(game));
   let placed = 0;
   for (let i = 0; i < want && free.length; i++) {
     // the first one always stands close in, so a new circle opens with
@@ -230,17 +237,133 @@ export function seedBoard(game, basePower, rng) {
     cell.monster = picked.monster;
     cell.mod = picked.mod;
     cell.base = true;
+    nameCreature(game, cell, false);
     placed++;
   }
   h.baseLeft = placed;
   h.baseCount = placed;
+  placeBosses(game, choices, roll);
   return placed;
+}
+
+// ------------------------------------------------------------- the land's own
+//
+// Which creatures live in this run's land (bestiary.js runRoster), read from
+// the land seed and the habitat the nest stands in. Null before there is any
+// land, which offers every creature, as before rosters.
+export function rosterFor(game) {
+  const h = game && game.hunt;
+  if (!h || !h.land) return null;
+  const start = startRegion(h.land);
+  return runRoster(h.land, start ? start.id : null);
+}
+
+// The ones worth a name get one: every boss, and anything Great or deeper. The
+// names come from the run's own tongue (names.js), numbered in the order they
+// were given, so a run names its creatures the same way every time.
+export const NAMED_GRADE = 3;
+export function nameCreature(game, cell, boss) {
+  const h = game.hunt;
+  delete cell.name;
+  if (!h || !h.land || !cell.monster) return null;
+  if (!boss && modifierById(cell.mod).grade < NAMED_GRADE) return null;
+  if (typeof h.named !== "number") h.named = 0;
+  const start = startRegion(h.land);
+  cell.name = creatureName(h.land, h.named++, start ? start.id : null, boss);
+  return cell.name;
+}
+
+// ------------------------------------------------------------------ the bosses
+//
+// Every circle has creatures that do not roam. A boss stands on its own region
+// from the moment the circle opens until it is killed, out where the hard
+// ground is (ring BOSS_RING or further), and it guards what is round it: a
+// creature on any region next to a living boss fights BOSS_GUARD harder, and
+// empty ground next to it cannot be walked onto until it falls. It is not one
+// of the residents that keep the circle shut, so the near ground can be taken
+// first; but the circle cannot be completed with a boss still standing on it.
+// It is the strongest creature the colony can meet, in the deepest form its
+// ring allows, BOSS_POWER stronger again, and killing it always hands over the
+// grade it wore and BOSS_REWARD times the spoils.
+export const BOSS_RING = 3;
+export const BOSS_POWER = 2;
+export const BOSS_GUARD = 0.5;
+export const BOSS_REWARD = 2;
+
+export function bossCount(tier) {
+  return (tier || 0) >= 2 ? 2 : 1;
+}
+
+function placeBosses(game, choices, roll) {
+  const h = game.hunt;
+  const list = choices && choices.length ? choices : monsterChoices(0);
+  const kind = list[list.length - 1];
+  let placed = 0;
+  for (let i = 0; i < bossCount(h.tier); i++) {
+    const free = h.cells.map((c, j) => j).filter(j => {
+      const c = h.cells[j];
+      return c.ring >= BOSS_RING && !c.monster && !c.held &&
+        !neighboursOf(h, j).some(n => h.cells[n] && h.cells[n].boss);
+    });
+    if (!free.length) break;
+    const cell = h.cells[free[Math.floor(roll() * free.length)]];
+    const top = Math.min(topGradeFor(kind), ringGradeCap(cell.ring));
+    const mod = ["ancient", "great", "plain"].find(id => modifierById(id).grade <= top) || "plain";
+    cell.monster = kind.id;
+    cell.mod = mod;
+    cell.boss = true;
+    nameCreature(game, cell, true);
+    placed++;
+  }
+  return placed;
+}
+
+// The regions a cell borders on the map, the same idea of "next to" the player
+// sees. Without a land seed the board is plain rings and spokes.
+export function neighboursOf(h, index) {
+  const cell = h.cells[index];
+  if (!cell) return [];
+  if (h.land) {
+    try {
+      const links = doorstepRegions(h.land, h.tier, RINGS, SECTORS).map.adj[index];
+      if (links) return links.filter(j => j >= 0 && j < h.cells.length);
+    } catch (e) { /* fall through to the plain grid */ }
+  }
+  const out = [];
+  h.cells.forEach((c, j) => {
+    const round = Math.min(Math.abs(c.sector - cell.sector), SECTORS - Math.abs(c.sector - cell.sector));
+    if ((c.ring === cell.ring && round === 1) || (c.sector === cell.sector && Math.abs(c.ring - cell.ring) === 1)) out.push(j);
+  });
+  return out;
+}
+
+// the living boss that guards this cell, if any (a boss does not guard itself)
+export function guardOf(game, cell) {
+  const h = game && game.hunt;
+  if (!h || !h.cells || !cell || cell.boss) return null;
+  const index = h.cells.indexOf(cell);
+  if (index < 0) return null;
+  for (const j of neighboursOf(h, index)) {
+    const c = h.cells[j];
+    if (c && c.boss && c.monster) return c;
+  }
+  return null;
+}
+
+export function bossesLeft(game) {
+  const h = game.hunt;
+  return h && h.cells ? h.cells.filter(c => c.boss && c.monster).length : 0;
 }
 
 // The ground is only open once the residents are gone.
 export function canOccupy(game) {
   const h = game.hunt;
   return !!h && h.open && (h.baseLeft || 0) <= 0;
+}
+
+// ...and this one piece of it is open: the circle is, and no boss guards it
+export function canOccupyCell(game, cell) {
+  return canOccupy(game) && !guardOf(game, cell);
 }
 
 // One of the residents has been killed. Monotone: a wandering spawn that later
@@ -414,15 +537,19 @@ export function cellWorth(cell) {
 //
 // A cell's attacker is scaled by how far out it sits and by how many circles
 // the colony has already taken.
+// A boss is BOSS_POWER stronger, and anything a boss guards BOSS_GUARD stronger.
 export function cellPower(game, cell, basePower) {
   const tier = (game.hunt && game.hunt.tier) || 0;
+  const boss = cell.boss ? BOSS_POWER : (guardOf(game, cell) ? 1 + BOSS_GUARD : 1);
   return basePower * Math.pow(RING_SCALE, cell.ring - 1) *
-    Math.pow(TIER_SCALE, tier) * modifierPower(monsterById(cell.monster), cell.mod);
+    Math.pow(TIER_SCALE, tier) * modifierPower(monsterById(cell.monster), cell.mod) * boss;
 }
 
+// "Great Monitor Lizard", or with a name "Krazhik, Great Monitor Lizard"
 export function cellName(cell) {
   if (!cell || !cell.monster) return "";
-  return monsterFullName(monsterById(cell.monster), cell.mod);
+  const kind = monsterFullName(monsterById(cell.monster), cell.mod);
+  return cell.name ? cell.name + ", " + kind : kind;
 }
 
 function spawn(game, basePower, rng) {
@@ -433,58 +560,48 @@ function spawn(game, basePower, rng) {
   const rim = h.cells.filter(c => c.ring === RINGS && !c.monster);
   if (!rim.length) return null;
   const cell = rim[Math.floor(rng() * rim.length)];
-  const choices = monsterChoices(basePower * Math.pow(TIER_SCALE, h.tier || 0));
+  const choices = monsterChoices(basePower * Math.pow(TIER_SCALE, h.tier || 0), rosterFor(game));
   const picked = residentFor(choices, cell.ring, rng);
   cell.monster = picked.monster;
   cell.mod = picked.mod;
   cell.held = false;
+  nameCreature(game, cell, false);
   return cell;
 }
 
-// Where a monster steps next: one ring in, onto ground its region borders on
-// the map (regions.js), keeping to its own sector when that one borders and
-// otherwise taking the nearest that does. A board with no land seed, or a
-// region that borders nothing further in, falls back to straight down the
-// sector, which is how the board walked before it was cut along the land.
-function inwardFrom(h, index) {
-  const cell = h.cells[index];
-  const straight = h.cells.find(c => c.ring === cell.ring - 1 && c.sector === cell.sector);
-  if (!h.land) return straight;
-  let links;
-  try {
-    links = doorstepRegions(h.land, h.tier, RINGS, SECTORS).map.adj[index];
-  } catch (e) {
-    return straight;
-  }
-  const inward = (links || []).map(j => h.cells[j]).filter(c => c && c.ring === cell.ring - 1);
-  if (!inward.length) return straight;
-  const around = c => {
-    const d = Math.abs(c.sector - cell.sector);
-    return Math.min(d, SECTORS - d);
-  };
-  return inward.sort((a, b) => around(a) - around(b) || a.sector - b.sector)[0];
-}
-
-// Everything on the board steps one ring inward. A monster reaching ring 1 does
-// not "arrive at the nest" -- held ground IS the nest, so it has already been
-// fought for wherever it walked into held ground.
-function advance(game) {
+// Everything that roams may take a step: ROAM_CHANCE each, to a region its own
+// borders on, chosen at random among those with nothing standing on them, in
+// any direction. A boss never moves. Walking onto ground the colony holds is
+// what a defence battle IS, so those cells come back to be fought. A creature
+// carries its name with it, and a resident stays a resident wherever it walks.
+function roam(game, rng) {
   const h = game.hunt;
+  const roll = rng || Math.random;
   const moved = [];
-  // innermost first, so two monsters never swap through each other
-  const order = h.cells.map((c, i) => i).sort((a, b) => h.cells[a].ring - h.cells[b].ring);
+  const order = h.cells.map((c, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(roll() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const stepped = new Set();
   for (const i of order) {
     const cell = h.cells[i];
-    if (!cell.monster || cell.ring <= 1) continue;
-    const target = inwardFrom(h, i);
-    if (!target || target.monster) continue;
+    if (!cell.monster || cell.boss || stepped.has(i)) continue;
+    if (roll() >= ROAM_CHANCE) continue;
+    const open = neighboursOf(h, i).filter(j => h.cells[j] && !h.cells[j].monster);
+    if (!open.length) continue;
+    const to = open[Math.floor(roll() * open.length)];
+    const target = h.cells[to];
     target.monster = cell.monster;
     target.mod = cell.mod;
-    // walking into ground the colony holds is what a defence battle IS
+    if (cell.name) target.name = cell.name; else delete target.name;
+    if (cell.base) { target.base = true; cell.base = false; }
     if (target.held) moved.push(target);
     target.held = false;
     cell.monster = null;
     cell.mod = null;
+    delete cell.name;
+    stepped.add(to);
   }
   return moved;
 }
@@ -507,7 +624,7 @@ export function huntTick(game, dt, basePower, rng, rate) {
   h.advanceTimer -= dt;
   let guard = 0;
   while (h.advanceTimer <= 0 && guard++ < 64) {
-    breached = breached.concat(advance(game));
+    breached = breached.concat(roam(game, roll));
     h.advanceTimer += ADVANCE_SECONDS;
   }
   return { spawned, breached };
@@ -548,7 +665,7 @@ export function sendMarch(game, index, share, max) {
   if (!cell) return null;
   // Something to fight, or -- once the residents are broken -- empty ground to
   // walk onto and hold. Occupying is how a circle is ever completed.
-  const occupying = !cell.monster && !cell.held && canOccupy(game);
+  const occupying = !cell.monster && !cell.held && canOccupyCell(game, cell);
   if (!cell.monster && !occupying) return null;
   // no two columns to the same cell: they would arrive separately and the
   // second would find nothing
@@ -615,7 +732,7 @@ export function marchTick(game, dt, fight) {
       // small lesson about sending an army a long way
       if (cell && cell.monster) result = fight(cell) || result;
       // ...and empty ground is simply walked onto, with nobody to fight
-      else if (cell && !cell.held && canOccupy(game)) cell.held = true;
+      else if (cell && !cell.held && canOccupyCell(game, cell)) cell.held = true;
       m.home = travelTime(cell || { ring: 1 });
       continue;
     }

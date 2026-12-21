@@ -342,7 +342,7 @@ export const ACHIEVEMENT_TRACKS = [
     thresholds: ladder(1, 40, 1.35) },
 
   { id: "trophies", name: "Trophies taken", unit: "trophies",
-    desc: "How much of the wall is filled. Forty-nine creatures, and every one of them keeps something.",
+    desc: "How much of the wall is filled. Fifty-three creatures, and every one of them keeps something.",
     value: g => trophyCount(g),
     thresholds: ladder(1, 49, 1.3) },
 

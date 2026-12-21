@@ -1,10 +1,11 @@
 // What comes through the door, and what you keep from it.
 //
-// This module imports NOTHING, for the same reason species.js and instincts.js
-// do not: raids.js needs it, and anything raids.js reaches has to be a leaf or
-// the cycle evaluates one of these before the other's exports exist.
+// This module imports only names.js (which imports only terrain.js), for the
+// same reason species.js and instincts.js import nothing: raids.js needs it,
+// and anything raids.js reaches has to be a leaf or the cycle evaluates one of
+// these before the other's exports exist.
 //
-// Fifty creatures across five bands. The progression is the one the game has
+// Fifty-three creatures across five bands. The progression is the one the game has
 // always had -- real ant predators for as long as the colony is a plausible
 // size, then myth once a nest holds millions -- and `from` is the attacker
 // power at which each becomes possible, so a colony always meets something
@@ -15,6 +16,8 @@
 // A band is a collection goal and a bonus kind at once. Completing one pays on
 // its own, and every trophy in it pays the same KIND of bonus, which is where
 // "the mythical ones give something different" lives.
+import { seededRng } from "./names.js";
+
 export const BANDS = [
   { id: "small", name: "Small Things",
     note: "The insects and the spiders. Everything here is closer to prey than to predator, and the colony learns to eat what it kills.",
@@ -108,7 +111,7 @@ export function bandMeanPower(bandId) {
   return BAND_MEAN[bandId] || 1;
 }
 
-// ----------------------------------------------------------------- the fifty
+// ---------------------------------------------------------- the fifty-three
 export const MONSTERS = [
   { id: "phorid", name: "Phorid Fly", from: 0, band: "small",
     note: "A fly the size of a pinhead that lays a single egg in a worker's head. Barely an attack at all, and every colony's first." ,
@@ -218,6 +221,12 @@ export const MONSTERS = [
   { id: "echidna", name: "Echidna", from: 2.5e6, band: "fur",
     note: "It has been doing this, essentially unchanged, since before there were ants worth eating." ,
     trophy: { name: "Ancient Spine", kinds: ["territory", "salvage", "cap", "food"] }},
+  { id: "batfox", name: "Bat-eared Fox", from: 200000, band: "fur",
+    note: "Ears wider than its face, turned to the ground. It hears the chamber before it digs for it." ,
+    trophy: { name: "Listening Ear", kinds: ["hunt", "speed", "protein", "territory"] }},
+  { id: "wolf", name: "Grey Wolf", from: 2.5e7, band: "fur",
+    note: "It is not here for the ants. A pack crossing the hill takes the hill apart on the way through." ,
+    trophy: { name: "Pack Howl", kinds: ["speed", "strength", "hunt", "capture"] }},
   { id: "pichi", name: "Pichi", from: 4e6, band: "fur",
     note: "Small, armoured, and it sleeps in the hole it dug through the side of the nest." ,
     trophy: { name: "Burrow Shell", kinds: ["cap", "brood", "salvage", "territory"] }},
@@ -243,6 +252,12 @@ export const MONSTERS = [
   { id: "basilisk", name: "Basilisk", from: 2.5e8, band: "myth",
     note: "The first thing to come for the nest that is not in any book of animals." ,
     trophy: { name: "Basilisk Eye", kinds: ["strength", "territory", "salvage", "capture", "food"] }},
+  { id: "goblin", name: "Goblin Warband", from: 4e8, band: "myth",
+    note: "They dig for anything that shines, and they have decided the nest might." ,
+    trophy: { name: "Goblin Pick", kinds: ["cap", "salvage", "capture", "food", "strength"] }},
+  { id: "troll", name: "Hill Troll", from: 1.2e9, band: "myth",
+    note: "It sat down on the hill to sleep. In the morning the hill is a different shape." ,
+    trophy: { name: "Troll Hide", kinds: ["strength", "territory", "cap", "protein", "egg"] }},
   { id: "wyvern", name: "Wyvern", from: 7e8, band: "myth",
     note: "Two legs and a tail that does the arguing. It takes a section of the hill with it when it leaves." ,
     trophy: { name: "Wyvern Sinew", kinds: ["speed", "strength", "territory", "food", "capture"] }},
@@ -309,9 +324,13 @@ export function monsterById(id) {
 // things it has unlocked. Sorted by `from` rather than trusting array order --
 // the list is grouped by band for reading, so it is NOT in power order, and
 // slicing it raw would have offered a colony of 200 power a Land Kraken.
-export function monsterChoices(power) {
-  const open = BY_POWER.filter(m => power >= m.from);
-  return open.length ? open.slice(-6) : [BY_POWER[0]];
+//
+// With a `roster` (runRoster) only the creatures that live in this run's land
+// are offered; without one, every creature, as before there were rosters.
+export function monsterChoices(power, roster) {
+  const live = roster ? BY_POWER.filter(m => roster.kinds.has(m.id)) : BY_POWER;
+  const open = live.filter(m => power >= m.from);
+  return open.length ? open.slice(-6) : [live[0] || BY_POWER[0]];
 }
 
 // The full name, modifier and all. "plain" has no word in front of it, so the
@@ -319,4 +338,129 @@ export function monsterChoices(power) {
 export function monsterFullName(monster, modifierId) {
   const mod = modifierById(modifierId);
   return mod.name ? mod.name + " " + monster.name : monster.name;
+}
+
+// ------------------------------------------------------------------ the pools
+//
+// A pool is a family: the spiders, the woodpeckers, the things that dig, the
+// dragons. Every creature belongs to exactly one, beside its band (the band
+// says what its trophy pays; the pool says what it is). Not every pool lives
+// in every land: each run's seed decides which pools turn up and which of
+// their members, leaning on where the nest stands, so one run meets wolves and
+// goblins and the next meets crocodiles and no dragons at all. `chance` is how
+// often a pool is in a run before the land leans on it; `land` multiplies that
+// for the start habitats it suits or does not.
+export const POOLS = [
+  { id: "flies", name: "Flies", chance: 0.9, land: { farmland: 1.1 },
+    members: ["phorid", "robber"] },
+  { id: "rivals", name: "Rival Ants", chance: 0.9, land: { farmland: 1.1, steppe: 1.1 },
+    members: ["thief", "raiders"] },
+  { id: "spiders", name: "Spiders", chance: 0.9, land: { woodland: 1.1 },
+    members: ["spider", "spitting"] },
+  { id: "ambushers", name: "Ambushers", chance: 0.85, land: { scrub: 1.1 },
+    members: ["antlion", "mantis", "assassin"] },
+  { id: "crawlers", name: "Crawlers", chance: 0.9, land: { woodland: 1.1 },
+    members: ["rove", "centipede", "scorpion"] },
+  { id: "amphibians", name: "Amphibians", chance: 0.75, land: { river: 1.3, steppe: 0.6, hills: 0.7 },
+    members: ["newt", "toad"] },
+  { id: "lizards", name: "Lizards", chance: 0.85, land: { scrub: 1.2, hills: 1.1 },
+    members: ["skink", "gecko", "monitor", "tegu"] },
+  { id: "reptiles", name: "Great Reptiles", chance: 0.55, land: { river: 1.6, steppe: 0.7 },
+    members: ["python", "croc"] },
+  { id: "woodpeckers", name: "Woodpeckers", chance: 0.85, land: { woodland: 1.2, steppe: 0.7 },
+    members: ["woodpecker", "wryneck", "flicker"] },
+  { id: "groundbirds", name: "Ground Birds", chance: 0.75, land: { steppe: 1.3, river: 1.1, woodland: 0.7 },
+    members: ["antbird", "hornbill", "shoebill"] },
+  { id: "anteaters", name: "Anteaters", chance: 0.85, land: { scrub: 1.2 },
+    members: ["numbat", "anteater", "aardvark"] },
+  { id: "armoured", name: "The Armoured", chance: 0.75, land: { scrub: 1.3 },
+    members: ["pangolin", "armadillo", "pichi"] },
+  { id: "hounds", name: "Hounds", chance: 0.75, land: { steppe: 1.3, river: 0.8 },
+    members: ["batfox", "aardwolf", "wolf"] },
+  { id: "bears", name: "Bears", chance: 0.7, land: { woodland: 1.3, hills: 1.2 },
+    members: ["bear", "bearbrown"] },
+  { id: "rooters", name: "Rooters and Biters", chance: 0.85, land: { farmland: 1.3 },
+    members: ["badger", "wolverine", "boar"] },
+  { id: "oddities", name: "Oddities", chance: 0.5, land: { scrub: 1.3 },
+    members: ["shrew", "echidna", "chimp"] },
+  { id: "dragons", name: "Dragonkind", chance: 0.6, land: { hills: 1.4, farmland: 0.8 },
+    members: ["basilisk", "wyvern", "dragon", "wyrm"] },
+  { id: "elsewhere", name: "Things From Elsewhere", chance: 0.45, land: {},
+    members: ["roc", "chimera", "kraken", "titan"] },
+  { id: "goblinkin", name: "Goblinkin", chance: 0.5, land: { hills: 1.4, woodland: 1.2 },
+    members: ["goblin", "troll"] }
+];
+
+const POOL_OF = {};
+for (const pool of POOLS) for (const id of pool.members) POOL_OF[id] = pool.id;
+
+export function poolOf(monsterId) {
+  return POOL_OF[monsterId] || null;
+}
+
+export function poolById(id) {
+  return POOLS.find(p => p.id === id) || null;
+}
+
+export function poolMonsters(poolId) {
+  const pool = poolById(poolId);
+  return pool ? pool.members.map(monsterById) : [];
+}
+
+// ----------------------------------------------------------------- the roster
+//
+// Which creatures live in this run's land: pure in the land seed and the start
+// habitat, so a run always meets the same kinds and nothing is stored in the
+// save. A pool that is in keeps each of its members four times in five, and at
+// least one. Then the gaps are closed, because the encounter roll needs
+// something at every strength: the Phorid Fly is always there (it is every
+// colony's first), and any four creatures in a row by strength keep at least
+// two, filled from pools already in before a missing pool is let in.
+//
+// The roster changes WHICH creature stands on a cell, never how strong it is:
+// strength comes from the colony's attacker, the ring and the modifier.
+export const ROSTER_KEEP = 0.8;
+export const ROSTER_WINDOW = 4;
+export const ROSTER_MIN = 1;
+
+const rosters = new Map();
+export function runRoster(seed, habitat) {
+  if (!seed) return null;
+  const key = seed + "|" + (habitat || "");
+  const kept = rosters.get(key);
+  if (kept) return kept;
+  const rng = seededRng(seed + "|roster");
+  const kinds = new Set();
+  const pools = new Set();
+  for (const pool of POOLS) {
+    const lean = (pool.land && habitat && pool.land[habitat]) || 1;
+    if (rng() >= Math.min(0.97, pool.chance * lean)) continue;
+    pools.add(pool.id);
+    const keep = pool.members.filter(() => rng() < ROSTER_KEEP);
+    if (!keep.length) keep.push(pool.members[Math.floor(rng() * pool.members.length)]);
+    for (const id of keep) kinds.add(id);
+  }
+  kinds.add(BY_POWER[0].id);
+  pools.add(poolOf(BY_POWER[0].id));
+  for (let i = 0; i + ROSTER_WINDOW <= BY_POWER.length; i++) {
+    const win = BY_POWER.slice(i, i + ROSTER_WINDOW);
+    let have = win.filter(m => kinds.has(m.id)).length;
+    while (have < ROSTER_MIN) {
+      const out = win.filter(m => !kinds.has(m.id));
+      const inPool = out.filter(m => pools.has(poolOf(m.id)));
+      const from = inPool.length ? inPool : out;
+      const add = from[Math.floor(rng() * from.length)];
+      kinds.add(add.id);
+      pools.add(poolOf(add.id));
+      have++;
+    }
+  }
+  const roster = { kinds, pools };
+  if (rosters.size > 16) rosters.clear();
+  rosters.set(key, roster);
+  return roster;
+}
+
+export function inRoster(roster, monsterId) {
+  return !roster || roster.kinds.has(monsterId);
 }

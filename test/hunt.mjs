@@ -228,5 +228,112 @@ if ("march" in G.game.hunt) bad.push("the old march field survived the migration
   if (words.join() !== "easy,easy,fair,hard,deadly,deadly") bad.push("the danger bands are off: " + words.join());
 }
 
+// --- each run's land: its roster, its names, its bosses, its wanderers -------
+{
+  const N = await import("../js/names.js");
+  const HAB = ["woodland", "steppe", "farmland", "hills", "scrub", "river"];
+  const BY = B.MONSTERS.slice().sort((a, b) => a.from - b.from);
+  const seen = {};
+  let kinds = 0, holes = 0, noFirst = 0;
+  for (let i = 0; i < 600; i++) {
+    const r = B.runRoster("land" + i, HAB[i % 6]);
+    kinds += r.kinds.size;
+    if (!r.kinds.has(BY[0].id)) noFirst++;
+    for (let j = 0; j + B.ROSTER_WINDOW <= BY.length; j++) {
+      if (!BY.slice(j, j + B.ROSTER_WINDOW).some(m => r.kinds.has(m.id))) holes++;
+    }
+    for (const p of r.pools) seen[p] = (seen[p] || 0) + 1;
+    for (const id of r.kinds) if (!r.pools.has(B.poolOf(id))) holes++;
+  }
+  const share = Object.fromEntries(B.POOLS.map(p => [p.id, (seen[p.id] || 0) / 600]));
+  const rarest = Math.min(...Object.values(share));
+  console.log("\n  rosters over 600 lands: " + (kinds / 600).toFixed(1) + " of " + B.MONSTERS.length +
+    " kinds a run; rarest pool in " + Math.round(rarest * 100) + "% of runs, commonest in " +
+    Math.round(Math.max(...Object.values(share)) * 100) + "%");
+  if (B.POOLS.flatMap(p => p.members).length !== B.MONSTERS.length) bad.push("not every creature is in exactly one pool");
+  if (B.MONSTERS.some(m => !B.poolOf(m.id))) bad.push("a creature has no pool");
+  if (noFirst) bad.push(noFirst + " rosters had no Phorid Fly");
+  if (holes) bad.push(holes + " roster gaps (four in a row missing, or a kind outside its pools)");
+  if (rarest < 0.3) bad.push("a pool turns up in only " + Math.round(rarest * 100) + "% of runs");
+  if (rarest > 0.85) bad.push("even the rarest pool is in " + Math.round(rarest * 100) + "% of runs: nothing is rare");
+  const a = B.runRoster("same", "hills"), b2 = B.runRoster("same", "hills");
+  if ([...a.kinds].join() !== [...b2.kinds].join()) bad.push("the same land rolled two rosters");
+  const offered = B.monsterChoices(1e12, a);
+  if (offered.some(m => !a.kinds.has(m.id))) bad.push("monsterChoices offered a creature outside the roster");
+  if (B.monsterChoices(0, a).length < 1) bad.push("a roster offered nothing to a new colony");
+
+  // names: the same every time, and a run's names differ from each other
+  const names = [];
+  for (let i = 0; i < 200; i++) names.push(N.creatureName("tongue7", i, "hills", false));
+  const again = N.creatureName("tongue7", 5, "hills", false);
+  const distinct = new Set(names).size;
+  const odd = names.filter(n => !/^[A-ZÀ-ÿ][A-Za-zÀ-ÿıöüşçþāâûğ' -]{2,20}$/.test(n));
+  console.log("  names: " + names.slice(0, 6).join(", ") + " ... " + distinct + " of 200 distinct; boss: " +
+    N.creatureName("tongue7", 0, "hills", true));
+  if (again !== names[5]) bad.push("the same name number gave two names");
+  if (distinct < 150) bad.push("names repeat too much: " + distinct + " of 200");
+  if (odd.length) bad.push("odd names: " + odd.slice(0, 5).join(", "));
+
+  // bosses: placed out on the hard ground, guard what is round them, never move
+  const rng = (() => { let t = 31; return () => { t = (t * 48271) % 2147483647; return t / 2147483647; }; })();
+  G.game.hunt = { cells: H.newBoard(rng, "bossland", 0), land: "bossland", tier: 0, open: true, marches: [] };
+  H.seedBoard(G.game, 1000, rng);
+  const h = G.game.hunt;
+  const bosses = h.cells.filter(c => c.boss);
+  const named = h.cells.filter(c => c.monster && c.name).length;
+  console.log("  boss board: " + bosses.length + " boss (" + bosses.map(c => H.cellName(c) + ", ring " + c.ring).join("; ") +
+    "), " + named + " named creatures");
+  if (bosses.length !== H.bossCount(0)) bad.push("wrong number of bosses: " + bosses.length);
+  if (bosses.some(c => c.ring < H.BOSS_RING || c.base || !c.name)) bad.push("a boss is too close, counted as a resident, or nameless");
+  const boss = bosses[0];
+  if (boss) {
+    const bi = h.cells.indexOf(boss);
+    const near = H.neighboursOf(h, bi).map(j => h.cells[j]);
+    const free = near.find(c => !c.monster);
+    if (free) {
+      h.baseLeft = 0;
+      if (H.canOccupyCell(G.game, free)) bad.push("ground next to a living boss could be walked onto");
+      free.monster = "spider"; free.mod = "plain";
+      const guarded = H.cellPower(G.game, free, 1000);
+      const saved = boss.monster; boss.monster = null;
+      const open = H.cellPower(G.game, free, 1000);
+      if (Math.abs(guarded / open - (1 + H.BOSS_GUARD)) > 1e-9) bad.push("a guarded creature is x" + (guarded / open).toFixed(2) + ", not x" + (1 + H.BOSS_GUARD));
+      free.monster = null; free.mod = null;
+      if (!H.canOccupyCell(G.game, free)) bad.push("ground stayed shut after its boss was gone");
+      boss.monster = saved;
+    } else bad.push("the boss had no free ground round it to test");
+  }
+
+  // wanderers: any direction, never a boss, and a resident stays a resident
+  h.baseLeft = h.cells.filter(c => c.base).length;
+  h.advanceTimer = 0;
+  h.spawnTimer = 1e12;
+  let outward = 0, inward = 0, bossMoved = 0, baseDrift = 0;
+  for (let t = 0; t < 400; t++) {
+    const before = h.cells.map(c => c.monster ? c.ring : 0);
+    const bossAt = h.cells.map(c => !!(c.boss && c.monster));
+    H.huntTick(G.game, H.ADVANCE_SECONDS, 1000, rng, 1);
+    const after = h.cells.map(c => c.monster ? c.ring : 0);
+    const sumB = before.reduce((n, r) => n + r, 0), sumA = after.reduce((n, r) => n + r, 0);
+    if (sumA > sumB) outward++; else if (sumA < sumB) inward++;
+    h.cells.forEach((c, i) => { if (bossAt[i] && !(c.boss && c.monster)) bossMoved++; });
+    const bases = h.cells.filter(c => c.base).length;
+    if (h.cells.some(c => c.base && !c.monster)) baseDrift++;
+    if (bases !== h.baseLeft) baseDrift++;
+    for (const c of h.cells) if (c.held) c.held = false;
+  }
+  console.log("  400 roaming steps: the board's weight moved out " + outward + " times and in " + inward +
+    "; bosses moved " + bossMoved + " times");
+  if (outward < 20) bad.push("creatures hardly ever wander away from the nest (" + outward + " of 400)");
+  if (bossMoved) bad.push("a boss left its ground");
+  if (baseDrift) bad.push("a resident's mark was left behind on empty ground " + baseDrift + " times");
+
+  // a new creature's trophy works like any other, and old ids still resolve
+  const tg = { trophies: { aardvark: 2 }, trophyKills: {} };
+  const got = T.awardTrophy(tg, "goblin", 3, () => 0);
+  if (!got || T.trophyGrade(tg, "goblin") !== 3 || T.trophyGrade(tg, "aardvark") !== 2) bad.push("a new creature's trophy did not award");
+  if (B.monsterById("titan").id !== "titan") bad.push("an old creature id no longer resolves");
+}
+
 console.log("\n--- " + (bad.length ? bad.join("\n") : "the map, the march, the merge and the trophies all hold") + " ---");
 process.exit(bad.length ? 1 : 0);

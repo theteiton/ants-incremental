@@ -209,6 +209,7 @@ function blankGame() {
     lossStreak: 0,
     lastRaid: null,
     monster: null,
+    monsterName: null,
     emerged: 0,
     nextCaste: "forager",
     upgrades: {},
@@ -352,7 +353,7 @@ function noteRaid(result) {
 // key nobody remembered to add stays shared, which is what it already was.
 const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "bigForagers",
   "upgrades", "runTime", "run", "hunt", "wings", "wingStrip", "wingsShed",
-  "raidTimer", "monster", "monsterMod", "raidsWon", "raidsLost", "lossStreak",
+  "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "foragersSinceBig", "nextCaste", "traits",
   "lastRaid", "rallyUntil", "rallyReadyAt"];
 
