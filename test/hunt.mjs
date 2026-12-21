@@ -335,5 +335,35 @@ if ("march" in G.game.hunt) bad.push("the old march field survived the migration
   if (B.monsterById("titan").id !== "titan") bad.push("an old creature id no longer resolves");
 }
 
+// --- pools as achievements: split pools never whole in one land, kills persist
+{
+  const habitats = [null, "farmland", "steppe", "river", "hills", "woodland", "scrub"];
+  let wholeSplit = 0, splitSeen = {}, lands = 0;
+  for (let i = 0; i < 600; i++) {
+    const r = B.runRoster("pool-test-" + i, habitats[i % habitats.length]);
+    lands++;
+    for (const pool of B.POOLS) {
+      if (!pool.split) continue;
+      const have = pool.members.filter(id => r.kinds.has(id)).length;
+      if (have === pool.members.length) wholeSplit++;
+      if (have > 0) splitSeen[pool.id] = (splitSeen[pool.id] || 0) + 1;
+    }
+  }
+  const splitIds = B.POOLS.filter(p => p.split).map(p => p.id);
+  console.log("  split pools (" + splitIds.join(", ") + "): whole in " + wholeSplit + " of " + lands +
+    " lands; present in " + splitIds.map(id => (100 * (splitSeen[id] || 0) / lands).toFixed(0) + "%").join(", "));
+  if (!splitIds.length) bad.push("no pool is split across runs");
+  if (wholeSplit) bad.push("a split pool lived whole in one land " + wholeSplit + " times");
+
+  const pg = { trophies: {}, trophyKills: {} };
+  for (const id of ["basilisk", "wyvern", "basilisk"]) T.awardTrophy(pg, id, 1, () => 1);
+  if (T.poolFound(pg, "dragons") !== 2) bad.push("pool found count is " + T.poolFound(pg, "dragons") + ", not 2");
+  if (T.poolKills(pg, "dragons") !== 3) bad.push("pool kill count is " + T.poolKills(pg, "dragons") + ", not 3");
+  if (T.poolComplete(pg, "dragons")) bad.push("a half-found pool reads complete");
+  T.awardTrophy(pg, "dragon", 1, () => 1); T.awardTrophy(pg, "wyrm", 1, () => 1);
+  if (!T.poolComplete(pg, "dragons") || T.poolsComplete(pg) !== 1) bad.push("a fully found pool is not complete");
+
+}
+
 console.log("\n--- " + (bad.length ? bad.join("\n") : "the map, the march, the merge and the trophies all hold") + " ---");
 process.exit(bad.length ? 1 : 0);

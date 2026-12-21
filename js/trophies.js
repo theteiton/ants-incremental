@@ -20,7 +20,7 @@
 // Imports only bestiary.js, which is a leaf.
 
 import { MONSTERS, BANDS, bandById, monsterById, topGradeFor,
-  trophyGradeValue, trophyKindAt, trophyName } from "./bestiary.js";
+  trophyGradeValue, trophyKindAt, trophyName, POOLS, poolById } from "./bestiary.js";
 
 // the chance a kill hands over the grade the creature actually was
 export const DROP_CHANCE = 0.22;
@@ -189,4 +189,43 @@ export const TROPHY_KINDS = {
 
 export function kindName(kind) {
   return TROPHY_KINDS[kind] || kind;
+}
+
+// ------------------------------------------------------------------ the pools
+//
+// Each pool is an achievement of its own that grows one step for every member
+// the line has ever beaten, and is complete when all of them have been. It reads
+// the lifetime trophy wall and kill counts, so it survives every flight and
+// every new nest, and costs the save nothing. A split pool (bestiary.js) never
+// lives whole in one land, so finishing it takes more than one run.
+//
+// POOL_TIER_XP is what one step pays toward the achievement level. 0 for now:
+// the balance pass decides it, and until then pools change no numbers.
+export const POOL_TIER_XP = 0;
+
+export function poolFound(game, poolId) {
+  const pool = poolById(poolId);
+  return pool ? pool.members.filter(id => trophyGrade(game, id) > 0).length : 0;
+}
+
+export function poolKills(game, poolId) {
+  const pool = poolById(poolId);
+  return pool ? pool.members.reduce((sum, id) => sum + trophyKills(game, id), 0) : 0;
+}
+
+export function poolComplete(game, poolId) {
+  const pool = poolById(poolId);
+  return !!pool && poolFound(game, poolId) === pool.members.length;
+}
+
+export function poolsComplete(game) {
+  return POOLS.filter(p => poolComplete(game, p.id)).length;
+}
+
+export function poolSteps(game) {
+  return POOLS.reduce((sum, p) => sum + poolFound(game, p.id), 0);
+}
+
+export function poolXp(game) {
+  return poolSteps(game) * POOL_TIER_XP;
 }

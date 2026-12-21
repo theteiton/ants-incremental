@@ -383,9 +383,9 @@ export const POOLS = [
     members: ["badger", "wolverine", "boar"] },
   { id: "oddities", name: "Oddities", chance: 0.5, land: { scrub: 1.3 },
     members: ["shrew", "echidna", "chimp"] },
-  { id: "dragons", name: "Dragonkind", chance: 0.6, land: { hills: 1.4, farmland: 0.8 },
+  { id: "dragons", name: "Dragonkind", chance: 0.6, land: { hills: 1.4, farmland: 0.8 }, split: true,
     members: ["basilisk", "wyvern", "dragon", "wyrm"] },
-  { id: "elsewhere", name: "Things From Elsewhere", chance: 0.45, land: {},
+  { id: "elsewhere", name: "Things From Elsewhere", chance: 0.45, land: {}, split: true,
     members: ["roc", "chimera", "kraken", "titan"] },
   { id: "goblinkin", name: "Goblinkin", chance: 0.5, land: { hills: 1.4, woodland: 1.2 },
     members: ["goblin", "troll"] }
@@ -455,10 +455,27 @@ export function runRoster(seed, habitat) {
       have++;
     }
   }
+  // A split pool never lives whole in one land, so it can only be finished
+  // across runs. One member goes, never one that leaves a strength window empty.
+  for (const pool of POOLS) {
+    if (!pool.split || !pool.members.every(id => kinds.has(id))) continue;
+    const spare = pool.members.filter(id => windowsHoldWithout(kinds, id));
+    if (spare.length) kinds.delete(spare[Math.floor(rng() * spare.length)]);
+  }
   const roster = { kinds, pools };
   if (rosters.size > 16) rosters.clear();
   rosters.set(key, roster);
   return roster;
+}
+
+function windowsHoldWithout(kinds, id) {
+  if (id === BY_POWER[0].id) return false;
+  for (let i = 0; i + ROSTER_WINDOW <= BY_POWER.length; i++) {
+    const win = BY_POWER.slice(i, i + ROSTER_WINDOW);
+    if (!win.some(m => m.id === id)) continue;
+    if (win.filter(m => m.id !== id && kinds.has(m.id)).length < ROSTER_MIN) return false;
+  }
+  return true;
 }
 
 export function inRoster(roster, monsterId) {

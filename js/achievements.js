@@ -20,8 +20,10 @@ import { fmt, fmtFactor, watch, setText, setClass, setWidth } from "./panels.js"
 function setHidden(node, hide) { if (node && node.hidden !== !!hide) node.hidden = !!hide; }
 
 import { INSTINCTS, instinctOwned, instinctPoints, instinctsSpent } from "./instincts.js";
-import { trophyCount } from "./trophies.js";
-import { CELLS } from "./hunt.js";
+import { trophyCount, trophyKills, poolFound, poolKills, poolComplete, poolsComplete,
+  poolXp, POOL_TIER_XP } from "./trophies.js";
+import { POOLS, monsterById } from "./bestiary.js";
+import { CELLS, rosterFor } from "./hunt.js";
 
 const el = id => document.getElementById(id);
 
@@ -60,7 +62,7 @@ export function trackXp(game, track) {
 export function totalXp(game) {
   let total = 0;
   for (const track of ACHIEVEMENT_TRACKS) total += trackXp(game, track);
-  return total;
+  return total + poolXp(game);
 }
 
 // cumulative XP needed to have reached a level
@@ -524,7 +526,8 @@ const trackRows = {};
 // easy to miss entirely. They live on the Upgrades tab now.
 const ACH_TABS = [
   { id: "tracks", name: "Tracks" },
-  { id: "bonuses", name: "Bonuses" }
+  { id: "bonuses", name: "Bonuses" },
+  { id: "pools", name: "Pools" }
 ];
 let achTab = "tracks";
 
@@ -636,6 +639,7 @@ export function selectAchievementTab(name) {
   achTab = name;
   el("achievementPanel-tracks").hidden = name !== "tracks";
   el("achievementPanel-bonuses").hidden = name !== "bonuses";
+  el("achievementPanel-pools").hidden = name !== "pools";
   for (const button of el("achievementTabs").children) {
     button.classList.toggle("active", button.dataset.tab === name);
   }
@@ -663,6 +667,69 @@ export function buildAchievements(game) {
   buildInstincts();
   selectAchievementTab("tracks");
   buildTracks(game);
+  buildPools(game);
+}
+
+// One row per pool: a pip for every member, lit once the line has beaten one,
+// and each member's kill count. A member never beaten stays a blank, so the
+// page says how much is out there without naming it.
+const poolRows = {};
+
+function poolNote(game, pool) {
+  const found = poolFound(game, pool.id);
+  const roster = rosterFor(game);
+  const lines = [found + " of " + pool.members.length + " beaten, " +
+    poolKills(game, pool.id) + " kills in all."];
+  if (roster) lines.push(roster.pools.has(pool.id)
+    ? "This pool lives in the land you stand on now."
+    : "This pool is not in the land you stand on now. Another run may have it.");
+  if (pool.split) lines.push("It never lives whole in one land, so finishing it takes more than one run.");
+  if (POOL_TIER_XP > 0) lines.push("Each member beaten pays " + POOL_TIER_XP + " XP.");
+  return lines.join(" ");
+}
+
+function buildPools(game) {
+  const list = el("poolList");
+  if (!list || list.children.length) return;
+  for (const pool of POOLS) {
+    const row = document.createElement("li");
+    row.className = "track pool";
+    row.innerHTML =
+      '<span class="track-head"><span class="track-name"><b></b></span>' +
+      '<span class="track-tier"></span></span>' +
+      '<span class="track-pips"></span>' +
+      '<span class="pool-kinds"></span>';
+    row.querySelector("b").textContent = pool.name;
+    const pips = row.querySelector(".track-pips");
+    pool.members.forEach(() => pips.appendChild(document.createElement("i")));
+    watch(row, { title: pool.name, body: "A pool of creatures. It grows with every member you beat.",
+      note: () => poolNote(game, pool) });
+    poolRows[pool.id] = { row, pips, tier: row.querySelector(".track-tier"),
+      kinds: row.querySelector(".pool-kinds") };
+    list.appendChild(row);
+  }
+}
+
+function renderPools(game) {
+  const roster = rosterFor(game);
+  setText(el("poolIntro"), poolsComplete(game) + " of " + POOLS.length +
+    " pools complete. Every land holds different creatures, so some pools take several runs.");
+  for (const pool of POOLS) {
+    const ui = poolRows[pool.id];
+    if (!ui) continue;
+    const found = poolFound(game, pool.id);
+    const done = poolComplete(game, pool.id);
+    ui.row.classList.toggle("maxed", done);
+    pool.members.forEach((id, i) => {
+      setClass(ui.pips.children[i], trophyKills(game, id) > 0 ? "earned" : "");
+    });
+    const here = roster && roster.pools.has(pool.id) ? " · in this land" : "";
+    setText(ui.tier, found + " / " + pool.members.length + (done ? " complete" : "") + here);
+    setText(ui.kinds, pool.members.map(id => {
+      const kills = trophyKills(game, id);
+      return kills > 0 ? monsterById(id).name + " " + fmt(kills) : "???";
+    }).join(" · "));
+  }
 }
 
 function buildTracks(game) {
@@ -864,6 +931,8 @@ export function renderAchievements(game) {
     setText(ui.next, "Next at " + fmt(next) + " " + track.unit +
       " (you have " + fmt(track.value(game)) + ")");
   });
+
+  if (achTab === "pools") renderPools(game);
 
   ALL_BOXES.forEach(entry => {
     const ui = bonusBoxes[entry.id];

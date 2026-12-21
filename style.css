@@ -758,6 +758,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 }
 .track-pips i.earned { background: var(--accent); }
 .track.maxed .track-pips i.earned { background: var(--good); }
+.pool-kinds { font-size: 11px; color: var(--dim); }
 .track-head b { font-size: 13px; }
 .track-tier { font-size: 11px; color: var(--accent-soft); white-space: nowrap; }
 .track-next { font-size: 11px; color: var(--dim); }
