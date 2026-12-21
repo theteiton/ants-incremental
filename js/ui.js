@@ -2880,7 +2880,10 @@ function renderDig() {
   if (barred) next = "";
   else if (d.blocked > 0) next = "The shaft is held below. Digging starts again in " + fmtTime(d.blocked) + ".";
   else if (n <= 0) next = "Nobody is digging. Pick how many foragers to send.";
-  else next = "Next " + LAYER_CM + " cm in about " + fmtTime(digSecondsLeft(game)) + ".";
+  else {
+    const wait = digSecondsLeft(game);
+    next = "Next " + LAYER_CM + " cm " + (wait < 1 ? "in a moment." : "in about " + fmtTime(wait) + ".");
+  }
   setText(el("digNext"), next);
   const effects = [];
   if (d.fungus > 0) effects.push("Fungus garden: food x" + digFoodMult(game).toFixed(2));
@@ -2890,7 +2893,8 @@ function renderDig() {
   setHidden(el("digEffectsHead"), !effects.length);
   fillList(el("digEffects"), effects);
   setHidden(el("digLogHead"), !d.log.length);
-  fillList(el("digLog"), d.log.map(x => fmtDepth(x.depth) + ": " + x.text));
+  fillList(el("digLog"), d.log.map(x => fmtDepth(x.depth) + ": " +
+    x.text.replace("{n}", fmt(x.n || 0)).replace("{f}", fmt(x.f || 0))));
 }
 
 // ---------------------------------------------------------- the Matriline

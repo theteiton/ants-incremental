@@ -185,8 +185,13 @@ function burrower(game) {
   return monsterById(list[Math.floor(Math.random() * list.length)]);
 }
 
-function note(d, depth, text) {
-  d.log.unshift({ depth, text });
+// A log line keeps its amounts as numbers, so the page formats them the way
+// it formats every other number (panels.js fmt). `{n}` marks where it goes.
+function note(d, depth, text, n, f) {
+  const entry = { depth, text };
+  if (n !== undefined) entry.n = n;
+  if (f !== undefined) entry.f = f;
+  d.log.unshift(entry);
   if (d.log.length > LOG_MAX) d.log.length = LOG_MAX;
 }
 
@@ -226,18 +231,13 @@ function openLayer(game, d, depth) {
     const what = kind === "seeds" ? "A cache of seeds some other ant buried and forgot"
       : kind === "tuber" ? "A swollen root, soft enough to cut"
       : "An old midden, rotted down to something a larva can eat";
-    note(d, cm, what + ": +" + Math.round(amount) + " food.");
+    note(d, cm, what + ": +{n} food.", amount);
   } else if (kind === "grubs" || kind === "cicada") {
     const eggs = eggsWorth(game, kind === "grubs" ? 0.03 : 0.06, depth);
     const got = giveProtein(game, eggs);
-    let extra = "";
-    if (kind === "cicada") {
-      const amount = fps * T;
-      giveFood(game, amount);
-      extra = " and +" + Math.round(amount) + " food";
-    }
-    note(d, cm, (kind === "grubs" ? "A nest of beetle grubs" : "A cicada nymph, years from the surface") +
-      ": +" + Math.round(got) + " protein" + extra + ".");
+    if (kind === "cicada") giveFood(game, fps * T);
+    if (kind === "grubs") note(d, cm, "A nest of beetle grubs: +{n} protein.", got);
+    else note(d, cm, "A cicada nymph, years from the surface: +{n} protein and +{f} food.", got, fps * T);
   } else if (kind === "seep") {
     d.spring = Math.min(SPRING_MAX, Math.max(0, d.spring) + SPRING_TIME);
     note(d, cm, "A water seep. The brood develops 25% faster while it lasts.");
@@ -248,7 +248,7 @@ function openLayer(game, d, depth) {
     const room = Math.max(CHAMBER_MIN, Math.round(populationCap(game) * CHAMBER_SHARE));
     d.chambers = (d.chambers || 0) + room;
     d.chamberCount = (d.chamberCount || 0) + 1;
-    note(d, cm, "An empty chamber, already dug: room for " + room + " more ants.");
+    note(d, cm, "An empty chamber, already dug: room for {n} more ants.", room);
   } else if (kind === "relic") {
     const left = RELICS.filter(r => d.relics.indexOf(r.id) < 0);
     const relic = left[Math.floor(Math.random() * left.length)];
@@ -260,13 +260,13 @@ function openLayer(game, d, depth) {
     if (homeDefence(game) >= power) {
       const got = giveProtein(game, eggsWorth(game, 0.02, depth));
       note(d, cm, "The shaft broke into the burrow of a " + beast.name +
-        ". The nest drove it off: +" + Math.round(got) + " protein.");
+        ". The nest drove it off: +{n} protein.", got);
     } else {
       const lost = Math.min(game.ants.forager, Math.ceil(diggers(game) * HAZARD_LOSS));
       game.ants.forager -= lost;
       d.blocked = HAZARD_BLOCK;
-      note(d, cm, "The shaft broke into the burrow of a " + beast.name + ". " + lost +
-        " diggers died, and nobody digs for three minutes.");
+      note(d, cm, "The shaft broke into the burrow of a " + beast.name +
+        ". {n} diggers died, and nobody digs for three minutes.", lost);
     }
   }
 }
