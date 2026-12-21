@@ -60,6 +60,9 @@ export const MAX_ON_BOARD = 10;
 // Strength is two-dimensional: distance is the difficulty inside a circle, the
 // tier is the difficulty between them.
 export const RING_SCALE = 1.6;
+// Ring 1 against a nest raid. At 1 a colony with no lineage, whose army runs
+// at about 0.65 of a raid, met nothing on the Doorstep it could beat.
+export const DOORSTEP_BASE = 0.4;
 export const TIER_SCALE = 2.4;
 
 // What a held cell adds to foraging, per ring out. The far cells are worth more
@@ -286,7 +289,7 @@ export function nameCreature(game, cell, boss) {
 // ring allows, BOSS_POWER stronger again, and killing it always hands over the
 // grade it wore and BOSS_REWARD times the spoils.
 export const BOSS_RING = 3;
-export const BOSS_POWER = 2;
+export const BOSS_POWER = 1.2;
 export const BOSS_GUARD = 0.5;
 export const BOSS_REWARD = 2;
 
@@ -547,7 +550,7 @@ export function cellWorth(cell) {
 export function cellPower(game, cell, basePower) {
   const tier = (game.hunt && game.hunt.tier) || 0;
   const boss = cell.boss ? BOSS_POWER : (guardOf(game, cell) ? 1 + BOSS_GUARD : 1);
-  return basePower * Math.pow(RING_SCALE, cell.ring - 1) *
+  return basePower * DOORSTEP_BASE * Math.pow(RING_SCALE, cell.ring - 1) *
     Math.pow(TIER_SCALE, tier) * modifierPower(monsterById(cell.monster), cell.mod) * boss;
 }
 
