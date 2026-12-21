@@ -1,6 +1,7 @@
 import { capPerExcavator, effectTotal, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
   SOLDIER_RANKS, FIGHTER_IDS, rankOf, specialistOf, SPECIALISTS, soldierCount } from "./ants.js";
 import { territoryHuntMult } from "./territory.js";
+import { digCombatMult } from "./dig.js";
 import { prestigeSoldierMult } from "./prestige.js";
 import { instinctCombat, instinctProtein } from "./instincts.js";
 import {
@@ -113,7 +114,7 @@ export function combatPerCaste(game, caste) {
 // copies of it would drift the first time a source was added.
 export function combatMultiplier(game) {
   return passiveCombat(game) * instinctCombat(game) *
-    trophyStrength(game) * territoryStrength(game);
+    trophyStrength(game) * territoryStrength(game) * digCombatMult(game);
 }
 
 export function combatPower(game) {

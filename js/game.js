@@ -139,6 +139,7 @@ import { speciesRatios } from "./species.js";
 import { broodStage, broodFedShare, LARVA_SPAN, BROOD_STAGES,
   bigForagerRoster } from "./ants.js";
 import { monsterById } from "./bestiary.js";
+import { digTick, setDigShare as setShare } from "./dig.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
   nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED }
   from "./supercolony.js";
@@ -197,6 +198,9 @@ function blankGame() {
     eggs: [],
     // the ground around the nest, and what has been kept from it
     hunt: { cells: null, tier: 0, open: false, march: null, spawnTimer: 0, advanceTimer: 0 },
+    // the shaft under the nest, and what has come out of it this run (dig.js)
+    dig: { share: 0, depth: 0, work: 0, fungus: 0, spring: 0, chambers: 0, chamberCount: 0,
+      relics: [], blocked: 0, log: [], finds: 0 },
     trophies: {},
     trophyKills: {},
     ants: { nanitic: 0, forager: 0, bigforager: 0, excavator: 0, nurse: 0, soldier: 0,
@@ -258,7 +262,7 @@ function blankGame() {
     stats: { foodEarned: 0, eggsHatched: 0, playtime: 0, exiled: 0, proteinEarned: 0,
       raidsWonTotal: 0, eggsCancelled: 0, challengeLevels: 0, bestTrial: {},
       trained: 0, trainingDeaths: 0, speciesFlights: {}, awayReturns: 0,
-      flightsEver: 0, jellyEver: 0, peakHeld: 0, circlesEver: 0 },
+      flightsEver: 0, jellyEver: 0, peakHeld: 0, circlesEver: 0, deepestDig: 0 },
     chronicle: [],
     nests: [],
     traits: [],
@@ -356,7 +360,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "bigForagers",
   "upgrades", "runTime", "run", "hunt", "wings", "wingStrip", "wingsShed",
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "foragersSinceBig", "nextCaste", "traits",
-  "lastRaid", "rallyUntil", "rallyReadyAt"];
+  "lastRaid", "rallyUntil", "rallyReadyAt", "dig"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -1156,6 +1160,10 @@ export function trainSpecialists(id, count) {
   return { id, trained: n, spent: n * job.cost };
 }
 
+export function setDigShare(share) {
+  setShare(game, share);
+}
+
 export function setQueenName(name) {
   game.queenName = String(name || "").slice(0, 24);
   return game.queenName;
@@ -1599,6 +1607,7 @@ export function tick(dt, background) {
   if (autoShedOn() && stripReady()) stripWing();
   runAutomation();
   sampleBottleneck(dt);
+  digTick(game, dt);
 
   const rate = hatchRate(game);
   const tended = broodCapacity(game);

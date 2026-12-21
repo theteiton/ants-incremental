@@ -336,6 +336,9 @@ button.danger { background: var(--danger); color: #fff; }
   overflow: hidden;
 }
 .bar i { display: block; height: 100%; background: var(--accent); }
+.dig-bar { height: 10px; margin: 12px 0 6px; }
+.dig-list { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.dig-list .dim { margin-right: 6px; }
 
 #eggSlots { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
 .slot { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: center; }

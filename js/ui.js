@@ -164,6 +164,7 @@ import {
   stripReady,
   stripWing,
   tick,
+  setDigShare,
   chronicleText,
   budNest, focusNest, superReady, superProgress, networkNests, networkHours,
   inheritableTraits} from "./game.js";
@@ -208,6 +209,8 @@ import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
 // every frame, which killed render() before either panel wrote anything -- so
 // the static headings showed and none of the live content did.
 import { fmtFactor } from "./panels.js";
+import { digState, digUnlocked, digBarred, diggers, diggerFood, digSecondsLeft, layerWork,
+  stratumAt, digFoodMult, digCapAdd, RELICS, LAYER_CM } from "./dig.js";
 import { RAID_UNLOCK } from "./raids.js";
 import { huntTerritory, SPECIALISTS } from "./ants.js";
 import { territoryOpen, territory, reachable, targetPower, offence, patrolDefence,
@@ -230,7 +233,7 @@ import { bandMonsters, bandHeld, bandComplete, bandMultiplier, trophyGrade,
   kindName } from "./trophies.js";
 
 const el = id => document.getElementById(id);
-const TABS = ["ants", "upgrades", "combat", "achievements", "prestige", "matriline", "challenges", "library", "settings"];
+const TABS = ["ants", "dig", "upgrades", "combat", "achievements", "prestige", "matriline", "challenges", "library", "settings"];
 let activeTab = "ants";
 const casteButtons = {};
 
@@ -2771,6 +2774,7 @@ function render() {
   setHidden(el("readoutMatriline"), !flown);
   if (flown) setText(el("valMatriline"), fmtTime(game.stats.playtime));
 
+  setHidden(el("tabButton-dig"), !digUnlocked(game));
   setHidden(el("tabButton-prestige"), !prestigeUnlocked(game));
   setHidden(el("tabButton-matriline"), !matrilineVisible(game));
   setHidden(el("tabButton-challenges"), !challengesUnlocked(game));
@@ -2790,6 +2794,7 @@ function render() {
   renderCombatBar();
   renderRaid();
   if (activeTab === "ants") renderAnts();
+  else if (activeTab === "dig") renderDig();
   else if (activeTab === "upgrades") renderUpgrades();
   else if (activeTab === "achievements") {
     renderAchievements(game);
@@ -2823,6 +2828,69 @@ function render() {
     const unlocked = !el("automationSection").hidden;
     el("automationLocked").hidden = unlocked;
   }
+}
+
+// ---------------------------------------------------------- the shaft
+//
+// dig.js keeps the model. Everything here is read from it; the only write is the
+// share, through game.js. The lists are rebuilt only when what they show changes.
+
+function fmtDepth(cm) {
+  return cm < 100 ? cm + " cm" : (cm / 100).toFixed(cm % 100 ? 1 : 0) + " m";
+}
+
+function fillList(node, lines) {
+  const key = lines.join("\n");
+  if (node.__key === key) return;
+  node.__key = key;
+  node.textContent = "";
+  for (const text of lines) {
+    const li = document.createElement("li");
+    li.textContent = text;
+    node.appendChild(li);
+  }
+}
+
+function buildDig() {
+  el("digShare").onchange = () => {
+    setDigShare(Number(el("digShare").value) || 0);
+    render();
+  };
+}
+
+function renderDig() {
+  const d = digState(game);
+  const cm = d.depth * LAYER_CM;
+  setText(el("digDepth"), d.depth > 0 ? fmtDepth(cm) + " down" : "At the surface");
+  setText(el("digStratum"), stratumAt(d.depth).name + " below" +
+    ((game.stats.deepestDig || 0) > cm ? " · deepest ever " + fmtDepth(game.stats.deepestDig) : ""));
+  const barred = digBarred(game);
+  setHidden(el("digBarred"), !barred);
+  if (barred) setText(el("digBarred"), barred);
+  setHidden(el("digControls"), !!barred);
+  const select = el("digShare");
+  if (document.activeElement !== select && Number(select.value) !== (d.share || 0)) select.value = String(d.share || 0);
+  const n = diggers(game);
+  setText(el("digCost"), n > 0
+    ? fmt(n) + " digging, " + fmt(diggerFood(game)) + "/s of food not gathered"
+    : (d.share > 0 ? "no foragers to send yet" : ""));
+  const need = layerWork(d.depth);
+  setWidth(el("digProgress"), Math.min(100, 100 * d.work / need).toFixed(1) + "%");
+  let next;
+  if (barred) next = "";
+  else if (d.blocked > 0) next = "The shaft is held below. Digging starts again in " + fmtTime(d.blocked) + ".";
+  else if (n <= 0) next = "Nobody is digging. Pick how many foragers to send.";
+  else next = "Next " + LAYER_CM + " cm in about " + fmtTime(digSecondsLeft(game)) + ".";
+  setText(el("digNext"), next);
+  const effects = [];
+  if (d.fungus > 0) effects.push("Fungus garden: food x" + digFoodMult(game).toFixed(2));
+  if (d.spring > 0) effects.push("Water seep: the brood develops 25% faster for " + fmtTime(d.spring));
+  if (digCapAdd(game) > 0) effects.push("Empty chambers: room for " + fmt(digCapAdd(game)) + " more ants");
+  for (const r of RELICS) if (d.relics.indexOf(r.id) >= 0) effects.push(r.name + ": " + r.text.split(". ").slice(1).join(". "));
+  setHidden(el("digEffectsHead"), !effects.length);
+  fillList(el("digEffects"), effects);
+  setHidden(el("digLogHead"), !d.log.length);
+  fillList(el("digLog"), d.log.map(x => fmtDepth(x.depth) + ": " + x.text));
 }
 
 // ---------------------------------------------------------- the Matriline
@@ -3692,6 +3760,7 @@ document.addEventListener("keydown", event => {
 
 buildReadoutHelp();
 buildTabs();
+buildDig();
 buildCasteChoice();
 buildAnts(render);
 buildExileDialog();

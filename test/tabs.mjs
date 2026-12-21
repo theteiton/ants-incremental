@@ -18,7 +18,7 @@ G.game.settings.ratios = { forager: 80, excavator: 0, nurse: 5, soldier: 12 };
 for (let t = 0; t < 4 * 3600; t++) G.tick(1);
 console.log(`colony for the test: ${A.population(G.game)} ants, level ${G.game.achievementLevel}, ${G.game.achievementPoints} tiers`);
 
-const TABS = ["ants", "upgrades", "combat", "achievements", "prestige", "matriline", "challenges", "library", "settings"];
+const TABS = ["ants", "dig", "upgrades", "combat", "achievements", "prestige", "matriline", "challenges", "library", "settings"];
 console.log("\n=== CLICKING EVERY TAB AND RENDERING IT ===");
 for (const tab of TABS) {
   const button = elementFor("tabButton-" + tab);

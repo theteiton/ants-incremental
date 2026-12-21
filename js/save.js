@@ -248,6 +248,12 @@ export function applySave(game, fresh, data) {
   if (Array.isArray(game.nests)) {
     for (const n of game.nests) if (n && typeof n === "object" && !("monsterName" in n)) n.monsterName = null;
   }
+  // the shaft came after save v9; a save without one starts at the surface,
+  // and so does any nest in the network that predates it
+  game.dig = data.dig && typeof data.dig === "object" ? data.dig : fresh.dig;
+  if (Array.isArray(game.nests)) {
+    for (const n of game.nests) if (n && typeof n === "object" && !n.dig) n.dig = JSON.parse(JSON.stringify(fresh.dig));
+  }
   game.challenge = data.challenge || null;
   game.challenges = Object.assign({}, data.challenges || {});
   game.wings = data.wings || 0;

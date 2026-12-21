@@ -1,4 +1,5 @@
 import { traitFood, traitCap, traitBrood, traitEgg } from "./supercolony.js";
+import { diggerFood, digFoodMult, digHatchMult, digBroodMult, digCapAdd } from "./dig.js";
 import {
   instinctBaseCap, instinctBrood, instinctHatch, instinctOfflineHours, instinctEggCost
 } from "./instincts.js";
@@ -894,7 +895,7 @@ export function globalFoodMultiplier(game) {
   const nestOwn = traitFood(game);
   return nestOwn * (productEffect(game, "globalFood") * achievementFoodBonus(game) *
     prestigeFoodMultiplier(game) * challengeReward(game) * masteryFood(game) *
-    huntTerritory(game) * trophyFood(game));
+    huntTerritory(game) * trophyFood(game) * digFoodMult(game));
 }
 
 // Held ground, and the trophies that make holding it pay more. Bounded on
@@ -1060,7 +1061,8 @@ export function bigForagerOutput(game) {
 export function foodPerSecond(game) {
   let rate = 0;
   for (const id in game.ants) rate += game.ants[id] * casteFoodPerSecond(game, id);
-  return rate + bigForagerOutput(game) + wingYield(game);
+  // the share of the foragers sent down the shaft gathers nothing (dig.js)
+  return Math.max(0, rate - diggerFood(game)) + bigForagerOutput(game) + wingYield(game);
 }
 
 // What one excavator adds to the cap. Sealed Nest sets it to nothing -- the soil
@@ -1089,12 +1091,12 @@ export function populationCap(game) {
     ? nomadCap(game) + instinctBaseCap(game)
     : (BASE_POPULATION_CAP + prestigeBaseCap(game) + instinctBaseCap(game)) * sealedCapScale(game);
   return nestCapTrait * (Math.max(1, Math.floor(
-    (base + capPerExcavator(game) * game.ants.excavator) *
+    (base + capPerExcavator(game) * game.ants.excavator + digCapAdd(game)) *
     masteryCap(game) * speciesCapMult(game) * territoryCap(game) * trophyCap(game))));
 }
 
 export function hatchRate(game) {
-  return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game);
+  return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game);
 }
 
 export function slotsPerNanitic(game) {
@@ -1115,7 +1117,7 @@ export function broodCapacity(game) {
       slotsPerNurse(game) * game.ants.nurse +
       slotsPerNanitic(game) * game.ants.nanitic * masteryNanitic(game) +
       speciesBroodAdd(game) + instinctBrood(game)) *
-    masteryBrood(game) * territoryBrood(game) * trophyBrood(game)
+    masteryBrood(game) * territoryBrood(game) * trophyBrood(game) * digBroodMult(game)
   )));
 }
 

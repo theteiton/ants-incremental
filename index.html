@@ -4,38 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ants-incremental</title>
-<link rel="stylesheet" href="style.css?v=20261221c">
+<link rel="stylesheet" href="style.css?v=20261221d">
 <!-- Every file carries ?v=: bump it on every deploy, and list a new js file
      here, or a returning browser mixes new html with cached old modules. -->
 <script type="importmap">
 { "imports": {
-  "./js/achievements.js": "./js/achievements.js?v=20261221c",
-  "./js/ants.js": "./js/ants.js?v=20261221c",
-  "./js/atlas.js": "./js/atlas.js?v=20261221c",
-  "./js/bestiary.js": "./js/bestiary.js?v=20261221c",
-  "./js/challenges.js": "./js/challenges.js?v=20261221c",
-  "./js/dev.js": "./js/dev.js?v=20261221c",
-  "./js/devlog.js": "./js/devlog.js?v=20261221c",
-  "./js/game.js": "./js/game.js?v=20261221c",
-  "./js/hunt.js": "./js/hunt.js?v=20261221c",
-  "./js/instincts.js": "./js/instincts.js?v=20261221c",
-  "./js/library.js": "./js/library.js?v=20261221c",
-  "./js/matriline.js": "./js/matriline.js?v=20261221c",
-  "./js/names.js": "./js/names.js?v=20261221c",
-  "./js/panels.js": "./js/panels.js?v=20261221c",
-  "./js/prestige.js": "./js/prestige.js?v=20261221c",
-  "./js/raids.js": "./js/raids.js?v=20261221c",
-  "./js/regions.js": "./js/regions.js?v=20261221c",
-  "./js/save.js": "./js/save.js?v=20261221c",
-  "./js/species.js": "./js/species.js?v=20261221c",
-  "./js/sprites.js": "./js/sprites.js?v=20261221c",
-  "./js/supercolony.js": "./js/supercolony.js?v=20261221c",
-  "./js/terrain.js": "./js/terrain.js?v=20261221c",
-  "./js/territory.js": "./js/territory.js?v=20261221c",
-  "./js/trophies.js": "./js/trophies.js?v=20261221c",
-  "./js/ui.js": "./js/ui.js?v=20261221c",
-  "./js/upgrades.js": "./js/upgrades.js?v=20261221c",
-  "./js/worldmap.js": "./js/worldmap.js?v=20261221c"
+  "./js/achievements.js": "./js/achievements.js?v=20261221d",
+  "./js/ants.js": "./js/ants.js?v=20261221d",
+  "./js/atlas.js": "./js/atlas.js?v=20261221d",
+  "./js/bestiary.js": "./js/bestiary.js?v=20261221d",
+  "./js/challenges.js": "./js/challenges.js?v=20261221d",
+  "./js/dev.js": "./js/dev.js?v=20261221d",
+  "./js/devlog.js": "./js/devlog.js?v=20261221d",
+  "./js/dig.js": "./js/dig.js?v=20261221d",
+  "./js/game.js": "./js/game.js?v=20261221d",
+  "./js/hunt.js": "./js/hunt.js?v=20261221d",
+  "./js/instincts.js": "./js/instincts.js?v=20261221d",
+  "./js/library.js": "./js/library.js?v=20261221d",
+  "./js/matriline.js": "./js/matriline.js?v=20261221d",
+  "./js/names.js": "./js/names.js?v=20261221d",
+  "./js/panels.js": "./js/panels.js?v=20261221d",
+  "./js/prestige.js": "./js/prestige.js?v=20261221d",
+  "./js/raids.js": "./js/raids.js?v=20261221d",
+  "./js/regions.js": "./js/regions.js?v=20261221d",
+  "./js/save.js": "./js/save.js?v=20261221d",
+  "./js/species.js": "./js/species.js?v=20261221d",
+  "./js/sprites.js": "./js/sprites.js?v=20261221d",
+  "./js/supercolony.js": "./js/supercolony.js?v=20261221d",
+  "./js/terrain.js": "./js/terrain.js?v=20261221d",
+  "./js/territory.js": "./js/territory.js?v=20261221d",
+  "./js/trophies.js": "./js/trophies.js?v=20261221d",
+  "./js/ui.js": "./js/ui.js?v=20261221d",
+  "./js/upgrades.js": "./js/upgrades.js?v=20261221d",
+  "./js/worldmap.js": "./js/worldmap.js?v=20261221d"
 } }
 </script>
 </head>
@@ -139,6 +140,7 @@
   <div class="col action">
   <nav class="tabs">
     <button id="tabButton-ants">Ants</button>
+    <button id="tabButton-dig" hidden>Dig</button>
     <button id="tabButton-upgrades">Upgrades<span class="badge" id="badge-upgrades" hidden></span></button>
     <button id="tabButton-combat" hidden>Combat</button>
     <button id="tabButton-achievements">Achievements<span class="badge" id="badge-achievements" hidden></span></button>
@@ -151,6 +153,34 @@
 
   <section class="panel tab" id="tab-ants">
     <ul id="casteList"></ul>
+  </section>
+
+  <section class="panel tab" id="tab-dig" hidden>
+    <div class="panel-head">
+      <span class="tally" id="digDepth">At the surface</span>
+      <span class="dim" id="digStratum"></span>
+    </div>
+    <p class="dim" id="digIntro">Send some of the foragers straight down. They gather nothing while they dig, and whatever the ground holds comes up with them: food, grubs, water, room. It needs nothing from the ground outside.</p>
+    <p class="raid-notice" id="digBarred" hidden></p>
+    <div class="hunt-controls" id="digControls">
+      <label class="field inline">Dig with
+        <select id="digShare">
+          <option value="0">no foragers</option>
+          <option value="0.1">a tenth of the foragers</option>
+          <option value="0.2">a fifth of the foragers</option>
+          <option value="0.3">three tenths</option>
+          <option value="0.4">two fifths</option>
+          <option value="0.5">half the foragers</option>
+        </select>
+      </label>
+      <span class="dim" id="digCost"></span>
+    </div>
+    <span class="bar dig-bar"><i id="digProgress"></i></span>
+    <p id="digNext"></p>
+    <h2 id="digEffectsHead" hidden>What the colony has from it</h2>
+    <ul class="dig-list" id="digEffects"></ul>
+    <h2 id="digLogHead" hidden>Found on the way down</h2>
+    <ul class="dig-list" id="digLog"></ul>
   </section>
 
   <section class="panel tab" id="tab-upgrades" hidden>
@@ -610,6 +640,6 @@
   </div>
 </div>
 
-<script type="module" src="js/ui.js?v=20261221c"></script>
+<script type="module" src="js/ui.js?v=20261221d"></script>
 </body>
 </html>
