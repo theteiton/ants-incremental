@@ -3808,5 +3808,5 @@ requestAnimationFrame(frame);
 
 setInterval(save, 10000);
 window.addEventListener("beforeunload", save);
-if (devOn()) mountDevPanel({ game, save, fmtTime });
+if (devOn()) mountDevPanel({ save });
 

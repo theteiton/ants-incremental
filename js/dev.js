@@ -41,11 +41,11 @@ export function setDevScale(scale) {
 
 // The panel. ui.js hands in what it needs, so game.js can import the clock
 // reader above without a cycle back through it.
-export function mountDevPanel({ game, save, fmtTime }) {
+export function mountDevPanel({ save }) {
   if (!on || typeof document === "undefined") return;
   const box = document.createElement("div");
   box.id = "devPanel";
-  box.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;max-width:300px;" +
+  box.style.cssText = "position:fixed;right:4px;top:4px;z-index:9999;max-width:300px;" +
     "background:var(--panel,#222);color:var(--text,#eee);border:2px solid var(--accent,#c44);" +
     "border-radius:6px;padding:6px 8px;font:12px/1.4 monospace;box-shadow:0 2px 8px #0008";
   const head = document.createElement("button");
@@ -140,10 +140,9 @@ export function mountDevPanel({ game, save, fmtTime }) {
     });
 
   function paint() {
-    head.textContent = "DEV x" + devScale() + "  \u00b7  " + fmtTime(game.runTime || 0) + " this run";
+    head.textContent = "DEV x" + devScale();
     scaleButtons.forEach((b, i) => { b.style.fontWeight = DEV_SCALES[i] === devScale() ? "bold" : ""; });
   }
   paint();
-  setInterval(paint, 1000);
   document.body.append(box);
 }
