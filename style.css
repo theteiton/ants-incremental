@@ -648,7 +648,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .upgrade-formula { display: block; margin-top: 6px; font-size: 11px; color: var(--dim); }
 @media (min-width: 1000px) { .upgrade-formula { display: none; } }
 
-#achievementList {
+#achievementList, #poolList {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 10px;
