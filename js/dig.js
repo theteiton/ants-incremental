@@ -5,21 +5,39 @@ import { inRoster, monsterById } from "./bestiary.js";
 import { sealedActive } from "./challenges.js";
 import { nomadic } from "./matriline.js";
 
-// The shaft. A share of the foragers stops gathering and digs straight down
-// instead, and whatever the ground holds turns up as they go: seeds, roots,
+// The shaft. Diggers, a caste of their own, dig straight down and mine, and whatever the ground holds turns up as they go: seeds, roots,
 // grubs, water, fungus, a chamber nobody is using, now and then something very
 // old, and now and then something that lives down there. It is the colony's
 // second way to grow, and it needs nothing from the board above it, so a nest
 // boxed in by what roams the surface can still feed its brood.
 //
-// The cost is the food the diggers would have gathered. A layer costs a fixed
-// number of digger-seconds, so the food spent on a layer does not depend on how
-// many dig, only on how many foragers the colony has: sending more only gets
-// there sooner. Each layer is dearer than the last (x LAYER_GROWTH) and pays a
-// little more, so a colony digs to about the depth its size can afford and the
-// shaft deepens as the colony grows. Everything here is per run.
+// Every digger also mines all the time: MINE_BASE of a forager's food at the
+// surface, rising MINE_PER_LAYER a layer to MINE_MAX, so the deeper the shaft the
+// more the colony lives on what it mines. Each layer is dearer than the last
+// (x LAYER_GROWTH), so the shaft deepens as the digging crew grows.
+//
+// Two things the shaft opens:
+// - Close the entrance: a research from 1 m down. While closed, no attack finds
+//   the nest and nothing marches or pushes out, but whatever is gathered
+//   outside comes in at CLOSED_SURFACE. Held ground outside still fights for
+//   itself under the region rule. A colony that mines enough can live closed.
+// - Rooms: the population and the brood are capped by the galleries and brood
+//   rooms the colony has built, which is what stops the counts running away.
+//   Each room doubles its cap and costs ROOM_GROWTH times the last.
+// Everything here is per run and per nest.
 
-export const DIG_SHARES = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
+const MINE_BASE = 0.6;
+const MINE_PER_LAYER = 0.04;
+const MINE_MAX = 1.6;
+const CLOSE_DEPTH = 10;
+const CLOSE_COST_SECONDS = 300;
+const CLOSED_SURFACE = 0.5;
+export const ROOMS = {
+  gallery: { name: "Gallery", base: 300, cost: 500, growth: 4,
+    text: "Room for the colony to live in. Each one doubles how many ants the nest can hold." },
+  brood: { name: "Brood room", base: 12, cost: 300, growth: 4,
+    text: "Room for eggs and larvae. Each one doubles how many develop at once." }
+};
 export const LAYER_CM = 10;
 const LAYER_WORK = 600;
 const LAYER_GROWTH = 1.35;
@@ -65,8 +83,9 @@ const BURROWERS = ["rove", "antlion", "centipede", "scorpion", "shrew", "echidna
   "numbat", "aardvark", "pangolin", "armadillo", "pichi", "badger", "wolverine", "wyrm"];
 
 function blankDig() {
-  return { share: 0, depth: 0, work: 0, fungus: 0, spring: 0, chambers: 0, chamberCount: 0,
-    relics: [], blocked: 0, log: [], finds: 0 };
+  return { depth: 0, work: 0, fungus: 0, spring: 0, chambers: 0, chamberCount: 0,
+    relics: [], blocked: 0, log: [], finds: 0, research: false, closed: false,
+    gallery: 0, brood: 0 };
 }
 
 export function digState(game) {
@@ -86,26 +105,108 @@ export function digUnlocked(game) {
 // Under Sealed Nest the soil sets like stone, and a nomadic column has no nest
 // to dig under -- the same two places an excavator digs nothing.
 export function digBarred(game) {
-  if (sealedActive(game)) return "The soil has set like stone. Nothing can be dug here.";
+  if (sealedActive(game)) return "The soil has set like stone. Nothing can be dug here, and no room can be built.";
   if (nomadic(game)) return "A column on the march has no nest to dig under.";
   return null;
 }
 
 export function diggers(game) {
-  const d = game.dig;
-  if (!d || !(d.share > 0) || !digUnlocked(game) || digBarred(game)) return 0;
-  return Math.floor((game.ants.forager || 0) * Math.min(0.5, d.share));
+  if (digBarred(game)) return 0;
+  return game.ants.digger || 0;
 }
 
-// what the diggers would have gathered, which is the whole price of the shaft
-export function diggerFood(game) {
+export function mineMult(game) {
+  const depth = (game.dig && game.dig.depth) || 0;
+  return Math.min(MINE_MAX, MINE_BASE + MINE_PER_LAYER * depth);
+}
+
+// what the diggers bring up every second, whatever the entrance is doing
+export function digMining(game) {
   const n = diggers(game);
-  return n > 0 ? n * casteFoodPerSecond(game, "forager") : 0;
+  return n > 0 ? n * casteFoodPerSecond(game, "forager") * mineMult(game) : 0;
 }
 
-export function setDigShare(game, share) {
+// ---------------------------------------------------------------- the entrance
+
+export function entranceClosed(game) {
+  return !!(game.dig && game.dig.closed && game.dig.research);
+}
+
+export function surfaceMult(game) {
+  return entranceClosed(game) ? CLOSED_SURFACE : 1;
+}
+
+export function closeResearchReady(game) {
+  const d = game.dig;
+  return !!d && !d.research && (d.depth || 0) >= CLOSE_DEPTH;
+}
+
+export function closeResearchCost(game) {
+  return Math.max(100, foodPerSecond(game) * CLOSE_COST_SECONDS);
+}
+
+export function researchClose(game) {
   const d = digState(game);
-  d.share = DIG_SHARES.indexOf(share) >= 0 ? share : 0;
+  if (!closeResearchReady(game)) return false;
+  const cost = closeResearchCost(game);
+  if (game.food < cost) return false;
+  game.food -= cost;
+  d.research = true;
+  return true;
+}
+
+export function setEntrance(game, closed) {
+  const d = digState(game);
+  if (!d.research) return false;
+  d.closed = !!closed;
+  return true;
+}
+
+// ------------------------------------------------------------------- the rooms
+
+// Where nothing can be dug (Sealed Nest, a nomadic column) no room limits apply.
+// Empty chambers found in the shaft count as gallery room too.
+export function roomPopCap(game) {
+  if (digBarred(game)) return Infinity;
+  const n = (game.dig && game.dig.gallery) || 0;
+  return ROOMS.gallery.base * Math.pow(2, n) + digCapAdd(game);
+}
+
+export function roomBroodCap(game) {
+  if (digBarred(game)) return Infinity;
+  const n = (game.dig && game.dig.brood) || 0;
+  return ROOMS.brood.base * Math.pow(2, n);
+}
+
+// A colony saved before rooms existed gets the rooms its nest already is, so
+// nothing it had is taken away by the load: enough galleries to hold its cap
+// and enough brood rooms for the slots its nurses tend.
+export function grantRoomsForSave(game, readCap, readBrood) {
+  const d = game.dig;
+  if (!d || typeof d !== "object") return;
+  for (const [kind, read] of [["gallery", readCap], ["brood", readBrood]]) {
+    if (typeof d[kind] === "number") continue;
+    d[kind] = 64;
+    const raw = read(game);
+    const base = ROOMS[kind].base;
+    d[kind] = isFinite(raw) && raw > base ? Math.ceil(Math.log2(raw / base)) : 0;
+  }
+}
+
+export function roomCost(game, kind) {
+  const room = ROOMS[kind];
+  const n = (game.dig && game.dig[kind]) || 0;
+  return room.cost * Math.pow(room.growth, n);
+}
+
+export function buildRoom(game, kind) {
+  if (!ROOMS[kind] || digBarred(game)) return false;
+  const d = digState(game);
+  const cost = roomCost(game, kind);
+  if (game.food < cost) return false;
+  game.food -= cost;
+  d[kind] = (d[kind] || 0) + 1;
+  return true;
 }
 
 export function layerWork(depth) {

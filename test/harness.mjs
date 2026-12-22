@@ -96,11 +96,11 @@ export function play(seconds, opts = {}) {
     // when the colony's own Nest Memory is off (Sterile), a real player still
     // buys -- greedily, by what one level actually does to the food rate per
     // unit of cost, which is what a competent hand approximates
-    if (opts.handBuy && !G.automationOn("autoBuy")) handBuyBest();
+    if (opts.handBuy && !G.automationOn("autoBuy")) { G.buildNeededRooms(); handBuyBest(); }
     // a player with no automation yet: keep the tended chambers full with the
     // caste the ratios ask for, and buy what is worth buying
     if (opts.hand) {
-      if (!G.automationOn("autoBuy")) handBuyBest();
+      if (!G.automationOn("autoBuy")) { G.buildNeededRooms(); handBuyBest(); }
       if (!G.automationOn("autoLay")) handLay();
       // Brood Instinct without Standing Orders lays whatever caste is selected
       // and nothing else, so a colony left on foragers caps out and stops. A

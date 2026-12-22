@@ -139,7 +139,8 @@ import { speciesRatios } from "./species.js";
 import { broodStage, broodFedShare, LARVA_SPAN, BROOD_STAGES,
   bigForagerRoster } from "./ants.js";
 import { monsterById } from "./bestiary.js";
-import { digTick, setDigShare as setShare } from "./dig.js";
+import { digTick, entranceClosed, researchClose as research, setEntrance as entrance,
+  buildRoom as build, roomPopCap, grantRoomsForSave } from "./dig.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
   nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED }
   from "./supercolony.js";
@@ -199,11 +200,12 @@ function blankGame() {
     // the ground around the nest, and what has been kept from it
     hunt: { cells: null, tier: 0, open: false, march: null, spawnTimer: 0, advanceTimer: 0 },
     // the shaft under the nest, and what has come out of it this run (dig.js)
-    dig: { share: 0, depth: 0, work: 0, fungus: 0, spring: 0, chambers: 0, chamberCount: 0,
-      relics: [], blocked: 0, log: [], finds: 0 },
+    dig: { depth: 0, work: 0, fungus: 0, spring: 0, chambers: 0, chamberCount: 0,
+      relics: [], blocked: 0, log: [], finds: 0, research: false, closed: false,
+      gallery: 0, brood: 0 },
     trophies: {},
     trophyKills: {},
-    ants: { nanitic: 0, forager: 0, bigforager: 0, excavator: 0, nurse: 0, soldier: 0,
+    ants: { nanitic: 0, forager: 0, bigforager: 0, excavator: 0, digger: 0, nurse: 0, soldier: 0, scout: 0,
       major: 0, supermajor: 0, guard: 0, patroller: 0, raider: 0, sprayer: 0 },
     bigForagers: [],
     foragersSinceBig: 0,
@@ -567,7 +569,7 @@ export function managedCaste() {
   // permanently tight, so this was true every tick and Standing Orders spent
   // the whole trial laying diggers that widened nothing.
   if (cap - pop < Math.max(8, pop * 0.12) && isUnlocked(game, "excavator") &&
-      capPerExcavator(game) > 0 && !beyondFoodCap("excavator")) return "excavator";
+      capPerExcavator(game) > 0 && cap < roomPopCap(game) && !beyondFoodCap("excavator")) return "excavator";
   const ratios = game.settings.ratios || {};
   let want = null;
   let worst = 0;
@@ -608,6 +610,7 @@ const AUTO_LAY_BATCH = 64;
 
 function runAutomation() {
   if (automationOn("autoBuy")) {
+    autoRooms();
     // every unlocked adaptation it can afford, not only ones owned before.
     // This runs ahead of laying on purpose: upgrades get first claim on the
     // food, or laying spends the colony down below their price every tick.
@@ -657,6 +660,10 @@ export function broodSlots(casteId) {
   const space = broodSpace();
   if (space > 0) return space;
   if ((casteId || game.nextCaste) !== "excavator") return 0;
+  // ...and only while a new chamber would raise it. Past the galleries the
+  // colony has built, an excavator widens nothing, and the exemption has to
+  // close or it never would (dig.js rooms).
+  if (populationCap(game) >= roomPopCap(game)) return 0;
   // She is allowed past the cap only because digging raises it, so the
   // exemption closes behind itself. Sealed Nest sets that gain to nothing and
   // it never closed: measured, 1,631 ants against a cap of 30, every one of
@@ -1160,8 +1167,42 @@ export function trainSpecialists(id, count) {
   return { id, trained: n, spent: n * job.cost };
 }
 
-export function setDigShare(share) {
-  setShare(game, share);
+export function researchClose() {
+  const done = research(game);
+  if (done) save();
+  return done;
+}
+
+export function setEntrance(closed) {
+  return entrance(game, closed);
+}
+
+export function buildRoom(kind) {
+  return build(game, kind);
+}
+
+// Nest Memory builds a room once the colony is pressing on it: a gallery when
+// the galleries are what holds the cap and the nest is nine-tenths full, a
+// brood room when the nurses could tend more than the rooms hold. Rooms come
+// before upgrades, because a colony at its room cap can use nothing else.
+function roomBinds(kind, read) {
+  const d = game.dig;
+  if (!d) return false;
+  const now = read(game);
+  d[kind] = (d[kind] || 0) + 1;
+  const more = read(game);
+  d[kind] -= 1;
+  return more > now;
+}
+
+export function buildNeededRooms() {
+  autoRooms();
+}
+
+function autoRooms() {
+  if (population(game) + game.eggs.length >= populationCap(game) * 0.9 &&
+      roomBinds("gallery", populationCap)) build(game, "gallery");
+  if (game.eggs.length >= broodCapacity(game) && roomBinds("brood", broodCapacity)) build(game, "brood");
 }
 
 export function setQueenName(name) {
@@ -1731,7 +1772,8 @@ export function tick(dt, background) {
     // the wider map opens a level at a time as the nest grows (worldmap.js)
     openLevels(game, runPeakCount(game, "population"));
     // and the Territory fights itself: pushes out and pushes back (territory.js)
-    territoryTick(game, dt);
+    // nothing pushes out, or is pushed back, while the entrance is closed
+    if (!entranceClosed(game)) territoryTick(game, dt);
   }
 
   // The Blight. Infection grows on the infected and on the share it already
@@ -1787,11 +1829,13 @@ export function tick(dt, background) {
     // the trial is lost; the attacks stop and the colony waits to be abandoned
     game.raidTimer = raidInterval(game);
   } else if (raidsUnlocked(game)) {
-    const hunted = huntRate(game) * dt;
+    // with the entrance closed nobody goes out to hunt
+    const hunted = entranceClosed(game) ? 0 : huntRate(game) * dt;
     game.protein += hunted;
     game.stats.proteinEarned += hunted;
-    if (game.hiding) {
-      // nothing finds the nest while it is shut; the next attack waits for an army
+    if (game.hiding || entranceClosed(game)) {
+      // nothing finds the nest while it is shut -- hiding, or the entrance
+      // closed from inside (dig.js); the next attack waits
       game.raidTimer = raidInterval(game);
     } else {
       game.raidTimer -= dt;
@@ -1824,6 +1868,11 @@ export function load() {
 
   applySave(game, blankGame(), data);
   touchBrood();
+  grantRoomsForSave(game, populationCap, broodCapacity);
+  for (const nest of nestList(game)) {
+    const held = swapIn(nest);
+    try { grantRoomsForSave(game, populationCap, broodCapacity); } finally { swapOut(held, nest); }
+  }
   game.peakPopulation = Math.max(data.peakPopulation || 0, population(game));
   game.run.peakPopulation = Math.max(game.run.peakPopulation || 0, population(game));
   for (const id in game.ants) {

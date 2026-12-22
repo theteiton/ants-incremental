@@ -11,6 +11,9 @@ G.game.settings.ratios = { forager: 80, excavator: 0, nurse: 5, soldier: 12 };
 for (let t = 0; t < 3600; t++) G.tick(1);
 G.game.settings.autoLay = false;
 G.game.ants.excavator += 3000;
+// the rooms a played colony would have built to hold that (dig.js)
+G.game.dig.gallery = 30;
+G.game.dig.brood = 30;
 G.game.food = 1e28;
 
 // Feliza's case exactly: a thousand foragers queued, then nurses behind them

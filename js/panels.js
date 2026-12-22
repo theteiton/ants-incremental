@@ -38,6 +38,7 @@ import {
   setSetting
 } from "./game.js";
 import { spriteFor } from "./sprites.js";
+import { digMining } from "./dig.js";
 
 // Runs to 10^63. The ladder used to stop at Qi and fall back to exponential
 // halfway through a long run, which reads as a different kind of number
@@ -312,6 +313,10 @@ function casteEffectText(id) {
   if (id === "excavator") {
     const per = held > 0 ? (populationCap(game) - 30) / held : 0;
     return held > 0 ? "+" + fmt(per * held) + " cap (" + fmt(per) + " each)" + armed : "";
+  }
+  if (id === "digger") {
+    if (held <= 0) return "";
+    return "mining " + fmt(digMining(game)) + "/s total (" + fmt(digMining(game) / held) + " each, more the deeper the shaft)" + armed;
   }
   if (id === "nanitic") {
     if (held <= 0) return "";

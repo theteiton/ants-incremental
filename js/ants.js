@@ -1,5 +1,6 @@
 import { traitFood, traitCap, traitBrood, traitEgg } from "./supercolony.js";
-import { diggerFood, digFoodMult, digHatchMult, digBroodMult, digCapAdd } from "./dig.js";
+import { digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
+  roomPopCap, roomBroodCap } from "./dig.js";
 import {
   instinctBaseCap, instinctBrood, instinctHatch, instinctOfflineHours, instinctEggCost
 } from "./instincts.js";
@@ -44,6 +45,12 @@ export const CASTES = {
     layable: true,
     role: "Digs new chambers, raising the population cap."
   },
+  digger: {
+    name: "Digger",
+    unlockAt: 16,
+    layable: true,
+    role: "Works the shaft under the nest: digs down and mines what the ground holds. Never goes outside."
+  },
   nurse: {
     name: "Nurse",
     unlockAt: 64,
@@ -61,6 +68,12 @@ export const CASTES = {
     unlockAt: 256,
     layable: true,
     role: "Fights raids, and hunts between them for protein."
+  },
+  scout: {
+    name: "Scout",
+    unlockAt: 256,
+    layable: true,
+    role: "Ranges out over the regions and comes back with how strong everything out there is. Fights harder than any worker."
   },
   // The ranks above a soldier. A caste is never a strictly better version of
   // another one, and these are no exception: every grade fights harder and
@@ -325,6 +338,9 @@ export const CASTE_COSTS = {
   // dearer and rarer than they were, and steeper once a colony is past the
   // prestige gate: at 58 cap each, #17 is where the nest first holds 1,000
   excavator: { base: 100, exponent: 1.8, breakAt: 17, exponent2: 2.2 },
+  // a digger mines 0.6 to 1.6 foragers' worth, so she costs four
+  digger: { base: 6, exponent: 1.65 },
+  scout: { base: 50, exponent: 1.6 },
   nurse: { base: 60, exponent: 1.7 },
   soldier: { base: 200, exponent: 1.6 }
 };
@@ -1061,8 +1077,9 @@ export function bigForagerOutput(game) {
 export function foodPerSecond(game) {
   let rate = 0;
   for (const id in game.ants) rate += game.ants[id] * casteFoodPerSecond(game, id);
-  // the share of the foragers sent down the shaft gathers nothing (dig.js)
-  return Math.max(0, rate - diggerFood(game)) + bigForagerOutput(game) + wingYield(game);
+  // what comes from outside is cut while the entrance is closed; what the
+  // diggers mine under the nest is not (dig.js)
+  return (rate + bigForagerOutput(game) + wingYield(game)) * surfaceMult(game) + digMining(game);
 }
 
 // What one excavator adds to the cap. Sealed Nest sets it to nothing -- the soil
@@ -1090,9 +1107,12 @@ export function populationCap(game) {
   const base = nomadic(game)
     ? nomadCap(game) + instinctBaseCap(game)
     : (BASE_POPULATION_CAP + prestigeBaseCap(game) + instinctBaseCap(game)) * sealedCapScale(game);
-  return nestCapTrait * (Math.max(1, Math.floor(
+  const raw = nestCapTrait * (Math.max(1, Math.floor(
     (base + capPerExcavator(game) * game.ants.excavator + digCapAdd(game)) *
     masteryCap(game) * speciesCapMult(game) * territoryCap(game) * trophyCap(game))));
+  // ...and never past the galleries the colony has built (dig.js). A nomadic
+  // column has no nest to build in, so it has no such limit.
+  return nomadic(game) ? raw : Math.min(raw, roomPopCap(game));
 }
 
 export function hatchRate(game) {
@@ -1112,13 +1132,15 @@ export function slotsPerNurse(game) {
 
 export function broodCapacity(game) {
   const nestBroodTrait = traitBrood(game);
-  return nestBroodTrait + (Math.max(1, Math.floor(
+  const raw = nestBroodTrait + (Math.max(1, Math.floor(
     (BASE_BROOD_SLOTS + prestigeBroodSlots(game) + sumEffect(game, "broodSlots") +
       slotsPerNurse(game) * game.ants.nurse +
       slotsPerNanitic(game) * game.ants.nanitic * masteryNanitic(game) +
       speciesBroodAdd(game) + instinctBrood(game)) *
     masteryBrood(game) * territoryBrood(game) * trophyBrood(game) * digBroodMult(game)
   )));
+  // the brood rooms the colony has built cap how many develop at once (dig.js)
+  return nomadic(game) ? raw : Math.min(raw, roomBroodCap(game));
 }
 
 export function incubationTime(game) {

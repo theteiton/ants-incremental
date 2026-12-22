@@ -250,9 +250,17 @@ export function applySave(game, fresh, data) {
   }
   // the shaft came after save v9; a save without one starts at the surface,
   // and so does any nest in the network that predates it
-  game.dig = data.dig && typeof data.dig === "object" ? data.dig : fresh.dig;
+  // a save without one starts at the surface; a missing room count is left
+  // undefined so load() can grant the rooms the nest already is (dig.js)
+  const surface = () => {
+    const d = JSON.parse(JSON.stringify(fresh.dig));
+    delete d.gallery;
+    delete d.brood;
+    return d;
+  };
+  game.dig = data.dig && typeof data.dig === "object" ? data.dig : surface();
   if (Array.isArray(game.nests)) {
-    for (const n of game.nests) if (n && typeof n === "object" && !n.dig) n.dig = JSON.parse(JSON.stringify(fresh.dig));
+    for (const n of game.nests) if (n && typeof n === "object" && !n.dig) n.dig = surface();
   }
   game.challenge = data.challenge || null;
   game.challenges = Object.assign({}, data.challenges || {});

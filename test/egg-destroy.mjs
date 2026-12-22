@@ -19,6 +19,9 @@ function colonyWith(batches) {
   // room for a thousand -- and against the brood, so the queue has to be allowed
   G.game.ants.excavator = 400;
   G.game.ants.nurse = 200;
+  // and the rooms to hold it all (dig.js), which a played colony builds itself
+  G.game.dig.gallery = 30;
+  G.game.dig.brood = 30;
   G.game.peakCastes = { forager: 4000, excavator: 400, nurse: 200, soldier: 300 };
   G.game.run = G.game.run || {};
   G.game.run.peakCastes = Object.assign({}, G.game.peakCastes);

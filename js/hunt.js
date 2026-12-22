@@ -211,6 +211,27 @@ export const DANGER = [
   { id: "deadly", name: "deadly", upTo: Infinity }
 ];
 
+// Scouts are how the colony knows what it faces. Ring 1 is seen from the nest;
+// each ring further out needs twice the scouts of the one before it
+// (SCOUTS_RING2 for ring 2). A creature beyond that shows as unknown.
+const SCOUTS_RING2 = 5;
+export const UNKNOWN = { id: "unknown", name: "not scouted", upTo: Infinity };
+
+export function scoutReach(game) {
+  const scouts = (game.ants && game.ants.scout) || 0;
+  let reach = 1;
+  while (scouts >= SCOUTS_RING2 * Math.pow(2, reach - 1) && reach < 20) reach++;
+  return reach;
+}
+
+export function scoutsForRing(ring) {
+  return ring <= 1 ? 0 : SCOUTS_RING2 * Math.pow(2, ring - 2);
+}
+
+export function scouted(game, cell) {
+  return !!cell && (cell.ring || 0) <= scoutReach(game);
+}
+
 export function dangerOf(strength, army) {
   const ratio = army > 0 ? strength / army : Infinity;
   return DANGER.find(d => ratio <= d.upTo) || DANGER[DANGER.length - 1];
@@ -679,6 +700,8 @@ export function travelTime(cell) {
 }
 
 export function sendMarch(game, index, share, max) {
+  // nothing leaves a nest whose entrance is closed (dig.js)
+  if (game.dig && game.dig.closed && game.dig.research) return null;
   const h = game.hunt;
   if (!marchReady(game, max)) return null;
   const cell = cellAt(game, index);

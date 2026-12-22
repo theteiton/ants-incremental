@@ -164,7 +164,9 @@ import {
   stripReady,
   stripWing,
   tick,
-  setDigShare,
+  researchClose,
+  setEntrance,
+  buildRoom,
   chronicleText,
   budNest, focusNest, superReady, superProgress, networkNests, networkHours,
   inheritableTraits} from "./game.js";
@@ -209,8 +211,9 @@ import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
 // every frame, which killed render() before either panel wrote anything -- so
 // the static headings showed and none of the live content did.
 import { fmtFactor } from "./panels.js";
-import { digState, digUnlocked, digBarred, diggers, diggerFood, digSecondsLeft, layerWork,
-  stratumAt, digFoodMult, digCapAdd, RELICS, LAYER_CM } from "./dig.js";
+import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, layerWork,
+  stratumAt, digFoodMult, digCapAdd, RELICS, LAYER_CM, ROOMS, roomCost, roomPopCap, roomBroodCap,
+  entranceClosed, closeResearchReady, closeResearchCost } from "./dig.js";
 import { RAID_UNLOCK } from "./raids.js";
 import { huntTerritory, SPECIALISTS } from "./ants.js";
 import { territoryOpen, territory, reachable, targetPower, offence, patrolDefence,
@@ -220,7 +223,7 @@ import { territoryOpen, territory, reachable, targetPower, offence, patrolDefenc
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower, guardOf, bossesLeft,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
   setGarrison, garrisonAvailable, garrisonedGuards, postedWorkers, marchShare, areaById, travelTime,
-  dangerOf, DANGER } from "./hunt.js";
+  dangerOf, DANGER, UNKNOWN, scouted, scoutReach, scoutsForRing } from "./hunt.js";
 import { heightEdge, heightWord, NEST_FRACTION } from "./terrain.js";
 import { LEVELS, levelOpen, levelCells, generateLevel, levelGeometry,
   kindOf, startRegion } from "./worldmap.js";
@@ -966,6 +969,7 @@ function atlasLabel(ctx, text, x, y, px, colour, weight) {
 // marks show it and the panel words it.
 function cellDanger(cell) {
   if (!cell || !cell.monster) return null;
+  if (!scouted(game, cell)) return UNKNOWN;
   return dangerOf(cellPower(game, cell, monsterPower(game)) * heightEdge(cell, true), combatPower(game));
 }
 
@@ -1256,10 +1260,13 @@ function dangerSummary() {
     const d = cellDanger(c);
     count[d.id] = (count[d.id] || 0) + 1;
   }
-  const parts = DANGER.filter(d => count[d.id]).map(d => count[d.id] + " " + d.name);
+  const parts = DANGER.concat([UNKNOWN]).filter(d => count[d.id]).map(d => count[d.id] + " " + d.name);
   if (!parts.length) return "";
   const bosses = bossesLeft(game);
-  return "Out there now: " + parts.join(", ") + ". The near rings hold the weaker ones." +
+  const reach = scoutReach(game);
+  return "Out there now: " + parts.join(", ") + ". The near rings hold the weaker ones. " +
+    (reach <= 1 ? "Only ring 1 can be seen from the nest; " + scoutsForRing(2) + " scouts would see ring 2."
+      : "Your scouts see out to ring " + reach + "; " + fmt(scoutsForRing(reach + 1)) + " would see ring " + (reach + 1) + ".") +
     (bosses ? " " + (bosses === 1
       ? "A boss holds the ground in the diamond and never moves."
       : bosses + " bosses hold the ground in the diamonds and never move.") : "");
@@ -1368,8 +1375,10 @@ function renderHunt() {
   if (canSend) {
     setText(el("huntTarget"), cellName(cell) + " at ring " + cell.ring +
       " on " + groundText(cell).toLowerCase() + " (" + edgeText(cell) + ")" +
-      ", strength " + fmt(cellPower(game, cell, monsterPower(game)) * heightEdge(cell, true)) +
-      " against your " + fmt(combatPower(game)) + ": " + cellDanger(cell).name + "." +
+      (scouted(game, cell)
+        ? ", strength " + fmt(cellPower(game, cell, monsterPower(game)) * heightEdge(cell, true)) +
+          " against your " + fmt(combatPower(game)) + ": " + cellDanger(cell).name + "."
+        : ": strength unknown. " + fmt(scoutsForRing(cell.ring)) + " scouts would reach ring " + cell.ring + ".") +
       guardText(cell));
   }
   // Posting a Guard is the other half of the board. A held region answers its
@@ -2852,10 +2861,10 @@ function fillList(node, lines) {
 }
 
 function buildDig() {
-  el("digShare").onchange = () => {
-    setDigShare(Number(el("digShare").value) || 0);
-    render();
-  };
+  el("buildGallery").onclick = () => { buildRoom("gallery"); render(); };
+  el("buildBrood").onclick = () => { buildRoom("brood"); render(); };
+  el("entranceResearch").onclick = () => { researchClose(); render(); };
+  el("entranceToggle").onclick = () => { setEntrance(!entranceClosed(game)); render(); };
 }
 
 function renderDig() {
@@ -2867,24 +2876,46 @@ function renderDig() {
   const barred = digBarred(game);
   setHidden(el("digBarred"), !barred);
   if (barred) setText(el("digBarred"), barred);
-  setHidden(el("digControls"), !!barred);
-  const select = el("digShare");
-  if (document.activeElement !== select && Number(select.value) !== (d.share || 0)) select.value = String(d.share || 0);
   const n = diggers(game);
-  setText(el("digCost"), n > 0
-    ? fmt(n) + " digging, " + fmt(diggerFood(game)) + "/s of food not gathered"
-    : (d.share > 0 ? "no foragers to send yet" : ""));
+  setText(el("digCrew"), n > 0
+    ? fmt(n) + " diggers mining " + fmt(digMining(game)) + "/s (each worth " + mineMult(game).toFixed(2) + " foragers at this depth)"
+    : "No diggers yet. Pick Digger in the brood to lay some.");
   const need = layerWork(d.depth);
   setWidth(el("digProgress"), Math.min(100, 100 * d.work / need).toFixed(1) + "%");
   let next;
   if (barred) next = "";
   else if (d.blocked > 0) next = "The shaft is held below. Digging starts again in " + fmtTime(d.blocked) + ".";
-  else if (n <= 0) next = "Nobody is digging. Pick how many foragers to send.";
+  else if (n <= 0) next = "";
   else {
     const wait = digSecondsLeft(game);
     next = "Next " + LAYER_CM + " cm " + (wait < 1 ? "in a moment." : "in about " + fmtTime(wait) + ".");
   }
   setText(el("digNext"), next);
+  const roomLine = (kind, cap, what) => {
+    const built = d[kind] || 0;
+    return fmt(built) + " built, room for " + (isFinite(cap) ? fmt(cap) : "any number of") + " " + what +
+      " · next " + fmt(roomCost(game, kind)) + " food";
+  };
+  setText(el("roomGallery"), roomLine("gallery", roomPopCap(game), "ants"));
+  setText(el("roomBrood"), roomLine("brood", roomBroodCap(game), "eggs at once"));
+  el("buildGallery").disabled = !!barred || game.food < roomCost(game, "gallery");
+  el("buildBrood").disabled = !!barred || game.food < roomCost(game, "brood");
+  const closed = entranceClosed(game);
+  let entrance;
+  if (!d.research) {
+    entrance = closeResearchReady(game)
+      ? "The colony can learn to close the entrance from inside: no attack finds the nest and nothing marches out, but what is gathered outside comes in at half. Costs " + fmt(closeResearchCost(game)) + " food."
+      : "From 1 m down the colony can learn to close the entrance from inside.";
+  } else {
+    entrance = closed
+      ? "Closed. No attack finds the nest and nothing marches or pushes out; food from outside comes in at half. Held ground outside still fights for itself."
+      : "Open. The colony knows how to close it whenever it wants.";
+  }
+  setText(el("entranceText"), entrance);
+  setHidden(el("entranceResearch"), !!d.research || !closeResearchReady(game));
+  el("entranceResearch").disabled = game.food < closeResearchCost(game);
+  setHidden(el("entranceToggle"), !d.research);
+  setText(el("entranceToggle"), closed ? "Open the entrance" : "Close the entrance");
   const effects = [];
   if (d.fungus > 0) effects.push("Fungus garden: food x" + digFoodMult(game).toFixed(2));
   if (d.spring > 0) effects.push("Water seep: the brood develops 25% faster for " + fmtTime(d.spring));

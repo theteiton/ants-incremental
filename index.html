@@ -160,23 +160,21 @@
       <span class="tally" id="digDepth">At the surface</span>
       <span class="dim" id="digStratum"></span>
     </div>
-    <p class="dim" id="digIntro">Send some of the foragers straight down. They gather nothing while they dig, and whatever the ground holds comes up with them: food, grubs, water, room. It needs nothing from the ground outside.</p>
+    <p class="dim" id="digIntro">Diggers work the shaft under the nest. They mine food all the time, more the deeper they go, and every 10 cm turns something up: grubs, water, fungus, room. Lay them from the brood like any other caste.</p>
     <p class="raid-notice" id="digBarred" hidden></p>
-    <div class="hunt-controls" id="digControls">
-      <label class="field inline">Dig with
-        <select id="digShare">
-          <option value="0">no foragers</option>
-          <option value="0.1">a tenth of the foragers</option>
-          <option value="0.2">a fifth of the foragers</option>
-          <option value="0.3">three tenths</option>
-          <option value="0.4">two fifths</option>
-          <option value="0.5">half the foragers</option>
-        </select>
-      </label>
-      <span class="dim" id="digCost"></span>
-    </div>
+    <p id="digCrew"></p>
     <span class="bar dig-bar"><i id="digProgress"></i></span>
     <p id="digNext"></p>
+    <h2>Rooms</h2>
+    <p class="dim">The nest holds no more ants than its galleries, and no more eggs develop at once than its brood rooms take.</p>
+    <div class="hunt-controls"><span id="roomGallery"></span><button id="buildGallery">Build a gallery</button></div>
+    <div class="hunt-controls"><span id="roomBrood"></span><button id="buildBrood">Build a brood room</button></div>
+    <h2>The entrance</h2>
+    <p class="dim" id="entranceText"></p>
+    <div class="hunt-controls" id="entranceControls">
+      <button id="entranceResearch" hidden>Learn to close it</button>
+      <button id="entranceToggle" hidden>Close the entrance</button>
+    </div>
     <h2 id="digEffectsHead" hidden>What the colony has from it</h2>
     <ul class="dig-list" id="digEffects"></ul>
     <h2 id="digLogHead" hidden>Found on the way down</h2>
@@ -249,7 +247,7 @@
         <div class="map-levels" id="mapLevels"></div>
         <canvas id="huntMap" class="hunt-map" role="img" aria-label="Map: press a cell to pick it"></canvas>
         <p class="map-key dim"><span class="key-held"></span>held <span class="key-fog"></span>unexplored <span class="key-rival"></span>rival nest <span class="key-next"></span>next push <span class="key-fight"></span>fight</p>
-        <p class="map-key dim" id="dangerKey" hidden><span class="key-easy"></span>beatable <span class="key-fair"></span>close fight <span class="key-hard"></span>too strong <span class="key-deadly"></span>deadly <span class="key-boss"></span>boss</p>
+        <p class="map-key dim" id="dangerKey" hidden><span class="key-easy"></span>beatable <span class="key-fair"></span>close fight <span class="key-hard"></span>too strong <span class="key-deadly"></span>deadly <span class="key-unknown"></span>not scouted <span class="key-boss"></span>boss</p>
         <p class="dim" id="huntHint"></p>
         <div class="hunt-controls" id="huntControls" hidden>
           <span id="huntTarget"></span>

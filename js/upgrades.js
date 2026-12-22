@@ -81,7 +81,7 @@ import { activeChallenge, challengeDebuff, challengeReward, masteryFood } from "
 import { buyUpgrade, game, markSeen, setSetting } from "./game.js";
 import { fmt, setText, fmtFactor, watch } from "./panels.js";
 import { renderInstincts } from "./achievements.js";
-import { diggers, diggerFood, digFoodMult } from "./dig.js";
+import { diggers, digMining, digFoodMult, surfaceMult } from "./dig.js";
 
 function setHidden(node, hide) { if (node && node.hidden !== !!hide) node.hidden = !!hide; }
 
@@ -275,7 +275,8 @@ function colonyFoodFormula(game) {
   if (game.ants.bigforager > 0) {
     rows.push(row(fmt(game.ants.bigforager) + " big foragers", fmt(bigForagerOutput(game)) + "/s"));
   }
-  if (diggers(game) > 0) rows.push(row(fmt(diggers(game)) + " foragers digging, not gathering", "-" + fmt(diggerFood(game)) + "/s"));
+  if (surfaceMult(game) < 1) rows.push(row("entrance closed: everything from outside", "×" + surfaceMult(game)));
+  if (diggers(game) > 0) rows.push(row(fmt(diggers(game)) + " diggers mining", fmt(digMining(game)) + "/s"));
   if (wingYield(game) > 0) rows.push(row("stripping a wing", fmt(wingYield(game)) + "/s"));
   if (!rows.length) rows.push(row("nothing is gathering yet", "0/s"));
   return formula(fmt(foodPerSecond(game)) + "/s", rows);

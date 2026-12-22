@@ -31,7 +31,7 @@ export const ATLAS_INK = { ink: css(PICK), held: css(HELD_LINE), rival: css(RIVA
 // a creature's mark by how hard it would be to march on (hunt.js DANGER):
 // hollow paper, amber, the rival red, and a dried-blood red
 export const DANGER_INK = { easy: css(PAPER), fair: css([222, 158, 48]), hard: css(RIVAL),
-  deadly: css([122, 30, 24]) };
+  deadly: css([122, 30, 24]), unknown: css([150, 140, 125]) };
 
 function mix(c, to, t) {
   c[0] += (to[0] - c[0]) * t;

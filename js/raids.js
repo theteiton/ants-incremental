@@ -57,7 +57,7 @@ export const SOLDIER_COMBAT = 25;
 export const BIG_FORAGER_COMBAT_MULT = 3;
 // What every caste fights at before any Combat adaptation; the adaptations add
 // to it. A soldier is SOLDIER_COMBAT, so a worker is about a hundredth of one.
-export const BASE_COMBAT = { nanitic: 0.25, forager: 0.25, excavator: 2.5, nurse: 0.5 };
+export const BASE_COMBAT = { nanitic: 0.25, forager: 0.25, digger: 0.25, excavator: 2.5, nurse: 0.5, scout: 5 };
 export const HUNT_PROTEIN_PER_SOLDIER = 0.01;
 export const RAID_RAMP = [0.25, 0.5, 0.75];
 
@@ -70,7 +70,7 @@ const COMBAT_EFFECT = {
 // Lowest rank first, so the ants you spent protein on are the last to fall,
 // and every soldier grade still dies before the castes that feed the colony.
 export const DEATH_ORDER = ["soldier", "patroller", "raider", "sprayer",
-  "major", "supermajor", "guard", "forager", "bigforager", "nanitic", "nurse", "excavator"];
+  "major", "supermajor", "guard", "scout", "forager", "bigforager", "nanitic", "digger", "nurse", "excavator"];
 
 // A won raid is not free. Losses scale with how close it was, so an army that
 // barely holds is chewed down and one that overmatches walks away almost whole
