@@ -30,7 +30,7 @@ const MINE_BASE = 0.6;
 const MINE_PER_LAYER = 0.04;
 const MINE_MAX = 1.6;
 const CLOSE_DEPTH = 10;
-const CLOSE_COST_SECONDS = 300;
+const CLOSE_COST_SECONDS = 120;
 const CLOSED_SURFACE = 0.5;
 export const ROOMS = {
   gallery: { name: "Gallery", base: 300, cost: 500, growth: 4,

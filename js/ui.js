@@ -2904,7 +2904,8 @@ function renderDig() {
   let entrance;
   if (!d.research) {
     entrance = closeResearchReady(game)
-      ? "The colony can learn to close the entrance from inside: no attack finds the nest and nothing marches out, but what is gathered outside comes in at half. Costs " + fmt(closeResearchCost(game)) + " food."
+      ? "The colony can learn to close the entrance from inside: no attack finds the nest and nothing marches out, but what is gathered outside comes in at half. Costs " + fmt(closeResearchCost(game)) + " food" +
+        (game.food < closeResearchCost(game) ? "; switching off laying for a moment banks it." : ".")
       : "From 1 m down the colony can learn to close the entrance from inside.";
   } else {
     entrance = closed
