@@ -646,7 +646,7 @@ export function resolveRaid(game, cell, attacking) {
       : killSoldiers(game, winToll(game, defence, power));
     const promoted = promoteVeterans(game);
     const captured = captureBrood(game);
-    game.lastRaid = { won: true, power, protein: reward.protein, food: reward.food,
+    game.lastRaid = { won: true, power, defence, protein: reward.protein, food: reward.food,
       dead: fallen, promoted, captured, monster: which, mod: mod.id, trophy: taken,
       name, boss };
     if (!cell) rollMonster(game);
@@ -678,7 +678,7 @@ export function resolveRaid(game, cell, attacking) {
   game.raidsLost++;
   game.lossStreak = (game.lossStreak || 0) + 1;
   // a lost breach leaves the ground to whatever took it
-  game.lastRaid = { won: false, power, protein: salvage, food: 0, dead, promoted: {},
+  game.lastRaid = { won: false, power, defence, protein: salvage, food: 0, dead, promoted: {},
     monster: which, mod: mod.id, trophy: null, name, boss };
   if (!cell) rollMonster(game);
   return game.lastRaid;

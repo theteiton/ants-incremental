@@ -3885,3 +3885,25 @@ setInterval(save, 10000);
 window.addEventListener("beforeunload", save);
 if (devOn()) mountDevPanel({ game, save, tick, lastAway });
 
+
+// Pages keeps index.html for about ten minutes, so a player who comes back just
+// after a deploy can get yesterday's page, and with it a mix of old and new
+// files. On load the page asks for the current index.html and, if its version
+// tag is newer than the one running, reloads once.
+function checkVersion() {
+  try {
+    const running = new URL(import.meta.url).searchParams.get("v");
+    if (!running || typeof fetch !== "function" || !window.sessionStorage) return;
+    fetch(location.pathname, { cache: "reload" })
+      .then(r => (r.ok ? r.text() : ""))
+      .then(html => {
+        const found = /js\/ui\.js\?v=([\w.-]+)/.exec(html);
+        if (!found || found[1] === running) return;
+        if (sessionStorage.getItem("reloadedFor") === found[1]) return;
+        sessionStorage.setItem("reloadedFor", found[1]);
+        location.reload();
+      })
+      .catch(() => {});
+  } catch (e) { /* no check is better than no game */ }
+}
+checkVersion();

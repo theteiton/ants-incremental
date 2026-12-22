@@ -100,7 +100,7 @@ export function snapshot(game) {
 function fight(game, r) {
   return {
     won: !!r.won, monster: r.monster, mod: r.mod, name: r.name || null, boss: !!r.boss,
-    attacker: num(r.power), army: num(combatPower(game)),
+    attacker: num(r.power), army: num(r.defence !== undefined ? r.defence : combatPower(game)),
     protein: num(r.protein), food: num(r.food), dead: r.dead || {},
     promoted: r.promoted || {}, captured: r.captured || 0,
     trophy: r.trophy ? { name: r.trophy.name, grade: r.trophy.to, first: !!r.trophy.first, kind: r.trophy.kind } : null
