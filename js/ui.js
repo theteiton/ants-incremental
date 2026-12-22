@@ -1370,7 +1370,8 @@ function renderHunt() {
   setHidden(el("huntHint"), false);
 
   const cell = huntPick >= 0 ? cellAt(game, huntPick) : null;
-  const canSend = marchReady(game, maxMarches(game)) && cell && cell.monster;
+  // nothing marches out of a nest whose entrance is closed (dig.js)
+  const canSend = !entranceClosed(game) && marchReady(game, maxMarches(game)) && cell && cell.monster;
   setHidden(el("huntControls"), !canSend);
   if (canSend) {
     setText(el("huntTarget"), cellName(cell) + " at ring " + cell.ring +
@@ -1407,7 +1408,9 @@ function renderHunt() {
         : guardOf(game, cell)
           ? "Empty ground, but " + (guardOf(game, cell).name || "the " + cellName(guardOf(game, cell))) + " guards it: it cannot be taken while the boss lives."
           : "Empty ground — nothing holds it.")).trim()
-    : "Point at a cell to choose where to send the army. " + dangerSummary());
+    : (entranceClosed(game)
+      ? "The entrance is closed, so nothing marches out. Open it in the Dig tab to send the army. "
+      : "Point at a cell to choose where to send the army. ") + dangerSummary());
 
   // War Parties buys more than one column, so this is a list now. Each says
   // where it is and what it took with it; the last line says what is left at
