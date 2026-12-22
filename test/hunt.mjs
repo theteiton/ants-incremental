@@ -365,5 +365,24 @@ if ("march" in G.game.hunt) bad.push("the old march field survived the migration
 
 }
 
+// --- a held region that falls is not a defeat of the nest -------------------
+{
+  reset(); seed(12); grantAllLineage();
+  play(60 * 60, { hand: true, rally: false });
+  const cell = game.hunt && game.hunt.cells ? game.hunt.cells.find(c => !c.monster) : null;
+  if (!cell) bad.push("no free cell to test a region loss on");
+  else {
+    cell.held = true; cell.guard = 0;
+    cell.monster = "antlion"; cell.mod = "plain";
+    game.lossStreak = 2;
+    const lost0 = game.raidsLost;
+    const r = R.resolveRaid(game, cell, false);
+    console.log("  region fight: won " + r.won + ", loss streak 2 -> " + game.lossStreak +
+      ", raids lost +" + (game.raidsLost - lost0));
+    if (r.won) bad.push("the posted workers alone beat a creature they should not");
+    else if (game.lossStreak !== 2) bad.push("a lost region changed the loss streak to " + game.lossStreak);
+  }
+}
+
 console.log("\n--- " + (bad.length ? bad.join("\n") : "the map, the march, the merge and the trophies all hold") + " ---");
 process.exit(bad.length ? 1 : 0);

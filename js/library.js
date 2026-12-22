@@ -222,7 +222,7 @@ export const LIBRARY = [
 
   { id: "hiding", group: "combat", term: "Going to ground",
     known: game => raidsUnlocked(game),
-    short: "With no soldiers left, or after three straight defeats, the nest shuts. Nothing attacks, and foraging halves.",
+    short: "With no soldiers left, or after three straight defeats, the nest shuts. Nothing attacks, and foraging halves. A held region that falls is not a defeat of the nest.",
     done: game => (game.raidsLost || 0) > 0,
     full: "This exists so a beaten colony is not ground to nothing. Before it, losing the last soldier began a spiral the colony could not escape. Half food for safety is a trade rather than a wall — and inside the Endless Siege it does not apply at all, which is what makes that trial endless." },
 

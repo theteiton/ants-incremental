@@ -639,7 +639,7 @@ export function resolveRaid(game, cell, attacking) {
     game.food += reward.food;
     game.stats.foodEarned += reward.food;
     game.raidsWon++;
-    game.lossStreak = 0;
+    if (!region) game.lossStreak = 0;
     game.stats.raidsWonTotal = (game.stats.raidsWonTotal || 0) + 1;
     // a region's win costs its own Guards, never the nest's soldiers
     const fallen = region ? regionToll(game, cell, winToll(game, defence, power))
@@ -676,7 +676,9 @@ export function resolveRaid(game, cell, attacking) {
   game.protein += salvage;
   game.stats.proteinEarned = (game.stats.proteinEarned || 0) + salvage;
   game.raidsLost++;
-  game.lossStreak = (game.lossStreak || 0) + 1;
+  // a held region that falls fought alone; the nest's army never met it, so it
+  // is no defeat of the nest and does not count towards going to ground
+  if (!region) game.lossStreak = (game.lossStreak || 0) + 1;
   // a lost breach leaves the ground to whatever took it
   game.lastRaid = { won: false, power, defence, protein: salvage, food: 0, dead, promoted: {},
     monster: which, mod: mod.id, trophy: null, name, boss };
