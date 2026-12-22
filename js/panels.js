@@ -39,6 +39,7 @@ import {
 } from "./game.js";
 import { spriteFor } from "./sprites.js";
 import { digMining } from "./dig.js";
+import { scoutReach } from "./hunt.js";
 
 // Runs to 10^63. The ladder used to stop at Qi and fall back to exponential
 // halfway through a long run, which reads as a different kind of number
@@ -313,6 +314,10 @@ function casteEffectText(id) {
   if (id === "excavator") {
     const per = held > 0 ? (populationCap(game) - 30) / held : 0;
     return held > 0 ? "+" + fmt(per * held) + " cap (" + fmt(per) + " each)" + armed : "";
+  }
+  if (id === "scout") {
+    if (held <= 0) return "";
+    return fmt(held * fight) + " fighting strength (" + fmt(fight) + " each) · the Doorstep seen out to ring " + scoutReach(game);
   }
   if (id === "digger") {
     if (held <= 0) return "";
