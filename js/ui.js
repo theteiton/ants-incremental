@@ -2773,7 +2773,7 @@ function render() {
   setHidden(proteinRow, noProtein);
   setText(el("valProtein"), fmt(game.protein));
   setHidden(el("readoutProteinRate"), noProtein);
-  setText(el("valProteinRate"), fmt(proteinPerSecond(game)) + "/s");
+  setText(el("valProteinRate"), fmt(entranceClosed(game) ? 0 : proteinPerSecond(game)) + "/s");
 
   const p = game.prestige || {};
   setHidden(el("readoutRoyalJelly"), !prestigeUnlocked(game) && !(p.royalJelly > 0));
