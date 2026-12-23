@@ -95,8 +95,15 @@ export function drawNest(ctx, game, w, h, now) {
   ctx.beginPath();
   ctx.ellipse(L.cx, L.bottom, L.faceW / 2, Math.max(6, shaftW), 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.font = Math.max(12, Math.round(w * 0.026)) + "px sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillStyle = LABEL;
+  if ((game.dig && game.dig.workings) > 0 || miningDiggers(game) > 0) {
+    ctx.fillText("Working faces", L.cx + L.faceW / 2 + 6, L.bottom);
+  }
   // rooms off the shaft, each joined by a short tunnel
-  ctx.font = Math.max(10, Math.round(w * 0.026)) + "px sans-serif";
+  ctx.font = Math.max(12, Math.round(w * 0.026)) + "px sans-serif";
   ctx.textBaseline = "middle";
   for (const r of L.rooms) {
     ctx.fillStyle = TUNNEL;

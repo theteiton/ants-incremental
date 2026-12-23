@@ -216,7 +216,7 @@ import { fmtFactor } from "./panels.js";
 import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, layerWork,
   stratumAt, wildFungusMult, digCapAdd, RELICS, LAYER_CM, ROOMS, ROOM_KINDS, roomCost, roomPopCap, roomBroodCap,
   entranceClosed, closeResearchReady, closeResearchCost, roomOpen, minePlaces, miningDiggers, miningWorkers,
-  WORKER_MINE_SHARE, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
+  MINE, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
 import { RAID_UNLOCK } from "./raids.js";
 import { huntTerritory, SPECIALISTS } from "./ants.js";
 import { territoryOpen, territory, reachable, targetPower, offence, patrolDefence,
@@ -2884,7 +2884,8 @@ function buildDig() {
     row.className = "hunt-controls room-row";
     const text = document.createElement("span");
     const button = document.createElement("button");
-    button.textContent = "Build " + (/^[aeiou]/i.test(ROOMS[kind].name) ? "an " : "a ") + ROOMS[kind].name.toLowerCase();
+    const one = ROOMS[kind].one || (/^[aeiou]/i.test(ROOMS[kind].name) ? "an " : "a ") + ROOMS[kind].name.toLowerCase();
+    button.textContent = "Build " + one;
     button.onclick = () => { buildRoom(kind); render(); };
     row.appendChild(text);
     row.appendChild(button);
@@ -2967,8 +2968,8 @@ function renderDig() {
   if (n <= 0 && workers <= 0) crewText = "No diggers yet. Pick Digger in the brood to lay some.";
   else {
     crewText = fmt(atFace) + " of " + fmt(n) + " diggers at a face" +
-      (workers > 0 ? " and " + fmt(workers) + " foragers mining at " + Math.round(WORKER_MINE_SHARE * 100) + "% of their rate" : "") +
-      ", " + fmt(digMining(game)) + "/s in all. " + fmt(minePlaces(game)) + " places in the workings" +
+      (workers > 0 ? " and " + fmt(workers) + " foragers mining at " + Math.round(MINE.worker * 100) + "% of their rate" : "") +
+      ", " + fmt(digMining(game)) + "/s in all. " + fmt(minePlaces(game)) + " places at the working faces" +
       (n > atFace ? "; the other " + fmt(n - atFace) + " diggers wait for room." : ".");
   }
   setText(el("digCrew"), crewText);

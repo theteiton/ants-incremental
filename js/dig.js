@@ -16,7 +16,7 @@ import { nomadic } from "./matriline.js";
 // each Workings room. Diggers take the places first and mine at full rate,
 // MINE_BASE of a forager's food at the surface rising MINE_PER_LAYER a layer to
 // MINE_MAX. While the entrance is closed the foragers have nothing to gather,
-// so they take whatever places are left and mine at WORKER_MINE of a digger's
+// so they take whatever places are left and mine at MINE.worker of a digger's
 // rate. Diggers past the places wait. Each layer is dearer than the last
 // (x LAYER_GROWTH), so the shaft deepens as the crew at the face grows.
 //
@@ -35,12 +35,11 @@ import { nomadic } from "./matriline.js";
 // Everything here is per run and per nest.
 
 // exported so the balance sims can try other values
-export const MINE = { base: 0.6, perLayer: 0.04, max: 1.6 };
+export const MINE = { base: 0.6, perLayer: 0.04, max: 1.6, worker: 0.35 };
 const CLOSE_DEPTH = 10;
 const CLOSE_COST_SECONDS = 120;
 const CLOSED_SURFACE = 0;
-const MINE_PLACES = 20;
-const WORKER_MINE = 0.35;
+const MINE_PLACES = 10;
 const LAY_BASE = 0.5;
 const LAY_STORE = 60;
 const LAY_STORE_MIN = 10;
@@ -53,7 +52,7 @@ export const ROOMS = {
     text: "Room for eggs and larvae. Each one doubles how many develop at once." },
   royal: { name: "Royal chamber", base: LAY_BASE, cost: 400, growth: 4,
     text: "Where the queen lays. Each one doubles how many eggs she can lay." },
-  workings: { name: "Workings", base: MINE_PLACES, step: 2, cost: 200, growth: 4,
+  workings: { name: "Working faces", one: "a working face", base: MINE_PLACES, step: 2, cost: 500, growth: 8,
     unlock: game => isUnlocked(game, "digger"),
     text: "Faces cut into the shaft wall. Each one doubles how many ants can mine at once." },
   garden: { name: "Fungus garden", add: 0.1, cost: 5000, growth: 4,
@@ -170,11 +169,10 @@ export function miningWorkers(game) {
   return Math.min(free, (game.ants.forager || 0) + (game.ants.nanitic || 0));
 }
 
-export const WORKER_MINE_SHARE = WORKER_MINE;
 
 // the crew at the face, counted in diggers
 function crew(game) {
-  return miningDiggers(game) + miningWorkers(game) * WORKER_MINE;
+  return miningDiggers(game) + miningWorkers(game) * MINE.worker;
 }
 
 // what the workings bring up every second, whatever the entrance is doing
