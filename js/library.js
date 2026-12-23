@@ -115,7 +115,7 @@ export const LIBRARY = [
     known: game => isUnlocked(game, "excavator"),
     short: "Digs new chambers, which raises the population cap — up to what the galleries hold, once digging has begun.",
     done: game => held(game, "excavator"),
-    full: "When the nest is full, excavators are the only egg that can still be laid — they dig the chamber they will occupy. Without that rule a colony that filled its cap with foragers would be dead for good, unable to lay the diggers that were the only way out." },
+    full: "When the nest is full, excavators are the only egg that can still be laid — they dig the chamber they will occupy. Without that rule a colony that filled its cap with foragers would be dead for good, unable to lay the excavators that were the only way out." },
 
   { id: "nurse", group: "castes", term: "Nurse",
     known: game => isUnlocked(game, "nurse"),
