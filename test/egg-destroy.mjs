@@ -22,6 +22,8 @@ function colonyWith(batches) {
   // and the rooms to hold it all (dig.js), which a played colony builds itself
   G.game.dig.gallery = 30;
   G.game.dig.brood = 30;
+  G.game.dig.royal = 30;
+  G.game.dig.queen = 1e12;
   G.game.peakCastes = { forager: 4000, excavator: 400, nurse: 200, soldier: 300 };
   G.game.run = G.game.run || {};
   G.game.run.peakCastes = Object.assign({}, G.game.peakCastes);

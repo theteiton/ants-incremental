@@ -4,39 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ants-incremental</title>
-<link rel="stylesheet" href="style.css?v=20261222c">
+<link rel="stylesheet" href="style.css?v=20261223a">
 <!-- Every file carries ?v=: bump it on every deploy, and list a new js file
      here, or a returning browser mixes new html with cached old modules. -->
 <script type="importmap">
 { "imports": {
-  "./js/achievements.js": "./js/achievements.js?v=20261222c",
-  "./js/ants.js": "./js/ants.js?v=20261222c",
-  "./js/atlas.js": "./js/atlas.js?v=20261222c",
-  "./js/bestiary.js": "./js/bestiary.js?v=20261222c",
-  "./js/challenges.js": "./js/challenges.js?v=20261222c",
-  "./js/dev.js": "./js/dev.js?v=20261222c",
-  "./js/devlog.js": "./js/devlog.js?v=20261222c",
-  "./js/dig.js": "./js/dig.js?v=20261222c",
-  "./js/game.js": "./js/game.js?v=20261222c",
-  "./js/hunt.js": "./js/hunt.js?v=20261222c",
-  "./js/instincts.js": "./js/instincts.js?v=20261222c",
-  "./js/library.js": "./js/library.js?v=20261222c",
-  "./js/matriline.js": "./js/matriline.js?v=20261222c",
-  "./js/names.js": "./js/names.js?v=20261222c",
-  "./js/panels.js": "./js/panels.js?v=20261222c",
-  "./js/prestige.js": "./js/prestige.js?v=20261222c",
-  "./js/raids.js": "./js/raids.js?v=20261222c",
-  "./js/regions.js": "./js/regions.js?v=20261222c",
-  "./js/save.js": "./js/save.js?v=20261222c",
-  "./js/species.js": "./js/species.js?v=20261222c",
-  "./js/sprites.js": "./js/sprites.js?v=20261222c",
-  "./js/supercolony.js": "./js/supercolony.js?v=20261222c",
-  "./js/terrain.js": "./js/terrain.js?v=20261222c",
-  "./js/territory.js": "./js/territory.js?v=20261222c",
-  "./js/trophies.js": "./js/trophies.js?v=20261222c",
-  "./js/ui.js": "./js/ui.js?v=20261222c",
-  "./js/upgrades.js": "./js/upgrades.js?v=20261222c",
-  "./js/worldmap.js": "./js/worldmap.js?v=20261222c"
+  "./js/achievements.js": "./js/achievements.js?v=20261223a",
+  "./js/ants.js": "./js/ants.js?v=20261223a",
+  "./js/atlas.js": "./js/atlas.js?v=20261223a",
+  "./js/bestiary.js": "./js/bestiary.js?v=20261223a",
+  "./js/challenges.js": "./js/challenges.js?v=20261223a",
+  "./js/dev.js": "./js/dev.js?v=20261223a",
+  "./js/devlog.js": "./js/devlog.js?v=20261223a",
+  "./js/dig.js": "./js/dig.js?v=20261223a",
+  "./js/nestmap.js": "./js/nestmap.js?v=20261223a",
+  "./js/game.js": "./js/game.js?v=20261223a",
+  "./js/hunt.js": "./js/hunt.js?v=20261223a",
+  "./js/instincts.js": "./js/instincts.js?v=20261223a",
+  "./js/library.js": "./js/library.js?v=20261223a",
+  "./js/matriline.js": "./js/matriline.js?v=20261223a",
+  "./js/names.js": "./js/names.js?v=20261223a",
+  "./js/panels.js": "./js/panels.js?v=20261223a",
+  "./js/prestige.js": "./js/prestige.js?v=20261223a",
+  "./js/raids.js": "./js/raids.js?v=20261223a",
+  "./js/regions.js": "./js/regions.js?v=20261223a",
+  "./js/save.js": "./js/save.js?v=20261223a",
+  "./js/species.js": "./js/species.js?v=20261223a",
+  "./js/sprites.js": "./js/sprites.js?v=20261223a",
+  "./js/supercolony.js": "./js/supercolony.js?v=20261223a",
+  "./js/terrain.js": "./js/terrain.js?v=20261223a",
+  "./js/territory.js": "./js/territory.js?v=20261223a",
+  "./js/trophies.js": "./js/trophies.js?v=20261223a",
+  "./js/ui.js": "./js/ui.js?v=20261223a",
+  "./js/upgrades.js": "./js/upgrades.js?v=20261223a",
+  "./js/worldmap.js": "./js/worldmap.js?v=20261223a"
 } }
 </script>
 </head>
@@ -160,15 +161,15 @@
       <span class="tally" id="digDepth">At the surface</span>
       <span class="dim" id="digStratum"></span>
     </div>
-    <p class="dim" id="digIntro">Diggers work the shaft under the nest. They mine food all the time, more the deeper they go, and every 10 cm turns something up: grubs, water, fungus, room. Lay them from the brood like any other caste.</p>
+    <p class="dim" id="digIntro">Diggers work the shaft under the nest. Each one at a face in the workings mines food all the time, more the deeper they go, and every 10 cm turns something up: grubs, water, fungus, room. Lay them from the brood like any other caste.</p>
     <p class="raid-notice" id="digBarred" hidden></p>
+    <canvas id="nestMap" class="nest-map" role="img" aria-label="The nest seen from the side"></canvas>
     <p id="digCrew"></p>
     <span class="bar dig-bar"><i id="digProgress"></i></span>
     <p id="digNext"></p>
     <h2>Rooms</h2>
-    <p class="dim">The nest holds no more ants than its galleries, and no more eggs develop at once than its brood rooms take.</p>
-    <div class="hunt-controls"><span id="roomGallery"></span><button id="buildGallery">Build a gallery</button></div>
-    <div class="hunt-controls"><span id="roomBrood"></span><button id="buildBrood">Build a brood room</button></div>
+    <p class="dim">Each room answers one thing the colony needs. A room marked as holding the colony back is the one to build next.</p>
+    <div id="roomList"></div>
     <h2>The entrance</h2>
     <p class="dim" id="entranceText"></p>
     <div class="hunt-controls" id="entranceControls">
@@ -638,6 +639,6 @@
   </div>
 </div>
 
-<script type="module" src="js/ui.js?v=20261222c"></script>
+<script type="module" src="js/ui.js?v=20261223a"></script>
 </body>
 </html>

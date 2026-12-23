@@ -38,7 +38,7 @@ import {
   setSetting
 } from "./game.js";
 import { spriteFor } from "./sprites.js";
-import { digMining } from "./dig.js";
+import { digMining, miningDiggers, minePlaces } from "./dig.js";
 import { scoutReach } from "./hunt.js";
 
 // Runs to 10^63. The ladder used to stop at Qi and fall back to exponential
@@ -321,7 +321,9 @@ function casteEffectText(id) {
   }
   if (id === "digger") {
     if (held <= 0) return "";
-    return "mining " + fmt(digMining(game)) + "/s total (" + fmt(digMining(game) / held) + " each, more the deeper the shaft)" + armed;
+    const face = miningDiggers(game);
+    return "mining " + fmt(digMining(game)) + "/s total · " + fmt(face) + " of " + fmt(held) +
+      " at a face (" + fmt(minePlaces(game)) + " places)" + armed;
   }
   if (id === "nanitic") {
     if (held <= 0) return "";

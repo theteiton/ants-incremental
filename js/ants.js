@@ -455,6 +455,19 @@ export const UPGRADES = [
         desc: "Ants become the infrastructure. All food +100%." }
     ] },
 
+  // The queen lays only so fast (dig.js). This line, with the royal chamber,
+  // is what raises it.
+  { id: "queen_laying", name: "The queen", branch: "colony",
+    effect: { type: "layRate" },
+    levels: [
+      { name: "Fat Body Reserves", cost: 3000, req: { caste: "population", count: 100 }, add: 0.5,
+        desc: "The workers feed her before anyone else. She lays 50% more eggs." },
+      { name: "Royal Retinue", cost: 60000, req: { caste: "population", count: 500 }, add: 1,
+        desc: "A ring of workers takes each egg the moment it is laid. She lays twice as many." },
+      { name: "Physogastry", cost: 800000, req: { caste: "population", count: 2000 }, add: 2,
+        desc: "Her abdomen swells until she can barely move, and she lays without pause. Three times as many." }
+    ] },
+
   { id: "combat_forager", name: "Alarm Pheromone", branch: "combat", afterFirstRaid: true,
     effect: { type: "combatForager" }, mastery: "soldier",
     levels: [

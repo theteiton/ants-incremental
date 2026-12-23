@@ -167,6 +167,7 @@ import {
   researchClose,
   setEntrance,
   buildRoom,
+  queenBound,
   chronicleText,
   budNest, focusNest, superReady, superProgress, networkNests, networkHours,
   inheritableTraits} from "./game.js";
@@ -205,6 +206,7 @@ import {
   seedSeenTracks
 } from "./achievements.js";
 import { drawSprite, spriteFor } from "./sprites.js";
+import { drawNest } from "./nestmap.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
   libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
 // Everything renderHunt and renderTrophies actually USE. fmtFactor threw on
@@ -212,8 +214,9 @@ import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
 // the static headings showed and none of the live content did.
 import { fmtFactor } from "./panels.js";
 import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, layerWork,
-  stratumAt, digFoodMult, digCapAdd, RELICS, LAYER_CM, ROOMS, roomCost, roomPopCap, roomBroodCap,
-  entranceClosed, closeResearchReady, closeResearchCost } from "./dig.js";
+  stratumAt, wildFungusMult, digCapAdd, RELICS, LAYER_CM, ROOMS, ROOM_KINDS, roomCost, roomPopCap, roomBroodCap,
+  entranceClosed, closeResearchReady, closeResearchCost, roomOpen, minePlaces, miningDiggers, miningWorkers,
+  WORKER_MINE_SHARE, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
 import { RAID_UNLOCK } from "./raids.js";
 import { huntTerritory, SPECIALISTS } from "./ants.js";
 import { territoryOpen, territory, reachable, targetPower, offence, patrolDefence,
@@ -462,10 +465,19 @@ function renderBrood() {
 
   const space = broodSpace();
   const emerging = pendingCaste();
+  const queen = queenEggs(game);
+  const queenText = isFinite(queen)
+    ? (queen < 1 ? " The queen has laid all she can for now; she lays " + fmt(layRate(game) * 60) + " a minute." +
+        (digUnlocked(game) ? " A royal chamber in the Dig tab raises it." : "")
+      : " The queen has " + fmt(Math.floor(queen)) + " ready.")
+    : "";
   if (space > 0) {
     const cost = eggCost(game);
     el("eggCost").textContent = "A " + CASTES[emerging].name.toLowerCase() + " egg costs " +
-      fmt(cost.amount) + " " + cost.resource + ". Chamber space: " + fmt(space) + ".";
+      fmt(cost.amount) + " " + cost.resource + ". Chamber space: " + fmt(space) + "." + queenText;
+  } else if (!digBarred(game) && populationCap(game) >= roomPopCap(game)) {
+    el("eggCost").textContent = "The nest is full at " + fmt(populationCap(game)) +
+      ": the galleries hold no more. Build a gallery in the Dig tab to make room.";
   } else if (isUnlocked(game, "excavator")) {
     // at the cap an excavator is the only egg that can be laid, so it is the
     // excavator's price that matters -- saying only that they are the option
@@ -2863,14 +2875,83 @@ function fillList(node, lines) {
   }
 }
 
+const roomRows = {};
+
 function buildDig() {
-  el("buildGallery").onclick = () => { buildRoom("gallery"); render(); };
-  el("buildBrood").onclick = () => { buildRoom("brood"); render(); };
+  const list = el("roomList");
+  for (const kind of ROOM_KINDS) {
+    const row = document.createElement("div");
+    row.className = "hunt-controls room-row";
+    const text = document.createElement("span");
+    const button = document.createElement("button");
+    button.textContent = "Build " + (/^[aeiou]/i.test(ROOMS[kind].name) ? "an " : "a ") + ROOMS[kind].name.toLowerCase();
+    button.onclick = () => { buildRoom(kind); render(); };
+    row.appendChild(text);
+    row.appendChild(button);
+    list.appendChild(row);
+    roomRows[kind] = { row, text, button };
+  }
   el("entranceResearch").onclick = () => { researchClose(); render(); };
   el("entranceToggle").onclick = () => { setEntrance(!entranceClosed(game)); render(); };
 }
 
+// What each room does now, and whether it is the one holding the colony back.
+function roomState(kind) {
+  const pct = x => "+" + Math.round((x - 1) * 100) + "%";
+  if (kind === "gallery") {
+    const cap = roomPopCap(game);
+    return { now: "room for " + (isFinite(cap) ? fmt(cap) : "any number of") + " ants",
+      binds: populationCap(game) >= cap && population(game) + game.eggs.length >= cap * 0.98 };
+  }
+  if (kind === "brood") {
+    const cap = roomBroodCap(game);
+    return { now: fmt(cap) + " eggs develop at once",
+      binds: broodCapacity(game) >= cap && game.eggs.length >= cap };
+  }
+  if (kind === "royal") {
+    return { now: "the queen lays " + fmt(layRate(game) * 60) + " a minute", binds: queenBound() };
+  }
+  if (kind === "workings") {
+    return { now: fmt(minePlaces(game)) + " places to mine", binds: diggers(game) > minePlaces(game) };
+  }
+  if (kind === "garden") return { now: "food " + pct(roomFoodMult(game)), binds: false };
+  return { now: "fighting strength " + pct(roomCombatMult(game)), binds: false };
+}
+
+function renderRooms(d, barred) {
+  for (const kind of ROOM_KINDS) {
+    const r = roomRows[kind];
+    if (!r) continue;
+    const open = roomOpen(game, kind);
+    setHidden(r.row, !open);
+    if (!open) continue;
+    const st = roomState(kind);
+    setText(r.text, ROOMS[kind].name + ": " + fmt(d[kind] || 0) + " built, " + st.now +
+      " · next " + fmt(roomCost(game, kind)) + " food" + (st.binds && !barred ? " · holding the colony back" : ""));
+    r.text.title = ROOMS[kind].text;
+    r.button.disabled = !!barred || game.food < roomCost(game, kind);
+  }
+}
+
+// The nest picture moves, so it is redrawn while the Dig tab is open, at
+// about twenty frames a second rather than every frame.
+let nestDrawnAt = 0;
+function drawNestMap() {
+  const canvas = el("nestMap");
+  if (!canvas || !canvas.getContext) return;
+  const now = Date.now();
+  if (now - nestDrawnAt < 50) return;
+  nestDrawnAt = now;
+  const ratio = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+  const w = Math.max(240, Math.min(1440, Math.round((canvas.clientWidth || 320) * ratio)));
+  const h = Math.round(w * 0.75);
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
+  drawNest(canvas.getContext("2d"), game, w, h, now);
+}
+
 function renderDig() {
+  drawNestMap();
   const d = digState(game);
   const cm = d.depth * LAYER_CM;
   setText(el("digDepth"), d.depth > 0 ? fmtDepth(cm) + " down" : "At the surface");
@@ -2880,9 +2961,17 @@ function renderDig() {
   setHidden(el("digBarred"), !barred);
   if (barred) setText(el("digBarred"), barred);
   const n = diggers(game);
-  setText(el("digCrew"), n > 0
-    ? fmt(n) + " diggers mining " + fmt(digMining(game)) + "/s (each worth " + mineMult(game).toFixed(2) + " foragers at this depth)"
-    : "No diggers yet. Pick Digger in the brood to lay some.");
+  const atFace = miningDiggers(game);
+  const workers = miningWorkers(game);
+  let crewText;
+  if (n <= 0 && workers <= 0) crewText = "No diggers yet. Pick Digger in the brood to lay some.";
+  else {
+    crewText = fmt(atFace) + " of " + fmt(n) + " diggers at a face" +
+      (workers > 0 ? " and " + fmt(workers) + " foragers mining at " + Math.round(WORKER_MINE_SHARE * 100) + "% of their rate" : "") +
+      ", " + fmt(digMining(game)) + "/s in all. " + fmt(minePlaces(game)) + " places in the workings" +
+      (n > atFace ? "; the other " + fmt(n - atFace) + " diggers wait for room." : ".");
+  }
+  setText(el("digCrew"), crewText);
   const need = layerWork(d.depth);
   setWidth(el("digProgress"), Math.min(100, 100 * d.work / need).toFixed(1) + "%");
   let next;
@@ -2894,25 +2983,17 @@ function renderDig() {
     next = "Next " + LAYER_CM + " cm " + (wait < 1 ? "in a moment." : "in about " + fmtTime(wait) + ".");
   }
   setText(el("digNext"), next);
-  const roomLine = (kind, cap, what) => {
-    const built = d[kind] || 0;
-    return fmt(built) + " built, room for " + (isFinite(cap) ? fmt(cap) : "any number of") + " " + what +
-      " · next " + fmt(roomCost(game, kind)) + " food";
-  };
-  setText(el("roomGallery"), roomLine("gallery", roomPopCap(game), "ants"));
-  setText(el("roomBrood"), roomLine("brood", roomBroodCap(game), "eggs at once"));
-  el("buildGallery").disabled = !!barred || game.food < roomCost(game, "gallery");
-  el("buildBrood").disabled = !!barred || game.food < roomCost(game, "brood");
+  renderRooms(d, barred);
   const closed = entranceClosed(game);
   let entrance;
   if (!d.research) {
     entrance = closeResearchReady(game)
-      ? "The colony can learn to close the entrance from inside: no attack finds the nest and nothing marches out, but what is gathered outside comes in at half. Costs " + fmt(closeResearchCost(game)) + " food" +
+      ? "The colony can learn to close the entrance from inside: no attack finds the nest and nothing marches out, but nothing is gathered outside, so the foragers mine instead. Costs " + fmt(closeResearchCost(game)) + " food" +
         (game.food < closeResearchCost(game) ? "; switching off laying for a moment banks it." : ".")
       : "From 1 m down the colony can learn to close the entrance from inside.";
   } else {
     entrance = closed
-      ? "Closed. No attack finds the nest and nothing marches or pushes out; food from outside comes in at half. Held ground outside still fights for itself."
+      ? "Closed. No attack finds the nest and nothing marches or pushes out. Nothing comes in from outside; the foragers mine in any free places. Held ground outside still fights for itself."
       : "Open. The colony knows how to close it whenever it wants.";
   }
   setText(el("entranceText"), entrance);
@@ -2921,7 +3002,7 @@ function renderDig() {
   setHidden(el("entranceToggle"), !d.research);
   setText(el("entranceToggle"), closed ? "Open the entrance" : "Close the entrance");
   const effects = [];
-  if (d.fungus > 0) effects.push("Fungus garden: food x" + digFoodMult(game).toFixed(2));
+  if (d.fungus > 0) effects.push("Wild fungus: food x" + wildFungusMult(game).toFixed(2));
   if (d.spring > 0) effects.push("Water seep: the brood develops 25% faster for " + fmtTime(d.spring));
   if (digCapAdd(game) > 0) effects.push("Empty chambers: room for " + fmt(digCapAdd(game)) + " more ants");
   for (const r of RELICS) if (d.relics.indexOf(r.id) >= 0) effects.push(r.name + ": " + r.text.split(". ").slice(1).join(". "));

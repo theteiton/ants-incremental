@@ -14,6 +14,8 @@ G.game.ants.excavator += 3000;
 // the rooms a played colony would have built to hold that (dig.js)
 G.game.dig.gallery = 30;
 G.game.dig.brood = 30;
+G.game.dig.royal = 30;
+G.game.dig.queen = 1e12;
 G.game.food = 1e28;
 
 // Feliza's case exactly: a thousand foragers queued, then nurses behind them

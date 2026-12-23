@@ -140,7 +140,8 @@ import { broodStage, broodFedShare, LARVA_SPAN, BROOD_STAGES,
   bigForagerRoster } from "./ants.js";
 import { monsterById } from "./bestiary.js";
 import { digTick, entranceClosed, researchClose as research, setEntrance as entrance,
-  buildRoom as build, roomPopCap, grantRoomsForSave } from "./dig.js";
+  buildRoom as build, roomPopCap, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
+  minePlaces, roomOpen, digBarred } from "./dig.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
   nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED }
   from "./supercolony.js";
@@ -656,7 +657,13 @@ export function broodSpace() {
   return populationCap(game) - population(game) - game.eggs.length;
 }
 
+// The queen lays only so fast (dig.js), so no more can go in at once than she
+// has ready, whatever the room.
 export function broodSlots(casteId) {
+  return Math.max(0, Math.min(Math.floor(queenEggs(game)), nestSlots(casteId)));
+}
+
+function nestSlots(casteId) {
   const space = broodSpace();
   if (space > 0) return space;
   if ((casteId || game.nextCaste) !== "excavator") return 0;
@@ -913,6 +920,7 @@ function layOne(caste, stock) {
   const freeShare = passiveFeedFree(game);
   const free = freeShare > 0 && Math.random() < freeShare;
   game.eggs.push({ caste, progress: 0, fed: free, free, paid: free ? 1 : 0 });
+  useQueenEggs(game, 1);
   touchBrood();
   return true;
 }
@@ -953,7 +961,10 @@ export function layEggs(count, casteId) {
     space--;
     laid++;
   }
-  if (laid) touchBrood();
+  if (laid) {
+    useQueenEggs(game, laid);
+    touchBrood();
+  }
   return laid;
 }
 
@@ -1203,6 +1214,15 @@ function autoRooms() {
   if (population(game) + game.eggs.length >= populationCap(game) * 0.9 &&
       roomBinds("gallery", populationCap)) build(game, "gallery");
   if (game.eggs.length >= broodCapacity(game) && roomBinds("brood", broodCapacity)) build(game, "brood");
+  // the queen is the limit when her eggs run out with room still free
+  if (queenBound()) build(game, "royal");
+  if (roomOpen(game, "workings") && diggers(game) > minePlaces(game)) build(game, "workings");
+}
+
+// She has laid all she has and the nest still has room for more.
+export function queenBound() {
+  if (digBarred(game) || !game.wingsShed) return false;
+  return queenEggs(game) < 1 && nestSlots() > 0;
 }
 
 export function setQueenName(name) {
