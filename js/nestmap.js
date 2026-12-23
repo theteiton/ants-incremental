@@ -21,14 +21,8 @@ const PLUG = "#7a5a3a";
 const LABEL = "#f3e6d2";
 const ANT = { forager: "#c9473a", digger: "#e2b27a", nurse: "#f0a49a", soldier: "#1c0d09", queen: "#ffd36b" };
 
-// where each room sits: side of the shaft and how far down, as a share of the shaft
-const PLACES = {
-  guard: { side: -1, at: 0.12 },
-  gallery: { side: 1, at: 0.28 },
-  brood: { side: -1, at: 0.44 },
-  royal: { side: 1, at: 0.6 },
-  garden: { side: -1, at: 0.76 }
-};
+// the rooms off the shaft, top to bottom (the working faces are the bottom)
+const PLACES = { guard: 1, gallery: 1, brood: 1, royal: 1, garden: 1 };
 
 function dotsFor(n) {
   if (!(n > 0)) return 0;
@@ -41,25 +35,33 @@ function jitter(i, k) {
   return x - Math.floor(x);
 }
 
+export function labelSize(w) {
+  return Math.max(12, Math.round(w * 0.026));
+}
+
+// Rooms take turns either side of the shaft, evenly spaced down it, so two on
+// the same side are always two steps apart. While the shaft is shallow it is
+// drawn long enough to give every name its own line rather than stacking them.
 export function nestLayout(game, w, h) {
   const d = game.dig || {};
   const top = Math.round(h * 0.16);
   const cx = Math.round(w * 0.5);
   const depth = d.depth || 0;
-  // the shaft grows with the dig but is always long enough to hang rooms off
-  const share = Math.min(1, 0.35 + depth / 40);
-  const bottom = top + Math.round((h - top - 18) * share);
-  const rooms = [];
-  for (const kind in PLACES) {
-    const n = d[kind] || 0;
-    if (n <= 0) continue;
-    const p = PLACES[kind];
-    const y = Math.round(top + (bottom - top) * p.at);
+  const kinds = Object.keys(PLACES).filter(kind => (d[kind] || 0) > 0);
+  const step = labelSize(w) * 1.7;
+  const fromDepth = top + Math.round((h - top - 18) * Math.min(1, 0.35 + depth / 40));
+  const room = top + Math.round((kinds.length + 1) * step) + 16;
+  const bottom = Math.min(h - 18, Math.max(fromDepth, room));
+  const gap = (bottom - top - 16) / (kinds.length + 1);
+  const rooms = kinds.map((kind, i) => {
+    const n = d[kind];
+    const side = i % 2 === 0 ? -1 : 1;
+    const y = Math.round(top + gap * (i + 1));
     const rw = Math.min(w * 0.3, w * (0.1 + 0.025 * Math.min(8, n)));
-    const rh = Math.min(h * 0.09, 8 + 2 * Math.min(8, n));
-    const x = cx + p.side * (w * 0.07 + rw / 2);
-    rooms.push({ kind, n, x, y, rw, rh, side: p.side });
-  }
+    const rh = Math.min(h * 0.09, gap * 0.9, 8 + 2 * Math.min(8, n));
+    const x = cx + side * (w * 0.07 + rw / 2);
+    return { kind, n, x, y, rw, rh, side };
+  });
   return { top, cx, bottom, rooms, faceW: Math.min(w * 0.36, w * (0.1 + 0.03 * Math.min(8, d.workings || 0))) };
 }
 
@@ -95,7 +97,7 @@ export function drawNest(ctx, game, w, h, now) {
   ctx.beginPath();
   ctx.ellipse(L.cx, L.bottom, L.faceW / 2, Math.max(6, shaftW), 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.font = Math.max(12, Math.round(w * 0.026)) + "px sans-serif";
+  ctx.font = labelSize(w) + "px sans-serif";
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.fillStyle = LABEL;
@@ -103,7 +105,7 @@ export function drawNest(ctx, game, w, h, now) {
     ctx.fillText("Working faces", L.cx + L.faceW / 2 + 6, L.bottom);
   }
   // rooms off the shaft, each joined by a short tunnel
-  ctx.font = Math.max(12, Math.round(w * 0.026)) + "px sans-serif";
+  ctx.font = labelSize(w) + "px sans-serif";
   ctx.textBaseline = "middle";
   for (const r of L.rooms) {
     ctx.fillStyle = TUNNEL;

@@ -11,6 +11,7 @@ import { huntUnlocked, heldCells, AREAS, CELLS, RINGS, TIER_YIELD,
   territoryYield, garrisonedGuards } from "./hunt.js";
 import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
 import { MONSTERS, BANDS } from "./bestiary.js";
+import { digUnlocked, closeResearchReady } from "./dig.js";
 
 // The colony's own record of what the words mean. Raised because a playtester
 // who had reached 187,000 ants said he understood "less than half" of what the
@@ -32,6 +33,7 @@ export const LIBRARY_GROUPS = [
   { id: "prestige", name: "The lineage" },
   { id: "trials", name: "The trials" },
   { id: "hunt", name: "The Hunt" },
+  { id: "dig", name: "Underground" },
   { id: "matriline", name: "The matriline" }
 ];
 
@@ -101,7 +103,7 @@ export const LIBRARY = [
     known: () => true,
     short: "Gathers food, which is what everything else is bought with.",
     done: game => held(game, "forager"),
-    full: "The backbone of the colony and the caste every other one exists to support. Rallying drives them onto the trails for triple food, and the Combat adaptations can arm them at one strength each when the nest is attacked." },
+    full: "The backbone of the colony and the caste every other one exists to support. Rallying drives them onto the trails for triple food. Every forager fights at a quarter of a strength from the day she hatches, and the Combat adaptations add to that. While the entrance is closed they cannot go out, so they mine in any free place at the working faces instead." },
 
   { id: "bigforager", group: "castes", term: "Big Forager",
     known: game => held(game, "bigforager"),
@@ -111,7 +113,7 @@ export const LIBRARY = [
 
   { id: "excavator", group: "castes", term: "Excavator",
     known: game => isUnlocked(game, "excavator"),
-    short: "Digs new chambers, which is the only thing that raises the population cap.",
+    short: "Digs new chambers, which raises the population cap — up to what the galleries hold, once digging has begun.",
     done: game => held(game, "excavator"),
     full: "When the nest is full, excavators are the only egg that can still be laid — they dig the chamber they will occupy. Without that rule a colony that filled its cap with foragers would be dead for good, unable to lay the diggers that were the only way out." },
 
@@ -218,7 +220,7 @@ export const LIBRARY = [
     known: game => raidsUnlocked(game),
     short: "What the colony can field against the next attacker. Hold more than it has and you win.",
     done: game => (game.peakStrength || 0) > 0,
-    full: "Soldiers fight from birth; every other caste contributes nothing until the Combat adaptations arm them, and that branch only appears once the colony has survived its first attack. The Combat tab breaks the total down by caste." },
+    full: "Every ant fights. Soldiers fight hardest; every other caste brings a small strength of its own from the day it hatches: a forager, nanitic or digger a quarter, a nurse a half, an excavator two and a half, a scout five. The Combat adaptations add to those once the colony has survived its first attack, and guard chambers add a tenth each. The Combat tab breaks the total down by caste." },
 
   { id: "hiding", group: "combat", term: "Going to ground",
     known: game => raidsUnlocked(game),
@@ -330,6 +332,55 @@ export const LIBRARY = [
     done: game => speciesFinished(game, "atta"),
     full: "Gathering more leaves than the garden can turn over wastes the rest, and what widens the garden is nurses rather than foragers \u2014 so the thing the colony is short of stops being food. That is the whole reason the species exists: measured on an ordinary colony a day in, foragers carry 84.6% of all food and ten of the twelve adaptation lines move the rate by nothing at all." },
 
+  // ------------------------------------------------------------- underground
+  { id: "digger", group: "castes", term: "Digger",
+    known: game => isUnlocked(game, "digger"),
+    short: "Works the shaft under the nest. A digger at a working face mines food all the time and deepens the shaft; she never goes outside.",
+    done: game => held(game, "digger"),
+    full: "A digger mines 0.6 of a forager's food at the surface, rising with depth to 1.6. She only mines where there is a place for her at the working faces; diggers past the places wait for room. Each one also fights at a quarter of a strength. Her eggs are priced on their own curve, so a share of diggers is a cheap way to add ants." },
+
+  { id: "scout", group: "castes", term: "Scout",
+    known: game => isUnlocked(game, "scout"),
+    short: "Ranges out over the ground around the nest and brings back how strong each creature on it is. Fights at five, harder than any worker.",
+    done: game => held(game, "scout"),
+    full: "The Doorstep's first ring is always seen. Every ring past it needs more scouts — 5 for the second, 10 for the third, doubling each ring — and a creature beyond what the scouts reach shows grey as not scouted, with its strength hidden. The Hunt tab says how far the scouts see and how many more the next ring needs." },
+
+  { id: "shaft", group: "dig", term: "The shaft",
+    known: game => digUnlocked(game),
+    short: "The tunnel the diggers cut straight down under the nest. Every 10 cm turns something up.",
+    done: game => ((game.dig && game.dig.depth) || 0) > 0,
+    full: "Each layer takes more work than the last. What comes up depends on the soil: seeds, roots and grubs near the top; water seeps, wild fungus, empty chambers and old middens lower down; deep enough, a relic that helps the colony for the rest of the run, or the burrow of something that fights back. The Dig tab keeps the last few finds. Everything underground belongs to this run and this nest." },
+
+  { id: "workings", group: "dig", term: "Working faces",
+    known: game => isUnlocked(game, "digger"),
+    short: "Places cut into the shaft wall where ants can mine. Only as many ants mine at once as there are places.",
+    done: game => ((game.dig && game.dig.workings) || 0) > 0,
+    full: "The faces start with 10 places, and each Working face room doubles them. Diggers take the places first and mine at their full rate. While the entrance is closed the foragers take whatever places are left and mine at 35% of a digger's rate. A digger with no place waits, so more diggers than places adds nothing until another face is cut." },
+
+  { id: "rooms", group: "dig", term: "Rooms",
+    known: game => digUnlocked(game),
+    short: "The colony's buildings. Each room answers one need, and the Dig tab marks the one holding the colony back.",
+    done: game => { const d = game.dig || {}; return ["gallery", "brood", "royal", "workings", "garden", "guard"].some(k => (d[k] || 0) > 0); },
+    full: "Gallery: how many ants the nest holds, doubled by each one. Brood room: how many eggs develop at once, doubled by each one. Royal chamber: how fast the queen lays, doubled by each one. Working face: how many can mine at once. Fungus garden, from 50 cm down: +10% to all food each. Guard chamber, once attacks begin: +10% fighting strength each. Each room costs more than the last of its kind. Nest Memory builds the ones that are holding the colony back. Where nothing can be dug — Sealed Nest, a column on the march — no room limits apply." },
+
+  { id: "laying", group: "dig", term: "The queen's laying",
+    known: game => !!game.wingsShed,
+    short: "The queen lays only so many eggs a minute — 30 at first. She banks up to a minute's worth while nobody lays.",
+    done: game => ((game.dig && game.dig.royal) || 0) > 0 || upgradeLevel(game, "queen_laying") > 0,
+    full: "This is a real limit in a real nest: a queen's body can only make so many eggs. Each Royal chamber doubles it, and the adaptation line The queen raises it by half, then double, then triple. The Brood panel says how many she has ready. When she has none and the nest still has room, she is what is holding the colony back. Where nothing can be dug the limit does not apply." },
+
+  { id: "entrance", group: "dig", term: "Closing the entrance",
+    known: game => !!(game.dig && game.dig.research) || closeResearchReady(game),
+    short: "From 1 m down the colony can learn to seal its own door. While it is closed, nothing attacks the nest and nothing goes out.",
+    done: game => !!(game.dig && game.dig.research),
+    full: "Closed, no raid finds the nest, no column marches and the Territory is not pushed. Nothing is gathered outside and soldiers do not hunt, so the colony lives on what it mines: the diggers at the faces and the foragers in whatever places are left. Held regions outside still fight for themselves. It can be opened and closed whenever the colony wants, for as long as it wants. A closed nest is safe but grows more slowly than one that goes out." },
+
+  { id: "nestmap", group: "dig", term: "The nest map",
+    known: game => digUnlocked(game),
+    short: "The picture at the top of the Dig tab: the nest from the side, with the shaft, the rooms built and ants at work.",
+    done: game => ((game.dig && game.dig.depth) || 0) > 0,
+    full: "The dots are a picture of the colony, not a count. Diggers shuffle along the working faces at the bottom; foragers walk up the shaft and out over the grass while the entrance is open, and stay in the galleries or mine while it is closed; nurses stay with the brood, the queen in her chamber, soldiers by the door. The shaft grows as it is dug, and each room appears once one is built." },
+
   { id: "tier", group: "trials", term: "Tier and level",
     known: () => true,
     short: "A tier is one rung of one achievement track. Tiers pay XP, and XP buys achievement levels.",
@@ -402,6 +453,17 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.4.1.0", name: "Underground",
+    changes: [
+      "Digging. Diggers are a caste of their own: they cut a shaft under the nest, mine food at the working faces and turn something up every 10 cm.",
+      "Mining needs a place. The working faces hold 10 ants to begin with, and each Working face room doubles that. Diggers past the places wait.",
+      "The queen lays at most 30 eggs a minute at first. Royal chambers and the new adaptation line The queen raise it.",
+      "Rooms are the colony's buildings: galleries for ants, brood rooms for eggs, royal chambers, working faces, fungus gardens and guard chambers. The Dig tab marks the one holding the colony back.",
+      "From 1 m down the colony can learn to close its entrance. Closed, nothing attacks the nest and nothing goes out; the colony lives on what it mines.",
+      "Scouts range over the Doorstep and show how strong each creature is. Beyond what they reach, a creature shows grey as not scouted.",
+      "The Dig tab shows the nest from the side, with its rooms and ants at work.",
+      "The Library now says that every ant fights from the day it hatches; it used to claim workers fought only with adaptations."
+    ] },
   { version: "0.4.0.2", name: "The trials ask more",
     changes: [
       "Trials were too easy once you had cleared a few. What a trial pays is permanent and stacks — every mastery makes the next trial simpler — so the rewards were being earned for less and less work.",
