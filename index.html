@@ -17,6 +17,8 @@
   "./js/dev.js": "./js/dev.js?v=20261224i",
   "./js/devlog.js": "./js/devlog.js?v=20261224i",
   "./js/dig.js": "./js/dig.js?v=20261224i",
+  "./js/forks.js": "./js/forks.js?v=20261224i",
+  "./js/forksui.js": "./js/forksui.js?v=20261224i",
   "./js/nestmap.js": "./js/nestmap.js?v=20261224i",
   "./js/game.js": "./js/game.js?v=20261224i",
   "./js/hunt.js": "./js/hunt.js?v=20261224i",
@@ -148,7 +150,7 @@
   <div class="col action">
   <nav class="tabs">
     <button id="tabButton-ants">Ants</button>
-    <button id="tabButton-dig" hidden>Dig</button>
+    <button id="tabButton-dig" hidden>Dig<span class="badge" id="badge-dig" hidden></span></button>
     <button id="tabButton-upgrades">Upgrades<span class="badge" id="badge-upgrades" hidden></span></button>
     <button id="tabButton-combat" hidden>Combat</button>
     <button id="tabButton-achievements">Achievements<span class="badge" id="badge-achievements" hidden></span></button>
@@ -170,10 +172,17 @@
     </div>
     <p class="dim" id="digIntro">Diggers work the shaft under the nest. Each one at a face in the workings mines food all the time, more the deeper they go, and every 10 cm turns something up: grubs, water, fungus, room. Lay them from the brood like any other caste.</p>
     <p class="raid-notice" id="digBarred" hidden></p>
+    <div id="forkPanel" hidden>
+      <h2>The shaft forks</h2>
+      <p class="dim" id="forkText"></p>
+      <div class="fork-ways" id="forkWays"></div>
+    </div>
     <canvas id="nestMap" class="nest-map" role="img" aria-label="The nest seen from the side"></canvas>
     <p id="digCrew"></p>
     <span class="bar dig-bar"><i id="digProgress"></i></span>
     <p id="digNext"></p>
+    <h2 id="placesHead" hidden>Places below</h2>
+    <div id="placeList"></div>
     <h2>Rooms</h2>
     <p class="dim">Each room answers one thing the colony needs. A room marked as holding the colony back is the one to build next.</p>
     <p id="roomSpaces" hidden></p>

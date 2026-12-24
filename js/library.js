@@ -400,11 +400,17 @@ export const LIBRARY = [
     done: game => !!(game.dig && game.dig.research),
     full: "Closed, no raid finds the nest, no column marches and the Territory is not pushed. Nothing is gathered outside and soldiers do not hunt, so the colony lives on what it mines: the diggers at the faces and the foragers in whatever places are left. Held regions outside still fight for themselves. It can be opened and closed whenever the colony wants, for as long as it wants. A closed nest is safe but grows more slowly than one that goes out." },
 
+  { id: "forks", group: "dig", term: "Forks in the shaft",
+    known: game => ((game.dig && game.dig.depth) || 0) >= 20,
+    short: "From 2 m down the shaft forks every 30 cm. You choose one of two ways, and each ends at a place the colony keeps.",
+    done: game => !!(game.dig && game.dig.deep && (game.dig.deep.places || []).length),
+    full: "The two ways are always of different kinds. The wet way ends at an underground stream, where ants with no place fish for protein and every fungus garden pays more, or at a root hall, where foragers tend aphids whether the entrance is open or closed. The old way ends at an abandoned nest, to move into or strip, or at old workings with places to mine. The dark way ends at a cavern held by something that never comes up, or at termite galleries, a war that turns soldiers into Majors and costs some of them. Enough scouts tell which place waits at the end. A fork waits as long as it has to: the diggers go on mining and loosen rock meanwhile, up to half of the way." },
+
   { id: "nestmap", group: "dig", term: "The nest map",
     known: game => digUnlocked(game),
     short: "The picture at the top of the Dig tab: the nest from the side, with the shaft, the rooms built and ants at work.",
     done: game => ((game.dig && game.dig.depth) || 0) > 0,
-    full: "The dots are a picture of the colony, not a count. Diggers shuffle along the working faces at the bottom; foragers walk up the shaft and out over the grass while the entrance is open, and stay in the galleries or mine while it is closed; nurses stay with the brood, the queen in her chamber, soldiers by the door. The shaft grows as it is dug, and each room appears once one is built." },
+    full: "The dots are a picture of the colony, not a count. Diggers shuffle along the working faces at the bottom; foragers walk up the shaft and out over the grass while the entrance is open, and stay in the galleries or mine while it is closed; nurses stay with the brood, the queen in her chamber, soldiers by the door. The shaft grows as it is dug, and each room appears once one is built. Below 2 m it shows the last ways dug, the places they ended at, and a short stub for each way left alone." },
 
   { id: "tier", group: "trials", term: "Tier and level",
     known: () => true,

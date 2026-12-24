@@ -81,6 +81,7 @@ import { activeChallenge, challengeDebuff, challengeReward, masteryFood } from "
 import { buyUpgrade, game, markSeen, setSetting } from "./game.js";
 import { fmt, setText, fmtFactor, watch } from "./panels.js";
 import { renderInstincts } from "./achievements.js";
+import { rootFood, rootWorkers } from "./forks.js";
 import { diggers, digMining, digFoodMult, entranceClosed, surfaceMult } from "./dig.js";
 
 function setHidden(node, hide) { if (node && node.hidden !== !!hide) node.hidden = !!hide; }
@@ -278,6 +279,7 @@ function colonyFoodFormula(game) {
   if (surfaceMult(game) !== 1) rows.push(row((entranceClosed(game) ? "entrance closed" : surfaceMult(game) < 1 ? "river over its bank" : "rich river bank") +
     ": everything from outside", "×" + surfaceMult(game)));
   if (diggers(game) > 0) rows.push(row(fmt(diggers(game)) + " diggers mining", fmt(digMining(game)) + "/s"));
+  if (rootFood(game) > 0) rows.push(row(fmt(rootWorkers(game)) + " foragers in the root hall" + (surfaceMult(game) < 1 ? "" : ", over what they gather outside"), fmt(rootFood(game)) + "/s"));
   if (wingYield(game) > 0) rows.push(row("stripping a wing", fmt(wingYield(game)) + "/s"));
   if (!rows.length) rows.push(row("nothing is gathering yet", "0/s"));
   return formula(fmt(foodPerSecond(game)) + "/s", rows);

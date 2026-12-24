@@ -209,16 +209,18 @@ import { drawSprite, spriteFor } from "./sprites.js";
 import { drawNest } from "./nestmap.js";
 import { offerLands, pickedLand, renderLand } from "./landingui.js";
 import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew } from "./landing.js";
+import { buildForks, renderForks, nestHeight, wayText } from "./forksui.js";
+import { deepProtein, deepWaiting, fishers, nextLayerWork } from "./forks.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
   libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
 // Everything renderHunt and renderTrophies actually USE. fmtFactor threw on
 // every frame, which killed render() before either panel wrote anything -- so
 // the static headings showed and none of the live content did.
 import { fmtFactor } from "./panels.js";
-import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, digSpeed, layerWork,
+import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, digSpeed,
   stratumAt, wildFungusMult, digCapAdd, RELICS, LAYER_CM, ROOMS, ROOM_KINDS, roomCost, roomPopCap, roomBroodCap,
   entranceClosed, closeResearchReady, closeResearchCost, roomOpen, minePlaces, miningDiggers, miningWorkers,
-  MINE, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
+  shutInRate, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
 import { RAID_UNLOCK } from "./raids.js";
 import { huntTerritory, SPECIALISTS } from "./ants.js";
 import { territoryOpen, territory, reachable, targetPower, offence, patrolDefence,
@@ -2298,6 +2300,7 @@ function renderBadges() {
   // digit sits inside the dot rather than beside it.
   const unread = libraryUnread(game) + (updatesUnread(game) ? 1 : 0);
   const matriline = matrilineVisible(game) && !matrilineCount(game) && matrilineReady(game) ? 1 : 0;
+  setBadge("badge-dig", activeTab === "dig" ? 0 : deepWaiting(game));
   setBadge("badge-upgrades", activeTab === "upgrades" ? 0 : upgrades);
   setBadge("badge-achievements", activeTab === "achievements" ? 0 : achievements);
   setBadge("badge-prestige", activeTab === "prestige" ? 0 : prestige);
@@ -2794,7 +2797,7 @@ function render() {
   setHidden(proteinRow, noProtein);
   setText(el("valProtein"), fmt(game.protein));
   setHidden(el("readoutProteinRate"), noProtein);
-  setText(el("valProteinRate"), fmt(entranceClosed(game) ? 0 : proteinPerSecond(game)) + "/s");
+  setText(el("valProteinRate"), fmt((entranceClosed(game) ? 0 : proteinPerSecond(game)) + deepProtein(game)) + "/s");
 
   const p = game.prestige || {};
   setHidden(el("readoutRoyalJelly"), !prestigeUnlocked(game) && !(p.royalJelly > 0));
@@ -2965,7 +2968,9 @@ function drawNestMap() {
   nestDrawnAt = now;
   const ratio = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
   const w = Math.max(240, Math.min(1440, Math.round((canvas.clientWidth || 320) * ratio)));
-  const h = Math.round(w * 0.75);
+  const tall = nestHeight(game);
+  const h = Math.round(w * tall);
+  if (canvas.__tall !== tall) { canvas.__tall = tall; canvas.style.aspectRatio = "1 / " + tall; }
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
   drawNest(canvas.getContext("2d"), game, w, h, now);
@@ -2976,7 +2981,7 @@ function renderDig() {
   const d = digState(game);
   const cm = d.depth * LAYER_CM;
   setText(el("digDepth"), d.depth > 0 ? fmtDepth(cm) + " down" : "At the surface");
-  setText(el("digStratum"), stratumAt(d.depth).name + " below" +
+  setText(el("digStratum"), (wayText(game, "") ? "Below the forks" : stratumAt(d.depth).name + " below") +
     ((game.stats.deepestDig || 0) > cm ? " · deepest ever " + fmtDepth(game.stats.deepestDig) : ""));
   const barred = digBarred(game);
   setHidden(el("digBarred"), !barred);
@@ -2984,18 +2989,20 @@ function renderDig() {
   const n = diggers(game);
   const atFace = miningDiggers(game);
   const workers = miningWorkers(game);
+  const fish = Math.min(n - atFace, fishers(game));
   let crewText;
   if (n <= 0 && workers <= 0) crewText = "No diggers yet. Pick Digger in the brood to lay some.";
   else {
     crewText = fmt(atFace) + " of " + fmt(n) + " diggers at a face" +
-      (workers > 0 ? " and " + fmt(workers) + " foragers mining at " + Math.round(MINE.worker * 100) + "% of their rate" : "") +
+      (workers > 0 ? " and " + fmt(workers) + " foragers mining at " + Math.round(shutInRate(game) * 100) + "% of their rate" : "") +
       ", " + fmt(digMining(game)) + "/s in all. " + fmt(minePlaces(game)) + " places at the working faces" +
-      (n > atFace ? "; the other " + fmt(n - atFace) + " diggers wait for room." : ".");
+      (fish > 0 ? "; " + fmt(fish) + " more fish the stream below" : "") +
+      (n > atFace + fish ? "; the other " + fmt(n - atFace - fish) + " diggers wait for room." : ".");
   }
   if (!barred && nestFlooded(game)) crewText = "The lower rooms are under water. Nothing hatches and nobody mines or digs until it drains, in " + fmtTime(game.landing.wet) + ".";
   else if (!barred && n <= 0 && landExtraCrew(game) > 0) crewText += " Until then the excavators cut the rock, slowly.";
   setText(el("digCrew"), crewText);
-  const need = layerWork(d.depth);
+  const need = nextLayerWork(game);
   setWidth(el("digProgress"), Math.min(100, 100 * d.work / need).toFixed(1) + "%");
   let next;
   if (barred) next = "";
@@ -3005,7 +3012,8 @@ function renderDig() {
     const wait = digSecondsLeft(game);
     next = "Next " + LAYER_CM + " cm " + (wait < 1 ? "in a moment." : "in about " + fmtTime(wait) + ".");
   }
-  setText(el("digNext"), next);
+  setText(el("digNext"), wayText(game, next));
+  renderForks(game);
   renderRooms(d, barred);
   const closed = entranceClosed(game);
   let entrance;
@@ -3904,6 +3912,7 @@ document.addEventListener("keydown", event => {
 buildReadoutHelp();
 buildTabs();
 buildDig();
+buildForks(render);
 buildCasteChoice();
 buildAnts(render);
 buildExileDialog();
