@@ -4,40 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ants-incremental</title>
-<link rel="stylesheet" href="style.css?v=20261224a">
+<link rel="stylesheet" href="style.css?v=20261224super1">
 <!-- Every file carries ?v=: bump it on every deploy, and list a new js file
      here, or a returning browser mixes new html with cached old modules. -->
 <script type="importmap">
 { "imports": {
-  "./js/achievements.js": "./js/achievements.js?v=20261224a",
-  "./js/ants.js": "./js/ants.js?v=20261224a",
-  "./js/atlas.js": "./js/atlas.js?v=20261224a",
-  "./js/bestiary.js": "./js/bestiary.js?v=20261224a",
-  "./js/challenges.js": "./js/challenges.js?v=20261224a",
-  "./js/dev.js": "./js/dev.js?v=20261224a",
-  "./js/devlog.js": "./js/devlog.js?v=20261224a",
-  "./js/dig.js": "./js/dig.js?v=20261224a",
-  "./js/nestmap.js": "./js/nestmap.js?v=20261224a",
-  "./js/game.js": "./js/game.js?v=20261224a",
-  "./js/hunt.js": "./js/hunt.js?v=20261224a",
-  "./js/instincts.js": "./js/instincts.js?v=20261224a",
-  "./js/library.js": "./js/library.js?v=20261224a",
-  "./js/matriline.js": "./js/matriline.js?v=20261224a",
-  "./js/names.js": "./js/names.js?v=20261224a",
-  "./js/panels.js": "./js/panels.js?v=20261224a",
-  "./js/prestige.js": "./js/prestige.js?v=20261224a",
-  "./js/raids.js": "./js/raids.js?v=20261224a",
-  "./js/regions.js": "./js/regions.js?v=20261224a",
-  "./js/save.js": "./js/save.js?v=20261224a",
-  "./js/species.js": "./js/species.js?v=20261224a",
-  "./js/sprites.js": "./js/sprites.js?v=20261224a",
-  "./js/supercolony.js": "./js/supercolony.js?v=20261224a",
-  "./js/terrain.js": "./js/terrain.js?v=20261224a",
-  "./js/territory.js": "./js/territory.js?v=20261224a",
-  "./js/trophies.js": "./js/trophies.js?v=20261224a",
-  "./js/ui.js": "./js/ui.js?v=20261224a",
-  "./js/upgrades.js": "./js/upgrades.js?v=20261224a",
-  "./js/worldmap.js": "./js/worldmap.js?v=20261224a"
+  "./js/achievements.js": "./js/achievements.js?v=20261224super1",
+  "./js/ants.js": "./js/ants.js?v=20261224super1",
+  "./js/atlas.js": "./js/atlas.js?v=20261224super1",
+  "./js/bestiary.js": "./js/bestiary.js?v=20261224super1",
+  "./js/challenges.js": "./js/challenges.js?v=20261224super1",
+  "./js/dev.js": "./js/dev.js?v=20261224super1",
+  "./js/devlog.js": "./js/devlog.js?v=20261224super1",
+  "./js/dig.js": "./js/dig.js?v=20261224super1",
+  "./js/nestmap.js": "./js/nestmap.js?v=20261224super1",
+  "./js/game.js": "./js/game.js?v=20261224super1",
+  "./js/hunt.js": "./js/hunt.js?v=20261224super1",
+  "./js/instincts.js": "./js/instincts.js?v=20261224super1",
+  "./js/library.js": "./js/library.js?v=20261224super1",
+  "./js/matriline.js": "./js/matriline.js?v=20261224super1",
+  "./js/names.js": "./js/names.js?v=20261224super1",
+  "./js/panels.js": "./js/panels.js?v=20261224super1",
+  "./js/prestige.js": "./js/prestige.js?v=20261224super1",
+  "./js/raids.js": "./js/raids.js?v=20261224super1",
+  "./js/regions.js": "./js/regions.js?v=20261224super1",
+  "./js/save.js": "./js/save.js?v=20261224super1",
+  "./js/species.js": "./js/species.js?v=20261224super1",
+  "./js/sprites.js": "./js/sprites.js?v=20261224super1",
+  "./js/superpanel.js": "./js/superpanel.js?v=20261224super1",
+  "./js/supercolony.js": "./js/supercolony.js?v=20261224super1",
+  "./js/terrain.js": "./js/terrain.js?v=20261224super1",
+  "./js/territory.js": "./js/territory.js?v=20261224super1",
+  "./js/trophies.js": "./js/trophies.js?v=20261224super1",
+  "./js/ui.js": "./js/ui.js?v=20261224super1",
+  "./js/upgrades.js": "./js/upgrades.js?v=20261224super1",
+  "./js/worldmap.js": "./js/worldmap.js?v=20261224super1"
 } }
 </script>
 </head>
@@ -147,6 +148,7 @@
     <button id="tabButton-achievements">Achievements<span class="badge" id="badge-achievements" hidden></span></button>
     <button id="tabButton-prestige" hidden>Nuptial<span class="badge" id="badge-prestige" hidden></span></button>
     <button id="tabButton-matriline" hidden>Matriline<span class="badge" id="badge-matriline" hidden></span></button>
+    <button id="tabButton-supercolony" hidden>Supercolony</button>
     <button id="tabButton-challenges" hidden>Trials</button>
     <button id="tabButton-library" hidden>Library<span class="badge" id="badge-library" hidden></span></button>
     <button id="tabButton-settings">Settings</button>
@@ -370,12 +372,6 @@
     <div id="networkBox" hidden>
       <h2>The supercolony</h2>
       <p class="dim" id="networkNote"></p>
-      <p class="dim" id="networkTraits" hidden></p>
-      <ul id="networkList"></ul>
-      <div class="hunt-controls" id="networkBud" hidden>
-        <span id="networkBudNote"></span>
-        <button id="networkBudBtn">Send a daughter out</button>
-      </div>
     </div>
     <div class="panel-head">
       <span class="tally" id="matHaploTally">0 Haplotype</span>
@@ -399,6 +395,25 @@
     <h2 id="matUpgradeHead">Matriline adaptations</h2>
     <p class="dim" id="matUpgradeNote"></p>
     <div id="matUpgradeList"></div>
+  </section>
+
+  <section class="panel tab" id="tab-supercolony" hidden>
+    <div class="panel-head">
+      <span class="tally" id="superTally">1 nest</span>
+      <span class="dim" id="superHours"></span>
+    </div>
+    <p class="dim">Every nest is a whole colony that keeps running while you play another.</p>
+    <ul class="super-nests" id="superNests"></ul>
+    <p class="dim" id="superResetNote" hidden>A nuptial flight, a trial or a new matriline ends every nest here, not only the one you are playing.</p>
+    <h2>Send a daughter out</h2>
+    <h3>1. The ground she lives on</h3>
+    <p class="dim" id="superGroundNote"></p>
+    <div class="super-grid" id="superGroundList"></div>
+    <h3>2. The traits she carries</h3>
+    <p class="dim" id="superTraitNote"></p>
+    <div class="super-grid" id="superTraitList"></div>
+    <p id="superSummary"></p>
+    <button id="superSend">Send her out</button>
   </section>
 
   <section class="panel tab" id="tab-challenges" hidden>
@@ -639,6 +654,6 @@
   </div>
 </div>
 
-<script type="module" src="js/ui.js?v=20261224a"></script>
+<script type="module" src="js/ui.js?v=20261224super1"></script>
 </body>
 </html>

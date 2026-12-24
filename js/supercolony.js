@@ -34,51 +34,143 @@ export const INHERIT_WIDTH = 3;
 // What a nest can earn by being played, and what holding it is worth. Every one
 // is scoped: none of them multiplies all food, which is the hardest rule in
 // this game and the one a combination system will try hardest to break.
+//
+// `count` is read for this nest alone (see the seat, below), so a daughter holds
+// what she was sent with and what she has done herself, never what the line did.
 export const TRAITS = [
   { id: "tr_forage", name: "Worn Trails", kind: "food", mult: 1.25,
     desc: "The routes out of this nest are trodden into the ground. Foragers here work a quarter harder.",
-    earn: "raise 2,000 ants in this nest",
-    test: g => peak(g) >= 2000 },
+    earn: "raise 2,000 ants in this nest", count: peak, need: 2000 },
 
   { id: "tr_deep", name: "Deep Galleries", kind: "cap", mult: 1.35,
-    desc: "Chambers cut further down than the diggers here have any right to reach. Room for half again as many.",
-    earn: "hold 400 ants at once",
-    test: g => peak(g) >= 400 },
+    desc: "Chambers cut further down than the diggers here have any right to reach. Room for a third more.",
+    earn: "hold 400 ants at once", count: peak, need: 400 },
 
   { id: "tr_warm", name: "Warm Chambers", kind: "brood", add: 3,
     desc: "The nursery here never cools. Three more eggs develop at once.",
-    earn: "hatch 3,000 eggs in this nest",
-    test: g => (g.stats && g.stats.eggsHatched || 0) >= 3000 },
+    earn: "hatch 3,000 eggs in this nest", count: g => deed(g, "eggsHatched"), need: 3000 },
 
   { id: "tr_hard", name: "Hardened Gate", kind: "combat", mult: 1.4,
     desc: "This nest has been broken into before and does not intend to be again. Everything here fights harder.",
-    earn: "win 40 raids from this nest",
-    test: g => (g.stats && g.stats.raidsWonTotal || 0) >= 40 },
+    earn: "win 40 raids from this nest", count: g => deed(g, "raidsWonTotal"), need: 40 },
 
   { id: "tr_thrift", name: "Thrifty Brood", kind: "egg", mult: 0.85,
     desc: "The nurses here waste nothing. An egg costs less to lay.",
-    earn: "destroy no eggs and reach 1,000 ants",
-    test: g => peak(g) >= 1000 && (g.stats && g.stats.eggsCancelled || 0) === 0 },
+    earn: "destroy no eggs and reach 1,000 ants", count: peak, need: 1000,
+    clean: g => deed(g, "eggsCancelled") === 0 },
 
   { id: "tr_ground", name: "Broad Holding", kind: "food", mult: 1.2,
     desc: "This nest has taken and kept more ground than it needs. The trails run further out.",
-    earn: "hold 15 cells at once",
-    test: g => (g.stats && g.stats.peakHeld || 0) >= 15 },
+    earn: "hold 15 cells at once", count: g => heldPeak(g), need: 15 },
 
   { id: "tr_veteran", name: "Standing Army", kind: "combat", mult: 1.3,
     desc: "A garrison that has never been relieved. Soldiers raised here are worth more.",
-    earn: "train 200 soldiers into a higher grade",
-    test: g => (g.stats && g.stats.trained || 0) >= 200 },
+    earn: "train 200 soldiers into a higher grade", count: g => deed(g, "trained"), need: 200 },
 
   { id: "tr_patient", name: "Unhurried Line", kind: "brood", add: 2,
     desc: "Nothing here was ever rushed. Two more eggs develop at once.",
-    earn: "exile no ants and hatch 1,000 eggs",
-    test: g => (g.stats && g.stats.eggsHatched || 0) >= 1000 &&
-      (g.stats && g.stats.exiled || 0) === 0 }
+    earn: "exile no ants and hatch 1,000 eggs", count: g => deed(g, "eggsHatched"), need: 1000,
+    clean: g => deed(g, "exiled") === 0 }
 ];
 
+// ---------------------------------------------------------------- the seat
+//
+// The lifetime counters (eggs hatched, raids won and the rest) belong to the
+// line, so reading them for one nest gave every daughter all of her mother's
+// traits the moment she was founded, and what was sent with her changed nothing.
+// A nest in a supercolony carries a seat instead: her number, the ground she
+// lives on, and her own share of those counters.
+//
+//   own    what this nest had done when it last left focus
+//   since  the line's counters when it came back into focus
+//
+// so while she is in play her figure is own + (line now - since). A colony with
+// no daughters has no seat and reads the line's counters exactly as before.
+const COUNTED = ["eggsHatched", "raidsWonTotal", "eggsCancelled", "trained", "exiled"];
+
+function lineTotals(g) {
+  const totals = {};
+  for (const key of COUNTED) totals[key] = (g.stats && g.stats[key]) || 0;
+  return totals;
+}
+
+function deed(g, key) {
+  const line = (g.stats && g.stats[key]) || 0;
+  if (!g.seat) return line;
+  // a nest out of focus is a snapshot and carries no stats of its own
+  return (g.seat.own[key] || 0) + (g.stats ? line - (g.seat.since[key] || 0) : 0);
+}
+
 function peak(g) {
-  return Math.max(g.peakPopulation || 0, (g.run && g.run.peakPopulation) || 0);
+  return Math.max((g.seat ? g.seat.pop : g.peakPopulation) || 0,
+    (g.run && g.run.peakPopulation) || 0);
+}
+
+function heldNow(g) {
+  let n = 0;
+  if (g.hunt && g.hunt.cells) for (const c of g.hunt.cells) if (c.held && !c.monster) n++;
+  return n;
+}
+
+function heldPeak(g) {
+  return g.seat ? Math.max(g.seat.held || 0, heldNow(g)) : (g.stats && g.stats.peakHeld) || 0;
+}
+
+// The first nest's seat keeps everything the line did before it had daughters.
+export function firstSeat(g) {
+  return { no: 1, area: null, ring: 0, pop: peak(g), held: heldPeak(g),
+    own: lineTotals(g), since: lineTotals(g) };
+}
+
+export function daughterSeat(no, area, ring) {
+  return { no, area: area || null, ring: ring || 0, pop: 0, held: 0, own: {}, since: {} };
+}
+
+export function nextSeatNumber(game) {
+  let top = 1;
+  for (const n of [game].concat(nests(game))) top = Math.max(top, (n.seat && n.seat.no) || 1);
+  return top + 1;
+}
+
+// Called as a nest leaves focus, and again as one comes back into it.
+export function settleSeat(g) {
+  const seat = g.seat;
+  if (!seat) return;
+  for (const key of COUNTED) seat.own[key] = deed(g, key);
+  seat.since = lineTotals(g);
+  seat.held = heldPeak(g);
+}
+
+export function openSeat(g) {
+  if (g.seat) g.seat.since = lineTotals(g);
+}
+
+// A supercolony saved before seats. The nest sent with no traits is taken for
+// the first one, and each daughter gets the ground her marker still stands on.
+export function seatOldNests(game) {
+  const list = nests(game);
+  const all = [game].concat(list);
+  if (!list.length || all.every(n => n.seat)) return;
+  const first = all.find(n => !(n.traits && n.traits.length)) || game;
+  const ground = new Map();
+  list.forEach((nest, i) => {
+    for (const n of all) {
+      const cell = n.hunt && n.hunt.cells && n.hunt.cells[nest.cell];
+      if (cell && cell.nest === i + 1) ground.set(nest === first ? game : nest, cell);
+    }
+  });
+  let no = 2;
+  for (const n of all) {
+    if (n === first) {
+      n.seat = firstSeat(game);
+    } else {
+      const cell = ground.get(n) || {};
+      n.seat = daughterSeat(no++, cell.area, cell.ring);
+      n.seat.own.raidsWonTotal = n.raidsWon || 0;
+      if (cell.nest) cell.nest = n.seat.no;
+    }
+  }
+  openSeat(game);
 }
 
 const INDEX = {};
@@ -90,8 +182,12 @@ export function traitById(id) {
 
 // Which traits this nest has actually earned by being played. Derived from the
 // colony rather than stored, so nothing can go stale and no migration is needed.
+export function traitEarned(game, trait) {
+  return trait.count(game) >= trait.need && (!trait.clean || trait.clean(game));
+}
+
 export function earnedTraits(game) {
-  return TRAITS.filter(t => t.test(game)).map(t => t.id);
+  return TRAITS.filter(t => traitEarned(game, t)).map(t => t.id);
 }
 
 // ...and which it holds: what it was founded with plus what it has since earned.
@@ -130,7 +226,9 @@ export function traitAdd(game, kind) {
 
 export function traitFood(game) { return traitMult(game, "food"); }
 export function traitCap(game) { return traitMult(game, "cap"); }
-export function traitCombat(game) { return traitMult(game, "combat"); }
+// Only inside a supercolony: a lone colony earns these too, and paying it for
+// them would change every fight in the game before the layer is even open.
+export function traitCombat(game) { return game.seat ? traitMult(game, "combat") : 1; }
 export function traitEgg(game) { return traitMult(game, "egg"); }
 export function traitBrood(game) { return traitAdd(game, "brood"); }
 

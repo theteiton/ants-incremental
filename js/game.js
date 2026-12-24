@@ -143,7 +143,8 @@ import { digTick, entranceClosed, researchClose as research, setEntrance as entr
   buildRoom as build, roomPopCap, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
   minePlaces, roomOpen, digBarred } from "./dig.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
-  nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED }
+  nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED,
+  firstSeat, daughterSeat, nextSeatNumber, settleSeat, openSeat, seatOldNests }
   from "./supercolony.js";
 import { initHunt, huntTick, huntUnlocked, marchTick, mergeTier, heldCells,
   SPAWN_SECONDS, ADVANCE_SECONDS, setGarrison, garrisonAvailable, marchesOut,
@@ -268,6 +269,7 @@ function blankGame() {
       flightsEver: 0, jellyEver: 0, peakHeld: 0, circlesEver: 0, deepestDig: 0 },
     chronicle: [],
     nests: [],
+    seat: null,
     traits: [],
     prestige: { royalJelly: 0, royalJellyTotal: 0, flightsTaken: 0, upgrades: [] },
     lastSave: Date.now()
@@ -363,7 +365,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "bigForagers",
   "upgrades", "runTime", "run", "hunt", "wings", "wingStrip", "wingsShed",
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "foragersSinceBig", "nextCaste", "traits",
-  "lastRaid", "rallyUntil", "rallyReadyAt", "dig"];
+  "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "seat"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -375,19 +377,23 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "bigForagers",
 // observes the swap, because it begins and ends inside one synchronous call.
 function swapIn(snapshot) {
   const held = {};
+  settleSeat(game);
   for (const key of NEST_KEYS) {
     held[key] = game[key];
     if (key in snapshot) game[key] = snapshot[key];
   }
+  openSeat(game);
   touchBrood();
   return held;
 }
 
 function swapOut(held, snapshot) {
+  settleSeat(game);
   for (const key of NEST_KEYS) {
     snapshot[key] = game[key];
     game[key] = held[key];
   }
+  openSeat(game);
   touchBrood();
 }
 
@@ -431,6 +437,8 @@ export function budNest(cellIndex, traitIds) {
     const move = Math.floor((game.ants[caste] || 0) * BUD_SHARE);
     if (move <= 0) continue;
     game.ants[caste] -= move;
+    // the big ones go by name, so the youngest of them walk out
+    if (caste === "bigforager") nest.bigForagers = game.bigForagers.splice(-move);
     nest.ants[caste] = (nest.ants[caste] || 0) + move;
     taken += move;
   }
@@ -441,10 +449,12 @@ export function budNest(cellIndex, traitIds) {
   nest.emerged = Math.max(1, taken);
   nest.hunt = { cells: null, tier: 0, open: false, march: null,
     spawnTimer: 0, advanceTimer: 0 };
-  nest.cell = cellIndex;
+  clampGarrisons(game);
+  if (!game.seat) game.seat = firstSeat(game);
+  nest.seat = daughterSeat(nextSeatNumber(game), spot.cell.area, spot.cell.ring);
   if (!Array.isArray(game.nests)) game.nests = [];
   game.nests.push(nest);
-  spot.cell.nest = game.nests.length;
+  spot.cell.nest = nest.seat.no;
   chronicle("bud", chosen.length
     ? chosen.map(id => traitById(id).name).join(", ") : "nothing at all", taken);
   save();
@@ -457,11 +467,13 @@ export function focusNest(index) {
   if (!(index >= 0 && index < list.length)) return false;
   const nest = list[index];
   const held = {};
+  settleSeat(game);
   for (const key of NEST_KEYS) {
     held[key] = game[key];
     game[key] = key in nest ? nest[key] : game[key];
   }
   for (const key of NEST_KEYS) nest[key] = held[key];
+  openSeat(game);
   touchBrood();
   save();
   return true;
@@ -1887,6 +1899,12 @@ export function load() {
   if (!data) return 0;
 
   applySave(game, blankGame(), data);
+  // a nest saved before a key became its own would otherwise read the focused one's
+  for (const nest of nestList(game)) {
+    const blank = blankGame();
+    for (const key of NEST_KEYS) if (!(key in nest) && key !== "dig") nest[key] = blank[key];
+  }
+  seatOldNests(game);
   touchBrood();
   grantRoomsForSave(game, populationCap, broodCapacity);
   for (const nest of nestList(game)) {

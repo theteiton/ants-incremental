@@ -487,8 +487,8 @@ export function boardClear(game) {
 // finishing one worth doing.
 export function territoryOf(game, kind) {
   const h = game.hunt;
-  if (!h || !h.open) return 1;
-  let held = 0;
+  let held = homeGround(game.seat, kind);
+  if (!h || !h.open) return 1 + held;
   for (const c of h.cells) {
     if (!c.held || c.monster) continue;
     const area = areaById(c.area);
@@ -499,6 +499,15 @@ export function territoryOf(game, kind) {
     held += TIER_YIELD * Math.sqrt(Math.max(0, h.tier || 0));
   }
   return 1 + held;
+}
+
+// A daughter nest lives on the ground she was founded on (supercolony.js), so it
+// pays her HOME_GROUND times what holding it from a distance pays, for good.
+export const HOME_GROUND = 4;
+export function homeGround(seat, kind) {
+  if (!seat || !seat.area) return 0;
+  const area = areaById(seat.area);
+  return area.kind === kind ? area.yield * seat.ring * HOME_GROUND : 0;
 }
 
 export function territoryYield(game) {

@@ -7,7 +7,7 @@ import { SPECIES, currentSpecies, speciesFinished, matrilineVisible, matrilineCo
 import { prestigeUpgradeOwned, PRESTIGE_UPGRADES } from "./prestige.js";
 import { BROOD_STAGES } from "./ants.js";
 import { nests as nestList, INHERIT_WIDTH, nestTraits } from "./supercolony.js";
-import { huntUnlocked, heldCells, AREAS, CELLS, RINGS, TIER_YIELD,
+import { huntUnlocked, heldCells, HOME_GROUND, AREAS, CELLS, RINGS, TIER_YIELD,
   territoryYield, garrisonedGuards } from "./hunt.js";
 import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
 import { MONSTERS, BANDS } from "./bestiary.js";
@@ -171,7 +171,7 @@ export const LIBRARY = [
       game.matriline.finished.length >= 1,
     short: "The line stops resetting and starts adding. A daughter walks out to ground you hold and founds a nest of her own, and both keep running.",
     done: game => nestList(game).length > 0,
-    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send with her, she never has, which is why two supercolonies built by two players drift apart instead of converging. Nothing here is bought and nothing is reset; what accumulates is nests, and what it costs is your attention." },
+    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. Nothing here is bought and nothing is reset; what accumulates is nests, and what it costs is your attention." },
 
   { id: "nursery", group: "colony", term: "Egg, larva, pupa",
     known: game => game.eggs.length > 0 || game.stats.eggsHatched > 0,

@@ -114,7 +114,7 @@ export function combatPerCaste(game, caste) {
 // copies of it would drift the first time a source was added.
 export function combatMultiplier(game) {
   return passiveCombat(game) * instinctCombat(game) *
-    trophyStrength(game) * territoryStrength(game) * digCombatMult(game);
+    trophyStrength(game) * territoryStrength(game) * digCombatMult(game) * traitCombat(game);
 }
 
 export function combatPower(game) {
@@ -300,6 +300,7 @@ export { MONSTERS, BANDS, BAND_TOP_GRADE, bandById } from "./bestiary.js";
 import { MODIFIERS, MODIFIER_WEIGHTS, modifierById, topGradeFor, monsterById,
   monsterChoices, monsterFullName, modifierPower } from "./bestiary.js";
 import { heightEdge } from "./terrain.js";
+import { traitCombat } from "./supercolony.js";
 import { cellPower, marchShare, territoryStrength, territoryProtein,
   garrisonedGuards, clampGarrisons, holdPressure, clearBase, rosterFor,
   NAMED_GRADE, BOSS_REWARD, postedWorkers } from "./hunt.js";
