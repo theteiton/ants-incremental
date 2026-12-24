@@ -135,6 +135,20 @@ ok(elementFor("eventModal").hidden && waiting() === 0, "the card did not close")
 frame();
 ok(!elementFor("eventStrip").hidden, "the strip went away after the first answer");
 
+
+// an answer that brings a fight: it comes in the next tick, and the card says how it went
+colony(400);
+G.tick(1);
+game.events.waiting = [{ id: "scout" }];
+frame(); click("eventLook"); click("eventA");
+ok(elementFor("eventFight").hidden, "the fight is told before it happened");
+const raids = game.raidsWon + game.raidsLost;
+G.tick(0.1); frame();
+ok(game.raidsWon + game.raidsLost === raids + 1, "nothing followed the colony home");
+ok(!elementFor("eventFight").hidden && /against/.test(elementFor("eventFight").textContent), "the card does not tell the fight");
+G.tick(0.1);
+ok(game.raidsWon + game.raidsLost === raids + 1, "it followed twice");
+
 console.log("\n--- failures ---");
 console.log(bad.length ? bad.slice(0, 20).join("\n") : "none");
 process.exit(bad.length ? 1 : 0);

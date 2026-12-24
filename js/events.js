@@ -81,6 +81,11 @@ function proteinFor(game, seconds) {
     proteinPerSecond(game) * seconds)));
 }
 
+// what a food factor brings in over its time, at today's rate
+function worth(game, mult, seconds) {
+  return steadyFood(game, false) * (mult - 1) * seconds;
+}
+
 function giveFood(game, amount) {
   game.food += amount;
   game.stats.foodEarned += amount;
@@ -179,7 +184,8 @@ export function eventEffects(game) {
 // when    whether it can turn up now (optional)
 // fact    the figure the choice hangs on
 // a, b    the answers: what the button says, what it would do now (`says`), what
-//         it does (`act`), and how the chronicle tells it
+//         it does (`act`), and how the chronicle tells it; `fight` if it
+//         brings an attack at once, so the card can say how that went
 // `f` formats a number and `t` a span of time: the page's own (panels.js)
 
 function attackFact(game, f) {
@@ -294,6 +300,7 @@ export const EVENTS = [
       says: (g, f, t) => "+" + f(foodFor(g, PAY.most)) + " food out of their stores. " + (g.hiding ? "The nest is in hiding, so nothing follows you in."
         : "Something follows you back and attacks at once, worth " + f(attackerPower(g) * FOLLOWED) + "."),
       act: g => { giveFood(g, foodFor(g, PAY.most)); attackNow(g); },
+      fight: true,
       told: "The colony followed a strange scout home and robbed its nest. Something followed them back." },
     b: { label: "Kill it and scrub the trail",
       says: (g, f, t) => "+" + f(proteinFor(g, PAY.small)) + " protein. The next attack has to find the way again: it comes in " +
@@ -305,7 +312,7 @@ export const EVENTS = [
     story: "A forager has carried an aphid home without a scratch on it. It is fat, it is about to give birth, and there are roots down here to put it on.",
     fact: proteinFact,
     a: { label: "Put it on the roots",
-      says: (g, f, t) => "Food ×1.10 for " + t(1200) + ".",
+      says: (g, f, t) => "Food ×1.10 for " + t(1200) + ": about +" + f(worth(g, 1.1, 1200)) + " food at today's rate.",
       act: g => addEffect(g, { id: "aphid", left: 1200, food: 1.1 }),
       told: "A lost aphid was put out to graze on the roots." },
     b: { label: "Eat it",
@@ -363,9 +370,10 @@ export const EVENTS = [
 
   { id: "caterpillar", place: "door", title: "A blue butterfly's caterpillar",
     story: "It has dropped off its flower and curled up on the trail. It smells like one of your larvae, it sounds like a queen, and it sweats honey. Everything about it is a lie.",
-    fact: (g, f) => "The brood holds " + f(g.eggs.length) + " eggs and larvae. " + proteinFact(g, f),
+    fact: (g, f) => "The brood holds " + count(g.eggs.length, "egg or larva", "eggs and larvae") + ". In store: " +
+      f(g.protein) + " protein and " + f(g.food) + " food.",
     a: { label: "Carry it to the larvae",
-      says: (g, f, t) => "Food ×1.15 for " + t(900) + ". It eats " +
+      says: (g, f, t) => "Food ×1.15 for " + t(900) + ": about +" + f(worth(g, 1.15, 900)) + " food at today's rate. It eats " +
         count(Math.min(g.eggs.length, Math.ceil(g.eggs.length * 0.3)), "egg") + " first.",
       act: g => { loseEggs(g, Math.ceil(g.eggs.length * 0.3)); addEffect(g, { id: "blue", left: 900, food: 1.15 }); },
       told: "A blue butterfly's caterpillar was carried in and raised among the larvae." },
@@ -423,7 +431,7 @@ export const EVENTS = [
       return "The colony has " + (n ? count(n, "fungus garden") : "no fungus gardens") + ". " + layFact(g, f);
     },
     a: { label: "Spread it on the gardens",
-      says: (g, f, t) => "Food ×" + compost(g).toFixed(2) + " for " + t(900) + ". Every fungus garden adds to it.",
+      says: (g, f, t) => "Food ×" + compost(g).toFixed(2) + " for " + t(900) + ": about +" + f(worth(g, compost(g), 900)) + " food at today's rate. Every fungus garden adds to it.",
       act: g => addEffect(g, { id: "compost", left: 900, food: compost(g) }),
       told: "The midden was spread on the gardens." },
     b: { label: "Heap it under the queen",
@@ -439,6 +447,7 @@ export const EVENTS = [
       says: (g, f, t) => "+" + f(foodFor(g, PAY.extra, true)) + " food. The entrance opens, and what was scratching attacks at once, worth " +
         f(attackerPower(g) * FOLLOWED) + ".",
       act: g => { giveFood(g, foodFor(g, PAY.extra, true)); setEntrance(g, false); attackNow(g); },
+      fight: true,
       told: "Something scratched at the closed entrance, and the colony opened it." },
     b: { label: "Keep it shut",
       says: (g, f) => "+" + f(foodFor(g, PAY.small)) + " food, passed in through a crack. The entrance stays closed.",
@@ -536,7 +545,8 @@ export function eventTick(game, dt, background) {
 // What one waiting event shows: its text, and what each answer would do now.
 export function describeEvent(game, entry, f, t) {
   const e = entry.event || eventById(entry.id);
-  const side = key => ({ label: e[key].label, says: e[key].says(game, f, t, entry.n || 0) });
+  const side = key => ({ label: e[key].label, says: e[key].says(game, f, t, entry.n || 0),
+    told: e[key].told, fight: !!e[key].fight });
   return { id: e.id, title: e.title, story: e.story, fact: e.fact ? e.fact(game, f, t, entry.n || 0) : "",
     shut: eventShutOut(game, e), a: side("a"), b: side("b") };
 }

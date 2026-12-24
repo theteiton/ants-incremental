@@ -1195,6 +1195,9 @@ ul { list-style: none; margin: 0; padding: 0; }
 .event-box p { margin: 0 0 12px; line-height: 1.5; }
 .event-box .event-fact { font-size: 13px; color: var(--dim); }
 .event-box .event-outcome { border-left: 2px solid var(--good); padding-left: 10px; }
+/* the answers are the buttons to look at; leaving is the quiet one */
+#eventClose { background: transparent; border: 1px solid var(--line); color: var(--dim); }
+#eventNext { background: var(--accent); color: var(--btn-text); border: 1px solid var(--accent); }
 .event-answers { display: grid; gap: 8px; margin: 0 0 14px; }
 .event-answer {
   background: var(--panel2); color: var(--text); border: 1px solid var(--accent);

@@ -11,6 +11,9 @@ const el = id => document.getElementById(id);
 // the event on the card, or what its answer came to
 let open = null;
 let done = null;
+// the last raid before an answer that brings a fight, until that fight is over
+let before = null;
+let fighting = false;
 let afterAnswer = () => {};
 
 export function eventsWaiting() {
@@ -46,7 +49,7 @@ function card() {
   const more = eventsWaiting();
   el("eventNext").hidden = !done || more === 0;
   setText(el("eventClose"), done ? "Close" : "Not now");
-  if (done) return;
+  if (done) { fight(); return; }
   const entry = waitingEvents(game).find(w => w.id === open);
   if (!entry) { box.hidden = true; return; }
   // read again every frame: the numbers are the colony's as it stands
@@ -63,6 +66,18 @@ function card() {
   }
 }
 
+function fight() {
+  if (!fighting || game.lastRaid === before || !game.lastRaid) return;
+  fighting = false;
+  const raid = game.lastRaid;
+  let dead = 0;
+  for (const id in raid.dead || {}) dead += raid.dead[id];
+  setText(el("eventFight"), (raid.won ? "The nest held it off with " : "The nest did not hold: it had ") +
+    fmt(raid.defence) + " against " + fmt(raid.power) + ". +" + fmt(raid.protein) + " protein" +
+    (raid.food > 0 ? " and +" + fmt(raid.food) + " food" : "") + ", " + fmt(dead) + (dead === 1 ? " ant" : " ants") + " lost.");
+  el("eventFight").hidden = false;
+}
+
 function show() {
   const waiting = waitingEvents(game);
   if (!waiting.length) return;
@@ -71,6 +86,8 @@ function show() {
   el("eventAnswers").hidden = false;
   el("eventFact").hidden = false;
   el("eventOutcome").hidden = true;
+  el("eventFight").hidden = true;
+  el("eventStory").hidden = false;
   el("eventModal").hidden = false;
   card();
 }
@@ -79,11 +96,14 @@ function give(key) {
   const entry = waitingEvents(game).find(w => w.id === open);
   if (!entry || done) return;
   const side = describeEvent(game, entry, fmt, fmtTime)[key];
+  before = game.lastRaid;
   if (!answerEvent(open, key)) return;
   done = key;
+  fighting = side.fight && !game.hiding;
+  el("eventStory").hidden = true;
   el("eventAnswers").hidden = true;
   el("eventFact").hidden = true;
-  setText(el("eventOutcome"), side.label + ". " + side.says);
+  setText(el("eventOutcome"), side.told + " " + side.says);
   el("eventOutcome").hidden = false;
   afterAnswer();
 }
