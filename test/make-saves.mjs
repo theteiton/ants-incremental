@@ -187,6 +187,33 @@ const train = () => {
 }
 snap("20-neighbour-column.json", "20. The neighbour's column gathers", "CRAFTED lineage, then played. The named rival colony is about to march on ground the colony holds.", () => V.foeStands(game) && !!V.foe(game).plan);
 
+// ---- the river bank, a fork, visitors and the neighbour at once. Lineage
+//      CRAFTED and the landing picked, then played with nobody answering.
+const LA = await import("../js/landing.js");
+const FO = await import("../js/forks.js");
+const EV = await import("../js/events.js");
+reset();
+seed(24);
+grantAllLineage();
+game.prestige.flightsTaken = 1;
+game.stats.flightsEver = 1;
+game.settings.ratios = { forager: 0, excavator: 0, digger: 15, nurse: 5, soldier: 8 };
+LA.landAt(game, G.landingOffers().find(o => o.habitat === "river"), true);
+{
+  const ready = () => V.foeStands(game) && FO.currentFork(game) && EV.waitingEvents(game).length >= 2 &&
+    game.landing.phase === "calm" && game.landing.wet === 0 && game.landing.clock < 200 && game.landing.clock > 120;
+  const r = play(4 * 3600, { hand: true, stop: () => {
+    train();
+    const l = game.landing;
+    if (l.phase === "rising" && l.clock < 20) G.setEntrance(true);
+    if (l.phase === "silt") G.setEntrance(false);
+    return ready();
+  } });
+  if (!ready()) throw new Error("the five ideas never stood together");
+  if (r.problems.length) throw new Error("five ideas: " + r.problems[0]);
+}
+snap("21-all-five-ideas.json", "21. River bank, a fork, visitors and the neighbour", "CRAFTED lineage and landing, then played. The river rises within a few minutes, the shaft waits at a fork, visitors wait at the entrance and the neighbour stands in the Territory.", () => LA.habitatOf(game) === "river" && !!FO.currentFork(game) && EV.waitingEvents(game).length >= 2);
+
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 
 // read each one back through the game's own load path

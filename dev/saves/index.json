@@ -98,5 +98,10 @@
   "file": "20-neighbour-column.json",
   "name": "20. The neighbour's column gathers",
   "about": "CRAFTED lineage, then played. The named rival colony is about to march on ground the colony holds."
+ },
+ {
+  "file": "21-all-five-ideas.json",
+  "name": "21. River bank, a fork, visitors and the neighbour",
+  "about": "CRAFTED lineage and landing, then played. The river rises within a few minutes, the shaft waits at a fork, visitors wait at the entrance and the neighbour stands in the Territory."
  }
 ]
