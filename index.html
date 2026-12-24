@@ -4,40 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ants-incremental</title>
-<link rel="stylesheet" href="style.css?v=20261224a">
-<!-- Every file carries ?v=: bump it on every deploy, and list a new js file
+<link rel="stylesheet" href="style.css?v=20261224i">
+<!-- Every file carries ?v=20261224i: bump it on every deploy, and list a new js file
      here, or a returning browser mixes new html with cached old modules. -->
 <script type="importmap">
 { "imports": {
-  "./js/achievements.js": "./js/achievements.js?v=20261224a",
-  "./js/ants.js": "./js/ants.js?v=20261224a",
-  "./js/atlas.js": "./js/atlas.js?v=20261224a",
-  "./js/bestiary.js": "./js/bestiary.js?v=20261224a",
-  "./js/challenges.js": "./js/challenges.js?v=20261224a",
-  "./js/dev.js": "./js/dev.js?v=20261224a",
-  "./js/devlog.js": "./js/devlog.js?v=20261224a",
-  "./js/dig.js": "./js/dig.js?v=20261224a",
-  "./js/nestmap.js": "./js/nestmap.js?v=20261224a",
-  "./js/game.js": "./js/game.js?v=20261224a",
-  "./js/hunt.js": "./js/hunt.js?v=20261224a",
-  "./js/instincts.js": "./js/instincts.js?v=20261224a",
-  "./js/library.js": "./js/library.js?v=20261224a",
-  "./js/matriline.js": "./js/matriline.js?v=20261224a",
-  "./js/names.js": "./js/names.js?v=20261224a",
-  "./js/panels.js": "./js/panels.js?v=20261224a",
-  "./js/prestige.js": "./js/prestige.js?v=20261224a",
-  "./js/raids.js": "./js/raids.js?v=20261224a",
-  "./js/regions.js": "./js/regions.js?v=20261224a",
-  "./js/save.js": "./js/save.js?v=20261224a",
-  "./js/species.js": "./js/species.js?v=20261224a",
-  "./js/sprites.js": "./js/sprites.js?v=20261224a",
-  "./js/supercolony.js": "./js/supercolony.js?v=20261224a",
-  "./js/terrain.js": "./js/terrain.js?v=20261224a",
-  "./js/territory.js": "./js/territory.js?v=20261224a",
-  "./js/trophies.js": "./js/trophies.js?v=20261224a",
-  "./js/ui.js": "./js/ui.js?v=20261224a",
-  "./js/upgrades.js": "./js/upgrades.js?v=20261224a",
-  "./js/worldmap.js": "./js/worldmap.js?v=20261224a"
+  "./js/achievements.js": "./js/achievements.js?v=20261224i",
+  "./js/ants.js": "./js/ants.js?v=20261224i",
+  "./js/atlas.js": "./js/atlas.js?v=20261224i",
+  "./js/bestiary.js": "./js/bestiary.js?v=20261224i",
+  "./js/challenges.js": "./js/challenges.js?v=20261224i",
+  "./js/dev.js": "./js/dev.js?v=20261224i",
+  "./js/devlog.js": "./js/devlog.js?v=20261224i",
+  "./js/dig.js": "./js/dig.js?v=20261224i",
+  "./js/nestmap.js": "./js/nestmap.js?v=20261224i",
+  "./js/game.js": "./js/game.js?v=20261224i",
+  "./js/hunt.js": "./js/hunt.js?v=20261224i",
+  "./js/landing.js": "./js/landing.js?v=20261224i",
+  "./js/landingui.js": "./js/landingui.js?v=20261224i",
+  "./js/instincts.js": "./js/instincts.js?v=20261224i",
+  "./js/library.js": "./js/library.js?v=20261224i",
+  "./js/matriline.js": "./js/matriline.js?v=20261224i",
+  "./js/names.js": "./js/names.js?v=20261224i",
+  "./js/panels.js": "./js/panels.js?v=20261224i",
+  "./js/prestige.js": "./js/prestige.js?v=20261224i",
+  "./js/raids.js": "./js/raids.js?v=20261224i",
+  "./js/regions.js": "./js/regions.js?v=20261224i",
+  "./js/save.js": "./js/save.js?v=20261224i",
+  "./js/species.js": "./js/species.js?v=20261224i",
+  "./js/sprites.js": "./js/sprites.js?v=20261224i",
+  "./js/supercolony.js": "./js/supercolony.js?v=20261224i",
+  "./js/terrain.js": "./js/terrain.js?v=20261224i",
+  "./js/territory.js": "./js/territory.js?v=20261224i",
+  "./js/trophies.js": "./js/trophies.js?v=20261224i",
+  "./js/ui.js": "./js/ui.js?v=20261224i",
+  "./js/upgrades.js": "./js/upgrades.js?v=20261224i",
+  "./js/worldmap.js": "./js/worldmap.js?v=20261224i"
 } }
 </script>
 </head>
@@ -78,6 +80,11 @@
 </p>
 
 <main>
+  <div class="land-strip" id="landStrip" hidden>
+    <b id="landName"></b>
+    <span id="landText"></span>
+    <button id="landDo" hidden></button>
+  </div>
   <div class="columns">
   <div class="col status">
   <section class="panel queen-panel" id="queenPanel">
@@ -169,6 +176,7 @@
     <p id="digNext"></p>
     <h2>Rooms</h2>
     <p class="dim">Each room answers one thing the colony needs. A room marked as holding the colony back is the one to build next.</p>
+    <p id="roomSpaces" hidden></p>
     <div id="roomList"></div>
     <h2>The entrance</h2>
     <p class="dim" id="entranceText"></p>
@@ -629,9 +637,11 @@
 </div>
 
 <div class="modal" id="flightModal" hidden>
-  <div class="modal-box">
+  <div class="modal-box flight-box">
     <h2>Take the Nuptial Flight?</h2>
     <p id="flightModalDetail"></p>
+    <h3>Where she comes down</h3>
+    <div id="landOffers" role="radiogroup" aria-label="Where she comes down"></div>
     <div class="modal-actions">
       <button id="flightCancel">Cancel</button>
       <button id="flightConfirm" class="danger">Take Flight</button>
@@ -639,6 +649,6 @@
   </div>
 </div>
 
-<script type="module" src="js/ui.js?v=20261224a"></script>
+<script type="module" src="js/ui.js?v=20261224i"></script>
 </body>
 </html>

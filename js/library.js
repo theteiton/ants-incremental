@@ -12,6 +12,7 @@ import { huntUnlocked, heldCells, AREAS, CELLS, RINGS, TIER_YIELD,
 import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
 import { MONSTERS, BANDS } from "./bestiary.js";
 import { digUnlocked, closeResearchReady } from "./dig.js";
+import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
 
 // The colony's own record of what the words mean. Raised because a playtester
 // who had reached 187,000 ants said he understood "less than half" of what the
@@ -259,6 +260,30 @@ export const LIBRARY = [
     short: "At a thousand ants the queen takes wing. The colony disperses and a daughter founds the next one.",
     done: game => (game.prestige.flightsTaken || 0) > 0,
     full: "It pays Royal Jelly based on the colony standing at the moment of the flight, so pushing further genuinely pays more. Food, ants, brood, bought adaptations and the raid record all reset; achievements, peaks, jelly and the Royal Lineage do not." },
+
+  { id: "landing", group: "prestige", term: "Where she lands",
+    known: game => runPeakCount(game, "population") >= 1000 || habitatOf(game) !== null,
+    short: "At each nuptial flight the queen is offered three places to come down, and each kind of land has one rule of its own.",
+    done: game => habitatOf(game) !== null,
+    full: "Each offer is a real land, already rolled, so what is said about its ground and its creatures is what will be there. The three stay the same until she flies. The rule lasts as long as the colony does, and the line at the top of the page says what the land is doing. The first colony, a trial and the start of a new matriline stand on ordinary land with no rule." },
+
+  { id: "river", group: "prestige", term: "Riverbank",
+    known: game => habitatOf(game) === "river",
+    short: "The river rises every " + Math.round((RIVER.calm + RIVER.rising + RIVER.flood + RIVER.silt) / 60) + " minutes. An open entrance lets it in.",
+    done: game => habitatOf(game) === "river" && game.landing.times > 0,
+    full: "There are " + RIVER.rising + " seconds of warning, and the water stands for " + RIVER.flood + ". Closed, the nest stays dry but gathers nothing outside. Open, the flood takes a quarter of the brood and " + Math.round(RIVER.ants * 100) + "% of the workers, and nothing hatches, mines or digs for " + RIVER.wet / 60 + " minutes, though the drowned insects it carries in are worth protein. Either way the bank is rich once the river falls: food from outside is doubled until it is calm again, so the entrance is worth opening at once." },
+
+  { id: "hills", group: "prestige", term: "Hills",
+    known: game => habitatOf(game) === "hills",
+    short: "The nest is cut into rock. Every room needs a space, and only a deeper shaft opens more.",
+    done: game => habitatOf(game) === "hills" && spacesFree(game) < 1 && (game.dig.depth || 0) > 0,
+    full: "There are " + HILLS.spaces + " spaces at the start and one more for every 10 cm. Digging takes " + HILLS.work + " times the work, so diggers decide how large this nest can be, and working faces, which hold the diggers, use up spaces of their own. Nest Memory only cuts galleries here, when the nest is full; what every other space becomes is yours to choose. Diggers mine " + HILLS.mine + " times as much, rooms cost half, and relics and empty chambers turn up twice as often. Excavators cut a little too." },
+
+  { id: "farmland", group: "prestige", term: "Farmland",
+    known: game => habitatOf(game) === "farmland",
+    short: "The plough passes every " + FARM.every / 60 + " minutes and takes all held ground with it.",
+    done: game => habitatOf(game) === "farmland" && game.landing.times > 0,
+    full: "After a pass the Doorstep is empty and open: a column walks onto a region without a fight, unless a boss guards it. Held regions pay double, and few creatures wander in. At the next pass everything goes but the bosses, who live at the field's edge. Guards posted out there walk home by themselves; a column caught outside loses a third of its fighters, so call them back in the last two minutes." },
 
   { id: "jelly", group: "prestige", term: "Royal Jelly",
     known: game => (game.prestige.royalJellyTotal || 0) > 0 || runPeakCount(game, "population") >= 500,

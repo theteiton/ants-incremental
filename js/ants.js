@@ -1,4 +1,5 @@
 import { traitFood, traitCap, traitBrood, traitEgg } from "./supercolony.js";
+import { landHatchMult } from "./landing.js";
 import { digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
   roomPopCap, roomBroodCap } from "./dig.js";
 import {
@@ -1129,7 +1130,8 @@ export function populationCap(game) {
 }
 
 export function hatchRate(game) {
-  return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game);
+  return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game) *
+    landHatchMult(game);
 }
 
 export function slotsPerNanitic(game) {
