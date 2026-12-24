@@ -207,7 +207,7 @@ import {
 } from "./achievements.js";
 import { drawSprite, spriteFor } from "./sprites.js";
 import { drawNest } from "./nestmap.js";
-import { buildForks, renderForks, deepShown, wayText } from "./forksui.js";
+import { buildForks, renderForks, nestHeight, wayText } from "./forksui.js";
 import { deepProtein, deepWaiting, fishers, nextLayerWork } from "./forks.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
   libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
@@ -2948,9 +2948,9 @@ function drawNestMap() {
   nestDrawnAt = now;
   const ratio = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
   const w = Math.max(240, Math.min(1440, Math.round((canvas.clientWidth || 320) * ratio)));
-  const tall = deepShown(game);
-  const h = Math.round(w * (tall ? 1.3 : 0.75));
-  if (canvas.__tall !== tall) { canvas.__tall = tall; canvas.classList.toggle("deep", tall); }
+  const tall = nestHeight(game);
+  const h = Math.round(w * tall);
+  if (canvas.__tall !== tall) { canvas.__tall = tall; canvas.style.aspectRatio = "1 / " + tall; }
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
   drawNest(canvas.getContext("2d"), game, w, h, now);
