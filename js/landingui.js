@@ -1,5 +1,5 @@
-// The choice of landing place at the nuptial flight, and the strip under the
-// queen that says what the land is doing. The rules are in landing.js; this
+// The choice of landing place at the nuptial flight, and the strip above every
+// tab that says what the land is doing. The rules are in landing.js; this
 // only shows them, and the one button it has presses what the Dig tab already
 // offers.
 
@@ -134,7 +134,7 @@ function riverState(L) {
   }
   if (L.phase === "flood") {
     return { text: L.soaked ? "The water is in the nest. It falls in " + time + "." + lastText(L.last)
-      : "The water stands at the closed entrance. It falls in " + time + ". Opening now lets it in.", alert: L.soaked };
+      : "The water stands at the closed entrance. It falls in " + time + ". Opening now lets it in." };
   }
   if (L.phase === "silt") {
     return { text: "The river has fallen. Food from outside is doubled for " + time + "." +
@@ -149,8 +149,7 @@ function hillState() {
   if (!digUnlocked(game)) return { text: "The nest is cut into rock. Each room will need a space." };
   const free = spacesFree(game);
   return { text: roomsCut(game) + " of " + roomSpaces(game) + " spaces in the rock are used. The next opens at " +
-    nextSpaceAt(game) * LAYER_CM + " cm" + (free > 0 ? "; the Dig tab is where you choose what a free one becomes." : "; more diggers reach it sooner."),
-  alert: free > 0 };
+    nextSpaceAt(game) * LAYER_CM + " cm" + (free > 0 ? "; the Dig tab is where you choose what a free one becomes." : "; more diggers reach it sooner.") };
 }
 
 function farmState(L) {

@@ -265,7 +265,7 @@ export const LIBRARY = [
     known: game => runPeakCount(game, "population") >= 1000 || habitatOf(game) !== null,
     short: "At each nuptial flight the queen is offered three places to come down, and each kind of land has one rule of its own.",
     done: game => habitatOf(game) !== null,
-    full: "Each offer is a real land, already rolled, so what is said about its ground and its creatures is what will be there. The three stay the same until she flies. The rule lasts as long as the colony does, and the line under the queen says what the land is doing. The first colony, a trial and the start of a new matriline stand on ordinary land with no rule." },
+    full: "Each offer is a real land, already rolled, so what is said about its ground and its creatures is what will be there. The three stay the same until she flies. The rule lasts as long as the colony does, and the line at the top of the page says what the land is doing. The first colony, a trial and the start of a new matriline stand on ordinary land with no rule." },
 
   { id: "river", group: "prestige", term: "Riverbank",
     known: game => habitatOf(game) === "river",

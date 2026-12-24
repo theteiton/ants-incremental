@@ -1187,16 +1187,16 @@ ul { list-style: none; margin: 0; padding: 0; }
   background: var(--hover);
 }
 
-/* What the land she chose is doing, always in view under the queen. */
+/* What the land she chose is doing, over every tab. It stays under the header
+   while it wants something done. */
 .land-strip {
   display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap;
-  flex: 1 1 100%;
-  padding: 8px 12px; font-size: 13px; line-height: 1.45;
+  margin: 0 0 12px; padding: 8px 12px; font-size: 13px; line-height: 1.45;
   background: var(--panel2); border: 1px solid var(--line);
   border-left: 3px solid var(--good); border-radius: 6px; color: var(--text);
 }
 .land-strip[hidden] { display: none; }
-.land-strip.alert { border-color: var(--accent); }
+.land-strip.alert { border-color: var(--accent); position: sticky; top: calc(var(--header-h, 72px) + 6px); z-index: 4; }
 .land-strip span { flex: 1 1 180px; }
 .modal-box.flight-box { max-width: 560px; max-height: 88vh; overflow-y: auto; }
 .flight-box h3 { margin: 14px 0 8px; font-size: 14px; color: var(--text); }
