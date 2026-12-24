@@ -6,7 +6,9 @@ import { inRoster, monsterById } from "./bestiary.js";
 import { sealedActive } from "./challenges.js";
 import { nomadic } from "./matriline.js";
 import { nestFlooded, landDigSpeed, landExtraCrew, landFindMult, landMineMult, landRoomCostMult,
-  landSurfaceMult, spacesFree } from "./landing.js";
+  landSurfaceMult, spacesFree, steadyLand } from "./landing.js";
+import { AIR, airEgg, airFood, airHatch, airStrength, outerRooms, ownSpot, roomAt, settleRooms, spotOpen,
+  withMove, withRoom } from "./humid.js";
 import { deepStrength, deepTick, forkWaits, gardenPoints, layerDone, legFinds, nextLayerWork, oldFaces,
   rootWorkers, shutInMult } from "./forks.js";
 import { eventLayMult } from "./events.js";
@@ -37,7 +39,8 @@ import { foundingQueens } from "./alates.js";
 // - Rooms: every room answers one need. Galleries hold the population, brood
 //   rooms the eggs that develop at once, the royal chamber the laying rate, the
 //   workings the mining places, the fungus garden food, the guard chamber
-//   fighting strength. Each costs `growth` times the last.
+//   fighting strength. Each costs `growth` times the last. All but the working
+//   faces stand on a spot of the nest map, and the spot matters (humid.js).
 // Below 2 m the shaft forks (forks.js).
 // Everything here is per run and per nest.
 
@@ -51,6 +54,8 @@ const LAY_BASE = 0.5;
 const LAY_STORE = 60;
 const LAY_STORE_MIN = 10;
 const GARDEN_DEPTH = 5;
+const MOVE_SECONDS = 20;
+const MOVE_MIN = 50;
 // `unlock` says when the need the room answers first shows up
 export const ROOMS = {
   gallery: { name: "Gallery", base: 300, cost: 500, growth: 4,
@@ -62,12 +67,12 @@ export const ROOMS = {
   workings: { name: "Working faces", one: "a working face", base: MINE_PLACES, step: 2, cost: 500, growth: 8,
     unlock: game => isUnlocked(game, "digger"),
     text: "Faces cut into the shaft wall. Each one doubles how many ants can mine at once." },
-  garden: { name: "Fungus garden", add: 0.1, cost: 5000, growth: 4,
+  garden: { name: "Fungus garden", cost: 5000, growth: 4,
     unlock: game => ((game.dig && game.dig.depth) || 0) >= GARDEN_DEPTH,
-    text: "A bed of cultivated fungus. Each one adds 10% to all food." },
-  guard: { name: "Guard chamber", add: 0.1, cost: 20000, growth: 4,
+    text: "A bed of cultivated fungus. Each one adds 6% to all food, and up to 18% where it is wet." },
+  guard: { name: "Guard chamber", cost: 20000, growth: 4,
     unlock: game => raidsUnlocked(game),
-    text: "Soldiers posted in the inner galleries. Each one adds 10% fighting strength." }
+    text: "Soldiers posted below. Each one adds 6% fighting strength, and up to 18% close to the entrance." }
 };
 export const ROOM_KINDS = Object.keys(ROOMS);
 const GRANTED = ["gallery", "brood", "royal", "workings"];
@@ -275,12 +280,12 @@ export function roomBroodCap(game) {
 
 export function roomFoodMult(game) {
   if (digBarred(game)) return 1;
-  return 1 + (ROOMS.garden.add + gardenPoints(game)) * ((game.dig && game.dig.garden) || 0);
+  return 1 + airFood(game) + gardenPoints(game) * ((game.dig && game.dig.garden) || 0);
 }
 
 export function roomCombatMult(game) {
   if (digBarred(game)) return 1;
-  return 1 + ROOMS.guard.add * ((game.dig && game.dig.guard) || 0);
+  return 1 + airStrength(game);
 }
 
 // A colony saved before rooms existed gets the rooms its nest already is, so
@@ -308,6 +313,7 @@ export function grantRoomsForSave(game, readCap, readBrood) {
   if (typeof d.garden !== "number") d.garden = 0;
   if (typeof d.guard !== "number") d.guard = 0;
   if (typeof d.queen !== "number") d.queen = layStore(game);
+  settleRooms(game);
 }
 
 export function roomCost(game, kind) {
@@ -316,13 +322,42 @@ export function roomCost(game, kind) {
   return room.cost * Math.pow(room.growth, n) * landRoomCostMult(game);
 }
 
-export function buildRoom(game, kind) {
+// What laying costs in the royal chambers' air, as a share of the plain price.
+export function roomEggMult(game) {
+  return digBarred(game) ? 1 : airEgg(game);
+}
+
+// `spot` is a place on the nest map (humid.js). Without one, or with one that
+// cannot be used, the colony takes one itself; with none free the
+// room goes into the outer nest. Working faces are cut at the shaft's foot and
+// need no spot.
+export function buildRoom(game, kind, spot) {
   if (!ROOMS[kind] || digBarred(game) || !roomOpen(game, kind) || spacesFree(game) < 1) return false;
   const d = digState(game);
   const cost = roomCost(game, kind);
   if (game.food < cost) return false;
   game.food -= cost;
+  if (AIR[kind]) {
+    settleRooms(game);
+    const free = spotOpen(game, spot) && !roomAt(game, spot);
+    d.rooms = withRoom(game, kind, free ? spot : ownSpot(game, kind));
+  }
   d[kind] = (d[kind] || 0) + 1;
+  return true;
+}
+
+// Moving a room, or two that change places, costs time and not a price that
+// climbs with the rooms: MOVE_SECONDS of the colony's food for each one moved.
+export function moveCost(game, to) {
+  return Math.max(MOVE_MIN, foodPerSecond(steadyLand(game)) * MOVE_SECONDS) * (roomAt(game, to) ? 2 : 1);
+}
+
+export function moveRoom(game, from, to) {
+  if (digBarred(game) || from === to || !roomAt(game, from) || !spotOpen(game, to)) return false;
+  const cost = moveCost(game, to);
+  if (game.food < cost) return false;
+  game.food -= cost;
+  digState(game).rooms = withMove(game, from, to);
   return true;
 }
 
@@ -369,7 +404,7 @@ function hasRelic(game, id) {
 
 export function digHatchMult(game) {
   const spring = game.dig && game.dig.spring > 0 ? SPRING_MULT : 1;
-  return spring * (hasRelic(game, "amber") ? 1.1 : 1);
+  return spring * (hasRelic(game, "amber") ? 1.1 : 1) * (digBarred(game) ? 1 : airHatch(game));
 }
 
 export function digBroodMult(game) {
@@ -518,6 +553,7 @@ export function digTick(game, dt) {
     openLayer(game, d, d.depth);
     d.depth++;
     if (d.depth * LAYER_CM > (game.stats.deepestDig || 0)) game.stats.deepestDig = d.depth * LAYER_CM;
+    if (outerRooms(game).length) settleRooms(game);
     if (layerDone(game) || d.blocked > 0) {
       d.work = 0;
       break;

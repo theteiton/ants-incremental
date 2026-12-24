@@ -207,12 +207,14 @@ import {
 } from "./achievements.js";
 import { drawSprite, spriteFor } from "./sprites.js";
 import { buildEvents, closeEvent, eventsWaiting, renderEvents } from "./eventsui.js";
-import { drawNest } from "./nestmap.js";
+import { drawNest, nestShape } from "./nestmap.js";
+import { buildNest, kindAir, nestMarks, renderNest, roomGain, startPlacing } from "./humidui.js";
+import { AIR } from "./humid.js";
 import { offerLands, pickedLand, renderLand } from "./landingui.js";
 import { buildQueens, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
 import { foundingQueens, queensFrom, queensReady } from "./alates.js";
 import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew } from "./landing.js";
-import { buildForks, renderForks, nestHeight, wayText } from "./forksui.js";
+import { buildForks, renderForks, wayText } from "./forksui.js";
 import { deepProtein, deepWaiting, fishers, nextLayerWork } from "./forks.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
   libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
@@ -2866,8 +2868,9 @@ function buildDig() {
     const text = document.createElement("span");
     const button = document.createElement("button");
     const one = ROOMS[kind].one || (/^[aeiou]/i.test(ROOMS[kind].name) ? "an " : "a ") + ROOMS[kind].name.toLowerCase();
-    button.textContent = "Build " + one;
-    button.onclick = () => { buildRoom(kind); render(); };
+    // a room with a spot on the map is built from there (humidui.js)
+    button.textContent = (AIR[kind] ? "Place " : "Build ") + one;
+    button.onclick = () => { if (AIR[kind]) startPlacing(kind); else buildRoom(kind); render(); };
     row.appendChild(text);
     row.appendChild(button);
     list.appendChild(row);
@@ -2879,7 +2882,6 @@ function buildDig() {
 
 // What each room does now, and whether it is the one holding the colony back.
 function roomState(kind) {
-  const pct = x => "+" + Math.round((x - 1) * 100) + "%";
   if (kind === "gallery") {
     const cap = roomPopCap(game);
     return { now: "room for " + (isFinite(cap) ? fmt(cap) : "any number of") + " ants",
@@ -2896,8 +2898,7 @@ function roomState(kind) {
   if (kind === "workings") {
     return { now: fmt(minePlaces(game)) + " places to mine", binds: diggers(game) > minePlaces(game) };
   }
-  if (kind === "garden") return { now: "food " + pct(roomFoodMult(game)), binds: false };
-  return { now: "fighting strength " + pct(roomCombatMult(game)), binds: false };
+  return { now: "", binds: false };
 }
 
 function renderRooms(d, barred) {
@@ -2918,8 +2919,10 @@ function renderRooms(d, barred) {
     setHidden(r.row, !open);
     if (!open) continue;
     const st = roomState(kind);
-    setText(r.text, ROOMS[kind].name + ": " + fmt(d[kind] || 0) + " built, " + st.now +
-      " · next " + fmt(roomCost(game, kind)) + " food" + (full ? " and a free space" : "") + (st.binds && !barred ? " · holding the colony back" : ""));
+    const gain = barred ? null : roomGain(game, kind);
+    setText(r.text, ROOMS[kind].name + ": " + [fmt(d[kind] || 0) + " built", st.now, AIR[kind] && !barred ? kindAir(game, kind) : ""].filter(Boolean).join(", ") +
+      " · next " + fmt(roomCost(game, kind)) + " food" + (full ? " and a free space" : "") +
+      (barred ? "" : st.binds ? " · holding the colony back" : gain.more ? "" : " · another adds " + gain.text));
     r.text.title = ROOMS[kind].text;
     r.button.disabled = !!barred || full || game.food < roomCost(game, kind);
   }
@@ -2935,17 +2938,19 @@ function drawNestMap() {
   if (now - nestDrawnAt < 50) return;
   nestDrawnAt = now;
   const ratio = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
-  const w = Math.max(240, Math.min(1440, Math.round((canvas.clientWidth || 320) * ratio)));
-  const tall = nestHeight(game);
-  const h = Math.round(w * tall);
-  if (canvas.__tall !== tall) { canvas.__tall = tall; canvas.style.aspectRatio = "1 / " + tall; }
+  const wide = canvas.clientWidth || 320;
+  const w = Math.max(240, Math.min(1440, Math.round(wide * ratio)));
+  const tall = nestShape(game, wide).height;
+  const h = Math.round(tall * w / wide);
+  if (canvas.__tall !== tall) { canvas.__tall = tall; canvas.style.height = tall + "px"; }
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
-  drawNest(canvas.getContext("2d"), game, w, h, now);
+  drawNest(canvas.getContext("2d"), game, w, h, now, w / wide, nestMarks(game));
 }
 
 function renderDig() {
   drawNestMap();
+  renderNest(game, el("nestMap").clientWidth || 320);
   const d = digState(game);
   const cm = d.depth * LAYER_CM;
   setText(el("digDepth"), d.depth > 0 ? fmtDepth(cm) + " down" : "At the surface");
@@ -3881,6 +3886,7 @@ buildReadoutHelp();
 buildTabs();
 buildDig();
 buildForks(render);
+buildNest(render);
 buildEvents(render);
 buildCasteChoice();
 buildAnts(render);

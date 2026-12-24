@@ -1,6 +1,7 @@
 import { RAID_INTERVAL } from "./raids.js";
 import { cleanLanding } from "./landing.js";
 import { cleanAlates } from "./alates.js";
+import { cleanRooms } from "./humid.js";
 
 export const SAVE_KEY = "ants_save_v9";
 export const LEGACY_SAVE_KEYS = ["ants_save_v8", "ants_save_v7", "ants_save_v6", "ants_save_v5", "ants_save_v4", "ants_save_v3", "ants_save_v2", "ants_save_v1"];
@@ -261,6 +262,11 @@ export function applySave(game, fresh, data) {
     return d;
   };
   game.dig = data.dig && typeof data.dig === "object" ? data.dig : surface();
+  // where the rooms stand; a save from before the map has no list and gets one
+  // when load() settles its rooms (humid.js)
+  for (const n of [game].concat(Array.isArray(game.nests) ? game.nests : [])) {
+    if (n && n.dig && "rooms" in n.dig) n.dig.rooms = cleanRooms(n.dig.rooms);
+  }
   if (Array.isArray(game.nests)) {
     for (const n of game.nests) if (n && typeof n === "object" && !n.dig) n.dig = surface();
     // the same rule for the nest's own events (events.js makes a blank one)

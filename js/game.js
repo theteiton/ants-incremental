@@ -141,7 +141,7 @@ import { broodStage, broodFedShare, LARVA_SPAN, BROOD_STAGES,
   bigForagerRoster } from "./ants.js";
 import { monsterById } from "./bestiary.js";
 import { digTick, entranceClosed, researchClose as research, setEntrance as entrance,
-  buildRoom as build, roomPopCap, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
+  buildRoom as build, moveRoom as move, roomPopCap, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
   minePlaces, roomOpen, digBarred } from "./dig.js";
 import * as forks from "./forks.js";
 import { answerEvent as answer, eventTick, eventTold } from "./events.js";
@@ -1233,8 +1233,12 @@ export function setEntrance(closed) {
   return entrance(game, closed);
 }
 
-export function buildRoom(kind) {
-  return build(game, kind);
+export function buildRoom(kind, spot) {
+  return build(game, kind, spot);
+}
+
+export function moveRoom(from, to) {
+  return settled(move(game, from, to));
 }
 
 // what the player settles below 2 m (forks.js); each is kept at once

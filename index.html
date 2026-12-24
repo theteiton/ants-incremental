@@ -25,6 +25,8 @@
   "./js/events.js": "./js/events.js?v=20261224l",
   "./js/eventsui.js": "./js/eventsui.js?v=20261224l",
   "./js/game.js": "./js/game.js?v=20261224l",
+  "./js/humid.js": "./js/humid.js?v=20261224l",
+  "./js/humidui.js": "./js/humidui.js?v=20261224l",
   "./js/hunt.js": "./js/hunt.js?v=20261224l",
   "./js/landing.js": "./js/landing.js?v=20261224l",
   "./js/landingui.js": "./js/landingui.js?v=20261224l",
@@ -190,14 +192,24 @@
       <p class="dim" id="forkText"></p>
       <div class="fork-ways" id="forkWays"></div>
     </div>
-    <canvas id="nestMap" class="nest-map" role="img" aria-label="The nest seen from the side"></canvas>
+    <div id="nestBox" class="nest-box">
+      <div class="nest-frame">
+        <canvas id="nestMap" class="nest-map" role="img" aria-label="The nest seen from the side"></canvas>
+        <div id="nestSpots"></div>
+      </div>
+      <div id="nestCard" class="nest-card">
+        <b id="nestTitle" hidden></b>
+        <span id="nestText"></span>
+        <div class="nest-acts" id="nestActs"></div>
+      </div>
+    </div>
     <p id="digCrew"></p>
     <span class="bar dig-bar"><i id="digProgress"></i></span>
     <p id="digNext"></p>
     <h2 id="placesHead" hidden>Places below</h2>
     <div id="placeList"></div>
     <h2>Rooms</h2>
-    <p class="dim">Each room answers one thing the colony needs. A room marked as holding the colony back is the one to build next.</p>
+    <p class="dim">Each room answers one thing the colony needs. A room marked as holding the colony back is the one to build next. Press one, then choose its spot on the map: the blue in a spot stands as high as the spot is damp.</p>
     <p id="roomSpaces" hidden></p>
     <div id="roomList"></div>
     <h2>The entrance</h2>

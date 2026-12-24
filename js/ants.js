@@ -3,7 +3,7 @@ import { landHatchMult } from "./landing.js";
 import { eventFoodMult, eventHatchMult } from "./events.js";
 import { foundingQueens, queenBroodMult } from "./alates.js";
 import { digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
-  roomPopCap, roomBroodCap } from "./dig.js";
+  roomPopCap, roomBroodCap, roomEggMult } from "./dig.js";
 import { rootFood } from "./forks.js";
 import {
   instinctBaseCap, instinctBrood, instinctHatch, instinctOfflineHours, instinctEggCost
@@ -1226,7 +1226,7 @@ export function eggCurve(game, casteId) {
 function eggBase(game, curve) {
   if (!game) return curve.base;
   return curve.base * eggCostMultiplier(game) * instinctEggCost(game) *
-    passiveEggCost(game) * territoryEgg(game) * trophyEgg(game);
+    passiveEggCost(game) * territoryEgg(game) * trophyEgg(game) * roomEggMult(game);
 }
 
 export function eggPrice(casteId, n, game) {

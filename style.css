@@ -1469,7 +1469,27 @@ body.map-open { overflow: hidden; }
 }
 :root[data-screen="compact"] nav.tabs button.active { background: var(--panel2); color: var(--text); }
 
-.nest-map { display: block; width: 100%; max-width: 720px; aspect-ratio: 4 / 3; margin: 8px 0; border-radius: 6px; }
+.nest-box { max-width: 720px; margin: 8px 0; scroll-margin-top: calc(var(--header-h, 72px) + 8px); }
+.nest-frame { position: relative; }
+.nest-map { display: block; width: 100%; height: 240px; border-radius: 6px; }
+.nest-spot {
+  position: absolute; padding: 0; min-height: 0; background: transparent; border: 0; border-radius: 7px;
+  touch-action: manipulation;
+}
+.nest-spot:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+.nest-spot:disabled { opacity: 1; cursor: default; }
+.nest-spot:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.nest-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin-top: 8px; font-size: 13px;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 6px;
+}
+/* while a spot is being chosen the card stays in sight, above the menu a small
+   screen keeps along its foot */
+.nest-card.busy { position: sticky; bottom: 8px; z-index: 5; border-color: var(--accent); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3); }
+:root[data-screen="compact"] .nest-card.busy { bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+.nest-card [hidden] { display: none; }
+.nest-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.nest-acts button { min-height: 40px; }
 .fork-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .fork-way { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
 .fork-way button { margin-top: auto; align-self: flex-start; }

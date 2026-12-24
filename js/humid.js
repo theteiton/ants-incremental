@@ -1,0 +1,300 @@
+// Where the rooms stand, and how damp it is there.
+//
+// The nest map is a grid: COLS spots to a row, two either side of the shaft,
+// and a new row for every 20 cm dug. Every spot has a dampness of its own, read
+// from the land seed, so each run's ground is different: damper with depth as a
+// rule, but with wet veins, dry pockets, one side wetter than the other, and
+// stone where nothing can be cut.
+//
+// Each kind of room does its old work wherever it stands. What the place adds:
+//   gallery  dry        its stores keep: a little more food
+//   brood    damp       eggs develop faster
+//   royal    in between every egg costs less food
+//   garden   wet        6% more food in the wrong air, 18% in the right one
+//   guard    by the door, whatever the damp: 6% strength far below, 18% at the top
+// Humidity is only ever a property of a place. Nothing is stored or spent.
+//
+// Rooms change the air next to them: a garden makes the spots beside, above and
+// below it damper, a gallery drier.
+//
+// A room is { k: kind, s: spot }, in game.dig.rooms, per run and per nest; s is
+// -1 for one with no place (every open spot was taken), which stands in the
+// outer nest, works as before and gains nothing from the air. `o` marks a room
+// a save had before the map: it never pays less than it did then. The array is
+// REPLACED on every change, never edited, because the sums are kept per array.
+//
+// A leaf like landing.js: it knows nothing of prices. dig.js builds and moves.
+
+import { landRng } from "./terrain.js";
+import { habitatOf, landSeed } from "./landing.js";
+
+export const COLS = 4;
+export const ROWS = 12;
+export const LAYERS_PER_ROW = 2;
+const FIRST_ROWS = 2;
+
+// `want` is the damp a room likes, `fade` how far outside it the gain is gone.
+// exported so the balance sims can try other values
+export const AIR = {
+  gallery: { want: [0, 35], fade: 22, pays: "food", base: 0, gain: 0.04 },
+  brood: { want: [55, 75], fade: 18, pays: "hatch", base: 0, gain: 0.08 },
+  royal: { want: [40, 56], fade: 16, pays: "egg", base: 0, gain: 0.03 },
+  garden: { want: [78, 100], fade: 28, pays: "food", base: 0.06, gain: 0.12 },
+  guard: { rows: [1, 7], pays: "strength", base: 0.06, gain: 0.12 }
+};
+export const PLACED = Object.keys(AIR);
+export const BREATH = { garden: 8, gallery: -8 };
+const EGG_LEAST = 0.6;
+// what a save's rooms paid before they had a place, as a share of `gain`
+const OLD_FIT = 1 / 3;
+// the least a spot must suit a room for the colony to take it by itself
+const FAIR = 1 / 3;
+// how much each kind of gain counts when the colony picks a spot by itself
+const WORTH = { food: 1, egg: 1, hatch: 0.35, strength: 0.4 };
+
+// ------------------------------------------------------------- the ground
+
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+function rollGround(seed, habitat) {
+  const rng = landRng(seed + "|damp");
+  const between = (lo, hi) => lo + (hi - lo) * rng();
+  const top = between(12, 38) + (habitat === "river" ? 16 : habitat === "hills" ? -8 : 0);
+  const rise = between(28, 62);
+  const tilt = between(-13, 13);
+  const veins = [];
+  const count = (rng() < 0.55 ? 1 : 2) + (habitat === "hills" ? 1 : 0);
+  for (let i = 0; i < count; i++) veins.push({ row: between(0, ROWS), lean: between(-1.2, 1.2), by: between(24, 42) });
+  const pockets = [];
+  for (let i = rng() < 0.5 ? 1 : 2; i > 0; i--) pockets.push({ row: between(2.5, ROWS), col: between(0, COLS - 1), by: between(26, 44) });
+  const out = [];
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      let damp = top + rise * row / (ROWS - 1) + tilt * (col < COLS / 2 ? 1 : -1) + between(-6, 6);
+      for (const v of veins) damp += v.by * Math.max(0, 1 - Math.abs(row - v.row - v.lean * (col - 1.5)) / 1.5);
+      for (const p of pockets) damp -= p.by * Math.max(0, 1 - Math.hypot(row - p.row, (col - p.col) * 0.9) / 2.4);
+      // bare turned earth dries out
+      if (habitat === "farmland" && row < 3) damp -= 10;
+      out.push(Math.round(clamp(damp, 3, 99)));
+    }
+  }
+  // stone: one spot in seven, but at most one of the first rows
+  let early = 1;
+  for (let n = 4 + Math.floor(rng() * 5); n > 0; n--) {
+    const at = Math.floor(rng() * out.length);
+    if (at < FIRST_ROWS * COLS && early-- <= 0) continue;
+    out[at] = null;
+  }
+  return out;
+}
+
+const grounds = new Map();
+
+// the damp of every spot before anything is built, null where it is stone
+export function groundOf(game) {
+  const key = landSeed(game) + "|" + (habitatOf(game) || "");
+  let g = grounds.get(key);
+  if (!g) {
+    if (grounds.size > 12) grounds.clear();
+    g = rollGround(landSeed(game), habitatOf(game));
+    grounds.set(key, g);
+  }
+  return g;
+}
+
+export function openRows(game) {
+  const depth = (game.dig && game.dig.depth) || 0;
+  return Math.min(ROWS, FIRST_ROWS + Math.floor(depth / LAYERS_PER_ROW));
+}
+
+// the depth, in layers, at which a row is reached
+export function rowOpensAt(row) {
+  return Math.max(0, row - FIRST_ROWS + 1) * LAYERS_PER_ROW;
+}
+
+const besides = [];
+for (let s = 0; s < ROWS * COLS; s++) {
+  const col = s % COLS;
+  besides.push([s - COLS, s + COLS, col % 2 ? s - 1 : s + 1].filter(x => x >= 0 && x < ROWS * COLS));
+}
+
+// ------------------------------------------------------------ the rooms
+
+export function rooms(game) {
+  const list = game.dig && game.dig.rooms;
+  return Array.isArray(list) ? list : [];
+}
+
+export function roomAt(game, spot) {
+  return spot < 0 ? null : rooms(game).find(r => r.s === spot) || null;
+}
+
+export function outerRooms(game) {
+  return rooms(game).filter(r => r.s < 0);
+}
+
+export function spotOpen(game, spot) {
+  return Number.isInteger(spot) && spot >= 0 && spot < openRows(game) * COLS && groundOf(game)[spot] !== null;
+}
+
+export function freeSpots(game) {
+  const taken = new Set(rooms(game).map(r => r.s));
+  const out = [];
+  for (let s = 0; s < openRows(game) * COLS; s++) if (spotOpen(game, s) && !taken.has(s)) out.push(s);
+  return out;
+}
+
+// the air at a spot with these rooms standing
+export function dampAt(game, spot, list) {
+  const raw = groundOf(game)[spot];
+  if (raw === null || raw === undefined) return null;
+  let damp = raw;
+  for (const r of list || rooms(game)) if (BREATH[r.k] && besides[spot].indexOf(r.s) >= 0) damp += BREATH[r.k];
+  return clamp(damp, 0, 100);
+}
+
+// how well a spot suits a kind of room, 0 to 1
+export function fitOf(kind, spot, damp) {
+  const air = AIR[kind];
+  if (!air || spot < 0) return 0;
+  if (air.rows) return clamp((air.rows[1] - Math.floor(spot / COLS)) / (air.rows[1] - air.rows[0]), 0, 1);
+  const off = Math.max(air.want[0] - damp, damp - air.want[1], 0);
+  return clamp(1 - off / air.fade, 0, 1);
+}
+
+function payOf(game, r, list) {
+  const air = AIR[r.k];
+  const fit = r.s < 0 ? 0 : fitOf(r.k, r.s, air.rows ? 0 : dampAt(game, r.s, list));
+  return air.base + air.gain * Math.max(fit, r.o && air.base > 0 ? OLD_FIT : 0);
+}
+
+// what one standing room gives from where it stands
+export function roomPays(game, r) { return payOf(game, r, rooms(game)); }
+
+function tally(game, list) {
+  const out = { food: 0, hatch: 0, egg: 0, strength: 0 };
+  for (const r of list) if (AIR[r.k]) out[AIR[r.k].pays] += payOf(game, r, list);
+  return out;
+}
+
+const NONE = { food: 0, hatch: 0, egg: 0, strength: 0 };
+const sums = new WeakMap();
+
+function air(game) {
+  const list = rooms(game);
+  if (!list.length) return NONE;
+  let kept = sums.get(list);
+  if (!kept) sums.set(list, kept = tally(game, list));
+  return kept;
+}
+
+// rooms that were counted but never given a line in the list pay the least
+function unlisted(game, kind) {
+  const n = (game.dig && game.dig[kind]) || 0;
+  if (!n) return 0;
+  let listed = 0;
+  for (const r of rooms(game)) if (r.k === kind) listed++;
+  return Math.max(0, n - listed) * AIR[kind].base;
+}
+
+export function airFood(game) { return air(game).food + unlisted(game, "garden"); }
+export function airStrength(game) { return air(game).strength + unlisted(game, "guard"); }
+export function airHatch(game) { return 1 + air(game).hatch; }
+export function airEgg(game) { return Math.max(EGG_LEAST, 1 - air(game).egg); }
+
+// ------------------------------------------------------- choosing a spot
+
+// what the colony would have after a change, less what it has: `list` is the
+// rooms as they would stand
+export function airChange(game, list) {
+  const now = tally(game, rooms(game));
+  const then = tally(game, list);
+  const out = {};
+  for (const key in now) out[key] = then[key] - now[key];
+  return out;
+}
+
+export function withRoom(game, kind, spot) {
+  return rooms(game).concat([{ k: kind, s: spot }]);
+}
+
+// the rooms after one walks from `from` to `to`; whoever stands there changes
+// places with it
+export function withMove(game, from, to) {
+  return rooms(game).map(r => r.s === from ? { k: r.k, s: to } : r.s === to ? { k: r.k, s: from } : r);
+}
+
+function worthOf(change) {
+  let n = 0;
+  for (const key in change) n += change[key] * WORTH[key];
+  return n;
+}
+
+// the free spot that pays most today, neighbours counted, the shallowest of
+// equals; -1 when every spot is taken
+export function bestSpot(game, kind) {
+  let best = -1;
+  let most = -Infinity;
+  for (const s of freeSpots(game)) {
+    const worth = worthOf(airChange(game, withRoom(game, kind, s)));
+    if (worth > most + 1e-9) { best = s; most = worth; }
+  }
+  return best;
+}
+
+// Where the colony puts a room nobody chose a place for (Nest Memory, a save
+// from before the map): ants cut close to the door, so it is the first free
+// spot from the top that suits the room a third of the way. Decent, and leaves
+// something for a player who looks.
+export function ownSpot(game, kind) {
+  const list = rooms(game);
+  for (const s of freeSpots(game)) if (fitOf(kind, s, dampAt(game, s, list)) >= FAIR) return s;
+  return bestSpot(game, kind);
+}
+
+// Every room gets a line, and one that has no place gets one from the colony.
+// Called at load, when a row opens and when a room is built, so a save from
+// before the map, a room found another way and a full nest all end up here.
+const SETTLE_ORDER = ["garden", "royal", "brood", "gallery", "guard"];
+
+export function settleRooms(game) {
+  const d = game.dig;
+  if (!d) return;
+  const old = !Array.isArray(d.rooms);
+  if (old) d.rooms = [];
+  for (const kind of SETTLE_ORDER) {
+    const have = rooms(game).filter(r => r.k === kind).length;
+    const want = Math.floor(d[kind] || 0);
+    if (have > want) {
+      let over = have - want;
+      d.rooms = rooms(game).slice().reverse().filter(r => r.k !== kind || over-- <= 0).reverse();
+    }
+    for (let n = have; n < Math.min(want, 200); n++) d.rooms = rooms(game).concat([old ? { k: kind, s: -1, o: 1 } : { k: kind, s: -1 }]);
+    let guard = 0;
+    while (guard++ < 200) {
+      const at = rooms(game).findIndex(r => r.k === kind && r.s < 0);
+      if (at < 0) break;
+      const room = rooms(game)[at];
+      const rest = rooms(game).filter((r, i) => i !== at);
+      d.rooms = rest;
+      const spot = ownSpot(game, kind);
+      d.rooms = spot < 0 ? rest.concat([room]) : rest.concat([Object.assign({}, room, { s: spot })]);
+      if (spot < 0) break;
+    }
+  }
+}
+
+// a save's list made safe: unknown kinds, shared or impossible spots go back
+// to the outer nest, and settleRooms finds them a place
+export function cleanRooms(list) {
+  if (!Array.isArray(list)) return undefined;
+  const taken = new Set();
+  const out = [];
+  for (const r of list) {
+    if (!r || !AIR[r.k]) continue;
+    const ok = Number.isInteger(r.s) && r.s >= 0 && r.s < ROWS * COLS && !taken.has(r.s);
+    if (ok) taken.add(r.s);
+    out.push(Object.assign({ k: r.k, s: ok ? r.s : -1 }, r.o ? { o: 1 } : {}));
+  }
+  return out;
+}
