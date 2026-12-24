@@ -451,7 +451,7 @@ export function budNest(cellIndex, traitIds) {
     spawnTimer: 0, advanceTimer: 0 };
   clampGarrisons(game);
   if (!game.seat) game.seat = firstSeat(game);
-  nest.seat = daughterSeat(nextSeatNumber(game), spot.cell.area, spot.cell.ring);
+  nest.seat = daughterSeat(nextSeatNumber(game), spot.cell.area, spot.cell.ring, taken);
   if (!Array.isArray(game.nests)) game.nests = [];
   game.nests.push(nest);
   spot.cell.nest = nest.seat.no;

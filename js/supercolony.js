@@ -44,7 +44,7 @@ export const TRAITS = [
 
   { id: "tr_deep", name: "Deep Galleries", kind: "cap", mult: 1.35,
     desc: "Chambers cut further down than the diggers here have any right to reach. Room for a third more.",
-    earn: "hold 400 ants at once", count: peak, need: 400 },
+    earn: "raise 400 ants in this nest", count: peak, need: 400 },
 
   { id: "tr_warm", name: "Warm Chambers", kind: "brood", add: 3,
     desc: "The nursery here never cools. Three more eggs develop at once.",
@@ -56,7 +56,7 @@ export const TRAITS = [
 
   { id: "tr_thrift", name: "Thrifty Brood", kind: "egg", mult: 0.85,
     desc: "The nurses here waste nothing. An egg costs less to lay.",
-    earn: "destroy no eggs and reach 1,000 ants", count: peak, need: 1000,
+    earn: "destroy no eggs and raise 1,000 ants", count: peak, need: 1000,
     clean: g => deed(g, "eggsCancelled") === 0 },
 
   { id: "tr_ground", name: "Broad Holding", kind: "food", mult: 1.2,
@@ -102,8 +102,9 @@ function deed(g, key) {
 }
 
 function peak(g) {
+  // a daughter counts what she has raised, not the ants she walked out with
   return Math.max((g.seat ? g.seat.pop : g.peakPopulation) || 0,
-    (g.run && g.run.peakPopulation) || 0);
+    ((g.run && g.run.peakPopulation) || 0) - ((g.seat && g.seat.sent) || 0));
 }
 
 function heldNow(g) {
@@ -122,8 +123,8 @@ export function firstSeat(g) {
     own: lineTotals(g), since: lineTotals(g) };
 }
 
-export function daughterSeat(no, area, ring) {
-  return { no, area: area || null, ring: ring || 0, pop: 0, held: 0, own: {}, since: {} };
+export function daughterSeat(no, area, ring, sent) {
+  return { no, area: area || null, ring: ring || 0, sent: sent || 0, pop: 0, held: 0, own: {}, since: {} };
 }
 
 export function nextSeatNumber(game) {

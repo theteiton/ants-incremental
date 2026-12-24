@@ -633,8 +633,8 @@ goes on holding it. The two combat traits were read by nothing; they now count i
 combatMultiplier, only for a nest with a seat, so a lone colony fights as before.
 Rally and hiding are per nest now, and stats.playtime is driven by the nest in
 focus alone (all three were shared, so with N nests they ran N times too fast). Measured, 2 seeds, an hour from a 2,500-ant mother: no traits
-and no ground 5,180 ants, three food traits 6,460, aphid pasture in ring 3 6,420,
-midden 5,860; room and brood traits and ground change growth by under 2%, because
+and no ground 5,190 ants, Worn Trails + Broad Holding + Thrifty Brood 6,450, aphid
+pasture in ring 3 6,360, midden 5,650; room and brood traits and ground change growth by under 2%, because
 food is what limits her. She earns most traits herself within the hour, so what
 is sent is a head start. HOME_GROUND is Claude's number, not yet confirmed. Nests
 are still not connected (no trails), the yield of several nests is unmeasured, and
