@@ -88,5 +88,10 @@
   "file": "18-hunt-circle-3.json",
   "name": "18. Hunt circle 3: two bosses",
   "about": "CRAFTED: two circles marked taken from save 17 and merged by the game; the new circle has two bosses."
+ },
+ {
+  "file": "19-neighbour-column.json",
+  "name": "19. The neighbour's column gathers",
+  "about": "CRAFTED lineage, then played. The named rival colony is about to march on ground the colony holds."
  }
 ]

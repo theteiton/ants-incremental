@@ -148,6 +148,30 @@ for (let guard = 0; tier() < 2 && guard < 4; guard++) {
 huntUntil("circle 3 settled", () => true, 1);
 snap("18-hunt-circle-3.json", "18. Hunt circle 3: two bosses", "CRAFTED: two circles marked taken from save 17 and merged by the game; the new circle has two bosses.", () => tier() >= 2 && H.bossesLeft(game) >= 2);
 
+// ---- the named neighbour (rival.js). Lineage CRAFTED, then played with a
+//      fifth of the soldiers as Patrollers and a tenth as Raiders, until her
+//      column is gathering against ground the colony holds.
+const T = await import("../js/territory.js");
+const V = await import("../js/rival.js");
+reset();
+seed(77);
+grantAllLineage();
+const train = () => {
+  if (!T.territoryOpen(game)) return;
+  const n = A.soldierCount(game);
+  for (const [id, share] of [["patroller", 0.12], ["raider", 0.1]]) {
+    const miss = Math.floor(n * share - (game.ants[id] || 0));
+    if (miss > 0) G.trainSpecialists(id, miss);
+  }
+};
+{
+  const met = () => V.foeStands(game) && !!V.foe(game).plan && T.heldCount(game) >= 4;
+  const r = play(4 * 3600, { hand: true, stop: () => { train(); return met(); } });
+  if (!met()) throw new Error("the neighbour never gathered a column");
+  if (r.problems.length) throw new Error("neighbour: " + r.problems[0]);
+}
+snap("19-neighbour-column.json", "19. The neighbour's column gathers", "CRAFTED lineage, then played. The named rival colony is about to march on ground the colony holds.", () => V.foeStands(game) && !!V.foe(game).plan);
+
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 
 // read each one back through the game's own load path
