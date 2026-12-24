@@ -93,5 +93,10 @@
   "file": "19-supercolony-two-nests.json",
   "name": "19. Supercolony: two nests, ground to choose",
   "about": "CRAFTED: save 16 with sixteen regions marked held and one daughter founded, then ten minutes played."
+ },
+ {
+  "file": "20-neighbour-column.json",
+  "name": "20. The neighbour's column gathers",
+  "about": "CRAFTED lineage, then played. The named rival colony is about to march on ground the colony holds."
  }
 ]

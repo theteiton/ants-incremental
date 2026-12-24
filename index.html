@@ -32,6 +32,8 @@
   "./js/prestige.js": "./js/prestige.js?v=20261224i",
   "./js/raids.js": "./js/raids.js?v=20261224i",
   "./js/regions.js": "./js/regions.js?v=20261224i",
+  "./js/rival.js": "./js/rival.js?v=20261224i",
+  "./js/rivalui.js": "./js/rivalui.js?v=20261224i",
   "./js/save.js": "./js/save.js?v=20261224i",
   "./js/species.js": "./js/species.js?v=20261224i",
   "./js/sprites.js": "./js/sprites.js?v=20261224i",
@@ -266,7 +268,7 @@
         </div>
         <div class="map-levels" id="mapLevels"></div>
         <canvas id="huntMap" class="hunt-map" role="img" aria-label="Map: press a cell to pick it"></canvas>
-        <p class="map-key dim"><span class="key-held"></span>held <span class="key-fog"></span>unexplored <span class="key-rival"></span>rival nest <span class="key-next"></span>next push <span class="key-fight"></span>fight</p>
+        <p class="map-key dim"><span class="key-held"></span>held <span class="key-fog"></span>unexplored <span class="key-rival"></span>rival nest <span class="key-next"></span>next push <span class="key-fight"></span>fight<span id="foeKey" class="key-foe-item" hidden><i></i>the neighbour</span></p>
         <p class="map-key dim" id="dangerKey" hidden><span class="key-easy"></span>beatable <span class="key-fair"></span>close fight <span class="key-hard"></span>too strong <span class="key-deadly"></span>deadly <span class="key-unknown"></span>not scouted <span class="key-boss"></span>boss</p>
         <p class="dim" id="huntHint"></p>
         <div class="hunt-controls" id="huntControls" hidden>
@@ -292,6 +294,19 @@
           <label class="field inline"><input type="checkbox" id="territoryAuto" checked> push outward on its own</label>
         </div>
         <p class="hunt-march" id="territoryLog" hidden></p>
+        <div class="foe-panel" id="foePanel" hidden>
+          <h3 id="foeName"></h3>
+          <p class="dim" id="foeWho"></p>
+          <div id="foeBody">
+            <p id="foeState"></p>
+            <p class="hunt-march" id="foePlan" hidden></p>
+            <div class="hunt-controls">
+              <button id="foeRob">Rob her stores</button>
+              <label class="field inline"><input type="checkbox" id="foePress"> push into her ground too</label>
+            </div>
+            <p class="dim" id="foeRobNote"></p>
+          </div>
+        </div>
         <p class="hunt-march" id="huntMarch" hidden></p>
         <button id="huntRecall" hidden>Call them home</button>
       </div>

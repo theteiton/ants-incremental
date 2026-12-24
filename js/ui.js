@@ -227,6 +227,7 @@ import { territoryOpen, territory, reachable, targetPower, offence, patrolDefenc
   heldCount, nestsTaken, nextTarget, setTerritoryPick, setTerritoryAuto,
   territoryHuntMult, sprayCut, sortieWait, RIVAL_RAID_SECONDS, neighbours, touchesHome,
   BATTLE_SHOWN } from "./territory.js";
+import { renderRival, mountRival, foeLine, foeCellText, foeMapKey, foeAim } from "./rivalui.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower, guardOf, bossesLeft,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
   setGarrison, garrisonAvailable, garrisonedGuards, postedWorkers, marchShare, areaById, travelTime,
@@ -808,7 +809,7 @@ function anchorsOf(board) {
 function territorySeen(cells) {
   let reach = 2;
   for (const c of cells) if (c.held) reach = Math.max(reach, c.ring + 1);
-  return cells.map(c => c.held || c.ring <= reach || touchesHome(c) ||
+  return cells.map(c => c.held || c.foe || c.ring <= reach || touchesHome(c) ||
     (c.adj || []).some(j => cells[j] && cells[j].held));
 }
 
@@ -818,7 +819,7 @@ function atlasStates(index, board) {
   if (index === 0) return cells.map(c => c.monster ? "rival" : c.held ? "held" : "open");
   if (index !== 1) return cells.map(c => c.rival ? "rival" : "open");
   const seen = territorySeen(cells);
-  return cells.map((c, i) => !seen[i] ? "fog" : c.held ? "held" : c.rival ? "rival" : "open");
+  return cells.map((c, i) => !seen[i] ? "fog" : c.held ? "held" : c.foe ? "foe" : c.rival ? "rival" : "open");
 }
 
 function atlasImage(index, board, states, pick) {
@@ -961,7 +962,7 @@ function drawAtlas(ctx, size, index) {
   // the names of the ground, where there is room to print them
   if (wide && open) {
     cells.forEach((c, i) => {
-      if (states[i] === "fog" || c.rival || c.monster) return;
+      if (states[i] === "fog" || c.rival || c.monster || c.seat) return;
       const name = index === 0 ? areaById(c.area).name : (kindOf(index, c.kind) || {}).name;
       if (name) atlasLabel(ctx, name, anchors[i].x, anchors[i].y, px * 0.7, ATLAS_INK.ink, "italic");
     });
@@ -1049,6 +1050,15 @@ function drawAtlas(ctx, size, index) {
         ctx.lineWidth = 1.5;
         ctx.stroke();
         if (size >= 480) atlasLabel(ctx, c.rival, a.x, a.y + mark * 2, px * 0.8, ATLAS_INK.rival, "bold");
+      } else if (c.seat) {
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, mark * 1.25, 0, Math.PI * 2);
+        ctx.fillStyle = ATLAS_INK.foe;
+        ctx.fill();
+        ctx.strokeStyle = ATLAS_INK.ink;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        atlasLabel(ctx, territory(game).foe.name, a.x, a.y + mark * 2.4, px, ATLAS_INK.foe, "bold");
       } else if (c.taken) {
         ctx.beginPath();
         ctx.arc(a.x, a.y, mark, 0, Math.PI * 2);
@@ -1070,6 +1080,8 @@ function drawAtlas(ctx, size, index) {
         }
         drawArrow(ctx, from, anchors[next], mark, ATLAS_INK.ink);
       }
+      const aim = foeAim(game);
+      if (aim && anchors[aim.from] && anchors[aim.to]) drawArrow(ctx, anchors[aim.from], anchors[aim.to], mark * 1.2, ATLAS_INK.foe);
       const now = Number.isFinite(t.clock) ? t.clock : 0;
       for (const event of t.log || []) {
         if (!Number.isFinite(event.at) || now - event.at > BATTLE_SHOWN) continue;
@@ -1137,14 +1149,14 @@ function mapKey(full) {
     h.land, h.tier, levelOpen(game, mapLevel, mapReach())];
   const cells = mapLevel === 0 ? h.cells : levelCells(game, mapLevel);
   if (cells) parts.push(cells.map(c => (c.held ? 1 : 0) + (c.monster ? 2 : 0) + (c.rival ? 4 : 0) +
-    (c.taken ? 8 : 0) + "." + (c.guard || 0) +
+    (c.taken ? 8 : 0) + (c.foe ? 16 : 0) + (c.seat ? 32 : 0) + "." + (c.guard || 0) +
     (mapLevel === 0 && c.monster ? DANGER.indexOf(cellDanger(c)) : "")).join(""));
   if (mapLevel === 0) {
     // a column's dot moves about a pixel per 1/400 of its trip
     for (const m of marchesOut(game)) parts.push(m.cell + ":" + Math.round(m.out * 4) + ":" + Math.round(m.home * 4));
   } else if (mapLevel === 1 && territoryOpen(game)) {
     const t = territory(game);
-    parts.push(t.auto !== false ? nextTarget(game) : -1);
+    parts.push(t.auto !== false ? nextTarget(game) : -1, foeMapKey(game));
     const now = Number.isFinite(t.clock) ? t.clock : 0;
     parts.push((t.log || []).filter(e => Number.isFinite(e.at) && now - e.at <= BATTLE_SHOWN)
       .map(e => e.cell + (e.won ? "w" : "l")).join(","));
@@ -1174,7 +1186,9 @@ function renderWorldInfo() {
   setHidden(el("huntGarrison"), true);
   setHidden(el("territoryControls"), true);
   setHidden(el("territoryLog"), true);
-  if (mapLevel === 1 && shown.open && territoryOpen(game)) { renderTerritory(shown.cells); return; }
+  const fought = mapLevel === 1 && shown.open && territoryOpen(game);
+  renderRival(game, fought);
+  if (fought) { renderTerritory(shown.cells); return; }
   if (!shown.open) {
     setText(el("huntSummary"), level.name + ", " + level.span + " across. " + level.note);
     setText(el("huntHint"), "It opens when the nest reaches " + fmt(level.unlockAt) +
@@ -1233,8 +1247,9 @@ function territoryLine(event) {
   const kind = cell ? kindOf(1, cell.kind) : null;
   const where = (kind ? kind.name : "a sector") + " at ring " + (cell ? cell.ring : "?");
   const dead = Object.values(event.dead || {}).reduce((n, v) => n + v, 0);
+  if (event.kind.startsWith("foe-")) return foeLine(game, event);
   if (event.kind === "sortie") {
-    return "Took " + where + (event.rival ? " and the " + event.rival + " nest in it" : "") +
+    return "Took " + where + (event.foe ? " from " + event.foe : "") + (event.rival ? " and the " + event.rival + " nest in it" : "") +
       (event.captured > 0 ? ", " + fmt(event.captured) + " brood carried home" : "") +
       (dead > 0 ? ", " + fmt(dead) + " lost" : ", nobody lost") + ".";
   }
@@ -1263,7 +1278,9 @@ function renderTerritory(cells) {
     hint = t.auto === false
       ? "The colony is holding what it has. Tick the box to let it push outward again."
       : next < 0
-        ? "Every sector the colony can reach is held."
+        ? cells.some((c, i) => c.foe && reachable(game, i))
+          ? "Every sector the colony can reach is held, or belongs to " + t.foe.name + "."
+          : "Every sector the colony can reach is held."
         : "The next push, every " + Math.round(sortieWait(game) / 60 * 10) / 10 + " minutes, goes where the arrow points" +
           (strength >= targetPower(game, cells[next]) ? "." : ", once the column is strong enough. It needs " +
             fmt(targetPower(game, cells[next])) + " and has " + fmt(strength) + ".");
@@ -1277,6 +1294,7 @@ function renderTerritory(cells) {
       hint += cell.taken ? " Taken from a " + cell.taken + " colony; it is the colony's now." : " The colony holds it.";
     } else {
       if (cell.rival) hint += " A " + cell.rival + " colony holds it.";
+      hint += foeCellText(game, cell);
       hint += reachable(game, pick)
         ? " Taking it needs " + fmt(targetPower(game, cell)) + (cut > 0 ? " after the Sprayers" : "") +
           "; the column has " + fmt(strength) + "."
@@ -3208,8 +3226,8 @@ let awayAnim = null;
 
 function buildAwayReport() {
   const list = el("awayRows");
-  // eight, because the ground and the trophies added rows of their own
-  for (let i = 0; i < 8; i++) {
+  // nine, because the ground and the trophies added rows of their own
+  for (let i = 0; i < 9; i++) {
     const row = document.createElement("div");
     row.className = "away-row";
     row.innerHTML = '<span class="away-label"></span><b class="away-value"></b>';
@@ -3247,6 +3265,9 @@ function awayFigures(away) {
     }
     if (away.tiers > 0) {
       rows.push(["Circles taken", () => "+" + away.tiers + ", for good"]);
+    }
+    if ((away.sectorsBefore || 0) !== (away.sectorsAfter || 0)) {
+      rows.push(["Territory", () => away.sectorsBefore + " → " + away.sectorsAfter + " sectors"]);
     }
   }
   if (away.trophies > 0) rows.push(["Trophies taken", () => "+" + away.trophies]);
@@ -3610,6 +3631,7 @@ el("huntSend").onclick = () => {
   render();
 };
 el("huntRecall").onclick = () => { recallMarch(game); render(); };   // all of them
+mountRival(game, render);
 el("territoryPick").onclick = () => {
   const pick = mapPicks[1] ?? -1;
   if (pick >= 0) setTerritoryPick(game, pick);

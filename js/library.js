@@ -13,6 +13,7 @@ import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
 import { MONSTERS, BANDS } from "./bestiary.js";
 import { digUnlocked, closeResearchReady } from "./dig.js";
 import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
+import { foe } from "./rival.js";
 
 // The colony's own record of what the words mean. Raised because a playtester
 // who had reached 187,000 ants said he understood "less than half" of what the
@@ -86,6 +87,12 @@ export const LIBRARY = [
     short: "The creatures come in five bands, and a band caps the grade its members can ever drop.",
     done: game => BANDS.some(b => bandHeld(game, b.id) >= 3),
     full: "So a Phorid Fly is a low grade for ever however lucky or persistent you are, and the ladder is climbed by hunting further out rather than by farming what is nearest. A band multiplies what all of its members give, ramping as it fills and reaching its full figure when complete — so filling one pays the whole way rather than only on the last card. What a creature teaches matches what it is: an antlion teaches holding ground, a pangolin teaches armour, a rove beetle teaches how brood care can be fooled." },
+
+  { id: "neighbour", group: "hunt", term: "The neighbour",
+    known: game => !!foe(game),
+    short: "One other colony wants the Territory. It has a name, a species, a temper and a size of its own, and it plays on the same ground.",
+    done: game => { const f = foe(game); return !!f && (f.won + f.lost + f.robWait + f.serial > 0 || f.stance === "press"); },
+    full: "She grows with the ground she holds, so taking her sectors starves her, and she arms to match your army, but slowly: a colony that has just grown stronger has a while to use it. The more ground she holds the thinner each sector is held. You can see her column gather a minute and a half before it marches, and Patrollers are what meets it. If they look too strong she waits and gathers more, and her own ground is weaker meanwhile. Robbing her stores pays protein and she remembers it. Leave her alone and the grudge fades. While the entrance is closed she never attacks, but she goes on taking empty ground. If her nest falls, all she held stands empty until another queen finds it." },
 
   // ------------------------------------------------------------- castes
   { id: "queen", group: "castes", term: "Queen",
