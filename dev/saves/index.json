@@ -108,5 +108,10 @@
   "file": "22-winged-queens.json",
   "name": "22. Winged queens ready",
   "about": "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown."
+ },
+ {
+  "file": "30-rooms-to-place.json",
+  "name": "30. Rooms to place",
+  "about": "CRAFTED: automation granted, 5M food banked, laying switched off. The ants chose every spot; most rooms have a better one."
  }
 ]

@@ -225,6 +225,23 @@ G.landingOffers();
 game.alates.ready = ["river", "hills", "river"];
 snap("22-winged-queens.json", "22. Winged queens ready", "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown.", () => G.flightReady() && G.flightLands().some(p => p.queens === 2));
 
+// ---- rooms to place: a second colony whose ants chose every spot themselves,
+//      with the shaft at 1.2 m and food in hand for the player to do better
+const HD = await import("../js/humid.js");
+reset();
+seed(30);
+grantAutomation();
+game.settings.ratios = { forager: 0, excavator: 0, digger: 20, nurse: 5, soldier: 8 };
+until("1.2 m", () => game.dig.depth >= 12 && game.dig.garden >= 2, 3 * 3600, { stop: () => {
+  if (game.dig.depth >= 6 && game.dig.garden < 2) G.buildRoom("garden");
+  if (H.huntUnlocked(game) && !game.dig.guard) G.buildRoom("guard");
+  return game.dig.depth >= 12 && game.dig.garden >= 2;
+} });
+game.settings.autoLay = false;
+game.food = Math.max(game.food, 5e6);
+snap("30-rooms-to-place.json", "30. Rooms to place", "CRAFTED: automation granted, 5M food banked, laying switched off. The ants chose every spot; most rooms have a better one.",
+  () => HD.rooms(game).length >= 6 && HD.freeSpots(game).length >= 8);
+
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 
 // read each one back through the game's own load path
