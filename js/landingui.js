@@ -9,6 +9,8 @@ import { digBarred, digUnlocked, entranceClosed, roomCost, roomOpen, LAYER_CM, R
 import { AREAS, CELLS, newBoard, bossesLeft, heldCells, huntUnlocked } from "./hunt.js";
 import { POOLS, runRoster } from "./bestiary.js";
 import { NANITIC_GENERATION } from "./ants.js";
+import { LAND_WINTER } from "./winterui.js";
+import { isWinter } from "./winter.js";
 import { FARM, HILLS, RIVER, habitatOf, nextSpaceAt, offerRng, roomsCut, roomSpaces, spacesFree } from "./landing.js";
 
 const el = id => document.getElementById(id);
@@ -84,7 +86,7 @@ export function offerLands() {
     card.setAttribute("role", "radio");
     card.setAttribute("aria-checked", "false");
     const lines = [["b", LAND_NAMES[offer.habitat]], ["span", LAND_RULES[offer.habitat].cost()],
-      ["span", LAND_RULES[offer.habitat].gain()], ["i", facts.ground + " " + facts.beasts]];
+      ["span", LAND_RULES[offer.habitat].gain()], ["i", LAND_WINTER[offer.habitat]()], ["i", facts.ground + " " + facts.beasts]];
     if (queens > 1) {
       lines.splice(1, 0, ["em", fmt(queens) + " queens come down here together: " + fmt(queens) +
         " times the reserves and wings, and " + fmt(NANITIC_GENERATION * queens) + " founding workers in place of " + NANITIC_GENERATION + "."]);
@@ -137,6 +139,7 @@ function lastText(last) {
 
 function riverState(L) {
   const time = fmtTime(L.clock);
+  if (L.phase === "calm" && isWinter(game)) return { text: "The river is frozen. It rises soon after the thaw." };
   const closed = entranceClosed(game);
   const door = !digBarred(game);
   if (L.phase === "rising") {
@@ -173,6 +176,7 @@ function hillState() {
 
 function farmState(L) {
   if (!huntUnlocked(game)) return { text: "The field is freshly turned." };
+  if (isWinter(game)) return { text: "The field is frozen and no plough passes. The next pass is " + fmtTime(L.clock) + " after the thaw." };
   const soon = L.clock <= FARM.warn;
   const held = heldCells(game).length;
   const bosses = bossesLeft(game);

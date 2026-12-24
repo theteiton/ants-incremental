@@ -1236,6 +1236,14 @@ ul { list-style: none; margin: 0; padding: 0; }
 .land-strip.due { border-color: var(--accent); }
 .land-strip.alert { border-color: var(--accent); position: sticky; top: calc(var(--header-h, 72px) + 6px); z-index: 4; }
 .land-strip span { flex: 1 1 180px; }
+/* the season: quiet all year, and marked in autumn and winter */
+.season-strip { border-left-color: var(--line); color: var(--dim); }
+.season-strip.autumn { border-left-color: #c98a3a; color: var(--text); }
+.season-strip.winter { border-left-color: #6fa3c4; color: var(--text); }
+.season-strip .season-bar { flex: 1 1 100%; height: 6px; }
+.season-strip.winter .season-bar i { background: #6fa3c4; }
+.season-strip .toggle { flex: 0 1 auto; margin: 0; }
+.season-strip .toggle span { flex: none; }
 .modal-box.flight-box { max-width: 560px; max-height: 88vh; overflow-y: auto; }
 .flight-box h3 { margin: 14px 0 8px; font-size: 14px; color: var(--text); }
 .flight-box .modal-actions {

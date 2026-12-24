@@ -209,9 +209,11 @@ import { drawSprite, spriteFor } from "./sprites.js";
 import { buildEvents, closeEvent, eventsWaiting, renderEvents } from "./eventsui.js";
 import { drawNest } from "./nestmap.js";
 import { offerLands, pickedLand, renderLand } from "./landingui.js";
+import { mountWinter, renderWinter } from "./winterui.js";
+import { colonySleeps, isWinter, winterGround, winterSurfaceMult } from "./winter.js";
 import { buildQueens, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
 import { foundingQueens, queensFrom, queensReady } from "./alates.js";
-import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew } from "./landing.js";
+import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew, habitatOf } from "./landing.js";
 import { buildForks, renderForks, nestHeight, wayText } from "./forksui.js";
 import { deepProtein, deepWaiting, fishers, nextLayerWork } from "./forks.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
@@ -573,7 +575,7 @@ function renderBrood() {
     for (let i = 0; i < tended; i++) soonest = Math.min(soonest, eggSecondsLeft(eggs[i], i));
     el("eggSummary").textContent =
       tended + " of " + slots + " brood slots working — " + (nestFlooded(game)
-        ? "nothing hatches until the water drains" : "next hatches in " + soonest.toFixed(1) + "s") +
+        ? "nothing hatches until the water drains" : colonySleeps(game) ? "nothing hatches until the thaw" : "next hatches in " + soonest.toFixed(1) + "s") +
       (waiting > 0 ? ", " + fmt(waiting) + " waiting for a slot" : "");
   }
   const detailsButton = el("btnBroodDetails");
@@ -622,13 +624,13 @@ function renderCombatBar() {
   const left = raidCountdown(game);
   const defence = combatPower(game);
   const threat = active ? attackerPower(game) : 0;
-  const soon = active && !hidden && left <= RAID_WARNING;
+  const soon = active && !hidden && !isWinter(game) && left <= RAID_WARNING;
   el("combatGroup").hidden = !active;
   if (!active) return;
   el("valFighters").textContent = fmt(defence);
   el("valThreat").textContent = fmt(threat);
   el("valRaidIn").textContent = challengeFailed(game) ? "trial lost"
-    : hidden ? "gone to ground" : fmtTime(left);
+    : hidden ? "gone to ground" : isWinter(game) ? "after winter" : fmtTime(left);
   el("readoutFighters").classList.toggle("losing", defence < threat);
   el("readoutRaidIn").classList.toggle("imminent", soon);
 }
@@ -934,6 +936,22 @@ function cellDanger(cell) {
   return dangerOf(cellPower(game, cell, monsterPower(game)) * heightEdge(cell, true), combatPower(game));
 }
 
+// snow over the sheet: a white wash, and flakes that lie where they fell
+function snow(ctx, size) {
+  ctx.save();
+  ctx.fillStyle = "rgba(246,250,253,0.5)";
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  let s = 7;
+  const next = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 260; i++) {
+    ctx.beginPath();
+    ctx.arc(next() * size, next() * size, size * (0.0012 + next() * 0.0022), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawAtlas(ctx, size, index) {
   const board = mapBoard(index);
   if (!board) return;
@@ -949,6 +967,7 @@ function drawAtlas(ctx, size, index) {
     ctx.drawImage(image, 0, 0, size, size);
     ctx.restore();
   }
+  if (index < 2 && isWinter(game)) snow(ctx, size);
   const scale = size / 2 / REGION_VIEW;
   const at = p => ({ x: size / 2 + p.x * scale, y: size / 2 + p.y * scale });
   const anchors = anchorsOf(board).map(at);
@@ -1154,7 +1173,7 @@ let mapDrawn = "";
 function mapKey(full) {
   const h = game.hunt || {};
   const parts = [mapLevel, full, game.settings.theme, huntPick, mapPicks[mapLevel] ?? -1,
-    h.land, h.tier, levelOpen(game, mapLevel, mapReach())];
+    h.land, h.tier, levelOpen(game, mapLevel, mapReach()), isWinter(game)];
   const cells = mapLevel === 0 ? h.cells : levelCells(game, mapLevel);
   if (cells) parts.push(cells.map(c => (c.held ? 1 : 0) + (c.monster ? 2 : 0) + (c.rival ? 4 : 0) +
     (c.taken ? 8 : 0) + (c.foe ? 16 : 0) + (c.seat ? 32 : 0) + "." + (c.guard || 0) +
@@ -1335,6 +1354,7 @@ function renderHunt() {
   const there = occupied(game).length;
   const start = startRegion(h.land);
   setText(el("huntSummary"),
+    (isWinter(game) ? "It is winter, and everything out there is asleep. " : "") +
     (start ? "The nest stands in " + start.name.toLowerCase() + ". " : "") +
     held + " of " + CELLS + " held" +
     (h.tier > 0 ? ", " + h.tier + (h.tier === 1 ? " circle" : " circles") + " taken for good" : "") +
@@ -1351,7 +1371,7 @@ function renderHunt() {
   // nothing marches out of a nest whose entrance is closed (dig.js)
   // empty ground is walked onto once the circle's residents are gone
   const empty = cell && !cell.monster && !cell.held && canOccupyCell(game, cell);
-  const canSend = !entranceClosed(game) && population(game) > 0 && marchReady(game, maxMarches(game)) && cell && (cell.monster || empty);
+  const canSend = !entranceClosed(game) && !colonySleeps(game) && population(game) > 0 && marchReady(game, maxMarches(game)) && cell && (cell.monster || empty);
   setHidden(el("huntControls"), !canSend);
   if (canSend && empty) {
     setText(el("huntTarget"), "Empty " + groundText(cell).toLowerCase() + " at ring " + cell.ring +
@@ -1381,6 +1401,12 @@ function renderHunt() {
         ? "Only " + crew + ". If something takes it, they die with it. " + free + " Guard" +
           (free === 1 ? "" : "s") + " free to post here."
         : "Only " + crew + ". If something takes it, they die with it. No Guard is free: train one in Units.");
+    if (!(cell.guard > 0) && winterGround(game).includes(huntPick)) {
+      setText(el("huntGarrisonState"), habitatOf(game) === "farmland"
+        ? "Taken this winter. It pays at the thaw, and the colony stays on it."
+        : "Taken this winter. It pays at the thaw, and then the " + crew + " walk home, unless a Guard is posted here to keep it." +
+          (free > 0 ? "" : " No Guard is free: train one in Units."));
+    }
     setHidden(el("huntPost"), free <= 0);
     setHidden(el("huntUnpost"), !cell.guard);
   }
@@ -1393,6 +1419,7 @@ function renderHunt() {
           : "Empty ground — nothing holds it.")).trim()
     : (entranceClosed(game)
       ? "The entrance is closed, so nothing marches out. Open it in the Dig tab to send the army. "
+      : colonySleeps(game) ? "The colony sleeps until the thaw, so nothing marches out. "
       : "Point at a cell to choose where to send the army. ") + dangerSummary());
 
   // War Parties buys more than one column, so this is a list now. Each says
@@ -2046,7 +2073,8 @@ function renderRaid() {
   el("raidMonsterNote").hidden = hidden;
   el("raidMonsterNote").textContent = coming.note;
 
-  const soon = !hidden && left <= RAID_WARNING;
+  const winter = isWinter(game);
+  const soon = !hidden && !winter && left <= RAID_WARNING;
   el("tab-combat").classList.toggle("imminent", soon);
   el("tab-combat").classList.toggle("hiding", hidden);
   // a lost trial is not waiting for anything; the timer is frozen, so saying
@@ -2061,14 +2089,16 @@ function renderRaid() {
       ? "The nest is shut. After " + HIDING_LOSS_STREAK +
         " straight defeats the colony has gone to ground — nothing is coming while it stays that way."
       : "The nest is shut. With no soldiers left the colony has gone to ground — nothing is coming while it stays that way."
+    : winter
+      ? "Nothing attacks in winter. The next attack comes " + fmtTime(left) + " after the thaw."
     : soon
       ? "Something is coming — " + Math.ceil(left) + "s"
       : "Next attack in " + fmtTime(left) + ".";
 
   const out = hunting(game);
   el("raidHunt").hidden = game.ants.soldier === 0;
-  el("raidHunt").textContent = out
-    ? "Your soldiers are out hunting — +" + fmt(huntRate(game)) + " protein a second."
+  el("raidHunt").textContent = colonySleeps(game) ? "Your soldiers sleep until the thaw." : out
+    ? "Your soldiers are out hunting — +" + fmt(huntRate(game) * winterSurfaceMult(game)) + " protein a second."
     : "Your soldiers are back at the nest for the fight.";
 
   const notice = el("raidNotice");
@@ -2762,7 +2792,7 @@ function render() {
   setHidden(proteinRow, noProtein);
   setText(el("valProtein"), fmt(game.protein));
   setHidden(el("readoutProteinRate"), noProtein);
-  setText(el("valProteinRate"), fmt((entranceClosed(game) ? 0 : proteinPerSecond(game)) + deepProtein(game)) + "/s");
+  setText(el("valProteinRate"), fmt((entranceClosed(game) ? 0 : isWinter(game) ? huntRate(game) * winterSurfaceMult(game) : proteinPerSecond(game)) + deepProtein(game)) + "/s");
 
   const p = game.prestige || {};
   setHidden(el("readoutRoyalJelly"), !prestigeUnlocked(game) && !(p.royalJelly > 0));
@@ -2789,6 +2819,7 @@ function render() {
   renderInspector();
   renderQueen();
   renderLand();
+  renderWinter();
   renderWings();
   // the call is to the foragers, so it waits for the first of them -- on the
   // opening screen it sat beside Shed her wings as a second, useless red button
@@ -2968,6 +2999,7 @@ function renderDig() {
       (n > atFace + fish ? "; the other " + fmt(n - atFace - fish) + " diggers wait for room." : ".");
   }
   if (!barred && nestFlooded(game)) crewText = "The lower rooms are under water. Nothing hatches and nobody mines or digs until it drains, in " + fmtTime(game.landing.wet) + ".";
+  else if (!barred && colonySleeps(game)) crewText += " The colony sleeps, so they work at half their rate until the thaw.";
   else if (!barred && n <= 0 && landExtraCrew(game) > 0) crewText += " Until then the excavators cut the rock, slowly.";
   setText(el("digCrew"), crewText);
   const need = nextLayerWork(game);
@@ -3238,8 +3270,8 @@ let awayAnim = null;
 
 function buildAwayReport() {
   const list = el("awayRows");
-  // nine, because the ground and the trophies added rows of their own
-  for (let i = 0; i < 9; i++) {
+  // ten, because the ground, the trophies and the winters added rows of their own
+  for (let i = 0; i < 10; i++) {
     const row = document.createElement("div");
     row.className = "away-row";
     row.innerHTML = '<span class="away-label"></span><b class="away-value"></b>';
@@ -3281,6 +3313,10 @@ function awayFigures(away) {
     if ((away.sectorsBefore || 0) !== (away.sectorsAfter || 0)) {
       rows.push(["Territory", () => away.sectorsBefore + " → " + away.sectorsAfter + " sectors"]);
     }
+  }
+  if (away.winters > 0 || away.slept > 0) {
+    rows.push(["Winters", () => away.winters + " passed" +
+      (away.slept >= 60 ? ", asleep for " + fmtTime(away.slept) + " in all" : ", awake throughout")]);
   }
   if (away.trophies > 0) rows.push(["Trophies taken", () => "+" + away.trophies]);
   return rows.slice(0, awayRows.length);
@@ -3529,7 +3565,7 @@ function updateBroodDialog() {
     pos: "#" + (i + 1),
     what: broodLabel(game, egg, i),
     progress: Math.min(100, (egg.progress / EGG_TIME) * 100).toFixed(1),
-    note: nestFlooded(game) ? "under water" : eggSecondsLeft(egg, i).toFixed(0) + "s"
+    note: nestFlooded(game) ? "under water" : colonySleeps(game) ? "asleep" : eggSecondsLeft(egg, i).toFixed(0) + "s"
   })));
 
   // This window redraws every frame, and a queue built out of many small
@@ -3644,6 +3680,7 @@ el("huntSend").onclick = () => {
 };
 el("huntRecall").onclick = () => { recallMarch(game); render(); };   // all of them
 mountRival(game, render);
+mountWinter(render, () => { mapLevel = 0; selectTab("combat"); selectCombatTab("hunt"); });
 el("territoryPick").onclick = () => {
   const pick = mapPicks[1] ?? -1;
   if (pick >= 0) setTerritoryPick(game, pick);

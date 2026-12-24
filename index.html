@@ -48,6 +48,8 @@
   "./js/trophies.js": "./js/trophies.js?v=20261224l",
   "./js/ui.js": "./js/ui.js?v=20261224l",
   "./js/upgrades.js": "./js/upgrades.js?v=20261224l",
+  "./js/winter.js": "./js/winter.js?v=20261224l",
+  "./js/winterui.js": "./js/winterui.js?v=20261224l",
   "./js/worldmap.js": "./js/worldmap.js?v=20261224l"
 } }
 </script>
@@ -93,6 +95,14 @@
     <b id="landName"></b>
     <span id="landText"></span>
     <button id="landDo" hidden></button>
+  </div>
+  <div class="land-strip season-strip" id="seasonStrip" hidden>
+    <b id="seasonName"></b>
+    <span id="seasonText"></span>
+    <span class="bar season-bar" id="seasonBar" hidden><i id="seasonFill"></i></span>
+    <label class="toggle" id="seasonSaveRow" hidden><input type="checkbox" id="seasonSave"> <span>Put half of all food by as well</span></label>
+    <button id="seasonMap" hidden>Open the map</button>
+    <button id="seasonDo" hidden></button>
   </div>
   <div class="columns">
   <div class="col status">

@@ -16,6 +16,7 @@ const M = await import("../js/matriline.js");
 const H = await import("../js/hunt.js");
 const SP = await import("../js/species.js");
 const SC = await import("../js/supercolony.js");
+const D = await import("../js/dig.js");
 
 const OUT = fileURLToPath(new URL("../dev/saves/", import.meta.url));
 mkdirSync(OUT, { recursive: true });
@@ -224,6 +225,21 @@ G.load();
 G.landingOffers();
 game.alates.ready = ["river", "hills", "river"];
 snap("22-winged-queens.json", "22. Winged queens ready", "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown.", () => G.flightReady() && G.flightLands().some(p => p.queens === 2));
+
+// ---- the end of an autumn: lineage CRAFTED, then played on neutral land
+const WI = await import("../js/winter.js");
+reset();
+seed(29);
+grantAllLineage();
+game.prestige.flightsTaken = 1;
+game.stats.flightsEver = 1;
+game.settings.ratios = { forager: 0, excavator: 0, digger: 15, nurse: 5, soldier: 12 };
+{
+  const ready = () => WI.isAutumn(game) && game.winter.times === 1 && game.winter.clock <= 120;
+  play(3 * 3600, { stop: () => { if (D.closeResearchReady(game)) { game.food += D.closeResearchCost(game); G.researchClose(); } return ready(); } });
+  if (!ready()) throw new Error("the second autumn never came");
+}
+snap("23-winter-coming.json", "23. Winter in two minutes", "CRAFTED lineage, then played. Autumn is nearly over, the winter store is filling, the entrance can be closed and the Hunt is open. Ten minutes of winter follow.", () => WI.isAutumn(game) && game.dig.research);
 
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 

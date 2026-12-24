@@ -150,9 +150,15 @@ export function nestFlooded(game) {
 // The colony as it would stand with the river in its bed, for anything priced or
 // paid once from a rate: three minutes of flood or of rich bank would otherwise
 // set the price of an hour's dig, or pay an answer twice over or not at all.
+// Winter goes with it: without a season the colony stands in an ordinary month.
 export function steadyLand(game) {
-  if (!onLand(game, "river")) return game;
-  return Object.assign({}, game, { landing: Object.assign({}, game.landing, { phase: "calm", wet: 0 }) });
+  const river = onLand(game, "river");
+  const season = !!(game.winter && game.winter.phase === "winter");
+  if (!river && !season) return game;
+  const out = Object.assign({}, game);
+  if (river) out.landing = Object.assign({}, game.landing, { phase: "calm", wet: 0 });
+  if (season) out.winter = null;
+  return out;
 }
 
 function soak(game, L, env) {
@@ -180,6 +186,8 @@ function riverTick(game, L, dt, env, events) {
   // the founding eggs are all she has, so the water waits for the first workers
   if (!(game.emerged > 0)) return;
   if (L.wet > 0) L.wet = Math.max(0, L.wet - dt);
+  // a river in its bed freezes there (winter.js); one already rising goes on
+  if (env.frozen && L.phase === "calm") return;
   L.clock -= dt;
   let guard = 0;
   while (L.clock <= 0 && guard++ < 64) {
@@ -194,6 +202,12 @@ function riverTick(game, L, dt, env, events) {
     if (L.phase === "flood" && !env.closed) events.push(soak(game, L, env));
   }
   if (L.phase === "flood" && !L.soaked && !env.closed) events.push(soak(game, L, env));
+}
+
+// The snow comes down the river at the thaw: the next rise is this close.
+export function meltWater(game, seconds) {
+  const L = game.landing;
+  if (onLand(game, "river") && L.phase === "calm") L.clock = Math.min(L.clock, seconds);
 }
 
 // ------------------------------------------------------------- the hills
@@ -281,7 +295,8 @@ export function plough(game, fighters) {
 }
 
 function farmTick(game, L, dt, env, events) {
-  if (!game.hunt || !game.hunt.open) return;
+  // nobody ploughs frozen ground (winter.js)
+  if (!game.hunt || !game.hunt.open || env.frozen) return;
   L.clock -= dt;
   let guard = 0;
   while (L.clock <= 0 && guard++ < 64) {
@@ -294,7 +309,7 @@ function farmTick(game, L, dt, env, events) {
 
 // ------------------------------------------------------------- the clock
 //
-// `env`: closed (nothing gets in at the entrance), population, eggProtein (what
+// `env`: closed (nothing gets in at the entrance), frozen (it is winter), population, eggProtein (what
 // one egg eats), workers (the caste ids that can drown) and fighters (the ones
 // that march). Returns what happened,
 // newest last; the caller recounts the brood and the garrisons if anything did.

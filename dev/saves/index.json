@@ -108,5 +108,10 @@
   "file": "22-winged-queens.json",
   "name": "22. Winged queens ready",
   "about": "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown."
+ },
+ {
+  "file": "23-winter-coming.json",
+  "name": "23. Winter in two minutes",
+  "about": "CRAFTED lineage, then played. Autumn is nearly over, the winter store is filling, the entrance can be closed and the Hunt is open. Ten minutes of winter follow."
  }
 ]

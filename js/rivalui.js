@@ -5,6 +5,7 @@
 
 import { fmt, fmtTime, setText } from "./panels.js";
 import { entranceClosed } from "./dig.js";
+import { colonySleeps, isWinter } from "./winter.js";
 import { territory, offence, patrolDefence, heldCount } from "./territory.js";
 import { foe, foeStands, foeTemper, foeKind, foeSpeciesName, foeMood, foeGround, foeColumn,
   foeStrength, stance, setStance, rob, robBlock, robPower, robLoot } from "./rival.js";
@@ -74,6 +75,7 @@ function planText(game, f) {
 }
 
 const ROB_WHY = {
+  sleeps: "The colony sleeps until the thaw.",
   closed: "Nothing marches while the entrance is closed.",
   far: "None of her ground is within reach.",
   weak: "The column is too weak for it."
@@ -102,20 +104,20 @@ export function renderRival(game, onTerritory) {
   setText(el("foeState"), "About " + fmt(Math.round(f.ants)) + " ants on " + hers + (hers === 1 ? " sector" : " sectors") +
     ", against your " + heldCount(game) + ". Strength " + fmt(foeStrength(game)) + ". " + foeMood(f).name);
   const closed = entranceClosed(game);
-  const plan = closed ? "The entrance is closed. She cannot find the colony, but she goes on taking empty ground." : planText(game, f);
+  const plan = isWinter(game) ? "She keeps to her nest until the thaw and fights half asleep." : closed ? "The entrance is closed. She cannot find the colony, but she goes on taking empty ground." : planText(game, f);
   show(el("foePlan"), !!plan);
   if (plan) setText(el("foePlan"), plan);
-  const why = robBlock(game, closed);
+  const why = colonySleeps(game) ? "sleeps" : robBlock(game, closed);
   el("foeRob").disabled = !!why;
   setText(el("foeRob"), "Rob her stores (+" + fmt(robLoot(game)) + " protein)");
   setText(el("foeRobNote"), why === "wait" ? "The column can go again in " + fmtTime(f.robWait) + "."
-    : (ROB_WHY[why] ? ROB_WHY[why] + " " : "") + (why === "closed" || why === "far" ? ""
+    : (ROB_WHY[why] ? ROB_WHY[why] + " " : "") + (why === "closed" || why === "far" || why === "sleeps" ? ""
       : "It needs " + fmt(robPower(game)) + " and has " + fmt(offence(game)) + ". She will remember it."));
   el("foePress").checked = stance(game) === "press";
 }
 
 export function mountRival(game, render) {
-  el("foeRob").onclick = () => { rob(game, entranceClosed(game)); render(); };
+  el("foeRob").onclick = () => { rob(game, entranceClosed(game) || colonySleeps(game)); render(); };
   el("foePress").onchange = event => { setStance(game, event.target.checked ? "press" : "leave"); render(); };
 }
 

@@ -1,5 +1,6 @@
 import { RAID_INTERVAL } from "./raids.js";
 import { cleanLanding } from "./landing.js";
+import { cleanWinter } from "./winter.js";
 import { cleanAlates } from "./alates.js";
 
 export const SAVE_KEY = "ants_save_v9";
@@ -271,6 +272,12 @@ export function applySave(game, fresh, data) {
   game.landing = cleanLanding(data.landing);
   if (Array.isArray(game.nests)) {
     for (const n of game.nests) if (n && typeof n === "object") n.landing = cleanLanding(n.landing);
+  }
+  // ...and the same for its winter; a save from before there was one has its
+  // first year ahead of it (winter.js)
+  game.winter = cleanWinter(data.winter);
+  if (Array.isArray(game.nests)) {
+    for (const n of game.nests) if (n && typeof n === "object") n.winter = cleanWinter(n.winter);
   }
   // ...and the same for its winged queens; a save from before them has none
   game.alates = cleanAlates(data.alates);

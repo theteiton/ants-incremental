@@ -6,7 +6,8 @@ import { inRoster, monsterById } from "./bestiary.js";
 import { sealedActive } from "./challenges.js";
 import { nomadic } from "./matriline.js";
 import { nestFlooded, landDigSpeed, landExtraCrew, landFindMult, landMineMult, landRoomCostMult,
-  landSurfaceMult, spacesFree } from "./landing.js";
+  landSurfaceMult, spacesFree, steadyLand } from "./landing.js";
+import { winterDigSpeed, winterMineMult, winterSurfaceMult } from "./winter.js";
 import { deepStrength, deepTick, forkWaits, gardenPoints, layerDone, legFinds, nextLayerWork, oldFaces,
   rootWorkers, shutInMult } from "./forks.js";
 import { eventLayMult } from "./events.js";
@@ -156,7 +157,7 @@ export function diggers(game) {
 
 export function mineMult(game) {
   const depth = (game.dig && game.dig.depth) || 0;
-  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth) * landMineMult(game);
+  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth) * landMineMult(game) * winterMineMult(game);
 }
 
 export function minePlaces(game) {
@@ -228,7 +229,7 @@ export function entranceClosed(game) {
 }
 
 export function surfaceMult(game) {
-  return entranceClosed(game) ? CLOSED_SURFACE : landSurfaceMult(game);
+  return entranceClosed(game) ? CLOSED_SURFACE : landSurfaceMult(game) * winterSurfaceMult(game);
 }
 
 export function closeResearchReady(game) {
@@ -237,7 +238,7 @@ export function closeResearchReady(game) {
 }
 
 export function closeResearchCost(game) {
-  return Math.max(100, foodPerSecond(game) * CLOSE_COST_SECONDS);
+  return Math.max(100, foodPerSecond(steadyLand(game)) * CLOSE_COST_SECONDS);
 }
 
 export function researchClose(game) {
@@ -334,7 +335,7 @@ export function digSpeed(game) {
   if (digBarred(game)) return 0;
   const n = crew(game) + landExtraCrew(game);
   if (n <= 0) return 0;
-  return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game);
+  return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game) * winterDigSpeed(game);
 }
 
 export function stratumAt(depth) {

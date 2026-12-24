@@ -1,5 +1,6 @@
 import { traitFood, traitCap, traitBrood, traitEgg } from "./supercolony.js";
 import { landHatchMult } from "./landing.js";
+import { storeRate, winterHatchMult } from "./winter.js";
 import { eventFoodMult, eventHatchMult } from "./events.js";
 import { foundingQueens, queenBroodMult } from "./alates.js";
 import { digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
@@ -1100,7 +1101,7 @@ export function foodPerSecond(game) {
   for (const id in game.ants) rate += game.ants[id] * casteFoodPerSecond(game, id);
   // what comes from outside is cut while the entrance is closed; what the
   // diggers mine under the nest is not (dig.js)
-  return (rate + bigForagerOutput(game) + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game);
+  return (rate + bigForagerOutput(game) + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game) + storeRate(game);
 }
 
 // What one excavator adds to the cap. Sealed Nest sets it to nothing -- the soil
@@ -1138,7 +1139,7 @@ export function populationCap(game) {
 
 export function hatchRate(game) {
   return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game) *
-    landHatchMult(game) * eventHatchMult(game);
+    landHatchMult(game) * eventHatchMult(game) * winterHatchMult(game);
 }
 
 export function slotsPerNanitic(game) {

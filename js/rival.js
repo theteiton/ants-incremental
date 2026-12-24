@@ -25,6 +25,7 @@ import { runPeakCount, population } from "./ants.js";
 import { territory, neighbours, touchesHome, reachable, heldCount, offence, patrolDefence,
   sprayCut, remember, TERRITORY_BASE, TERRITORY_RING, PATROL_LOSS, PATROL_BREAK_LOSS } from "./territory.js";
 import { SPECIES } from "./species.js";
+import { winterFoeMult } from "./winter.js";
 import { creatureName, seededRng } from "./names.js";
 
 export const FOE = {
@@ -426,7 +427,8 @@ export function foeLostGround(game, index) {
 }
 
 export function robPower(game) {
-  return foeStrength(game) * FOE.robShare * foeGuarding(foe(game)) * foeTemper(foe(game)).hold * (1 - sprayCut(game));
+  return foeStrength(game) * FOE.robShare * foeGuarding(foe(game)) * foeTemper(foe(game)).hold * (1 - sprayCut(game)) *
+    winterFoeMult(game);
 }
 export function robLoot(game) {
   return huntWorth(game, FOE.robHunt) * (foeKind(foe(game)).loot || 1);
