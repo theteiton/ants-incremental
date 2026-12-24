@@ -86,10 +86,10 @@ export const FOE_SPECIES = {
 };
 
 export const MOODS = [
-  { at: 70, id: "war", name: "at war with you" },
-  { at: 35, id: "angry", name: "angry" },
-  { at: 10, id: "wary", name: "watching you" },
-  { at: 0, id: "calm", name: "calm" }
+  { at: 70, id: "war", name: "She is at war with you." },
+  { at: 35, id: "angry", name: "She is angry." },
+  { at: 10, id: "wary", name: "She remembers what you did." },
+  { at: 0, id: "calm", name: "She bears you no grudge." }
 ];
 
 export function foe(game) {
