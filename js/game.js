@@ -730,7 +730,10 @@ export const TUTORIAL_STEPS = [
     text: "Start here: press Shed her wings. Everything else in the colony waits on it." },
   { id: "lay",
     when: () => game.emerged === 0 && game.eggs.length === 0,
-    text: "Lay an egg. Each costs 20 reserves, so there are five in her — and the first four hatch as nanitics whatever caste you choose. That is how you get them; they cannot be laid on purpose.",
+    text: () => "Lay an egg. Each costs 20 reserves, so there are " + (foundingQueens(game) > 1
+      ? Math.floor(game.reserves / RESERVE_EGG_COST) + " in the " + foundingQueens(game) + " of them — and the first " + foundingGeneration(game)
+      : "five in her — and the first four") +
+      " hatch as nanitics whatever caste you choose. That is how you get them; they cannot be laid on purpose.",
     act: () => layEgg(game.nextCaste), label: "Lay an egg" },
   { id: "strip",
     when: () => game.wings > 0 && game.stats.foodEarned < 200,
@@ -828,7 +831,7 @@ export function tutorialStep() {
   if (!isUnlocked(game, "soldier")) {
     for (const step of TUTORIAL_STEPS) {
       if (!step.when()) continue;
-      return { id: step.id, text: step.text, act: step.act || null,
+      return { id: step.id, text: typeof step.text === "function" ? step.text() : step.text, act: step.act || null,
         label: step.act ? step.label : null };
     }
     return null;

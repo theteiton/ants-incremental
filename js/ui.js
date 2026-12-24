@@ -332,8 +332,8 @@ function renderQueen() {
   el("queenTitle").textContent = queenTitle();
   if (game.emerged === 0) {
     el("queenText").textContent =
-      (foundingQueens(game) > 1 ? foundingQueens(game) + " queens came down together. " : "") +
-      "Her wing muscles are being metabolised into eggs. The first " + foundingGeneration(game) +
+      (foundingQueens(game) > 1 ? foundingQueens(game) + " queens came down together, and their wing muscles are" : "Her wing muscles are") +
+      " being metabolised into eggs. The first " + foundingGeneration(game) +
       " workers will emerge as undersized nanitics whatever caste is chosen — nothing else will feed this brood.";
   } else if (game.ants.nanitic > 0) {
     const span = naniticLifespan(game);
