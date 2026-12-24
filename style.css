@@ -1257,6 +1257,7 @@ body.map-open { overflow: hidden; }
 }
 
 /* --------------------------------------------------------- the supercolony */
+#superSummary { margin: 14px 0 10px; }
 #tab-supercolony h3 { font-size: 14px; margin: 16px 0 4px; }
 .super-nests { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
 .super-nest {
@@ -1269,6 +1270,7 @@ body.map-open { overflow: hidden; }
 .super-nest button { flex: none; padding: 8px 12px; }
 .super-grid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .super-card {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
   padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
   background: var(--panel2); color: var(--text); font-size: 13px; text-align: left;
 }

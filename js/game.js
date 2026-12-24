@@ -1657,7 +1657,8 @@ export function tick(dt, background) {
   // what THIS colony has gathered, which resets with it -- a trial that is
   // about sustaining output cannot be measured on a lifetime total
   if (game.run) game.run.foodEarned = (game.run.foodEarned || 0) + earned;
-  game.stats.playtime += dt;
+  // the line's own clock, so one nest drives it however many are running
+  if (!background) game.stats.playtime += dt;
   game.runTime = (game.runTime || 0) + dt;
 
   if (game.wingStrip > 0) game.wingStrip = Math.max(0, game.wingStrip - dt);

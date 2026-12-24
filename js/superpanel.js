@@ -169,7 +169,7 @@ function renderGrounds(list) {
     card.groundKey = g.key;
     setText(card.parts.name, area.name + ", ring " + g.ring);
     setText(card.parts.pays, worth(area.kind, homeGround(g, area.kind)));
-    setText(card.parts.note, g.count > 1 ? g.count + " regions held" : "1 region held");
+    setText(card.parts.note, g.count > 1 ? g.count + " regions like it" : "");
     choose(card, g.key === pick.ground);
   });
   setText(el("superGroundNote"), list.length
