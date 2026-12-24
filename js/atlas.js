@@ -21,11 +21,12 @@ const FOG = [222, 210, 182];
 const HELD = [86, 150, 66];
 const HELD_LINE = [52, 112, 44];
 const RIVAL = [198, 72, 52];
+const FOE = [122, 74, 146];
 const PICK = [56, 40, 28];
 
 // the same inks as CSS colours, for what is drawn over the paper
 const css = c => "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
-export const ATLAS_INK = { ink: css(PICK), held: css(HELD_LINE), rival: css(RIVAL), paper: css(PAPER),
+export const ATLAS_INK = { ink: css(PICK), held: css(HELD_LINE), rival: css(RIVAL), foe: css([96, 48, 124]), paper: css(PAPER),
   water: css(COAST_LINE) };
 
 // a creature's mark by how hard it would be to march on (hunt.js DANGER):
@@ -86,7 +87,7 @@ export function paintAtlas(regions, elev, tint) {
 }
 
 // What the colony knows and holds, laid over the paper. `state[i]` for each
-// cell is one of "held", "rival", "open" or "fog"; `pick` is a cell to ring.
+// cell is one of "held", "rival", "foe", "open" or "fog"; `pick` is a cell to ring.
 // The nest counts as held, so the colony's border closes around it.
 export function composeAtlas(regions, paper, state, pick, beyond) {
   const { labels, size } = regions;
@@ -106,6 +107,8 @@ export function composeAtlas(regions, paper, state, pick, beyond) {
         mix(c, HELD, 0.2);
       } else if (s === "rival") {
         mix(c, RIVAL, 0.2);
+      } else if (s === "foe") {
+        mix(c, FOE, 0.3);
       }
       // borders: where the region changes to the right or below
       const rl = px < size - 1 ? labels[k + 1] : label;

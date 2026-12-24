@@ -150,7 +150,8 @@ import { initHunt, huntTick, huntUnlocked, marchTick, mergeTier, heldCells,
   seedBoard, canOccupy,
   garrisonedGuards, clampGarrisons } from "./hunt.js";
 import { openLevels } from "./worldmap.js";
-import { territoryTick, territoryOpen } from "./territory.js";
+import { territoryTick, territoryOpen, heldCount as sectorsHeld } from "./territory.js";
+import { rivalTick, rivalStory } from "./rival.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
 import { awardTrophy, trophyCount } from "./trophies.js";
@@ -313,6 +314,7 @@ export const CHRONICLE_EVENTS = {
   loss: e => "The nest did not hold. " + e.a + " ants died to " + e.b + ".",
   bud: e => "A daughter walked out with " + (e.b || 0) + " workers and founded a " +
     "nest of her own, carrying " + e.a + ".",
+  rival: e => rivalStory(e.a, e.b),
   note: e => e.a
 };
 
@@ -1794,6 +1796,8 @@ export function tick(dt, background) {
     // and the Territory fights itself: pushes out and pushes back (territory.js)
     // nothing pushes out, or is pushed back, while the entrance is closed
     if (!entranceClosed(game)) territoryTick(game, dt);
+    // the named neighbour lives on her own clock, closed entrance or not (rival.js)
+    for (const [what, name] of rivalTick(game, dt, entranceClosed(game))) chronicle("rival", what, name);
   }
 
   // The Blight. Infection grows on the infected and on the share it already
@@ -1913,6 +1917,7 @@ export function load() {
     // the ground, so the report can say what the frontier did while nobody was
     // watching -- an absence is when territory is most likely to be lost
     held: huntUnlocked(game) ? heldCells(game).length : 0,
+    sectors: sectorsHeld(game),
     tier: (game.hunt && game.hunt.tier) || 0,
     trophies: trophyCount(game) };
   const step = Math.max(1, elapsed / 600);
@@ -1932,6 +1937,7 @@ export function load() {
       // what the ground did: held cells before and after, circles taken, and
       // trophies picked up on the way
       heldBefore: before.held, heldAfter: huntUnlocked(game) ? heldCells(game).length : 0,
+      sectorsBefore: before.sectors, sectorsAfter: sectorsHeld(game),
       tiers: ((game.hunt && game.hunt.tier) || 0) - before.tier,
       trophies: trophyCount(game) - before.trophies,
       onMap: huntUnlocked(game),

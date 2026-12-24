@@ -18,6 +18,7 @@
 import { combatPerSoldier, combatMultiplier, homeDefence, monsterPower } from "./raids.js";
 import { SOLDIER_RANKS, SPECIALISTS, population, populationCap } from "./ants.js";
 import { WORLD_SECTORS, WORLD_RINGS } from "./worldmap.js";
+import { foeHold, foeLostGround, stance, foe, foeSpeciesName } from "./rival.js";
 
 export const SORTIE_SECONDS = 150;       // how often the colony pushes outward, at first
 // Each sector held adds this to the wait before the next push: a wider
@@ -100,6 +101,8 @@ export function nestsTaken(game) {
 }
 
 export function sectorPower(game, cell) {
+  // ground the named neighbour holds is as strong as she is (rival.js)
+  if (cell.foe) return foeHold(game, cell);
   return monsterPower(game) * TERRITORY_BASE * Math.pow(TERRITORY_RING, cell.ring - 1) *
     (cell.rival ? RIVAL_MULT : 1);
 }
@@ -171,14 +174,16 @@ export function setTerritoryAuto(game, on) {
 }
 
 // Where the next push goes: the player's pick if it can be reached, otherwise
-// the easiest ground that can.
+// the easiest ground that can. The named neighbour's ground is left alone
+// unless the player has said to press her (rival.js).
 export function nextTarget(game) {
   const t = territory(game);
   if (!t) return -1;
   if (Number.isInteger(t.pick) && reachable(game, t.pick)) return t.pick;
   let best = -1, bestPower = Infinity;
+  const press = stance(game) === "press";
   for (let i = 0; i < t.cells.length; i++) {
-    if (!reachable(game, i)) continue;
+    if (!reachable(game, i) || (t.cells[i].foe && !press)) continue;
     const p = targetPower(game, t.cells[i]);
     if (p < bestPower) { best = i; bestPower = p; }
   }
@@ -188,7 +193,7 @@ export function nextTarget(game) {
 // what the map marks as a recent fight, in seconds of the Territory's clock
 export const BATTLE_SHOWN = 90;
 
-function remember(t, event) {
+export function remember(t, event) {
   event.at = Number.isFinite(t.clock) ? t.clock : 0;
   if (!Array.isArray(t.log)) t.log = [];
   t.log.unshift(event);
@@ -229,7 +234,9 @@ export function sortie(game, index) {
   const closeness = Math.min(1, power / strength);
   const dead = bleedSortie(game, force, force.bodies * SORTIE_LOSS * Math.pow(closeness, 3));
   let captured = 0;
-  const rival = cell.rival;
+  // her nest falls like any other rival nest; her other sectors are only ground
+  const from = cell.foe ? foe(game) : null;
+  const rival = cell.seat && from ? foeSpeciesName(from) : cell.rival;
   if (rival) {
     // the nest's brood comes home with the Raiders and grows into workers, as
     // far as the nest has room for them
@@ -243,6 +250,7 @@ export function sortie(game, index) {
   cell.held = true;
   if (t.pick === index) t.pick = null;
   const event = { kind: "sortie", won: true, cell: index, power, strength, dead, captured, rival };
+  if (from) Object.assign(event, { foe: from.name }, foeLostGround(game, index));
   remember(t, event);
   return event;
 }
