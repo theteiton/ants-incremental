@@ -9,6 +9,7 @@ import { LAYER_CM, digBarred, entranceClosed, miningDiggers } from "./dig.js";
 import { DEEP_RELICS, FORKS, PLACES, WAYS, cavernReady, currentFork, currentLeg, deepPlaces, fishPlaces, fishers,
   forkRead, nestRoom, nestStores, placeName, rootFood, rootPlaces, rootWorkers, scoutsToRead } from "./forks.js";
 import { chooseWay, settleNest, setWar, takeCavern } from "./game.js";
+import { forkPlanText } from "./plansui.js";
 import { dotsFor, jitter, labelSize } from "./nestmap.js";
 
 const node = id => document.getElementById(id);
@@ -70,7 +71,7 @@ function renderFork(game) {
   const reads = forkRead(game);
   put(node("forkText"), "The crew has stopped at " + metres(game.dig.depth * LAYER_CM) +
     ". Pick one way; the other is left behind. There is no hurry: the diggers mine meanwhile, and loosen rock for up to half of the way." +
-    (reads ? "" : " " + fmt(scoutsToRead(game)) + " scouts could go ahead and tell what waits at the end."));
+    (reads ? "" : " " + fmt(scoutsToRead(game)) + " scouts could go ahead and tell what waits at the end.") + forkPlanText());
   fork.ways.forEach((way, side) => {
     const card = cards[side];
     put(card.name, (side ? "Right: " : "Left: ") + WAYS[way.way].name.toLowerCase());

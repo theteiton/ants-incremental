@@ -25,7 +25,7 @@ import { nestFlooded, steadyLand } from "./landing.js";
 export const FORK_DEPTH = 20;
 export const FORKS = { layers: 3, work: 600000, growth: 1.25, min: 600, max: 1500, bank: 0.5,
   size: 0.05, root: 2.5, fish: 0.02, garden: 0.02, faces: 0.25, room: 0.12, strip: 180,
-  strength: 0.05, beast: 1.15, raid: 1.25, warHunt: 0.5, warRise: 0.004, warToll: 0.002 };
+  strength: 0.05, toll: 0.2, beast: 1.15, raid: 1.25, warHunt: 0.5, warRise: 0.004, warToll: 0.002 };
 
 const SCOUTS_FIRST = 5;
 const SCOUTS_MOST = 160;
@@ -358,7 +358,7 @@ export function takeCavern(game, index) {
   const p = deepPlaces(game)[index];
   const d = digState(game);
   const deep = deepState(game);
-  const lost = Math.min(game.ants.soldier || 0, Math.ceil((game.ants.soldier || 0) * 0.2 * p.power / homeDefence(game)));
+  const lost = Math.min(game.ants.soldier || 0, Math.ceil((game.ants.soldier || 0) * FORKS.toll * p.power / homeDefence(game)));
   const got = giveProtein(game, eggsWorth(game, 0.15, 0));
   game.ants.soldier -= lost;
   p.state = "won";

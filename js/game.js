@@ -144,6 +144,9 @@ import { digTick, entranceClosed, researchClose as research, setEntrance as entr
   buildRoom as build, roomPopCap, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
   minePlaces, roomOpen, digBarred } from "./dig.js";
 import * as forks from "./forks.js";
+import * as plans from "./plans.js";
+import { cleanPlan } from "./plans.js";
+import { cleanResearch } from "./research.js";
 import { answerEvent as answer, eventTick, eventTold } from "./events.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
   nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED,
@@ -219,6 +222,9 @@ function blankGame() {
     events: null,
     // the winged queens raised for the next flight (alates.js)
     alates: cleanAlates(null),
+    // the orders the player left for this nest (plans.js), and what the line has learned (research.js)
+    plan: cleanPlan(null),
+    research: cleanResearch(null),
     trophies: {},
     trophyKills: {},
     ants: { nanitic: 0, forager: 0, bigforager: 0, excavator: 0, digger: 0, nurse: 0, soldier: 0, scout: 0,
@@ -384,7 +390,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "bigForagers",
   "upgrades", "runTime", "run", "hunt", "wings", "wingStrip", "wingsShed",
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "foragersSinceBig", "nextCaste", "traits",
-  "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "seat", "events", "alates"];
+  "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "seat", "events", "alates", "plan"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -444,6 +450,7 @@ export function budNest(cellIndex, traitIds) {
   const nest = {};
   for (const key of NEST_KEYS) nest[key] = fresh[key];
   nest.traits = chosen;
+  nest.plan = plans.copyPlan(game.plan);
   nest.runTime = 0;
   // A daughter WALKS OUT, which is the whole difference between budding and a
   // nuptial flight. She does not land alone and start from a queen's flight
@@ -647,7 +654,7 @@ export function autoCaste() {
 // how many eggs the automation may lay in one tick
 const AUTO_LAY_BATCH = 64;
 
-function runAutomation() {
+function runAutomation(dt) {
   if (automationOn("autoBuy")) {
     autoRooms();
     // every unlocked adaptation it can afford, not only ones owned before.
@@ -668,7 +675,7 @@ function runAutomation() {
   // measured 12.4ms of a 16.7ms frame against 0.41ms with laying switched off.
   const room = Math.floor(broodCapacity(game) - game.eggs.length);
   if (room <= 0) return;
-  const want = Math.min(AUTO_LAY_BATCH, room);
+  const want = Math.min(AUTO_LAY_BATCH * Math.max(1, dt), room);
   if (game.emerged === 0) {
     // the founding phase spends reserves rather than food, and there are only
     // ever a handful of eggs, so the simple path is fine and stays readable
@@ -1230,6 +1237,7 @@ export function researchClose() {
 }
 
 export function setEntrance(closed) {
+  plans.doorByHand(game);
   return entrance(game, closed);
 }
 
@@ -1246,6 +1254,15 @@ export const chooseWay = side => settled(forks.chooseWay(game, side));
 export const settleNest = (index, moveIn) => settled(forks.settleNest(game, index, moveIn));
 export const takeCavern = index => settled(forks.takeCavern(game, index));
 export const setWar = (index, on) => settled(forks.setWar(game, index, on));
+// the orders on the Plans tab (plans.js)
+export const beginStudy = id => settled(plans.study(game, id));
+export const setPlan = (key, value) => { plans.setPlan(game, key, value); save(); };
+export const addPlanStep = step => settled(plans.addStep(game, step));
+export const changePlanStep = (index, to) => settled(plans.changeStep(game, index, to));
+export const raisePlanStep = index => settled(plans.raiseStep(game, index));
+export const addPlanWay = way => settled(plans.addWay(game, way));
+export const dropPlanWay = index => settled(plans.dropWay(game, index));
+export const restartPlanWays = () => { plans.restartWays(game); save(); };
 
 // Nest Memory builds a room once the colony is pressing on it: a gallery when
 // the galleries are what holds the cap and the nest is nine-tenths full, a
@@ -1447,6 +1464,7 @@ export function doFlight(offer) {
 // founds a colony that genuinely starts from nothing, which is what a trial and
 // a matriline reset are FOR.
 function refoundColony(extra, keepFood, offer) {
+  const plan = plans.carryPlan(game);
   const bankedTier = (game.hunt && game.hunt.tier) || 0;
   const surviving = {
     prestige: game.prestige,
@@ -1474,7 +1492,9 @@ function refoundColony(extra, keepFood, offer) {
     // Trophies are a lifetime collection, like achievements: what the line has
     // ever beaten, it has beaten. Nothing a reset does can take one back.
     trophies: game.trophies,
-    trophyKills: game.trophyKills
+    trophyKills: game.trophyKills,
+    plan,
+    research: game.research
   };
   const keptFood = keepFood ? (game.food || 0) * instinctKeptFood(game) : 0;
   Object.assign(game, blankGame());
@@ -1579,7 +1599,7 @@ export function doMatrilineReset(speciesId) {
   m.flights = 0;
   m.trialLevels = 0;
 
-  refoundColony({ challenge: null });
+  refoundColony({ challenge: null, research: cleanResearch(null) });
   // A species whose optimum shares differ from the generic ones says so, and
   // committing to her is where they are set -- the automation would otherwise
   // go on laying to a default measured for a different animal.
@@ -1758,7 +1778,8 @@ export function tick(dt, background) {
   // ten-second timer is a chore rather than a decision once you have flown
   // before, which is exactly what the flight is meant to sell.
   if (autoShedOn() && stripReady()) stripWing();
-  runAutomation();
+  plans.planTick(game, dt, earned, background);
+  runAutomation(dt);
   sampleBottleneck(dt);
   digTick(game, dt);
   if (landTick(game, dt, { closed: entranceClosed(game), population: population(game),
@@ -1771,6 +1792,20 @@ export function tick(dt, background) {
 
   const rate = hatchRate(game);
   alatesTick(game, dt, rate);
+  // Away, a step is close to a minute and the brood can turn over several times
+  // in it. Laid and hatched once a step, a colony with food to spare raised one
+  // brood where a watched one raised five.
+  const broods = game.eggs.length ? Math.min(MOST_BROODS, Math.max(1, Math.ceil(dt * rate / EGG_TIME))) : 1;
+  for (let i = 0; i < broods; i++) {
+    if (i) runAutomation(dt / broods);
+    hatchTick(dt / broods, rate);
+  }
+  outsideTick(dt, background);
+}
+
+const MOST_BROODS = 24;
+
+function hatchTick(dt, rate) {
   const tended = broodCapacity(game);
   // What one larva eats across the whole of its larval stage. Camponotus
   // recycles nitrogen so it costs less; Atta's Gongylidia pays it outright.
@@ -1861,7 +1896,9 @@ export function tick(dt, background) {
       chronicle("queens", settleFounders(game));
     }
   }
+}
 
+function outsideTick(dt, background) {
   // The ground around the nest. Monsters appear on the rim and walk inward,
   // and anything that walks into ground the colony holds has started a defence
   // battle where it stands -- there is no separate "it reached the centre".
@@ -1878,7 +1915,7 @@ export function tick(dt, background) {
     const breach = huntTick(game, dt, monsterPower(game), undefined, spawnRate(game) * landSpawnMult(game));
     for (const cell of breach.breached) {
       // a breach is a raid, resolved by whatever is not away with the march
-      noteRaid(resolveRaidFor(game, cell));
+      plans.afterFight(game, noteRaid(resolveRaidFor(game, cell)), cell);
     }
     // and the army in the field, which fights with only what was sent
     marchTick(game, dt, cell => noteRaid(resolveRaidFor(game, cell, true)));
@@ -1967,7 +2004,7 @@ export function tick(dt, background) {
       game.raidTimer -= dt;
       let guard = 0;
       while (game.raidTimer <= 0 && guard++ < 512) {
-        noteRaid(resolveRaidFor(game));
+        plans.afterFight(game, noteRaid(resolveRaidFor(game)));
         game.raidTimer += raidInterval(game);
       }
     }
@@ -2027,7 +2064,7 @@ export function load() {
     held: huntUnlocked(game) ? heldCells(game).length : 0,
     sectors: sectorsHeld(game),
     tier: (game.hunt && game.hunt.tier) || 0,
-    trophies: trophyCount(game) };
+    trophies: trophyCount(game), plan: Object.assign({}, game.plan.did) };
   const step = Math.max(1, elapsed / 600);
   for (let done = 0; done < elapsed; done += step) {
     tick(Math.min(step, elapsed - done));
@@ -2048,6 +2085,7 @@ export function load() {
       sectorsBefore: before.sectors, sectorsAfter: sectorsHeld(game),
       tiers: ((game.hunt && game.hunt.tier) || 0) - before.tier,
       trophies: trophyCount(game) - before.trophies,
+      plan: Object.fromEntries(Object.keys(before.plan).map(k => [k, game.plan.did[k] - before.plan[k]])),
       onMap: huntUnlocked(game),
       hiding: !!game.hiding, seen: false };
   }

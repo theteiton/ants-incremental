@@ -33,11 +33,14 @@
   "./js/matriline.js": "./js/matriline.js?v=20261224l",
   "./js/names.js": "./js/names.js?v=20261224l",
   "./js/panels.js": "./js/panels.js?v=20261224l",
+  "./js/plans.js": "./js/plans.js?v=20261224l",
+  "./js/plansui.js": "./js/plansui.js?v=20261224l",
   "./js/prestige.js": "./js/prestige.js?v=20261224l",
   "./js/raids.js": "./js/raids.js?v=20261224l",
   "./js/regions.js": "./js/regions.js?v=20261224l",
   "./js/rival.js": "./js/rival.js?v=20261224l",
   "./js/rivalui.js": "./js/rivalui.js?v=20261224l",
+  "./js/research.js": "./js/research.js?v=20261224l",
   "./js/save.js": "./js/save.js?v=20261224l",
   "./js/species.js": "./js/species.js?v=20261224l",
   "./js/sprites.js": "./js/sprites.js?v=20261224l",
@@ -163,6 +166,7 @@
   <nav class="tabs">
     <button id="tabButton-ants">Ants<span class="badge" id="badge-ants" hidden></span></button>
     <button id="tabButton-dig" hidden>Dig<span class="badge" id="badge-dig" hidden></span></button>
+    <button id="tabButton-plans" hidden>Plans<span class="badge" id="badge-plans" hidden></span></button>
     <button id="tabButton-upgrades">Upgrades<span class="badge" id="badge-upgrades" hidden></span></button>
     <button id="tabButton-combat" hidden>Combat</button>
     <button id="tabButton-achievements">Achievements<span class="badge" id="badge-achievements" hidden></span></button>
@@ -210,6 +214,35 @@
     <ul class="dig-list" id="digEffects"></ul>
     <h2 id="digLogHead" hidden>Found on the way down</h2>
     <ul class="dig-list" id="digLog"></ul>
+  </section>
+
+  <section class="panel tab" id="tab-plans" hidden>
+    <h2>The plan</h2>
+    <p class="dim" id="planIntro"></p>
+    <div id="planBody" hidden>
+      <div class="hunt-controls" id="planShareBox">
+        <label class="toggle"><input type="checkbox" id="planOn"> Follow the plan</label>
+      </div>
+      <h3>Build and study, in this order</h3>
+      <div id="planSteps"></div>
+      <p class="dim" id="planCount"></p>
+      <div class="hunt-controls" id="planAddRoom"></div>
+      <h3>The next forks</h3>
+      <div class="hunt-controls" id="planWays"></div>
+      <p class="dim" id="planWaysText"></p>
+      <div class="hunt-controls" id="planAddWay"></div>
+      <div class="hunt-controls"><button id="planRestart" hidden>Begin the list again</button></div>
+      <h3 id="planPlacesHead" hidden>Places below</h3>
+      <div class="plan-picks" id="planPlaces"></div>
+    </div>
+    <h3 id="planDoorHead" hidden>The entrance</h3>
+    <p id="planDoorText" hidden></p>
+    <div class="plan-picks" id="planDoor"></div>
+    <label class="toggle row-toggle" id="planRainRow" hidden><input type="checkbox" id="planRain"> Close it before the river comes</label>
+    <h2>Studies</h2>
+    <p id="studyNow"></p>
+    <span class="bar dig-bar" id="studyBar" hidden><i id="studyDone"></i></span>
+    <div id="studyList"></div>
   </section>
 
   <section class="panel tab" id="tab-upgrades" hidden>

@@ -220,6 +220,8 @@ import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
 // every frame, which killed render() before either panel wrote anything -- so
 // the static headings showed and none of the live content did.
 import { fmtFactor } from "./panels.js";
+import { plansOpen, plansWaiting } from "./plans.js";
+import { buildPlans, doorText, renderPlans } from "./plansui.js";
 import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, digSpeed,
   stratumAt, wildFungusMult, digCapAdd, RELICS, LAYER_CM, ROOMS, ROOM_KINDS, roomCost, roomPopCap, roomBroodCap,
   entranceClosed, closeResearchReady, closeResearchCost, roomOpen, minePlaces, miningDiggers, miningWorkers,
@@ -247,7 +249,7 @@ import { bandMonsters, bandHeld, bandComplete, bandMultiplier, trophyGrade,
   kindName } from "./trophies.js";
 
 const el = id => document.getElementById(id);
-const TABS = ["ants", "dig", "upgrades", "combat", "achievements", "prestige", "matriline", "supercolony", "challenges", "library", "settings"];
+const TABS = ["ants", "dig", "plans", "upgrades", "combat", "achievements", "prestige", "matriline", "supercolony", "challenges", "library", "settings"];
 let activeTab = "ants";
 const casteButtons = {};
 
@@ -2263,6 +2265,7 @@ function renderBadges() {
   const unread = libraryUnread(game) + (updatesUnread(game) ? 1 : 0);
   const matriline = matrilineVisible(game) && !matrilineCount(game) && matrilineReady(game) ? 1 : 0;
   setBadge("badge-dig", activeTab === "dig" ? 0 : deepWaiting(game));
+  setBadge("badge-plans", activeTab === "plans" ? 0 : plansWaiting(game));
   setBadge("badge-ants", eventsWaiting());
   setBadge("badge-upgrades", activeTab === "upgrades" ? 0 : upgrades);
   setBadge("badge-achievements", activeTab === "achievements" ? 0 : achievements);
@@ -2776,6 +2779,7 @@ function render() {
   if (flown) setText(el("valMatriline"), fmtTime(game.stats.playtime));
 
   setHidden(el("tabButton-dig"), !digUnlocked(game));
+  setHidden(el("tabButton-plans"), !plansOpen(game));
   setHidden(el("tabButton-prestige"), !prestigeUnlocked(game));
   setHidden(el("tabButton-matriline"), !matrilineVisible(game));
   setHidden(el("tabButton-supercolony"), !superOpen());
@@ -2799,6 +2803,7 @@ function render() {
   renderRaid();
   if (activeTab === "ants") renderAnts();
   else if (activeTab === "dig") renderDig();
+  else if (activeTab === "plans") renderPlans();
   else if (activeTab === "upgrades") renderUpgrades();
   else if (activeTab === "achievements") {
     renderAchievements(game);
@@ -2991,7 +2996,7 @@ function renderDig() {
         (game.food < closeResearchCost(game) ? "; switching off laying for a moment banks it." : ".")
       : "From 1 m down the colony can learn to close the entrance from inside.";
   } else {
-    entrance = closed
+    entrance = doorText() ? doorText() : closed
       ? "Closed. No attack finds the nest and nothing marches or pushes out. Nothing comes in from outside; the foragers mine in any free places. Held ground outside still fights for itself."
       : "Open. The colony knows how to close it whenever it wants.";
   }
@@ -3238,8 +3243,8 @@ let awayAnim = null;
 
 function buildAwayReport() {
   const list = el("awayRows");
-  // nine, because the ground and the trophies added rows of their own
-  for (let i = 0; i < 9; i++) {
+  // ten, because the ground, the trophies and the plan added rows of their own
+  for (let i = 0; i < 10; i++) {
     const row = document.createElement("div");
     row.className = "away-row";
     row.innerHTML = '<span class="away-label"></span><b class="away-value"></b>';
@@ -3282,8 +3287,19 @@ function awayFigures(away) {
       rows.push(["Territory", () => away.sectorsBefore + " → " + away.sectorsAfter + " sectors"]);
     }
   }
+  const plan = awayPlan(away.plan);
+  if (plan) rows.push(["The plan", () => plan]);
   if (away.trophies > 0) rows.push(["Trophies taken", () => "+" + away.trophies]);
   return rows.slice(0, awayRows.length);
+}
+
+// what was carried out of the orders left, and how often the door was shut
+function awayPlan(did) {
+  if (!did) return "";
+  const said = (n, one, many) => n > 0 ? [fmt(n) + " " + (n === 1 ? one : many)] : [];
+  return [].concat(said(did.rooms, "room built", "rooms built"), said(did.studies, "study finished", "studies finished"),
+    said(did.ways, "fork taken", "forks taken"), said(did.places, "place settled", "places settled"),
+    did.shut > 0 ? ["entrance shut " + (did.shut === 1 ? "once" : fmt(did.shut) + " times")] : []).join(", ");
 }
 
 function openAwayReport(away) {
@@ -3297,7 +3313,7 @@ function openAwayReport(away) {
   if (away.capped) {
     el("awayCapNote").textContent = "The nest can only carry on for " + fmtTime(away.cap) +
       " unwatched, so " + fmtTime(away.requested - away.seconds) + " of that went unworked. " +
-      "Crop Reserve and Full Crop both lengthen it.";
+      "Crop Reserve, Full Crop and Long shifts all lengthen it.";
   }
   el("awayBottleneck").textContent = away.hiding
     ? (game.ants.soldier > 0
@@ -3881,6 +3897,7 @@ buildReadoutHelp();
 buildTabs();
 buildDig();
 buildForks(render);
+buildPlans(render);
 buildEvents(render);
 buildCasteChoice();
 buildAnts(render);

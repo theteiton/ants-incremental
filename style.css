@@ -1473,3 +1473,14 @@ body.map-open { overflow: hidden; }
 .fork-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .fork-way { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
 .fork-way button { margin-top: auto; align-self: flex-start; }
+
+/* --------------------------------------------------------------- the plans */
+#tab-plans h3 { font-size: 14px; margin: 18px 0 4px; }
+#tab-plans .hunt-controls button { min-width: 36px; }
+#planWays button.dim { opacity: 0.6; }
+.plan-picks { display: grid; gap: 8px; }
+.plan-picks .field.inline { flex-wrap: wrap; }
+.plan-picks select { max-width: 100%; }
+#planRainRow { margin-top: 8px; }
+.study { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+.study-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }

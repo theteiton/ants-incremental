@@ -1,3 +1,4 @@
+import { studyAwayHours } from "./research.js";
 import { traitFood, traitCap, traitBrood, traitEgg } from "./supercolony.js";
 import { landHatchMult } from "./landing.js";
 import { eventFoodMult, eventHatchMult } from "./events.js";
@@ -1009,7 +1010,7 @@ export function foodCap(game) {
 // masteryOffline is what clearing the Repletes pays: the colony that learned to
 // hang its food from the ceiling keeps working longer while nobody is watching.
 export function offlineCapSeconds(game) {
-  return (8 + passiveOfflineHours(game) + instinctOfflineHours(game)) *
+  return (8 + passiveOfflineHours(game) + instinctOfflineHours(game) + studyAwayHours(game)) *
     masteryOffline(game) * 3600;
 }
 

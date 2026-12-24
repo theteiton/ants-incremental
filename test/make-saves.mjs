@@ -225,6 +225,24 @@ G.landingOffers();
 game.alates.ready = ["river", "hills", "river"];
 snap("22-winged-queens.json", "22. Winged queens ready", "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown.", () => G.flightReady() && G.flightLands().some(p => p.queens === 2));
 
+// ---- a plan for the night. Lineage and most studies CRAFTED, then played; the
+//      plan is written and the shaft is on a way of its own choosing.
+const PL = await import("../js/plans.js");
+reset();
+seed(30);
+grantAllLineage();
+game.prestige.flightsTaken = 1;
+game.stats.flightsEver = 1;
+game.settings.ratios = { forager: 0, excavator: 0, digger: 20, nurse: 5, soldier: 8 };
+play(60 * 60, { hand: true });
+Object.assign(game.research.level, { trails: 3, rounds: 1, settlers: 1, below: 1, doors: 1 });
+for (const s of [["garden", 4], ["guard", 3], ["workings", 1]]) PL.addStep(game, { k: "room", r: s[0], to: (game.dig[s[0]] || 0) + s[1] });
+for (const s of [["tandem", 3], ["brood", 5], ["shifts", 3], ["stores", 2]]) PL.addStep(game, { k: "study", id: s[0], to: s[1] });
+for (const w of ["wet", "old", "wet", "dark", "old"]) PL.addWay(game, w);
+for (const [k, v] of [["nest", "in"], ["war", "war"], ["cavern", 1.5]]) PL.setPlan(game, k, v);
+play(4 * 60, { hand: true });
+snap("30-plan-for-the-night.json", "30. A plan for the night", "CRAFTED lineage and studies, then played. A plan with rooms, studies, five forks, places below and door ants: skip 8 h as time away and read the report.", () => PL.planWays(game).length === 5 && !!FO.currentLeg(game));
+
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 
 // read each one back through the game's own load path

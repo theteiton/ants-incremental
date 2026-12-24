@@ -1,6 +1,8 @@
 import { RAID_INTERVAL } from "./raids.js";
 import { cleanLanding } from "./landing.js";
 import { cleanAlates } from "./alates.js";
+import { cleanPlan } from "./plans.js";
+import { cleanResearch } from "./research.js";
 
 export const SAVE_KEY = "ants_save_v9";
 export const LEGACY_SAVE_KEYS = ["ants_save_v8", "ants_save_v7", "ants_save_v6", "ants_save_v5", "ants_save_v4", "ants_save_v3", "ants_save_v2", "ants_save_v1"];
@@ -277,6 +279,12 @@ export function applySave(game, fresh, data) {
   if (Array.isArray(game.nests)) {
     for (const n of game.nests) if (n && typeof n === "object") n.alates = cleanAlates(n.alates);
   }
+  // the orders a player left are a nest's own, what was studied is the line's
+  game.plan = cleanPlan(data.plan);
+  if (Array.isArray(game.nests)) {
+    for (const n of game.nests) if (n && typeof n === "object") n.plan = cleanPlan(n.plan);
+  }
+  game.research = cleanResearch(data.research);
   game.challenge = data.challenge || null;
   game.challenges = Object.assign({}, data.challenges || {});
   game.wings = data.wings || 0;

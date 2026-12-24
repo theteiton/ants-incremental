@@ -11,6 +11,7 @@ import { deepStrength, deepTick, forkWaits, gardenPoints, layerDone, legFinds, n
   rootWorkers, shutInMult } from "./forks.js";
 import { eventLayMult } from "./events.js";
 import { foundingQueens } from "./alates.js";
+import { studyCombat, studyGarden, studyHatch, studyStores } from "./research.js";
 
 // The shaft. Diggers, a caste of their own, dig straight down and mine, and whatever the ground holds turns up as they go: seeds, roots,
 // grubs, water, fungus, a chamber nobody is using, now and then something very
@@ -228,7 +229,7 @@ export function entranceClosed(game) {
 }
 
 export function surfaceMult(game) {
-  return entranceClosed(game) ? CLOSED_SURFACE : landSurfaceMult(game);
+  return entranceClosed(game) ? CLOSED_SURFACE + studyStores(game) * landSurfaceMult(game) : landSurfaceMult(game);
 }
 
 export function closeResearchReady(game) {
@@ -275,7 +276,7 @@ export function roomBroodCap(game) {
 
 export function roomFoodMult(game) {
   if (digBarred(game)) return 1;
-  return 1 + (ROOMS.garden.add + gardenPoints(game)) * ((game.dig && game.dig.garden) || 0);
+  return 1 + (ROOMS.garden.add + gardenPoints(game) + studyGarden(game)) * ((game.dig && game.dig.garden) || 0);
 }
 
 export function roomCombatMult(game) {
@@ -369,7 +370,7 @@ function hasRelic(game, id) {
 
 export function digHatchMult(game) {
   const spring = game.dig && game.dig.spring > 0 ? SPRING_MULT : 1;
-  return spring * (hasRelic(game, "amber") ? 1.1 : 1);
+  return spring * (hasRelic(game, "amber") ? 1.1 : 1) * studyHatch(game);
 }
 
 export function digBroodMult(game) {
@@ -377,7 +378,7 @@ export function digBroodMult(game) {
 }
 
 export function digCombatMult(game) {
-  return (hasRelic(game, "jaw") ? 1.1 : 1) * roomCombatMult(game) * deepStrength(game);
+  return (hasRelic(game, "jaw") ? 1.1 : 1) * roomCombatMult(game) * deepStrength(game) * studyCombat(game);
 }
 
 export function digCapAdd(game) {

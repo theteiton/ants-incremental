@@ -12,6 +12,8 @@ import { huntUnlocked, heldCells, HOME_GROUND, AREAS, CELLS, RINGS, TIER_YIELD,
 import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
 import { MONSTERS, BANDS } from "./bestiary.js";
 import { digUnlocked, closeResearchReady } from "./dig.js";
+import { plansOpen } from "./plans.js";
+import { STUDIES, studied } from "./research.js";
 import { QUEENS, foundingQueens, queensFrom, queensGrowing, queensReady } from "./alates.js";
 import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
 import { foe } from "./rival.js";
@@ -432,6 +434,24 @@ export const LIBRARY = [
     short: "From 2 m down the shaft forks every 30 cm. You choose one of two ways, and each ends at a place the colony keeps.",
     done: game => !!(game.dig && game.dig.deep && (game.dig.deep.places || []).length),
     full: "The two ways are always of different kinds. The wet way ends at an underground stream, where ants with no place fish for protein and every fungus garden pays more, or at a root hall, where foragers tend aphids whether the entrance is open or closed. The old way ends at an abandoned nest, to move into or strip, or at old workings with places to mine. The dark way ends at a cavern held by something that never comes up, or at termite galleries, a war that turns soldiers into Majors and costs some of them. Enough scouts tell which place waits at the end. A fork waits as long as it has to: the diggers go on mining and loosen rock meanwhile, up to half of the way." },
+
+  { id: "plan", group: "dig", term: "The plan",
+    known: game => plansOpen(game),
+    short: "Orders the colony follows while you are away: what to build and study, which way to take at the forks, what to do with the places below and when to shut the door.",
+    done: game => studied(game, "trails") > 0,
+    full: "Trail marks, the first study, opens it. The plan sets aside a tenth, a quarter or half of what is gathered until the first line that can go ahead is paid for; laying and Nest Memory never touch that store. A line that has to wait is passed over. Each fork uses up one entry of the list of ways, and if the way it names is not offered the crew takes the next one listed. What the plan does not say waits for you: it lays no eggs, buys no adaptations and never flies. The plan stays as you wrote it when a queen flies, and the new colony starts it from the top." },
+
+  { id: "studies", group: "dig", term: "Studies",
+    known: game => plansOpen(game),
+    short: "What the colony learns, one thing at a time. A study is paid for in food when it begins and then takes time, whether you watch or not.",
+    done: game => STUDIES.some(s => studied(game, s.id) > 0),
+    full: "The Plans tab opens at 1 m down. A study costs a set number of seconds of what the colony gathers with its entrance open, so it is never cheaper on a bad day. What is learned survives a nuptial flight and a trial; a new matriline starts from nothing. Inside a trial the orders still work, but the extra food, speed and strength are quiet." },
+
+  { id: "doorants", group: "dig", term: "Door ants",
+    known: game => studied(game, "doors") > 0 || (plansOpen(game) && raidsUnlocked(game)),
+    short: "Ants with plug-shaped heads that shut the entrance by themselves once a fight around the nest is lost.",
+    done: game => studied(game, "doors") > 0,
+    full: "Turtle ants and some carpenter ants really do close their nests this way. After a lost attack on the nest, or lost ground next to it, the entrance shuts and nothing more finds the colony. It opens again when the nest would win the next fight, or after the time you set, because a shut nest gathers nothing outside. A nest that has gone to ground after three defeats is not attacked anyway, so there the door opens after a minute. Close or open it by hand and the door ants leave it as you put it." },
 
   { id: "nestmap", group: "dig", term: "The nest map",
     known: game => digUnlocked(game),
