@@ -1095,7 +1095,7 @@ function drawAtlas(ctx, size, index) {
       if (aim && anchors[aim.from] && anchors[aim.to]) drawArrow(ctx, anchors[aim.from], anchors[aim.to], mark * 1.2, ATLAS_INK.foe);
       const now = Number.isFinite(t.clock) ? t.clock : 0;
       for (const event of t.log || []) {
-        if (!Number.isFinite(event.at) || now - event.at > BATTLE_SHOWN) continue;
+        if (!Number.isFinite(event.at) || now - event.at > BATTLE_SHOWN || event.kind === "foe-came") continue;   // meeting her is no fight
         const a = anchors[event.cell];
         if (a) drawSwords(ctx, a.x + mark * 1.6, a.y - mark * 1.6, mark,
           event.won ? ATLAS_INK.ink : ATLAS_INK.rival);
