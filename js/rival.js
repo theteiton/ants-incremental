@@ -31,7 +31,7 @@ export const FOE = {
   shareBase: 0.55,      // of the player's own size, with no ground but her nest
   sharePerSector: 0.05, // and for each sector she holds beyond it
   growSeconds: 1200,    // how long her size takes to close two thirds of a gap
-  armsCurve: 0.8,       // how much of the player's edge over a raid she matches
+  armsCurve: 0.9,       // how much of the player's edge over a raid she matches
   armsFloor: 0.25,
   armsSeconds: 1500,    // and how long she takes to match it
   moveSeconds: 150,     // between taking one empty sector and the next
