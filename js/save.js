@@ -3,10 +3,10 @@ import { cleanLanding } from "./landing.js";
 import { cleanAlates } from "./alates.js";
 import { cleanRooms } from "./humid.js";
 
-export const SAVE_KEY = "ants_save_v9";
+export const SAVE_KEY = "ants_save_v9_humid";
 export const LEGACY_SAVE_KEYS = ["ants_save_v8", "ants_save_v7", "ants_save_v6", "ants_save_v5", "ants_save_v4", "ants_save_v3", "ants_save_v2", "ants_save_v1"];
 export const SAVE_VERSION = 9;
-export const LOCK_KEY = "ants_lock";
+export const LOCK_KEY = "ants_lock_humid";
 
 // the tab the player most recently opened owns the save; older tabs go quiet
 // rather than overwriting it when they close
