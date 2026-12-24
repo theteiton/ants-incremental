@@ -5,7 +5,7 @@
 
 import { game, landingOffers, setEntrance } from "./game.js";
 import { fmt, fmtTime } from "./panels.js";
-import { digBarred, digUnlocked, entranceClosed, LAYER_CM } from "./dig.js";
+import { digBarred, digUnlocked, entranceClosed, roomCost, roomOpen, LAYER_CM, ROOM_KINDS } from "./dig.js";
 import { AREAS, CELLS, newBoard, bossesLeft, heldCells, huntUnlocked } from "./hunt.js";
 import { POOLS, runRoster } from "./bestiary.js";
 import { FARM, HILLS, RIVER, habitatOf, nextSpaceAt, offerRng, roomsCut, roomSpaces, spacesFree } from "./landing.js";
@@ -119,7 +119,7 @@ function lastText(last) {
     return " The last flood took " + fmt(last.n) + (last.n === 1 ? " egg" : " eggs") + " and " + fmt(last.a || 0) +
       (last.a === 1 ? " worker" : " workers") + ", and left " + fmt(last.p) + " protein.";
   }
-  return " The last pass cleared " + fmt(last.held) + " held and " + fmt(last.beasts) +
+  return " The last pass cleared " + (last.held > 0 ? fmt(last.held) + " held and " : "") + fmt(last.beasts) +
     (last.beasts === 1 ? " creature" : " creatures") + (last.lost > 0 ? ", and " + fmt(last.lost) + " fighters died outside" : "") + ".";
 }
 
@@ -147,9 +147,16 @@ function riverState(L) {
 function hillState() {
   if (digBarred(game)) return { text: "A column on the march digs no nest here." };
   if (!digUnlocked(game)) return { text: "The nest is cut into rock. Each room will need a space." };
+  const next = " The next opens at " + nextSpaceAt(game) * LAYER_CM + " cm.";
   const free = spacesFree(game);
-  return { text: roomsCut(game) + " of " + roomSpaces(game) + " spaces in the rock are used. The next opens at " +
-    nextSpaceAt(game) * LAYER_CM + " cm" + (free > 0 ? "; the Dig tab is where you choose what a free one becomes." : "; more diggers reach it sooner.") };
+  if (free > 0) {
+    // the colony leaves these to the player, so say it as soon as one can be paid for
+    const due = ROOM_KINDS.some(k => roomOpen(game, k) && game.food >= roomCost(game, k));
+    return { text: free + " of " + roomSpaces(game) + " spaces in the rock " + (free === 1 ? "is" : "are") +
+      " free, and the colony waits for you to say what " + (free === 1 ? "it becomes." : "they become.") + next,
+    due, act: due && el("tab-dig") && el("tab-dig").hidden ? "rooms" : null };
+  }
+  return { text: "All " + roomSpaces(game) + " spaces in the rock are used." + next + " More diggers reach it sooner." };
 }
 
 function farmState(L) {
@@ -165,7 +172,8 @@ function farmState(L) {
 
 const DO = {
   close: { label: "Close the entrance", run: () => setEntrance(true) },
-  open: { label: "Open the entrance", run: () => setEntrance(false) }
+  open: { label: "Open the entrance", run: () => setEntrance(false) },
+  rooms: { label: "Choose a room", run: () => el("tabButton-dig").click() }
 };
 
 export function renderLand() {
@@ -178,6 +186,7 @@ export function renderLand() {
   setText(el("landName"), LAND_NAMES[id]);
   setText(el("landText"), st.text);
   strip.classList.toggle("alert", !!st.alert);
+  strip.classList.toggle("due", !!st.due);
   const button = el("landDo");
   setHidden(button, !st.act);
   if (st.act) {
