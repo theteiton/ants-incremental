@@ -6,7 +6,7 @@
 
 import { SAVE_KEY, LOCK_KEY } from "./save.js";
 
-const SCALE_KEY = "ants_dev_scale";
+const SCALE_KEY = "forks_ants_dev_scale";
 export const DEV_PRESETS = [1, 10, 100, 1000];
 export const DEV_SCALE_MIN = 0.1;
 export const DEV_SCALE_MAX = 100000;
