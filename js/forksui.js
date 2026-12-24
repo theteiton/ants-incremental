@@ -317,7 +317,7 @@ export function drawDeep(ctx, game, L, w, h, now, c) {
   const last = D.segs[D.segs.length - 1];
   const digging = last && last.p.part !== undefined ? Math.max(0.12, last.p.part) : 0;
   const tipX = digging ? last.x0 + (last.x1 - last.x0) * digging : D.x;
-  const tipY = digging ? last.y0 + (last.y1 - last.y0) * digging : D.y;
+  const tipY = digging ? last.y0 + (last.y1 - last.y0) * digging : D.y + (last ? size * 1.3 : 0);
   if (D.fork) {
     ctx.textAlign = "center";
     for (const side of [0, 1]) {
