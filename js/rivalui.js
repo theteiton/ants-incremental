@@ -100,7 +100,7 @@ export function renderRival(game, onTerritory) {
   setText(el("foeWho"), foeSpeciesName(f) + " colony, " + temper.name.toLowerCase() + ". " + temper.note + " " + kind.note);
   const hers = foeGround(game).length;
   setText(el("foeState"), "About " + fmt(Math.round(f.ants)) + " ants on " + hers + (hers === 1 ? " sector" : " sectors") +
-    ", against your " + heldCount(game) + ". Strength " + fmt(foeStrength(game)) + ". She is " + foeMood(f).name + ".");
+    ", against your " + heldCount(game) + ". Strength " + fmt(foeStrength(game)) + ". " + foeMood(f).name);
   const closed = entranceClosed(game);
   const plan = closed ? "The entrance is closed. She cannot find the colony, but she goes on taking empty ground." : planText(game, f);
   show(el("foePlan"), !!plan);
