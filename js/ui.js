@@ -206,6 +206,7 @@ import {
   seedSeenTracks
 } from "./achievements.js";
 import { drawSprite, spriteFor } from "./sprites.js";
+import { buildEvents, closeEvent, eventsWaiting, renderEvents } from "./eventsui.js";
 import { drawNest } from "./nestmap.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
   libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
@@ -2291,6 +2292,7 @@ function renderBadges() {
   // digit sits inside the dot rather than beside it.
   const unread = libraryUnread(game) + (updatesUnread(game) ? 1 : 0);
   const matriline = matrilineVisible(game) && !matrilineCount(game) && matrilineReady(game) ? 1 : 0;
+  setBadge("badge-ants", eventsWaiting());
   setBadge("badge-upgrades", activeTab === "upgrades" ? 0 : upgrades);
   setBadge("badge-achievements", activeTab === "achievements" ? 0 : achievements);
   setBadge("badge-prestige", activeTab === "prestige" ? 0 : prestige);
@@ -2806,6 +2808,7 @@ function render() {
   setHidden(el("takeover"), holdsSave());
   renderAway();
   renderTutorial();
+  renderEvents();
   renderBadges();
   renderInspector();
   renderQueen();
@@ -3874,6 +3877,7 @@ document.addEventListener("keydown", event => {
   if (key === "e") { event.preventDefault(); openInspectModal(); }
   else if (key === "escape") {
     if (!el("awayModal").hidden) closeAwayReport();
+    else if (closeEvent()) return;
     else if (el("huntBoard").classList.contains("map-full") && el("inspectModal").hidden) setMapFull(false);
     else el("inspectModal").hidden = true;
   }
@@ -3882,6 +3886,7 @@ document.addEventListener("keydown", event => {
 buildReadoutHelp();
 buildTabs();
 buildDig();
+buildEvents(render);
 buildCasteChoice();
 buildAnts(render);
 buildExileDialog();

@@ -261,6 +261,8 @@ export function applySave(game, fresh, data) {
   game.dig = data.dig && typeof data.dig === "object" ? data.dig : surface();
   if (Array.isArray(game.nests)) {
     for (const n of game.nests) if (n && typeof n === "object" && !n.dig) n.dig = surface();
+    // the same rule for the nest's own events (events.js makes a blank one)
+    for (const n of game.nests) if (n && typeof n === "object" && !("events" in n)) n.events = null;
   }
   game.challenge = data.challenge || null;
   game.challenges = Object.assign({}, data.challenges || {});

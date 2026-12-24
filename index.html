@@ -4,40 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ants-incremental</title>
-<link rel="stylesheet" href="style.css?v=20261224a">
+<link rel="stylesheet" href="style.css?v=20261224e">
 <!-- Every file carries ?v=: bump it on every deploy, and list a new js file
      here, or a returning browser mixes new html with cached old modules. -->
 <script type="importmap">
 { "imports": {
-  "./js/achievements.js": "./js/achievements.js?v=20261224a",
-  "./js/ants.js": "./js/ants.js?v=20261224a",
-  "./js/atlas.js": "./js/atlas.js?v=20261224a",
-  "./js/bestiary.js": "./js/bestiary.js?v=20261224a",
-  "./js/challenges.js": "./js/challenges.js?v=20261224a",
-  "./js/dev.js": "./js/dev.js?v=20261224a",
-  "./js/devlog.js": "./js/devlog.js?v=20261224a",
-  "./js/dig.js": "./js/dig.js?v=20261224a",
-  "./js/nestmap.js": "./js/nestmap.js?v=20261224a",
-  "./js/game.js": "./js/game.js?v=20261224a",
-  "./js/hunt.js": "./js/hunt.js?v=20261224a",
-  "./js/instincts.js": "./js/instincts.js?v=20261224a",
-  "./js/library.js": "./js/library.js?v=20261224a",
-  "./js/matriline.js": "./js/matriline.js?v=20261224a",
-  "./js/names.js": "./js/names.js?v=20261224a",
-  "./js/panels.js": "./js/panels.js?v=20261224a",
-  "./js/prestige.js": "./js/prestige.js?v=20261224a",
-  "./js/raids.js": "./js/raids.js?v=20261224a",
-  "./js/regions.js": "./js/regions.js?v=20261224a",
-  "./js/save.js": "./js/save.js?v=20261224a",
-  "./js/species.js": "./js/species.js?v=20261224a",
-  "./js/sprites.js": "./js/sprites.js?v=20261224a",
-  "./js/supercolony.js": "./js/supercolony.js?v=20261224a",
-  "./js/terrain.js": "./js/terrain.js?v=20261224a",
-  "./js/territory.js": "./js/territory.js?v=20261224a",
-  "./js/trophies.js": "./js/trophies.js?v=20261224a",
-  "./js/ui.js": "./js/ui.js?v=20261224a",
-  "./js/upgrades.js": "./js/upgrades.js?v=20261224a",
-  "./js/worldmap.js": "./js/worldmap.js?v=20261224a"
+  "./js/achievements.js": "./js/achievements.js?v=20261224e",
+  "./js/ants.js": "./js/ants.js?v=20261224e",
+  "./js/atlas.js": "./js/atlas.js?v=20261224e",
+  "./js/bestiary.js": "./js/bestiary.js?v=20261224e",
+  "./js/challenges.js": "./js/challenges.js?v=20261224e",
+  "./js/dev.js": "./js/dev.js?v=20261224e",
+  "./js/devlog.js": "./js/devlog.js?v=20261224e",
+  "./js/dig.js": "./js/dig.js?v=20261224e",
+  "./js/nestmap.js": "./js/nestmap.js?v=20261224e",
+  "./js/events.js": "./js/events.js?v=20261224e",
+  "./js/eventsui.js": "./js/eventsui.js?v=20261224e",
+  "./js/game.js": "./js/game.js?v=20261224e",
+  "./js/hunt.js": "./js/hunt.js?v=20261224e",
+  "./js/instincts.js": "./js/instincts.js?v=20261224e",
+  "./js/library.js": "./js/library.js?v=20261224e",
+  "./js/matriline.js": "./js/matriline.js?v=20261224e",
+  "./js/names.js": "./js/names.js?v=20261224e",
+  "./js/panels.js": "./js/panels.js?v=20261224e",
+  "./js/prestige.js": "./js/prestige.js?v=20261224e",
+  "./js/raids.js": "./js/raids.js?v=20261224e",
+  "./js/regions.js": "./js/regions.js?v=20261224e",
+  "./js/save.js": "./js/save.js?v=20261224e",
+  "./js/species.js": "./js/species.js?v=20261224e",
+  "./js/sprites.js": "./js/sprites.js?v=20261224e",
+  "./js/supercolony.js": "./js/supercolony.js?v=20261224e",
+  "./js/terrain.js": "./js/terrain.js?v=20261224e",
+  "./js/territory.js": "./js/territory.js?v=20261224e",
+  "./js/trophies.js": "./js/trophies.js?v=20261224e",
+  "./js/ui.js": "./js/ui.js?v=20261224e",
+  "./js/upgrades.js": "./js/upgrades.js?v=20261224e",
+  "./js/worldmap.js": "./js/worldmap.js?v=20261224e"
 } }
 </script>
 </head>
@@ -97,6 +99,11 @@
       </div>
       <p class="milestone" id="queenMilestone" hidden></p>
     </div>
+    <div class="event-strip" id="eventStrip" hidden>
+      <span class="event-line" id="eventLine"></span>
+      <button id="eventLook">Look</button>
+      <ul class="event-effects" id="eventEffects" hidden></ul>
+    </div>
     <div class="tutorial" id="tutorialBox" hidden>
       <span class="tutorial-ant" id="tutorialAnt"></span>
       <span id="tutorialText"></span>
@@ -140,7 +147,7 @@
 
   <div class="col action">
   <nav class="tabs">
-    <button id="tabButton-ants">Ants</button>
+    <button id="tabButton-ants">Ants<span class="badge" id="badge-ants" hidden></span></button>
     <button id="tabButton-dig" hidden>Dig</button>
     <button id="tabButton-upgrades">Upgrades<span class="badge" id="badge-upgrades" hidden></span></button>
     <button id="tabButton-combat" hidden>Combat</button>
@@ -615,6 +622,23 @@
   </div>
 </div>
 
+<div class="modal" id="eventModal" role="dialog" aria-modal="true" aria-labelledby="eventTitle" hidden>
+  <div class="modal-box event-box">
+    <h2 id="eventTitle"></h2>
+    <p id="eventStory"></p>
+    <p class="event-fact" id="eventFact"></p>
+    <div class="event-answers" id="eventAnswers">
+      <button class="event-answer" id="eventA"><b></b><span></span></button>
+      <button class="event-answer" id="eventB"><b></b><span></span></button>
+    </div>
+    <p class="event-outcome" id="eventOutcome" hidden></p>
+    <div class="modal-actions">
+      <button id="eventNext" hidden>Next</button>
+      <button id="eventClose">Not now</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="exileModal" hidden>
   <div class="modal-box">
     <h2 id="exileTitle">Exile</h2>
@@ -639,6 +663,6 @@
   </div>
 </div>
 
-<script type="module" src="js/ui.js?v=20261224a"></script>
+<script type="module" src="js/ui.js?v=20261224e"></script>
 </body>
 </html>

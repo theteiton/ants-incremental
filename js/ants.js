@@ -1,4 +1,5 @@
 import { traitFood, traitCap, traitBrood, traitEgg } from "./supercolony.js";
+import { eventFoodMult, eventHatchMult } from "./events.js";
 import { digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
   roomPopCap, roomBroodCap } from "./dig.js";
 import {
@@ -924,7 +925,7 @@ export function globalFoodMultiplier(game) {
   const nestOwn = traitFood(game);
   return nestOwn * (productEffect(game, "globalFood") * achievementFoodBonus(game) *
     prestigeFoodMultiplier(game) * challengeReward(game) * masteryFood(game) *
-    huntTerritory(game) * trophyFood(game) * digFoodMult(game));
+    huntTerritory(game) * trophyFood(game) * digFoodMult(game) * eventFoodMult(game));
 }
 
 // Held ground, and the trophies that make holding it pay more. Bounded on
@@ -1129,7 +1130,8 @@ export function populationCap(game) {
 }
 
 export function hatchRate(game) {
-  return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game);
+  return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game) *
+    eventHatchMult(game);
 }
 
 export function slotsPerNanitic(game) {

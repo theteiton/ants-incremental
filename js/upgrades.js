@@ -82,6 +82,7 @@ import { buyUpgrade, game, markSeen, setSetting } from "./game.js";
 import { fmt, setText, fmtFactor, watch } from "./panels.js";
 import { renderInstincts } from "./achievements.js";
 import { diggers, digMining, digFoodMult, surfaceMult } from "./dig.js";
+import { eventFoodMult } from "./events.js";
 
 function setHidden(node, hide) { if (node && node.hidden !== !!hide) node.hidden = !!hide; }
 
@@ -298,6 +299,7 @@ function overallFoodFormula(game) {
     prestigeFoodMultiplier(game) > 1 &&
       row("lineage", "×" + f(prestigeFoodMultiplier(game)), lineageFoodRows(game)),
     digFoodMult(game) > 1 && row("fungus, wild and in gardens", "×" + f(digFoodMult(game))),
+    eventFoodMult(game) !== 1 && row("what came to the entrance", "×" + f(eventFoodMult(game))),
     hidingPenalty(game) < 1 && row("hiding", "×" + f(hidingPenalty(game))),
     challengeDebuff(game) < 1 &&
       row(activeChallenge(game).name.toLowerCase(), "×" + f(challengeDebuff(game)))
