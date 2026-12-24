@@ -1175,6 +1175,36 @@ ul { list-style: none; margin: 0; padding: 0; }
 #tutorialDo { color: var(--text); border-color: var(--accent); font-weight: 600; }
 #tutorialSkip { margin-left: 0; color: var(--dim); }
 
+/* What waits at the entrance: a strip under the queen that keeps its height,
+   and the card it opens. */
+.event-strip {
+  display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap;
+  flex: 1 1 100%; min-height: 46px;
+  padding: 6px 12px; font-size: 13px; line-height: 1.45;
+  background: var(--panel2); border: 1px solid var(--line);
+  border-left: 3px solid var(--line); border-radius: 6px; color: var(--dim);
+}
+.event-strip.waiting { border-left-color: var(--accent); color: var(--text); }
+.event-line { flex: 1 1 0; min-width: 0; }
+.event-strip button {
+  background: transparent; color: var(--text); border: 1px solid var(--accent);
+  font-size: 12px; font-weight: 600; padding: 6px 14px; flex: 0 0 auto;
+}
+.event-effects { flex: 1 1 100%; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--dim); }
+.modal-box.event-box { max-width: 520px; max-height: 88vh; overflow-y: auto; }
+.event-box p { margin: 0 0 12px; line-height: 1.5; }
+.event-box .event-fact { font-size: 13px; color: var(--dim); }
+.event-box .event-outcome { border-left: 2px solid var(--good); padding-left: 10px; }
+/* the answers are the buttons to look at; leaving is the quiet one */
+#eventClose { background: transparent; border: 1px solid var(--line); color: var(--dim); }
+#eventNext { background: var(--accent); color: var(--btn-text); border: 1px solid var(--accent); }
+.event-answers { display: grid; gap: 8px; margin: 0 0 14px; }
+.event-answer {
+  background: var(--panel2); color: var(--text); border: 1px solid var(--accent);
+  text-align: left; padding: 10px 14px; display: grid; gap: 3px;
+}
+.event-answer span { font-size: 13px; line-height: 1.45; }
+
 /* An outline button must not inherit the filled hover. button:hover paints
    --accent-soft, and --dim on that measures 1.06:1 in dark, 1.41 in light and
    1.29 in soil -- so every outline button in the game went unreadable at the
@@ -1183,7 +1213,9 @@ ul { list-style: none; margin: 0; padding: 0; }
 .caste-choice:hover:not(:disabled),
 .subtabs button:hover:not(:disabled),
 .species-pick:hover:not(:disabled),
-.tutorial button:hover:not(:disabled) {
+.tutorial button:hover:not(:disabled),
+.event-strip button:hover:not(:disabled),
+.event-answer:hover:not(:disabled) {
   background: var(--hover);
 }
 

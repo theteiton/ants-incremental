@@ -2,6 +2,7 @@ import { capPerExcavator, effectTotal, foodPerSecond, globalFoodMultiplier, popu
   SOLDIER_RANKS, FIGHTER_IDS, rankOf, specialistOf, SPECIALISTS, soldierCount } from "./ants.js";
 import { territoryHuntMult } from "./territory.js";
 import { digCombatMult } from "./dig.js";
+import { eventAttackMult } from "./events.js";
 import { prestigeSoldierMult } from "./prestige.js";
 import { instinctCombat, instinctProtein } from "./instincts.js";
 import {
@@ -358,7 +359,7 @@ export function currentModifier(game) {
 
 // the attacker's actual strength, the modifier included
 export function attackerPower(game) {
-  return monsterPower(game) * modifierPower(currentMonster(game), game.monsterMod);
+  return monsterPower(game) * modifierPower(currentMonster(game), game.monsterMod) * eventAttackMult(game);
 }
 
 export function attackerName(game) {
@@ -595,7 +596,7 @@ export function resolveRaid(game, cell, attacking) {
   // fight runs (terrain.js), mean-neutral across a circle.
   const power = (cell
     ? cellPower(game, cell, monsterPower(game)) * heightEdge(cell, attacking)
-    : monsterPower(game) * modifierPower(monsterById(which), game.monsterMod)) * pressure;
+    : monsterPower(game) * modifierPower(monsterById(which), game.monsterMod) * eventAttackMult(game)) * pressure;
   // Three different bodies of soldiers can be the ones fighting, and which it
   // is depends entirely on where the battle is:
   //

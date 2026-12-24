@@ -262,6 +262,8 @@ export function applySave(game, fresh, data) {
   game.dig = data.dig && typeof data.dig === "object" ? data.dig : surface();
   if (Array.isArray(game.nests)) {
     for (const n of game.nests) if (n && typeof n === "object" && !n.dig) n.dig = surface();
+    // the same rule for the nest's own events (events.js makes a blank one)
+    for (const n of game.nests) if (n && typeof n === "object" && !("events" in n)) n.events = null;
   }
   // a save from before the queen chose stands on neutral land; every nest needs
   // the key, or the focused nest's land would ride along when they swap

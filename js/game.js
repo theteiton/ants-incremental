@@ -144,6 +144,7 @@ import { digTick, entranceClosed, researchClose as research, setEntrance as entr
   buildRoom as build, roomPopCap, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
   minePlaces, roomOpen, digBarred } from "./dig.js";
 import * as forks from "./forks.js";
+import { answerEvent as answer, eventTick, eventTold } from "./events.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
   nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED,
   firstSeat, daughterSeat, nextSeatNumber, settleSeat, openSeat, seatOldNests }
@@ -212,6 +213,8 @@ function blankGame() {
       gallery: 0, brood: 0 },
     // where she came down, and what that land is doing (landing.js)
     landing: cleanLanding(null),
+    // what waits at the entrance, and what an answer left running (events.js)
+    events: null,
     trophies: {},
     trophyKills: {},
     ants: { nanitic: 0, forager: 0, bigforager: 0, excavator: 0, digger: 0, nurse: 0, soldier: 0, scout: 0,
@@ -324,6 +327,7 @@ export const CHRONICLE_EVENTS = {
     "nest of her own, carrying " + e.a + ".",
   land: e => "The queen came down " + (LAND_WORDS[e.a] || "somewhere new") + ".",
   rival: e => rivalStory(e.a, e.b),
+  event: e => eventTold(e.a, e.b),
   note: e => e.a
 };
 
@@ -374,7 +378,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "bigForagers",
   "upgrades", "runTime", "run", "hunt", "wings", "wingStrip", "wingsShed",
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "foragersSinceBig", "nextCaste", "traits",
-  "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "seat"];
+  "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "seat", "events"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -506,6 +510,13 @@ export function networkHours() {
 
 export function inheritableTraits() {
   return nestTraits(game).map(id => traitById(id)).filter(Boolean);
+}
+
+// One answer to what waits at the entrance, and the chronicle remembers it.
+export function answerEvent(id, key) {
+  if (!answer(game, id, key)) return false;
+  chronicle("event", id, key);
+  return true;
 }
 
 export function shedWings() {
@@ -1725,6 +1736,7 @@ export function tick(dt, background) {
     touchBrood();
     clampGarrisons(game);
   }
+  eventTick(game, dt, background);
 
   const rate = hatchRate(game);
   const tended = broodCapacity(game);

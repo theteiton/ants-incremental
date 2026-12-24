@@ -32,7 +32,7 @@ import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
 import { nests as nestList } from "./supercolony.js";
 import { buildSuper, renderSuper } from "./superpanel.js";
 import { combatPerCaste, combatPower, hunting, huntRate, inHiding, HIDING_LOSS_STREAK,
-  monsterPower, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
+  attackerPower, monsterPower, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
   currentMonster, monsterById, RAID_DIFFICULTIES, raidDifficulty,
   raidDifficultyUnlocked } from "./raids.js";
@@ -206,6 +206,7 @@ import {
   seedSeenTracks
 } from "./achievements.js";
 import { drawSprite, spriteFor } from "./sprites.js";
+import { buildEvents, closeEvent, eventsWaiting, renderEvents } from "./eventsui.js";
 import { drawNest } from "./nestmap.js";
 import { offerLands, pickedLand, renderLand } from "./landingui.js";
 import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew } from "./landing.js";
@@ -613,7 +614,7 @@ function renderCombatBar() {
   const hidden = inHiding(game);
   const left = raidCountdown(game);
   const defence = combatPower(game);
-  const threat = monsterPower(game);
+  const threat = active ? attackerPower(game) : 0;
   const soon = active && !hidden && left <= RAID_WARNING;
   el("combatGroup").hidden = !active;
   if (!active) return;
@@ -2027,7 +2028,7 @@ function renderRaid() {
   const hidden = inHiding(game);
   const left = raidCountdown(game);
   const defence = combatPower(game);
-  const threat = monsterPower(game);
+  const threat = attackerPower(game);
   el("raidDefence").textContent = fmt(defence);
   el("raidThreat").textContent = fmt(threat);
   el("raidDefence").classList.toggle("losing", defence < threat);
@@ -2255,6 +2256,7 @@ function renderBadges() {
   const unread = libraryUnread(game) + (updatesUnread(game) ? 1 : 0);
   const matriline = matrilineVisible(game) && !matrilineCount(game) && matrilineReady(game) ? 1 : 0;
   setBadge("badge-dig", activeTab === "dig" ? 0 : deepWaiting(game));
+  setBadge("badge-ants", eventsWaiting());
   setBadge("badge-upgrades", activeTab === "upgrades" ? 0 : upgrades);
   setBadge("badge-achievements", activeTab === "achievements" ? 0 : achievements);
   setBadge("badge-prestige", activeTab === "prestige" ? 0 : prestige);
@@ -2773,6 +2775,7 @@ function render() {
   setHidden(el("takeover"), holdsSave());
   renderAway();
   renderTutorial();
+  renderEvents();
   renderBadges();
   renderInspector();
   renderQueen();
@@ -3859,6 +3862,7 @@ document.addEventListener("keydown", event => {
   if (key === "e") { event.preventDefault(); openInspectModal(); }
   else if (key === "escape") {
     if (!el("awayModal").hidden) closeAwayReport();
+    else if (closeEvent()) return;
     else if (el("huntBoard").classList.contains("map-full") && el("inspectModal").hidden) setMapFull(false);
     else el("inspectModal").hidden = true;
   }
@@ -3868,6 +3872,7 @@ buildReadoutHelp();
 buildTabs();
 buildDig();
 buildForks(render);
+buildEvents(render);
 buildCasteChoice();
 buildAnts(render);
 buildExileDialog();

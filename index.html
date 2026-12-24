@@ -20,6 +20,8 @@
   "./js/forks.js": "./js/forks.js?v=20261224i",
   "./js/forksui.js": "./js/forksui.js?v=20261224i",
   "./js/nestmap.js": "./js/nestmap.js?v=20261224i",
+  "./js/events.js": "./js/events.js?v=20261224i",
+  "./js/eventsui.js": "./js/eventsui.js?v=20261224i",
   "./js/game.js": "./js/game.js?v=20261224i",
   "./js/hunt.js": "./js/hunt.js?v=20261224i",
   "./js/landing.js": "./js/landing.js?v=20261224i",
@@ -109,6 +111,11 @@
       </div>
       <p class="milestone" id="queenMilestone" hidden></p>
     </div>
+    <div class="event-strip" id="eventStrip" hidden>
+      <span class="event-line" id="eventLine"></span>
+      <button id="eventLook">Look</button>
+      <ul class="event-effects" id="eventEffects" hidden></ul>
+    </div>
     <div class="tutorial" id="tutorialBox" hidden>
       <span class="tutorial-ant" id="tutorialAnt"></span>
       <span id="tutorialText"></span>
@@ -152,7 +159,7 @@
 
   <div class="col action">
   <nav class="tabs">
-    <button id="tabButton-ants">Ants</button>
+    <button id="tabButton-ants">Ants<span class="badge" id="badge-ants" hidden></span></button>
     <button id="tabButton-dig" hidden>Dig<span class="badge" id="badge-dig" hidden></span></button>
     <button id="tabButton-upgrades">Upgrades<span class="badge" id="badge-upgrades" hidden></span></button>
     <button id="tabButton-combat" hidden>Combat</button>
@@ -658,6 +665,24 @@
       <button id="broodClose">Keep them</button>
       <button id="broodPromote">Move to the front</button>
       <button id="broodConfirm" class="danger">Destroy them</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="eventModal" role="dialog" aria-modal="true" aria-labelledby="eventTitle" hidden>
+  <div class="modal-box event-box">
+    <h2 id="eventTitle"></h2>
+    <p id="eventStory"></p>
+    <p class="event-fact" id="eventFact"></p>
+    <div class="event-answers" id="eventAnswers">
+      <button class="event-answer" id="eventA"><b></b><span></span></button>
+      <button class="event-answer" id="eventB"><b></b><span></span></button>
+    </div>
+    <p class="event-outcome" id="eventOutcome" hidden></p>
+    <p class="event-outcome" id="eventFight" hidden></p>
+    <div class="modal-actions">
+      <button id="eventNext" hidden>Next</button>
+      <button id="eventClose">Not now</button>
     </div>
   </div>
 </div>

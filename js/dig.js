@@ -9,6 +9,7 @@ import { nestFlooded, landDigSpeed, landExtraCrew, landFindMult, landMineMult, l
   landSurfaceMult, spacesFree } from "./landing.js";
 import { deepStrength, deepTick, forkWaits, gardenPoints, layerDone, legFinds, nextLayerWork, oldFaces,
   rootWorkers, shutInMult } from "./forks.js";
+import { eventLayMult } from "./events.js";
 
 // The shaft. Diggers, a caste of their own, dig straight down and mine, and whatever the ground holds turns up as they go: seeds, roots,
 // grubs, water, fungus, a chamber nobody is using, now and then something very
@@ -197,7 +198,7 @@ export function digMining(game) {
 export function layRate(game) {
   if (digBarred(game)) return Infinity;
   const n = (game.dig && game.dig.royal) || 0;
-  return LAY_BASE * Math.pow(2, n) * (1 + effectTotal(game, "layRate"));
+  return LAY_BASE * Math.pow(2, n) * (1 + effectTotal(game, "layRate")) * eventLayMult(game);
 }
 
 export function layStore(game) {

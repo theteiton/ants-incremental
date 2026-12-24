@@ -43,6 +43,13 @@ const held = (game, caste) => peakCasteCount(game, caste) > 0;
 
 export const LIBRARY = [
 
+  { id: "visitors", group: "colony", term: "At the entrance",
+    known: game => !!(game.stats && game.stats.events && Array.isArray(game.stats.events.seen) &&
+      game.stats.events.seen.length > 0),
+    short: "Now and then something turns up at the nest, or inside it, and the colony has to do one of two things about it. It waits as long as it takes.",
+    done: game => !!(game.stats && game.stats.events && game.stats.events.answered > 0),
+    full: "Both answers say what they would do right now, and the numbers follow the colony, so the better one changes: a full nest has no use for another clutch, an army that barely holds the gate should not follow a scout home, and a queen who cannot lay fast enough for the food in store is worth more than another meal. Up to three wait at once. While the entrance is closed nobody new comes to the door, and whoever stood there already waits outside; the nest has its own visitors. Nothing comes inside a trial. The chronicle, under Settings, remembers what was done." },
+
   // ------------------------------------------------------------- the Hunt
   // The newest and most complicated system in the game shipped with no entry at
   // all, which is exactly the fault the library was built to fix.
@@ -491,6 +498,12 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.4.2.0", name: "At the entrance",
+    changes: [
+      "Something at the entrance. From 64 ants on, about every eleven minutes something turns up at the nest and the colony picks one of two answers. Fourteen kinds, each with what both answers would do right now.",
+      "Nothing that comes has a timer. Up to three wait, on the strip under the queen, until you answer.",
+      "The chronicle remembers every answer."
+    ] },
   { version: "0.4.1.0", name: "Underground",
     changes: [
       "Digging. Diggers are a caste of their own: they cut a shaft under the nest, mine food at the working faces and turn something up every 10 cm.",
