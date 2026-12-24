@@ -498,11 +498,14 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
-  { version: "0.4.2.0", name: "At the entrance",
+  { version: "0.4.2.0", name: "New ground",
     changes: [
-      "Something at the entrance. From 64 ants on, about every eleven minutes something turns up at the nest and the colony picks one of two answers. Fourteen kinds, each with what both answers would do right now.",
-      "Nothing that comes has a timer. Up to three wait, on the strip under the queen, until you answer.",
-      "The chronicle remembers every answer."
+      "She chooses where to land. Every nuptial flight offers three places: a river bank that floods, hills where every room needs space cut in the rock, and farmland under the plough.",
+      "Something at the entrance. From 64 ants on, about every eleven minutes something turns up at the nest and the colony picks one of two answers. Fourteen kinds, no timers: up to three wait until you answer, and the chronicle remembers what you did.",
+      "From 2 m down the shaft forks. You pick one of two ways, and each ends at a place the colony keeps: a stream, a root hall, an old nest, old workings, a cavern or a termite war.",
+      "The Territory has a neighbour. One named colony grows, takes ground, gathers columns where you can see them and remembers being robbed.",
+      "The Supercolony has a tab of its own. You choose the ground a daughter lives on and the three traits she carries, and both now count.",
+      "Empty ground on the Hunt map can be walked onto, and the top bar shows the next attacker at its full strength."
     ] },
   { version: "0.4.1.0", name: "Underground",
     changes: [
