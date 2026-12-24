@@ -147,6 +147,14 @@ export function nestFlooded(game) {
   return onLand(game, "river") && (game.landing.wet || 0) > 0;
 }
 
+// The colony as it would stand with the river in its bed, for anything priced or
+// paid once from a rate: three minutes of flood or of rich bank would otherwise
+// set the price of an hour's dig, or pay an answer twice over or not at all.
+export function steadyLand(game) {
+  if (!onLand(game, "river")) return game;
+  return Object.assign({}, game, { landing: Object.assign({}, game.landing, { phase: "calm", wet: 0 }) });
+}
+
 function soak(game, L, env) {
   L.soaked = true;
   L.wet = RIVER.wet;

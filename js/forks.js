@@ -1,7 +1,8 @@
 import { population, populationCap, casteFoodPerSecond, effectTotal, foodPerSecond } from "./ants.js";
 import { homeDefence, huntRate, monsterPower, raidsUnlocked } from "./raids.js";
 import { LAYER_CM, burrower, digBarred, digSpeed, digState, diggers, eggsWorth, entranceClosed, giveFood,
-  giveProtein, layerWork, miningDiggers, miningWorkers, note } from "./dig.js";
+  giveProtein, layerWork, miningDiggers, miningWorkers, note, surfaceMult } from "./dig.js";
+import { nestFlooded, steadyLand } from "./landing.js";
 
 // Below 2 m the shaft forks. At each fork the crew stops and the player picks
 // one of two ways; the leg that follows is LEG_LAYERS deep, turns up its own
@@ -137,7 +138,7 @@ export function forkRead(game) {
 }
 
 function legWork(game) {
-  const speed = digSpeed(game);
+  const speed = digSpeed(steadyLand(game));
   const price = FORKS.work * Math.pow(FORKS.growth, deepPlaces(game).length);
   const held = Math.max(speed * FORKS.min, Math.min(speed * FORKS.max, price));
   return Math.max(1, (speed > 0 ? held : price) * (hasDeepRelic(game, "claw") ? 0.75 : 1));
@@ -160,6 +161,28 @@ export function chooseWay(game, side) {
 export function nextLayerWork(game) {
   const leg = currentLeg(game);
   return leg ? leg.need / FORKS.layers : layerWork((game.dig && game.dig.depth) || 0);
+}
+
+// A ready-cut tunnel, two layers long (events.js). It ends where the shaft forks,
+// and at a fork it can only loosen what the crew could have loosened by waiting.
+export function tunnelReach(game) {
+  const depth = (game.dig && game.dig.depth) || 0;
+  const leg = currentLeg(game);
+  if (leg) return Math.min(2, FORKS.layers - leg.done);
+  return depth >= FORK_DEPTH ? 0 : Math.min(2, FORK_DEPTH - depth);
+}
+
+export function digTunnel(game) {
+  const d = digState(game);
+  const n = tunnelReach(game);
+  d.blocked = 0;
+  if (n > 0) {
+    d.work += nextLayerWork(game) + (n < 2 ? 0 : currentLeg(game) ? nextLayerWork(game) : layerWork(d.depth + 1));
+  } else if (d.depth >= FORK_DEPTH) {
+    const deep = deepState(game);
+    if (!deep.fork) openFork(game, deep);
+    deep.bank = Math.max(deep.bank || 0, digSpeed(steadyLand(game)) * FORKS.max * FORKS.bank);
+  }
 }
 
 export function legFinds(game) {
@@ -237,25 +260,29 @@ function count(game, kind, state) {
 
 const workers = game => (game.ants.forager || 0) + (game.ants.nanitic || 0);
 
+// nobody gets down there while the lower rooms are under water (landing.js)
+const cutOff = game => !!digBarred(game) || nestFlooded(game);
+
 // foragers tending aphids; the hall fills before the faces do
 export function rootWorkers(game) {
-  return digBarred(game) ? 0 : Math.min(total(game, "roots"), workers(game));
+  return cutOff(game) ? 0 : Math.min(total(game, "roots"), workers(game));
 }
 
 export function rootPlaces(game) { return total(game, "roots"); }
 export function fishPlaces(game) { return total(game, "stream"); }
 
 // While the entrance is open the hall's foragers are already counted among
-// those gathering outside, so only what the hall adds is counted here.
+// those gathering outside, at whatever outside is worth just then, so only what
+// the hall adds to that is counted here.
 export function rootFood(game) {
   const n = rootWorkers(game);
   if (!(n > 0)) return 0;
-  return n * casteFoodPerSecond(game, "forager") * (FORKS.root - (entranceClosed(game) ? 0 : 1));
+  return n * casteFoodPerSecond(game, "forager") * Math.max(0, FORKS.root - surfaceMult(game));
 }
 
 // ants with nowhere else to work: diggers past the faces, and shut-in foragers
 export function fishers(game) {
-  const places = digBarred(game) ? 0 : total(game, "stream");
+  const places = cutOff(game) ? 0 : total(game, "stream");
   if (!(places > 0)) return 0;
   const idle = diggers(game) - miningDiggers(game) +
     (entranceClosed(game) ? Math.max(0, workers(game) - rootWorkers(game) - miningWorkers(game)) : 0);
@@ -263,7 +290,7 @@ export function fishers(game) {
 }
 
 function warsOn(game) {
-  return digBarred(game) || !raidsUnlocked(game) ? 0 : count(game, "termites", "war");
+  return cutOff(game) || !raidsUnlocked(game) ? 0 : count(game, "termites", "war");
 }
 
 export function deepProtein(game) {
@@ -298,7 +325,7 @@ export function nestRoom(game) {
 }
 
 export function nestStores(game) {
-  return foodPerSecond(game) * FORKS.strip;
+  return foodPerSecond(steadyLand(game)) * FORKS.strip;
 }
 
 export function settleNest(game, index, moveIn) {

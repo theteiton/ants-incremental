@@ -2,8 +2,10 @@ import { CASTES, affordableBatch, broodCapacity, casteStock, eggPrice, foodCap, 
   isUnlocked, layableCastes, population, populationCap, runPeakCount, touchBrood } from "./ants.js";
 import { EGG_PROTEIN_COST, attackerPower, foodPerProtein, homeDefence, monsterPower, proteinPerSecond,
   raidInterval, raidsUnlocked } from "./raids.js";
-import { digBarred, digSecondsLeft, digState, digUnlocked, diggers, entranceClosed, layerWork,
+import { digBarred, digSecondsLeft, digState, digUnlocked, diggers, entranceClosed,
   queenEggs, setEntrance } from "./dig.js";
+import { digTunnel, tunnelReach } from "./forks.js";
+import { habitatOf, steadyLand } from "./landing.js";
 import { challengeActive } from "./challenges.js";
 import { nomadic } from "./matriline.js";
 
@@ -62,9 +64,10 @@ export function eventRecord(game) {
 // ------------------------------------------------------------ what is worth what
 
 // The steady rate, without a rally: a rally trebles the rate for thirty seconds
-// and an answer given inside one would be paid three times over.
+// and an answer given inside one would be paid three times over. A river in
+// flood or a rich bank after it is left out for the same reason.
 function steadyFood(game, open) {
-  const probe = Object.assign({}, game, { rallyTime: 0, wingStrip: 0 });
+  const probe = Object.assign({}, steadyLand(game), { rallyTime: 0, wingStrip: 0 });
   if (open && game.dig) probe.dig = Object.assign({}, game.dig, { closed: false });
   return foodPerSecond(probe);
 }
@@ -239,6 +242,8 @@ function attackNow(game) {
   game.raidTimer = 0;
 }
 
+const floodOutside = game => habitatOf(game) === "river" && game.landing.phase === "flood";
+
 const lastWounded = game => (game.lastRaid && game.lastRaid.dead && game.lastRaid.dead.soldier) || 0;
 
 export const EVENTS = [
@@ -330,8 +335,10 @@ export const EVENTS = [
       return isFinite(left) ? "At this pace the next 10 cm take " + t(left) + "." : "Nobody is digging right now.";
     },
     a: { label: "Use the tunnel",
-      says: g => "The next 20 cm are through as soon as a digger is at the face, with whatever lies in them.",
-      act: g => { const d = digState(g); d.blocked = 0; d.work += layerWork(d.depth) + layerWork(d.depth + 1); },
+      says: g => tunnelReach(g) > 0
+        ? "The next " + tunnelReach(g) * 10 + " cm are through as soon as a digger is at the face, with whatever lies in them."
+        : "The crew stands at a fork, so the tunnel can only loosen the way you pick: half of it is done when you choose.",
+      act: digTunnel,
       told: "The diggers took over a mole cricket's tunnel." },
     b: { label: "Eat the cricket",
       says: (g, f) => "+" + f(proteinFor(g, PAY.small)) + " protein, and +" + f(foodFor(g, PAY.small)) + " food out of its larder. The tunnel falls in behind it.",
@@ -447,7 +454,7 @@ export const EVENTS = [
     fact: (g, f) => attackFact(g, f) + " Nothing gets in while the entrance stays closed.",
     a: { label: "Open up",
       says: (g, f, t) => "+" + f(foodFor(g, PAY.extra, true)) + " food. The entrance opens, and what was scratching attacks at once, worth " +
-        f(attackerPower(g) * FOLLOWED) + ".",
+        f(attackerPower(g) * FOLLOWED) + "." + (floodOutside(g) ? " The river is over its bank, so the water comes in too." : ""),
       act: g => { giveFood(g, foodFor(g, PAY.extra, true)); setEntrance(g, false); attackNow(g); },
       fight: true,
       told: "Something scratched at the closed entrance, and the colony opened it." },
