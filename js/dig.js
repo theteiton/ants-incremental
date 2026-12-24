@@ -5,6 +5,12 @@ import { rosterFor } from "./hunt.js";
 import { inRoster, monsterById } from "./bestiary.js";
 import { sealedActive } from "./challenges.js";
 import { nomadic } from "./matriline.js";
+import { nestFlooded, landDigSpeed, landExtraCrew, landFindMult, landMineMult, landRoomCostMult,
+  landSurfaceMult, spacesFree } from "./landing.js";
+import { deepStrength, deepTick, forkWaits, gardenPoints, layerDone, legFinds, nextLayerWork, oldFaces,
+  rootWorkers, shutInMult } from "./forks.js";
+import { eventLayMult } from "./events.js";
+import { foundingQueens } from "./alates.js";
 
 // The shaft. Diggers, a caste of their own, dig straight down and mine, and whatever the ground holds turns up as they go: seeds, roots,
 // grubs, water, fungus, a chamber nobody is using, now and then something very
@@ -32,6 +38,7 @@ import { nomadic } from "./matriline.js";
 //   rooms the eggs that develop at once, the royal chamber the laying rate, the
 //   workings the mining places, the fungus garden food, the guard chamber
 //   fighting strength. Each costs `growth` times the last.
+// Below 2 m the shaft forks (forks.js).
 // Everything here is per run and per nest.
 
 // exported so the balance sims can try other values
@@ -86,6 +93,7 @@ const CHAMBER_MIN = 5;
 const CHAMBERS_MAX = 10;
 const HAZARD_SCALE = 0.3;
 const HAZARD_GROWTH = 1.06;
+const HAZARD_DEEPEST = 40;
 const HAZARD_LOSS = 0.05;
 const HAZARD_BLOCK = 180;
 const LOG_MAX = 8;
@@ -148,31 +156,36 @@ export function diggers(game) {
 
 export function mineMult(game) {
   const depth = (game.dig && game.dig.depth) || 0;
-  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth);
+  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth) * landMineMult(game);
 }
 
 export function minePlaces(game) {
   if (digBarred(game)) return 0;
   const w = ROOMS.workings;
-  return Math.floor(w.base * Math.pow(w.step, (game.dig && game.dig.workings) || 0));
+  return Math.floor(w.base * Math.pow(w.step, (game.dig && game.dig.workings) || 0) * oldFaces(game));
 }
 
 // diggers at a face; the rest wait for room
 export function miningDiggers(game) {
+  if (nestFlooded(game)) return 0;
   return Math.min(diggers(game), minePlaces(game));
 }
 
 // foragers and founders who cannot go up take the places left over
 export function miningWorkers(game) {
-  if (!entranceClosed(game) || digBarred(game)) return 0;
+  if (!entranceClosed(game) || digBarred(game) || nestFlooded(game)) return 0;
   const free = Math.max(0, minePlaces(game) - miningDiggers(game));
-  return Math.min(free, (game.ants.forager || 0) + (game.ants.nanitic || 0));
+  return Math.min(free, (game.ants.forager || 0) + (game.ants.nanitic || 0) - rootWorkers(game));
 }
 
+// how fast a shut-in forager mines, as a share of a digger
+export function shutInRate(game) {
+  return MINE.worker * shutInMult(game);
+}
 
 // the crew at the face, counted in diggers
 function crew(game) {
-  return miningDiggers(game) + miningWorkers(game) * MINE.worker;
+  return miningDiggers(game) + miningWorkers(game) * shutInRate(game);
 }
 
 // what the workings bring up every second, whatever the entrance is doing
@@ -186,7 +199,8 @@ export function digMining(game) {
 export function layRate(game) {
   if (digBarred(game)) return Infinity;
   const n = (game.dig && game.dig.royal) || 0;
-  return LAY_BASE * Math.pow(2, n) * (1 + effectTotal(game, "layRate"));
+  // queens who came down together all lay, until the founding generation is grown
+  return LAY_BASE * Math.pow(2, n) * (1 + effectTotal(game, "layRate")) * foundingQueens(game) * eventLayMult(game);
 }
 
 export function layStore(game) {
@@ -214,7 +228,7 @@ export function entranceClosed(game) {
 }
 
 export function surfaceMult(game) {
-  return entranceClosed(game) ? CLOSED_SURFACE : 1;
+  return entranceClosed(game) ? CLOSED_SURFACE : landSurfaceMult(game);
 }
 
 export function closeResearchReady(game) {
@@ -261,7 +275,7 @@ export function roomBroodCap(game) {
 
 export function roomFoodMult(game) {
   if (digBarred(game)) return 1;
-  return 1 + ROOMS.garden.add * ((game.dig && game.dig.garden) || 0);
+  return 1 + (ROOMS.garden.add + gardenPoints(game)) * ((game.dig && game.dig.garden) || 0);
 }
 
 export function roomCombatMult(game) {
@@ -299,11 +313,11 @@ export function grantRoomsForSave(game, readCap, readBrood) {
 export function roomCost(game, kind) {
   const room = ROOMS[kind];
   const n = (game.dig && game.dig[kind]) || 0;
-  return room.cost * Math.pow(room.growth, n);
+  return room.cost * Math.pow(room.growth, n) * landRoomCostMult(game);
 }
 
 export function buildRoom(game, kind) {
-  if (!ROOMS[kind] || digBarred(game) || !roomOpen(game, kind)) return false;
+  if (!ROOMS[kind] || digBarred(game) || !roomOpen(game, kind) || spacesFree(game) < 1) return false;
   const d = digState(game);
   const cost = roomCost(game, kind);
   if (game.food < cost) return false;
@@ -317,9 +331,10 @@ export function layerWork(depth) {
 }
 
 export function digSpeed(game) {
-  const n = crew(game);
+  if (digBarred(game)) return 0;
+  const n = crew(game) + landExtraCrew(game);
   if (n <= 0) return 0;
-  return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0)));
+  return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game);
 }
 
 export function stratumAt(depth) {
@@ -332,7 +347,7 @@ export function digSecondsLeft(game) {
   const d = digState(game);
   const speed = digSpeed(game);
   if (speed <= 0) return Infinity;
-  return Math.max(0, layerWork(d.depth) - d.work) / speed + Math.max(0, d.blocked);
+  return Math.max(0, nextLayerWork(game) - d.work) / speed + Math.max(0, d.blocked);
 }
 
 // -------------------------------------------------------- what the finds do
@@ -362,7 +377,7 @@ export function digBroodMult(game) {
 }
 
 export function digCombatMult(game) {
-  return (hasRelic(game, "jaw") ? 1.1 : 1) * roomCombatMult(game);
+  return (hasRelic(game, "jaw") ? 1.1 : 1) * roomCombatMult(game) * deepStrength(game);
 }
 
 export function digCapAdd(game) {
@@ -387,7 +402,7 @@ function pick(weights) {
   return Object.keys(weights)[0];
 }
 
-function burrower(game) {
+export function burrower(game) {
   const roster = rosterFor(game);
   const here = BURROWERS.filter(id => monsterById(id) && (!roster || inRoster(roster, id)));
   const list = here.length ? here : ["rove"];
@@ -396,7 +411,7 @@ function burrower(game) {
 
 // A log line keeps its amounts as numbers, so the page formats them the way
 // it formats every other number (panels.js fmt). `{n}` marks where it goes.
-function note(d, depth, text, n, f) {
+export function note(d, depth, text, n, f) {
   const entry = { depth, text };
   if (n !== undefined) entry.n = n;
   if (f !== undefined) entry.f = f;
@@ -404,30 +419,31 @@ function note(d, depth, text, n, f) {
   if (d.log.length > LOG_MAX) d.log.length = LOG_MAX;
 }
 
-function giveFood(game, amount) {
+export function giveFood(game, amount) {
   game.food += amount;
   game.stats.foodEarned += amount;
   if (game.run) game.run.foodEarned = (game.run.foodEarned || 0) + amount;
 }
 
-function giveProtein(game, eggs) {
+export function giveProtein(game, eggs) {
   const amount = eggs * EGG_PROTEIN_COST;
   game.protein += amount;
   game.stats.proteinEarned = (game.stats.proteinEarned || 0) + amount;
   return amount;
 }
 
-function eggsWorth(game, share, depth) {
+export function eggsWorth(game, share, depth) {
   return Math.max(4, Math.round(population(game) * share * (1 + depth / 10)));
 }
 
 // One layer is through. What was in it is decided here, once.
 function openLayer(game, d, depth) {
-  const weights = Object.assign({}, stratumAt(depth).finds);
+  const weights = Object.assign({}, legFinds(game) || stratumAt(depth).finds);
   if (!raidsUnlocked(game)) delete weights.hazard;
   if ((d.chamberCount || 0) >= CHAMBERS_MAX) delete weights.chamber;
   if (d.fungus >= FUNGUS_MAX) delete weights.fungus;
   if (RELICS.every(r => d.relics.indexOf(r.id) >= 0)) delete weights.relic;
+  for (const k in weights) weights[k] *= landFindMult(game, k);
   const kind = pick(weights);
   const fps = foodPerSecond(game);
   const T = findSeconds(depth);
@@ -465,7 +481,7 @@ function openLayer(game, d, depth) {
     note(d, cm, relic.name + ". " + relic.text);
   } else if (kind === "hazard") {
     const beast = burrower(game);
-    const power = monsterPower(game) * HAZARD_SCALE * Math.pow(HAZARD_GROWTH, Math.max(0, depth - 10));
+    const power = monsterPower(game) * HAZARD_SCALE * Math.pow(HAZARD_GROWTH, Math.min(HAZARD_DEEPEST, Math.max(0, depth - 10)));
     if (homeDefence(game) >= power) {
       const got = giveProtein(game, eggsWorth(game, 0.02, depth));
       note(d, cm, "The shaft broke into the burrow of a " + beast.name +
@@ -484,6 +500,7 @@ export function digTick(game, dt) {
   const d = digState(game);
   if (!digBarred(game)) d.queen = Math.min(layStore(game), queenEggs(game) + layRate(game) * dt);
   if (d.spring > 0) d.spring = Math.max(0, d.spring - dt);
+  deepTick(game, dt);
   let left = dt;
   if (d.blocked > 0) {
     const wait = Math.min(d.blocked, left);
@@ -493,14 +510,15 @@ export function digTick(game, dt) {
   if (left <= 0) return;
   const speed = digSpeed(game);
   if (speed <= 0) return;
+  if (forkWaits(game, speed * left)) return;
   d.work += speed * left;
   let guard = 0;
-  while (d.work >= layerWork(d.depth) && guard++ < 64) {
-    d.work -= layerWork(d.depth);
+  while (d.work >= nextLayerWork(game) && guard++ < 64) {
+    d.work -= nextLayerWork(game);
     openLayer(game, d, d.depth);
     d.depth++;
     if (d.depth * LAYER_CM > (game.stats.deepestDig || 0)) game.stats.deepestDig = d.depth * LAYER_CM;
-    if (d.blocked > 0) {
+    if (layerDone(game) || d.blocked > 0) {
       d.work = 0;
       break;
     }

@@ -901,6 +901,11 @@ ul { list-style: none; margin: 0; padding: 0; }
   padding: 14px;
   margin-bottom: 18px;
 }
+.prestige-flight-box h3 { margin: 12px 0 4px; font-size: 14px; color: var(--text); }
+.prestige-flight-box p { margin: 6px 0; font-size: 14px; line-height: 1.5; }
+.queen-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.queen-row { font-size: 13px; margin: 6px 0; }
+.queen-row .bar { margin-top: 4px; }
 .flight-yield {
   font-size: 14px;
   font-weight: 600;
@@ -1175,6 +1180,36 @@ ul { list-style: none; margin: 0; padding: 0; }
 #tutorialDo { color: var(--text); border-color: var(--accent); font-weight: 600; }
 #tutorialSkip { margin-left: 0; color: var(--dim); }
 
+/* What waits at the entrance: a strip under the queen that keeps its height,
+   and the card it opens. */
+.event-strip {
+  display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap;
+  flex: 1 1 100%; min-height: 46px;
+  padding: 6px 12px; font-size: 13px; line-height: 1.45;
+  background: var(--panel2); border: 1px solid var(--line);
+  border-left: 3px solid var(--line); border-radius: 6px; color: var(--dim);
+}
+.event-strip.waiting { border-left-color: var(--accent); color: var(--text); }
+.event-line { flex: 1 1 0; min-width: 0; }
+.event-strip button {
+  background: transparent; color: var(--text); border: 1px solid var(--accent);
+  font-size: 12px; font-weight: 600; padding: 6px 14px; flex: 0 0 auto;
+}
+.event-effects { flex: 1 1 100%; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--dim); }
+.modal-box.event-box { max-width: 520px; max-height: 88vh; overflow-y: auto; }
+.event-box p { margin: 0 0 12px; line-height: 1.5; }
+.event-box .event-fact { font-size: 13px; color: var(--dim); }
+.event-box .event-outcome { border-left: 2px solid var(--good); padding-left: 10px; }
+/* the answers are the buttons to look at; leaving is the quiet one */
+#eventClose { background: transparent; border: 1px solid var(--line); color: var(--dim); }
+#eventNext { background: var(--accent); color: var(--btn-text); border: 1px solid var(--accent); }
+.event-answers { display: grid; gap: 8px; margin: 0 0 14px; }
+.event-answer {
+  background: var(--panel2); color: var(--text); border: 1px solid var(--accent);
+  text-align: left; padding: 10px 14px; display: grid; gap: 3px;
+}
+.event-answer span { font-size: 13px; line-height: 1.45; }
+
 /* An outline button must not inherit the filled hover. button:hover paints
    --accent-soft, and --dim on that measures 1.06:1 in dark, 1.41 in light and
    1.29 in soil -- so every outline button in the game went unreadable at the
@@ -1183,9 +1218,42 @@ ul { list-style: none; margin: 0; padding: 0; }
 .caste-choice:hover:not(:disabled),
 .subtabs button:hover:not(:disabled),
 .species-pick:hover:not(:disabled),
-.tutorial button:hover:not(:disabled) {
+.tutorial button:hover:not(:disabled),
+.event-strip button:hover:not(:disabled),
+.event-answer:hover:not(:disabled) {
   background: var(--hover);
 }
+
+/* What the land she chose is doing, over every tab. It stays under the header
+   while it wants something done. */
+.land-strip {
+  display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap;
+  margin: 0 0 12px; padding: 8px 12px; font-size: 13px; line-height: 1.45;
+  background: var(--panel2); border: 1px solid var(--line);
+  border-left: 3px solid var(--good); border-radius: 6px; color: var(--text);
+}
+.land-strip[hidden] { display: none; }
+.land-strip.due { border-color: var(--accent); }
+.land-strip.alert { border-color: var(--accent); position: sticky; top: calc(var(--header-h, 72px) + 6px); z-index: 4; }
+.land-strip span { flex: 1 1 180px; }
+.modal-box.flight-box { max-width: 560px; max-height: 88vh; overflow-y: auto; }
+.flight-box h3 { margin: 14px 0 8px; font-size: 14px; color: var(--text); }
+.flight-box .modal-actions {
+  position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 12px 20px;
+  background: var(--panel); border-top: 1px solid var(--line);
+}
+#landOffers { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
+.land-offer {
+  display: flex; flex-direction: column; gap: 5px; width: 100%;
+  padding: 10px 12px; text-align: left; font-size: 13px; line-height: 1.4; font-weight: 400;
+  background: var(--panel2); color: var(--text);
+  border: 1px solid var(--line); border-radius: 8px;
+}
+.land-offer b { font-size: 14px; }
+.land-offer em { font-style: normal; color: var(--good); }
+.land-offer i { font-style: normal; color: var(--dim); font-size: 12px; }
+.land-offer:hover:not(:disabled) { background: var(--hover); }
+.land-offer.picked { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 
 /* ---------------------------------------------------------------- the Hunt */
 /* The map is the screen when the Hunt is open: as wide as the panel, square,
@@ -1255,6 +1323,28 @@ body.map-open { overflow: hidden; }
   margin: 10px 0 0; padding: 6px 10px; font-size: 13px;
   background: var(--panel2); border-left: 3px solid var(--accent); border-radius: 6px;
 }
+
+/* --------------------------------------------------------- the supercolony */
+#superSummary { margin: 14px 0 10px; }
+#tab-supercolony h3 { font-size: 14px; margin: 16px 0 4px; }
+.super-nests { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.super-nest {
+  display: flex; gap: 12px; align-items: center; justify-content: space-between;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px;
+}
+.super-nest.here { background: var(--panel2); border-left: 3px solid var(--accent); }
+.super-nest[hidden], .super-card[hidden] { display: none; }
+.super-nest div > *, .super-card > * { display: block; }
+.super-nest button { flex: none; padding: 8px 12px; }
+.super-grid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.super-card {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel2); color: var(--text); font-size: 13px; text-align: left;
+}
+.super-card:hover:not(:disabled) { background: var(--hover); }
+.super-card.picked { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.super-card.missing { background: transparent; border-style: dashed; opacity: 0.7; }
 
 /* the named neighbour, under the Territory map (rivalui.js) */
 .map-key .key-foe-item { width: auto; height: auto; margin: 0 0 0 10px; vertical-align: baseline; white-space: nowrap; }
@@ -1380,3 +1470,6 @@ body.map-open { overflow: hidden; }
 :root[data-screen="compact"] nav.tabs button.active { background: var(--panel2); color: var(--text); }
 
 .nest-map { display: block; width: 100%; max-width: 720px; aspect-ratio: 4 / 3; margin: 8px 0; border-radius: 6px; }
+.fork-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.fork-way { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+.fork-way button { margin-top: auto; align-self: flex-start; }

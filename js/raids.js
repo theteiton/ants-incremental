@@ -2,6 +2,7 @@ import { capPerExcavator, effectTotal, foodPerSecond, globalFoodMultiplier, popu
   SOLDIER_RANKS, FIGHTER_IDS, rankOf, specialistOf, SPECIALISTS, soldierCount } from "./ants.js";
 import { territoryHuntMult } from "./territory.js";
 import { digCombatMult } from "./dig.js";
+import { eventAttackMult } from "./events.js";
 import { prestigeSoldierMult } from "./prestige.js";
 import { instinctCombat, instinctProtein } from "./instincts.js";
 import {
@@ -114,7 +115,7 @@ export function combatPerCaste(game, caste) {
 // copies of it would drift the first time a source was added.
 export function combatMultiplier(game) {
   return passiveCombat(game) * instinctCombat(game) *
-    trophyStrength(game) * territoryStrength(game) * digCombatMult(game);
+    trophyStrength(game) * territoryStrength(game) * digCombatMult(game) * traitCombat(game);
 }
 
 export function combatPower(game) {
@@ -300,6 +301,7 @@ export { MONSTERS, BANDS, BAND_TOP_GRADE, bandById } from "./bestiary.js";
 import { MODIFIERS, MODIFIER_WEIGHTS, modifierById, topGradeFor, monsterById,
   monsterChoices, monsterFullName, modifierPower } from "./bestiary.js";
 import { heightEdge } from "./terrain.js";
+import { traitCombat } from "./supercolony.js";
 import { cellPower, marchShare, territoryStrength, territoryProtein,
   garrisonedGuards, clampGarrisons, holdPressure, clearBase, rosterFor,
   NAMED_GRADE, BOSS_REWARD, postedWorkers } from "./hunt.js";
@@ -357,7 +359,7 @@ export function currentModifier(game) {
 
 // the attacker's actual strength, the modifier included
 export function attackerPower(game) {
-  return monsterPower(game) * modifierPower(currentMonster(game), game.monsterMod);
+  return monsterPower(game) * modifierPower(currentMonster(game), game.monsterMod) * eventAttackMult(game);
 }
 
 export function attackerName(game) {
@@ -594,7 +596,7 @@ export function resolveRaid(game, cell, attacking) {
   // fight runs (terrain.js), mean-neutral across a circle.
   const power = (cell
     ? cellPower(game, cell, monsterPower(game)) * heightEdge(cell, attacking)
-    : monsterPower(game) * modifierPower(monsterById(which), game.monsterMod)) * pressure;
+    : monsterPower(game) * modifierPower(monsterById(which), game.monsterMod) * eventAttackMult(game)) * pressure;
   // Three different bodies of soldiers can be the ones fighting, and which it
   // is depends entirely on where the battle is:
   //

@@ -4,15 +4,17 @@ import { raidsUnlocked, raidsSeen } from "./raids.js";
 import { challengesUnlocked, challengeLevelsTotal, bestTrialLevel } from "./challenges.js";
 import { SPECIES, currentSpecies, speciesFinished, matrilineVisible, matrilineCount,
   gardenActive, haplotype } from "./matriline.js";
-import { prestigeUpgradeOwned, PRESTIGE_UPGRADES } from "./prestige.js";
+import { prestigeUpgradeOwned, PRESTIGE_UPGRADES, PRESTIGE_UNLOCK } from "./prestige.js";
 import { BROOD_STAGES } from "./ants.js";
 import { nests as nestList, INHERIT_WIDTH, nestTraits } from "./supercolony.js";
-import { huntUnlocked, heldCells, AREAS, CELLS, RINGS, TIER_YIELD,
+import { huntUnlocked, heldCells, HOME_GROUND, AREAS, CELLS, RINGS, TIER_YIELD,
   territoryYield, garrisonedGuards } from "./hunt.js";
 import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
 import { MONSTERS, BANDS } from "./bestiary.js";
 import { digUnlocked, closeResearchReady } from "./dig.js";
-import { foe } from "./rival.js";
+import { QUEENS, foundingQueens, queensFrom, queensGrowing, queensReady } from "./alates.js";
+import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
+import { foe, foeMet } from "./rival.js";
 
 // The colony's own record of what the words mean. Raised because a playtester
 // who had reached 187,000 ants said he understood "less than half" of what the
@@ -41,6 +43,13 @@ export const LIBRARY_GROUPS = [
 const held = (game, caste) => peakCasteCount(game, caste) > 0;
 
 export const LIBRARY = [
+
+  { id: "visitors", group: "colony", term: "At the entrance",
+    known: game => !!(game.stats && game.stats.events && Array.isArray(game.stats.events.seen) &&
+      game.stats.events.seen.length > 0),
+    short: "Now and then something turns up at the nest, or inside it, and the colony has to do one of two things about it. It waits as long as it takes.",
+    done: game => !!(game.stats && game.stats.events && game.stats.events.answered > 0),
+    full: "Both answers say what they would do right now, and the numbers follow the colony, so the better one changes: a full nest has no use for another clutch, an army that barely holds the gate should not follow a scout home, and a queen who cannot lay fast enough for the food in store is worth more than another meal. Up to three wait at once. While the entrance is closed nobody new comes to the door, and whoever stood there already waits outside; the nest has its own visitors. Nothing comes inside a trial. The chronicle, under Settings, remembers what was done." },
 
   // ------------------------------------------------------------- the Hunt
   // The newest and most complicated system in the game shipped with no entry at
@@ -88,8 +97,8 @@ export const LIBRARY = [
     full: "So a Phorid Fly is a low grade for ever however lucky or persistent you are, and the ladder is climbed by hunting further out rather than by farming what is nearest. A band multiplies what all of its members give, ramping as it fills and reaching its full figure when complete — so filling one pays the whole way rather than only on the last card. What a creature teaches matches what it is: an antlion teaches holding ground, a pangolin teaches armour, a rove beetle teaches how brood care can be fooled." },
 
   { id: "neighbour", group: "hunt", term: "The neighbour",
-    known: game => !!foe(game),
-    short: "One other colony wants the Territory. It has a name, a species, a temper and a size of its own, and it plays on the same ground.",
+    known: game => foeMet(game) || !!(foe(game) && foe(game).serial > 0),
+    short: "One other colony lives in the Territory, in a region of its own, and you meet it when your ground reaches it. It has a name, a species, a temper and a size of its own, and it plays on the same ground.",
     done: game => { const f = foe(game); return !!f && (f.won + f.lost + f.robWait + f.serial > 0 || f.stance === "press"); },
     full: "She grows with the ground she holds, so taking her sectors starves her, and she arms to match your army, but slowly: a colony that has just grown stronger has a while to use it. The more ground she holds the thinner each sector is held. You can see her column gather a minute and a half before it marches, and Patrollers are what meets it. If they look too strong she waits and gathers more, and her own ground is weaker meanwhile. Robbing her stores pays protein and she remembers it. Leave her alone and the grudge fades. While the entrance is closed she never attacks, but she goes on taking empty ground. If her nest falls, all she held stands empty until another queen finds it." },
 
@@ -178,7 +187,7 @@ export const LIBRARY = [
       game.matriline.finished.length >= 1,
     short: "The line stops resetting and starts adding. A daughter walks out to ground you hold and founds a nest of her own, and both keep running.",
     done: game => nestList(game).length > 0,
-    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send with her, she never has, which is why two supercolonies built by two players drift apart instead of converging. Nothing here is bought and nothing is reset; what accumulates is nests, and what it costs is your attention." },
+    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. Nothing here is bought and nothing is reset; what accumulates is nests, and what it costs is your attention." },
 
   { id: "nursery", group: "colony", term: "Egg, larva, pupa",
     known: game => game.eggs.length > 0 || game.stats.eggsHatched > 0,
@@ -266,6 +275,42 @@ export const LIBRARY = [
     short: "At a thousand ants the queen takes wing. The colony disperses and a daughter founds the next one.",
     done: game => (game.prestige.flightsTaken || 0) > 0,
     full: "It pays Royal Jelly based on the colony standing at the moment of the flight, so pushing further genuinely pays more. Food, ants, brood, bought adaptations and the raid record all reset; achievements, peaks, jelly and the Royal Lineage do not." },
+
+  { id: "queens", group: "prestige", term: "Winged queens",
+    known: game => runPeakCount(game, "population") >= queensFrom(PRESTIGE_UNLOCK) || queensReady(game) + queensGrowing(game) > 0,
+    short: "The flight needs at least one, and the colony raises them on the Nuptial tab from half the flight's size on.",
+    done: game => queensReady(game) > 0,
+    full: "A larva becomes a queen by being fed far past what a worker gets. Each eats protein ahead of the brood and takes a tenth of the brood room while she grows. There is room for " + QUEENS.room + ", and for one more each time the colony doubles past the flight's size; from the fourth on, each eats twice what the last did. Those not used are gone with the colony, and entering a trial loses them too." },
+
+  { id: "sisters", group: "prestige", term: "Founding together",
+    known: game => queensReady(game) > 1 || foundingQueens(game) > 1,
+    short: "Queens who picked the same landing place found the next nest side by side.",
+    done: game => foundingQueens(game) > 1,
+    full: "Each brings her own reserves and wings, lays her own eggs and raises her own first four workers, so the nest is on its feet sooner. It does not last. When those workers are grown only one queen is left, and that is what happens in real founding groups too: queens of several species share the first weeks, and the workers or the queens themselves end it." },
+
+  { id: "landing", group: "prestige", term: "Where she lands",
+    known: game => runPeakCount(game, "population") >= 1000 || habitatOf(game) !== null,
+    short: "Every nuptial flight has three places to come down, and the winged queens find them. Each kind of land has one rule of its own.",
+    done: game => habitatOf(game) !== null,
+    full: "Each offer is a real land, already rolled, so what is said about its ground and its creatures is what will be there. The three stay the same until she flies. The rule lasts as long as the colony does, and the line at the top of the page says what the land is doing. The first colony, a trial and the start of a new matriline stand on ordinary land with no rule." },
+
+  { id: "river", group: "prestige", term: "Riverbank",
+    known: game => habitatOf(game) === "river",
+    short: "The river rises every " + Math.round((RIVER.calm + RIVER.rising + RIVER.flood + RIVER.silt) / 60) + " minutes. An open entrance lets it in.",
+    done: game => habitatOf(game) === "river" && game.landing.times > 0,
+    full: "There are " + RIVER.rising + " seconds of warning, and the water stands for " + RIVER.flood + ". Closed, the nest stays dry but gathers nothing outside. Open, the flood takes a quarter of the brood and " + Math.round(RIVER.ants * 100) + "% of the workers, and nothing hatches, mines or digs for " + RIVER.wet / 60 + " minutes, though the drowned insects it carries in are worth protein. Either way the bank is rich once the river falls: food from outside is doubled until it is calm again, so the entrance is worth opening at once." },
+
+  { id: "hills", group: "prestige", term: "Hills",
+    known: game => habitatOf(game) === "hills",
+    short: "The nest is cut into rock. Every room needs a space, and only a deeper shaft opens more.",
+    done: game => habitatOf(game) === "hills" && spacesFree(game) < 1 && (game.dig.depth || 0) > 0,
+    full: "There are " + HILLS.spaces + " spaces at the start and one more for every 10 cm. Digging takes " + HILLS.work + " times the work, so diggers decide how large this nest can be, and working faces, which hold the diggers, use up spaces of their own. Nest Memory only cuts galleries here, when the nest is full; what every other space becomes is yours to choose. Diggers mine " + HILLS.mine + " times as much, rooms cost half, and relics and empty chambers turn up twice as often. Excavators cut a little too." },
+
+  { id: "farmland", group: "prestige", term: "Farmland",
+    known: game => habitatOf(game) === "farmland",
+    short: "The plough passes every " + FARM.every / 60 + " minutes and takes all held ground with it.",
+    done: game => habitatOf(game) === "farmland" && game.landing.times > 0,
+    full: "After a pass the Doorstep is empty and open: a column walks onto a region without a fight, unless a boss guards it. Held regions pay double, and few creatures wander in. At the next pass everything goes but the bosses, who live at the field's edge. Guards posted out there walk home by themselves; a column caught outside loses a third of its fighters, so call them back in the last two minutes." },
 
   { id: "jelly", group: "prestige", term: "Royal Jelly",
     known: game => (game.prestige.royalJellyTotal || 0) > 0 || runPeakCount(game, "population") >= 500,
@@ -382,11 +427,17 @@ export const LIBRARY = [
     done: game => !!(game.dig && game.dig.research),
     full: "Closed, no raid finds the nest, no column marches and the Territory is not pushed. Nothing is gathered outside and soldiers do not hunt, so the colony lives on what it mines: the diggers at the faces and the foragers in whatever places are left. Held regions outside still fight for themselves. It can be opened and closed whenever the colony wants, for as long as it wants. A closed nest is safe but grows more slowly than one that goes out." },
 
+  { id: "forks", group: "dig", term: "Forks in the shaft",
+    known: game => ((game.dig && game.dig.depth) || 0) >= 20,
+    short: "From 2 m down the shaft forks every 30 cm. You choose one of two ways, and each ends at a place the colony keeps.",
+    done: game => !!(game.dig && game.dig.deep && (game.dig.deep.places || []).length),
+    full: "The two ways are always of different kinds. The wet way ends at an underground stream, where ants with no place fish for protein and every fungus garden pays more, or at a root hall, where foragers tend aphids whether the entrance is open or closed. The old way ends at an abandoned nest, to move into or strip, or at old workings with places to mine. The dark way ends at a cavern held by something that never comes up, or at termite galleries, a war that turns soldiers into Majors and costs some of them. Enough scouts tell which place waits at the end. A fork waits as long as it has to: the diggers go on mining and loosen rock meanwhile, up to half of the way." },
+
   { id: "nestmap", group: "dig", term: "The nest map",
     known: game => digUnlocked(game),
     short: "The picture at the top of the Dig tab: the nest from the side, with the shaft, the rooms built and ants at work.",
     done: game => ((game.dig && game.dig.depth) || 0) > 0,
-    full: "The dots are a picture of the colony, not a count. Diggers shuffle along the working faces at the bottom; foragers walk up the shaft and out over the grass while the entrance is open, and stay in the galleries or mine while it is closed; nurses stay with the brood, the queen in her chamber, soldiers by the door. The shaft grows as it is dug, and each room appears once one is built." },
+    full: "The dots are a picture of the colony, not a count. Diggers shuffle along the working faces at the bottom; foragers walk up the shaft and out over the grass while the entrance is open, and stay in the galleries or mine while it is closed; nurses stay with the brood, the queen in her chamber, soldiers by the door. The shaft grows as it is dug, and each room appears once one is built. Below 2 m it shows the last ways dug, the places they ended at, and a short stub for each way left alone." },
 
   { id: "tier", group: "trials", term: "Tier and level",
     known: () => true,
@@ -460,6 +511,16 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.4.2.0", name: "New ground",
+    changes: [
+      "The queen chooses where to land. There are three kinds of place: a river bank that floods, hills where every room needs space cut in the rock, and farmland under the plough.",
+      "The nuptial flight needs a winged queen. The colony raises them on the Nuptial tab from 500 ants on, and each finds one of the places. Queens who found the same one start the next nest together.",
+      "Something at the entrance. From 64 ants on, about every eleven minutes something turns up at the nest and the colony picks one of two answers. Fourteen kinds, no timers: up to three wait until you answer, and the chronicle remembers what you did.",
+      "From 2 m down the shaft forks. You pick one of two ways, and each ends at a place the colony keeps: a stream, a root hall, an old nest, old workings, a cavern or a termite war.",
+      "The Territory has a neighbour. One named colony lives in a region of its own out there. Once your ground reaches it, it grows, takes ground, gathers columns where you can see them and remembers being robbed.",
+      "The Supercolony has a tab of its own. You choose the ground a daughter lives on and the three traits she carries, and both now count.",
+      "Empty ground on the Hunt map can be walked onto, and the top bar shows the next attacker at its full strength."
+    ] },
   { version: "0.4.1.0", name: "Underground",
     changes: [
       "Digging. Diggers are a caste of their own: they cut a shaft under the nest, mine food at the working faces and turn something up every 10 cm.",

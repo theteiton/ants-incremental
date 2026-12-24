@@ -81,7 +81,10 @@ import { activeChallenge, challengeDebuff, challengeReward, masteryFood } from "
 import { buyUpgrade, game, markSeen, setSetting } from "./game.js";
 import { fmt, setText, fmtFactor, watch } from "./panels.js";
 import { renderInstincts } from "./achievements.js";
-import { diggers, digMining, digFoodMult, surfaceMult } from "./dig.js";
+import { rootFood, rootWorkers } from "./forks.js";
+import { queenBroodMult } from "./alates.js";
+import { diggers, digMining, digFoodMult, entranceClosed, surfaceMult } from "./dig.js";
+import { eventFoodMult } from "./events.js";
 
 function setHidden(node, hide) { if (node && node.hidden !== !!hide) node.hidden = !!hide; }
 
@@ -275,8 +278,10 @@ function colonyFoodFormula(game) {
   if (game.ants.bigforager > 0) {
     rows.push(row(fmt(game.ants.bigforager) + " big foragers", fmt(bigForagerOutput(game)) + "/s"));
   }
-  if (surfaceMult(game) < 1) rows.push(row("entrance closed: everything from outside", "×" + surfaceMult(game)));
+  if (surfaceMult(game) !== 1) rows.push(row((entranceClosed(game) ? "entrance closed" : surfaceMult(game) < 1 ? "river over its bank" : "rich river bank") +
+    ": everything from outside", "×" + surfaceMult(game)));
   if (diggers(game) > 0) rows.push(row(fmt(diggers(game)) + " diggers mining", fmt(digMining(game)) + "/s"));
+  if (rootFood(game) > 0) rows.push(row(fmt(rootWorkers(game)) + " foragers in the root hall" + (surfaceMult(game) < 1 ? "" : ", over what they gather outside"), fmt(rootFood(game)) + "/s"));
   if (wingYield(game) > 0) rows.push(row("stripping a wing", fmt(wingYield(game)) + "/s"));
   if (!rows.length) rows.push(row("nothing is gathering yet", "0/s"));
   return formula(fmt(foodPerSecond(game)) + "/s", rows);
@@ -298,6 +303,7 @@ function overallFoodFormula(game) {
     prestigeFoodMultiplier(game) > 1 &&
       row("lineage", "×" + f(prestigeFoodMultiplier(game)), lineageFoodRows(game)),
     digFoodMult(game) > 1 && row("fungus, wild and in gardens", "×" + f(digFoodMult(game))),
+    eventFoodMult(game) !== 1 && row("what came to the entrance", "×" + f(eventFoodMult(game))),
     hidingPenalty(game) < 1 && row("hiding", "×" + f(hidingPenalty(game))),
     challengeDebuff(game) < 1 &&
       row(activeChallenge(game).name.toLowerCase(), "×" + f(challengeDebuff(game)))
@@ -336,7 +342,8 @@ function broodFormula(game) {
     row("+ per nurse", f(slotsPerNurse(game))),
     row("× nurses", fmt(game.ants.nurse)),
     game.ants.nanitic > 0 && row("+ founders", fmt(game.ants.nanitic) +
-      " × " + f(slotsPerNanitic(game)))
+      " × " + f(slotsPerNanitic(game))),
+    queenBroodMult(game) < 1 && row("× winged queens growing", "×" + f(queenBroodMult(game)))
   ]);
 }
 

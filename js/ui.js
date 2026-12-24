@@ -11,7 +11,7 @@ import {
   incubationTime,
   naniticLifespan,
   nextEggCaste,
-  NANITIC_GENERATION,
+  foundingGeneration,
   eggCost,
   foodPerSecond,
   isUnlocked,
@@ -29,9 +29,10 @@ import {
   broodStage, broodFedShare,
   maxMarches, achievementSpawnBonus, achievementSpawnUnlocked, ACHIEVEMENT_SPAWN_RATE, ACHIEVEMENT_SPAWN_UNLOCK} from "./ants.js";
 import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
-import { nests as nestList, buddableCells, traitById, INHERIT_WIDTH, TRAITS } from "./supercolony.js";
+import { nests as nestList } from "./supercolony.js";
+import { buildSuper, renderSuper } from "./superpanel.js";
 import { combatPerCaste, combatPower, hunting, huntRate, inHiding, HIDING_LOSS_STREAK,
-  monsterPower, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
+  attackerPower, monsterPower, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
   currentMonster, monsterById, RAID_DIFFICULTIES, raidDifficulty,
   raidDifficultyUnlocked } from "./raids.js";
@@ -169,8 +170,7 @@ import {
   buildRoom,
   queenBound,
   chronicleText,
-  budNest, focusNest, superReady, superProgress, networkNests, networkHours,
-  inheritableTraits} from "./game.js";
+  superReady, superProgress} from "./game.js";
 import {
   buildAnts,
   buildExileDialog,
@@ -206,28 +206,36 @@ import {
   seedSeenTracks
 } from "./achievements.js";
 import { drawSprite, spriteFor } from "./sprites.js";
+import { buildEvents, closeEvent, eventsWaiting, renderEvents } from "./eventsui.js";
 import { drawNest } from "./nestmap.js";
+import { offerLands, pickedLand, renderLand } from "./landingui.js";
+import { buildQueens, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
+import { foundingQueens, queensFrom, queensReady } from "./alates.js";
+import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew } from "./landing.js";
+import { buildForks, renderForks, nestHeight, wayText } from "./forksui.js";
+import { deepProtein, deepWaiting, fishers, nextLayerWork } from "./forks.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
   libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
 // Everything renderHunt and renderTrophies actually USE. fmtFactor threw on
 // every frame, which killed render() before either panel wrote anything -- so
 // the static headings showed and none of the live content did.
 import { fmtFactor } from "./panels.js";
-import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, layerWork,
+import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, digSpeed,
   stratumAt, wildFungusMult, digCapAdd, RELICS, LAYER_CM, ROOMS, ROOM_KINDS, roomCost, roomPopCap, roomBroodCap,
   entranceClosed, closeResearchReady, closeResearchCost, roomOpen, minePlaces, miningDiggers, miningWorkers,
-  MINE, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
+  shutInRate, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
 import { RAID_UNLOCK } from "./raids.js";
 import { huntTerritory, SPECIALISTS } from "./ants.js";
 import { territoryOpen, territory, reachable, targetPower, offence, patrolDefence,
   heldCount, nestsTaken, nextTarget, setTerritoryPick, setTerritoryAuto,
   territoryHuntMult, sprayCut, sortieWait, RIVAL_RAID_SECONDS, neighbours, touchesHome,
   BATTLE_SHOWN } from "./territory.js";
+import { foeMet } from "./rival.js";
 import { renderRival, mountRival, foeLine, foeCellText, foeMapKey, foeAim } from "./rivalui.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower, guardOf, bossesLeft,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
   setGarrison, garrisonAvailable, garrisonedGuards, postedWorkers, marchShare, areaById, travelTime,
-  dangerOf, DANGER, UNKNOWN, scouted, scoutReach, scoutsForRing } from "./hunt.js";
+  canOccupyCell, dangerOf, DANGER, UNKNOWN, scouted, scoutReach, scoutsForRing } from "./hunt.js";
 import { heightEdge, heightWord, NEST_FRACTION } from "./terrain.js";
 import { LEVELS, levelOpen, levelCells, generateLevel, levelGeometry,
   kindOf, startRegion } from "./worldmap.js";
@@ -240,7 +248,7 @@ import { bandMonsters, bandHeld, bandComplete, bandMultiplier, trophyGrade,
   kindName } from "./trophies.js";
 
 const el = id => document.getElementById(id);
-const TABS = ["ants", "dig", "upgrades", "combat", "achievements", "prestige", "matriline", "challenges", "library", "settings"];
+const TABS = ["ants", "dig", "upgrades", "combat", "achievements", "prestige", "matriline", "supercolony", "challenges", "library", "settings"];
 let activeTab = "ants";
 const casteButtons = {};
 
@@ -329,7 +337,8 @@ function renderQueen() {
   el("queenTitle").textContent = queenTitle();
   if (game.emerged === 0) {
     el("queenText").textContent =
-      "Her wing muscles are being metabolised into eggs. The first " + NANITIC_GENERATION +
+      (foundingQueens(game) > 1 ? foundingQueens(game) + " queens came down together, and their wing muscles are" : "Her wing muscles are") +
+      " being metabolised into eggs. The first " + foundingGeneration(game) +
       " workers will emerge as undersized nanitics whatever caste is chosen — nothing else will feed this brood.";
   } else if (game.ants.nanitic > 0) {
     const span = naniticLifespan(game);
@@ -359,6 +368,8 @@ const MILESTONES = [
     text: "Nurses, who tend the brood so more eggs develop at once." },
   { at: CASTES.soldier.unlockAt,
     text: "Soldiers — and the first monster at the gate." },
+  { at: queensFrom(PRESTIGE_UNLOCK),
+    text: "Winged queens, who are raised for the nuptial flight." },
   { at: PRESTIGE_UNLOCK,
     text: "the Nuptial Flight: she takes wing, and the colony begins again on Royal Jelly." }
 ];
@@ -396,7 +407,8 @@ function milestoneText() {
   const reach = runPeakCount(game, "population");
   const gate = flightGate(game);
   const next = MILESTONES
-    .map(m => m.at === PRESTIGE_UNLOCK ? { at: gate, text: m.text } : m)
+    .map(m => m.at === PRESTIGE_UNLOCK ? { at: gate, text: m.text }
+      : m.at === queensFrom(PRESTIGE_UNLOCK) ? { at: queensFrom(gate), text: m.text } : m)
     .find(milestone => reach < milestone.at);
   if (next) {
     return "Next milestone at " + fmt(next.at) + " ants — " + next.text +
@@ -404,7 +416,8 @@ function milestoneText() {
   }
   const lineage = PRESTIGE_UPGRADES.filter(u => prestigeUpgradeOwned(game, u)).length;
   if (lineage < PRESTIGE_UPGRADES.length) {
-    return "The flight is open. Next is the Royal Lineage — " + lineage + " of " +
+    return (queensReady(game) ? "The flight is open." : "The colony is large enough to fly, once a winged queen is raised on the Nuptial tab.") +
+      " Next is the Royal Lineage — " + lineage + " of " +
       PRESTIGE_UPGRADES.length + " adaptations bought, and the last of them opens the Trials.";
   }
   // only before the first matriline: once a line has begun, the gate is for
@@ -431,7 +444,7 @@ function milestoneText() {
     const sc = superProgress();
     return speciesName(line) + " is finished — " + done + " of " + SPECIES.length +
       " species banked. Begin another matriline to commit to the next one." +
-      (sc.have < sc.need ? " Finish " + sc.need + " and the supercolony opens on the Matriline tab." : "");
+      (sc.have < sc.need ? " Finish " + sc.need + " and the Supercolony tab opens." : "");
   }
   return "Every species is finished and every milestone this line has is behind her. " +
     "Deeper layers are being built for the beta.";
@@ -560,8 +573,8 @@ function renderBrood() {
     let soonest = Infinity;
     for (let i = 0; i < tended; i++) soonest = Math.min(soonest, eggSecondsLeft(eggs[i], i));
     el("eggSummary").textContent =
-      tended + " of " + slots + " brood slots working — next hatches in " +
-      soonest.toFixed(1) + "s" +
+      tended + " of " + slots + " brood slots working — " + (nestFlooded(game)
+        ? "nothing hatches until the water drains" : "next hatches in " + soonest.toFixed(1) + "s") +
       (waiting > 0 ? ", " + fmt(waiting) + " waiting for a slot" : "");
   }
   const detailsButton = el("btnBroodDetails");
@@ -609,7 +622,7 @@ function renderCombatBar() {
   const hidden = inHiding(game);
   const left = raidCountdown(game);
   const defence = combatPower(game);
-  const threat = monsterPower(game);
+  const threat = active ? attackerPower(game) : 0;
   const soon = active && !hidden && left <= RAID_WARNING;
   el("combatGroup").hidden = !active;
   if (!active) return;
@@ -668,83 +681,19 @@ function renderChronicle() {
 }
 
 
-// Layer 3. Nothing is reset and there is no currency: the network simply has
-// more nests in it, each running the real tick and each carrying whatever three
-// traits its mother chose to send.
-function renderNetwork() {
-  const open = superReady();
-  // The supercolony used to appear out of nowhere at two finished species, with
-  // one dense paragraph and no word of what it was for. The box now shows from
-  // the moment the Matriline does, as a goal, and once open it says what a nest
-  // is, how to switch, how to found one and how traits are earned.
-  setHidden(el("networkBox"), false);
-  if (!open) {
-    const progress = superProgress();
-    setText(el("networkNote"), "Opens when " + progress.need + " species are finished (" +
-      progress.have + " so far). From then the line stops only resetting: it buds daughter " +
-      "nests, and every nest keeps running at once.");
-    setHidden(el("networkTraits"), true);
-    setHidden(el("networkList"), true);
-    setHidden(el("networkBud"), true);
-    return;
-  }
-  setHidden(el("networkList"), false);
-  const list = nestList(game);
-  const hours = networkHours() / 3600;
-  setText(el("networkNote"), networkNests() + (networkNests() === 1 ? " nest" : " nests") +
-    " running, " + hours.toFixed(1) + " nest-hours between them. Every nest is a whole colony " +
-    "that keeps playing while you play another. Click a nest below to switch to it; the one " +
-    "you leave carries on.");
-  const held = inheritableTraits();
-  const next = TRAITS.filter(t => held.indexOf(t) < 0).slice(0, 3);
-  setHidden(el("networkTraits"), false);
-  setText(el("networkTraits"), "Traits are earned by how a nest is played, and a daughter " +
-    "inherits " + INHERIT_WIDTH + " of them. This nest holds " +
-    (held.length ? held.map(t => t.name).join(", ") : "none yet") + "." +
-    (next.length ? " Next to earn: " + next.map(t => t.name + " (" + t.earn + ")").join(", ") + "." : ""));
+// Until two species are finished the Matriline tab names the supercolony as a
+// goal; after that it has a tab of its own (superpanel.js).
+function superOpen() {
+  return superReady() || nestList(game).length > 0;
+}
 
-  // NOT through fillRows: that helper owns the brood picker and binds every row
-  // it builds to it, so a network row would quietly reach into the brood.
-  const box = el("networkList");
-  while (box.children.length < list.length) {
-    const row = document.createElement("button");
-    row.className = "brood-row";
-    row.innerHTML = '<span class="brood-pos"></span><span class="brood-what"></span>' +
-      '<span class="brood-note"></span>';
-    // mousedown, for the same reason every other live list uses it: this panel
-    // redraws every frame and a node detached between down and up never gets
-    // its click
-    row.addEventListener("mousedown", () => {
-      const i = Number(row.dataset.nest);
-      if (i >= 0) { focusNest(i); render(); }
-    });
-    box.appendChild(row);
-  }
-  while (box.children.length > list.length) box.removeChild(box.lastChild);
-  list.forEach((nest, i) => {
-    const row = box.children[i];
-    row.dataset.nest = String(i);
-    const ants = Object.values(nest.ants || {}).reduce((a, b) => a + b, 0);
-    setText(row.querySelector(".brood-pos"), "Nest " + (i + 2));
-    setText(row.querySelector(".brood-what"),
-      (nest.traits || []).map(id => (traitById(id) || {}).name).filter(Boolean).join(", ")
-        || "no inheritance");
-    setText(row.querySelector(".brood-note"),
-      fmt(ants) + " ants · " + (nest.runTime / 3600).toFixed(1) + "h");
-  });
-
-  const spots = buddableCells(game);
-  setHidden(el("networkBud"), false);
-  setHidden(el("networkBudBtn"), spots.length === 0);
-  if (spots.length) {
-    const carry = inheritableTraits().slice(0, INHERIT_WIDTH);
-    setText(el("networkBudNote"), spots.length + " held cell" + (spots.length === 1 ? "" : "s") +
-      " to found on. She takes a tenth of the workers and carries " +
-      (carry.length ? carry.map(t => t.name).join(", ") : "nothing — this nest has earned no traits yet") + ".");
-  } else {
-    setText(el("networkBudNote"), "A daughter needs held ground. Take and hold a cell on the " +
-      "Hunt map (Combat tab), then found her here.");
-  }
+function renderNetworkGoal() {
+  setHidden(el("networkBox"), superOpen());
+  if (superOpen()) return;
+  const progress = superProgress();
+  setText(el("networkNote"), "Opens when " + progress.need + " species are finished (" +
+    progress.have + " so far). From then the line can send daughters out to nests of their " +
+    "own, and every nest keeps running at once.");
 }
 
 // What each kind of ground tints the paper of the atlas.
@@ -869,7 +818,9 @@ function anchorsOf(board) {
 function territorySeen(cells) {
   let reach = 2;
   for (const c of cells) if (c.held) reach = Math.max(reach, c.ring + 1);
-  return cells.map(c => c.held || c.foe || c.ring <= reach || touchesHome(c) ||
+  // the neighbour's region stays under fog until the colony stands next to it
+  const met = foeMet(game);
+  return cells.map(c => c.foe ? met : c.held || c.ring <= reach || touchesHome(c) ||
     (c.adj || []).some(j => cells[j] && cells[j].held));
 }
 
@@ -1401,9 +1352,14 @@ function renderHunt() {
 
   const cell = huntPick >= 0 ? cellAt(game, huntPick) : null;
   // nothing marches out of a nest whose entrance is closed (dig.js)
-  const canSend = !entranceClosed(game) && marchReady(game, maxMarches(game)) && cell && cell.monster;
+  // empty ground is walked onto once the circle's residents are gone
+  const empty = cell && !cell.monster && !cell.held && canOccupyCell(game, cell);
+  const canSend = !entranceClosed(game) && population(game) > 0 && marchReady(game, maxMarches(game)) && cell && (cell.monster || empty);
   setHidden(el("huntControls"), !canSend);
-  if (canSend) {
+  if (canSend && empty) {
+    setText(el("huntTarget"), "Empty " + groundText(cell).toLowerCase() + " at ring " + cell.ring +
+      ", nothing on it. A column of any size takes it by walking there.");
+  } else if (canSend) {
     setText(el("huntTarget"), cellName(cell) + " at ring " + cell.ring +
       " on " + groundText(cell).toLowerCase() + " (" + edgeText(cell) + ")" +
       (scouted(game, cell)
@@ -1434,7 +1390,7 @@ function renderHunt() {
 
   setText(el("huntHint"), cell
     ? (groundText(cell) + ". " + (cell.monster ? guardText(cell).trim() : cell.held
-        ? "Held. Nothing to fight here."
+        ? (cell.nest ? "Held. Nest " + cell.nest + " lives here." : "Held. Nothing to fight here.")
         : guardOf(game, cell)
           ? "Empty ground, but " + (guardOf(game, cell).name || "the " + cellName(guardOf(game, cell))) + " guards it: it cannot be taken while the boss lives."
           : "Empty ground — nothing holds it.")).trim()
@@ -2082,7 +2038,7 @@ function renderRaid() {
   const hidden = inHiding(game);
   const left = raidCountdown(game);
   const defence = combatPower(game);
-  const threat = monsterPower(game);
+  const threat = attackerPower(game);
   el("raidDefence").textContent = fmt(defence);
   el("raidThreat").textContent = fmt(threat);
   el("raidDefence").classList.toggle("losing", defence < threat);
@@ -2182,7 +2138,7 @@ function raidWho(last) {
 
 function prestigeUnlocked(game) {
   const p = game.prestige || {};
-  return Math.max(game.peakPopulation || 0, population(game)) >= PRESTIGE_UNLOCK ||
+  return Math.max(game.peakPopulation || 0, population(game)) >= queensFrom(flightGate(game)) ||
     (p.flightsTaken || 0) > 0 || (p.royalJellyTotal || 0) > 0;
 }
 
@@ -2309,9 +2265,11 @@ function renderBadges() {
   // digit sits inside the dot rather than beside it.
   const unread = libraryUnread(game) + (updatesUnread(game) ? 1 : 0);
   const matriline = matrilineVisible(game) && !matrilineCount(game) && matrilineReady(game) ? 1 : 0;
+  setBadge("badge-dig", activeTab === "dig" ? 0 : deepWaiting(game));
+  setBadge("badge-ants", eventsWaiting());
   setBadge("badge-upgrades", activeTab === "upgrades" ? 0 : upgrades);
   setBadge("badge-achievements", activeTab === "achievements" ? 0 : achievements);
-  setBadge("badge-prestige", activeTab === "prestige" ? 0 : prestige);
+  setBadge("badge-prestige", activeTab === "prestige" ? 0 : prestige + queensWanted());
   // A first colony opened on "Library 12" before the queen had done anything.
   // The entries are still there; the count waits for the first workers.
   const settled = game.emerged > 0 || (game.prestige && game.prestige.flightsTaken || 0) > 0;
@@ -2349,6 +2307,7 @@ function buildPrestige(onChange) {
     list.appendChild(card);
   });
 
+  buildQueens();
   el("btnFlight").onclick = () => {
     if (!flightReady()) return;
     const earned = flightReward();
@@ -2356,14 +2315,16 @@ function buildPrestige(onChange) {
       "Disperse your colony of " + fmt(population(game)) + " ants to take flight into the summer air. " +
       "You will earn +" + fmt(earned) + " Royal Jelly to enhance your future colonies. " +
       "All achievements, peak records, and royal lineage adaptations remain forever.";
+    offerLands();
     el("flightModal").hidden = false;
   };
   el("flightCancel").onclick = () => {
     el("flightModal").hidden = true;
   };
   el("flightConfirm").onclick = () => {
+    if (!pickedLand()) return;
     el("flightModal").hidden = true;
-    doFlight();
+    doFlight(pickedLand());
     selectTab("ants");
     render();
   };
@@ -2378,6 +2339,7 @@ function renderPrestige() {
   const ready = flightReady();
   const projected = flightReward();
   el("btnFlight").disabled = !ready;
+  renderQueens();
   const perHour = jellyPerHour(projected, game.runTime || 0);
   // the gate, not the flat figure: a species with a hard ceiling is held to half
   // of it, and a tab saying 1,000 while the button unlocks at 700 is worse than
@@ -2390,7 +2352,7 @@ function renderPrestige() {
     : activeChallenge(game)
       ? "The queen cannot fly out of a trial. Claim or abandon " +
         activeChallenge(game).name + " on the Trials tab first."
-      : "Colony needs " + fmt(gate) + " ants to take flight (currently " + fmt(pop) + ").";
+      : noQueenText() || "Colony needs " + fmt(gate) + " ants to take flight (currently " + fmt(pop) + ").";
 
   // the tree is finite, and running out of it should read as the edge of what
   // is built rather than as something broken
@@ -2803,7 +2765,7 @@ function render() {
   setHidden(proteinRow, noProtein);
   setText(el("valProtein"), fmt(game.protein));
   setHidden(el("readoutProteinRate"), noProtein);
-  setText(el("valProteinRate"), fmt(entranceClosed(game) ? 0 : proteinPerSecond(game)) + "/s");
+  setText(el("valProteinRate"), fmt((entranceClosed(game) ? 0 : proteinPerSecond(game)) + deepProtein(game)) + "/s");
 
   const p = game.prestige || {};
   setHidden(el("readoutRoyalJelly"), !prestigeUnlocked(game) && !(p.royalJelly > 0));
@@ -2819,14 +2781,17 @@ function render() {
   setHidden(el("tabButton-dig"), !digUnlocked(game));
   setHidden(el("tabButton-prestige"), !prestigeUnlocked(game));
   setHidden(el("tabButton-matriline"), !matrilineVisible(game));
+  setHidden(el("tabButton-supercolony"), !superOpen());
   setHidden(el("tabButton-challenges"), !challengesUnlocked(game));
   setHidden(el("tabButton-library"), !libraryUnlocked(game));
   setHidden(el("takeover"), holdsSave());
   renderAway();
   renderTutorial();
+  renderEvents();
   renderBadges();
   renderInspector();
   renderQueen();
+  renderLand();
   renderWings();
   // the call is to the foragers, so it waits for the first of them -- on the
   // opening screen it sat beside Shed her wings as a second, useless red button
@@ -2852,7 +2817,8 @@ function render() {
     else if (combatTab === "trophies") renderTrophies();
   }
   else if (activeTab === "prestige") renderPrestige();
-  else if (activeTab === "matriline") { renderMatriline(); renderNetwork(); }
+  else if (activeTab === "matriline") { renderMatriline(); renderNetworkGoal(); }
+  else if (activeTab === "supercolony") renderSuper();
   else if (activeTab === "challenges") renderChallenges();
   else if (activeTab === "library") {
     // marked here rather than inside renderLibrary(), which only runs on the
@@ -2938,6 +2904,16 @@ function roomState(kind) {
 }
 
 function renderRooms(d, barred) {
+  // in the hills a room also needs a space in the rock (landing.js)
+  const rock = !barred && isFinite(roomSpaces(game));
+  const full = rock && spacesFree(game) < 1;
+  setHidden(el("roomSpaces"), !rock);
+  if (rock) {
+    setText(el("roomSpaces"), "The rock has space for " + roomSpaces(game) + " rooms and " + roomsCut(game) +
+      (roomsCut(game) === 1 ? " is cut" : " are cut") + (full ? ", so nothing more fits" : ". You decide what the free " +
+      (spacesFree(game) === 1 ? "one becomes" : fmt(spacesFree(game)) + " become")) +
+      ". The next space opens at " + fmtDepth(nextSpaceAt(game) * LAYER_CM) + ".");
+  }
   for (const kind of ROOM_KINDS) {
     const r = roomRows[kind];
     if (!r) continue;
@@ -2946,9 +2922,9 @@ function renderRooms(d, barred) {
     if (!open) continue;
     const st = roomState(kind);
     setText(r.text, ROOMS[kind].name + ": " + fmt(d[kind] || 0) + " built, " + st.now +
-      " · next " + fmt(roomCost(game, kind)) + " food" + (st.binds && !barred ? " · holding the colony back" : ""));
+      " · next " + fmt(roomCost(game, kind)) + " food" + (full ? " and a free space" : "") + (st.binds && !barred ? " · holding the colony back" : ""));
     r.text.title = ROOMS[kind].text;
-    r.button.disabled = !!barred || game.food < roomCost(game, kind);
+    r.button.disabled = !!barred || full || game.food < roomCost(game, kind);
   }
 }
 
@@ -2963,7 +2939,9 @@ function drawNestMap() {
   nestDrawnAt = now;
   const ratio = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
   const w = Math.max(240, Math.min(1440, Math.round((canvas.clientWidth || 320) * ratio)));
-  const h = Math.round(w * 0.75);
+  const tall = nestHeight(game);
+  const h = Math.round(w * tall);
+  if (canvas.__tall !== tall) { canvas.__tall = tall; canvas.style.aspectRatio = "1 / " + tall; }
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
   drawNest(canvas.getContext("2d"), game, w, h, now);
@@ -2974,7 +2952,7 @@ function renderDig() {
   const d = digState(game);
   const cm = d.depth * LAYER_CM;
   setText(el("digDepth"), d.depth > 0 ? fmtDepth(cm) + " down" : "At the surface");
-  setText(el("digStratum"), stratumAt(d.depth).name + " below" +
+  setText(el("digStratum"), (wayText(game, "") ? "Below the forks" : stratumAt(d.depth).name + " below") +
     ((game.stats.deepestDig || 0) > cm ? " · deepest ever " + fmtDepth(game.stats.deepestDig) : ""));
   const barred = digBarred(game);
   setHidden(el("digBarred"), !barred);
@@ -2982,26 +2960,31 @@ function renderDig() {
   const n = diggers(game);
   const atFace = miningDiggers(game);
   const workers = miningWorkers(game);
+  const fish = Math.min(n - atFace, fishers(game));
   let crewText;
   if (n <= 0 && workers <= 0) crewText = "No diggers yet. Pick Digger in the brood to lay some.";
   else {
     crewText = fmt(atFace) + " of " + fmt(n) + " diggers at a face" +
-      (workers > 0 ? " and " + fmt(workers) + " foragers mining at " + Math.round(MINE.worker * 100) + "% of their rate" : "") +
+      (workers > 0 ? " and " + fmt(workers) + " foragers mining at " + Math.round(shutInRate(game) * 100) + "% of their rate" : "") +
       ", " + fmt(digMining(game)) + "/s in all. " + fmt(minePlaces(game)) + " places at the working faces" +
-      (n > atFace ? "; the other " + fmt(n - atFace) + " diggers wait for room." : ".");
+      (fish > 0 ? "; " + fmt(fish) + " more fish the stream below" : "") +
+      (n > atFace + fish ? "; the other " + fmt(n - atFace - fish) + " diggers wait for room." : ".");
   }
+  if (!barred && nestFlooded(game)) crewText = "The lower rooms are under water. Nothing hatches and nobody mines or digs until it drains, in " + fmtTime(game.landing.wet) + ".";
+  else if (!barred && n <= 0 && landExtraCrew(game) > 0) crewText += " Until then the excavators cut the rock, slowly.";
   setText(el("digCrew"), crewText);
-  const need = layerWork(d.depth);
+  const need = nextLayerWork(game);
   setWidth(el("digProgress"), Math.min(100, 100 * d.work / need).toFixed(1) + "%");
   let next;
   if (barred) next = "";
   else if (d.blocked > 0) next = "The shaft is held below. Digging starts again in " + fmtTime(d.blocked) + ".";
-  else if (n <= 0) next = "";
+  else if (digSpeed(game) <= 0) next = "";
   else {
     const wait = digSecondsLeft(game);
     next = "Next " + LAYER_CM + " cm " + (wait < 1 ? "in a moment." : "in about " + fmtTime(wait) + ".");
   }
-  setText(el("digNext"), next);
+  setText(el("digNext"), wayText(game, next));
+  renderForks(game);
   renderRooms(d, barred);
   const closed = entranceClosed(game);
   let entrance;
@@ -3549,7 +3532,7 @@ function updateBroodDialog() {
     pos: "#" + (i + 1),
     what: broodLabel(game, egg, i),
     progress: Math.min(100, (egg.progress / EGG_TIME) * 100).toFixed(1),
-    note: eggSecondsLeft(egg, i).toFixed(0) + "s"
+    note: nestFlooded(game) ? "under water" : eggSecondsLeft(egg, i).toFixed(0) + "s"
   })));
 
   // This window redraws every frame, and a queue built out of many small
@@ -3670,12 +3653,7 @@ el("territoryPick").onclick = () => {
   render();
 };
 el("territoryAuto").onchange = event => { setTerritoryAuto(game, event.target.checked); render(); };
-el("networkBudBtn").onclick = () => {
-  const spots = buddableCells(game);
-  if (!spots.length) return;
-  budNest(spots[0].index, inheritableTraits().slice(0, INHERIT_WIDTH).map(t => t.id));
-  render();
-};
+buildSuper(() => render());
 el("huntPost").onclick = () => {
   const cell = huntPick >= 0 ? cellAt(game, huntPick) : null;
   if (cell) setGarrison(game, huntPick, (cell.guard || 0) + 1);
@@ -3860,7 +3838,7 @@ function buildReadoutHelp() {
     if (node) watch(node.closest(".readout") || node, { title, body, note, warn: false });
   }
   watch(el("queenPanel"), {
-    title: "The queen", body: "One queen per colony, always.",
+    title: "The queen", body: "One queen to a colony, once its first workers are grown.",
     note: () => game.wingsShed
       ? "She will never fly again. Everything the colony becomes comes out of her."
       : "She has landed and shed nothing yet. The first click is hers.",
@@ -3896,6 +3874,7 @@ document.addEventListener("keydown", event => {
   if (key === "e") { event.preventDefault(); openInspectModal(); }
   else if (key === "escape") {
     if (!el("awayModal").hidden) closeAwayReport();
+    else if (closeEvent()) return;
     else if (el("huntBoard").classList.contains("map-full") && el("inspectModal").hidden) setMapFull(false);
     else el("inspectModal").hidden = true;
   }
@@ -3904,6 +3883,8 @@ document.addEventListener("keydown", event => {
 buildReadoutHelp();
 buildTabs();
 buildDig();
+buildForks(render);
+buildEvents(render);
 buildCasteChoice();
 buildAnts(render);
 buildExileDialog();

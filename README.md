@@ -91,7 +91,7 @@ Every caste has a pixel sprite drawn in JavaScript onto a canvas. Three themes (
 
 ## Prestige: The Nuptial Flight
 
-At **1,000 ants**, the **Nuptial** tab unlocks. Taking flight releases winged alates to mate and start a new royal dynasty:
+At **500 ants**, the **Nuptial** tab unlocks and the colony can raise winged queens. With **1,000 ants** and at least one winged queen she can fly. Taking flight releases winged alates to mate and start a new royal dynasty:
 - Earns **Royal Jelly** scaled by population and raids won.
 - Resets live food, ants, brood, queen wings, and colony upgrades.
 - Retains all achievements, peak records, Royal Jelly, and **Royal Lineage adaptations** (prestige upgrades).

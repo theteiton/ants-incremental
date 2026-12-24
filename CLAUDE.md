@@ -93,11 +93,22 @@ js/library.js       the lexicon and the player-facing changelog
 js/bestiary.js      the fifty-three creatures, their bands, pools and this run's roster
 js/hunt.js          the board, the march, held ground and the merged tiers
 js/terrain.js       the land under the board: seeded noise, height, relief (from WGS Engine)
+js/superpanel.js    the Supercolony tab: the nests, the ground and trait picker
 js/names.js         each run's tongue and the names of what lives out there (from WGS Engine)
 js/worldmap.js      the wider map: four levels beyond the board, opened by nest size
 js/territory.js     the Territory fights: auto pushes, rival raids, specialists' jobs
 js/trophies.js      what is kept from what the colony beats
 js/dig.js           the shaft under the nest: diggers, layers, what turns up in them
+js/forks.js         below 2 m: the choice of ways, the places at their ends and what they do
+js/forksui.js       the fork cards, the list of places and the lower nest map
+js/landing.js       where she came down: the three lands and their rules
+js/landingui.js     the landing choice at a flight and the line about the land
+js/alates.js        the winged queens a flight needs: raising them, where each lands, founding together
+js/alatesui.js      their box on the Nuptial tab
+js/rival.js         the named neighbour in the Territory: size, temper, raids, robbery
+js/rivalui.js       her panel, log lines and map marks
+js/events.js        what turns up at the entrance: the events, their answers and effects
+js/eventsui.js      the strip under the queen and the card an event opens on
 js/sprites.js       pixel art drawn onto canvas
 js/ui.js            tab shell, header, brood controls, frame loop
 js/dev.js           dev mode, only with ?dev=1: any clock speed, skip ahead any length, test saves
@@ -173,6 +184,18 @@ Last updated 3 September 2026. Published and playable at the Pages URL below.
 **22 December 2026, digging round 2 (branch `preview/digging`, not live).** Diggers are a caste (unlock 16, cost 6 x n^1.65): each mines MINE_BASE 0.6 of a forager's food rising 0.04 a layer to 1.6, always, plus the layer finds; the forager share of round 1 is gone. Close the entrance (research from 1 m down, costs 120 s of the food rate): while closed, no timed raid finds the nest, nothing marches or pushes on the Territory, soldiers do not hunt, and everything gathered outside comes in x0.5 (foodPerSecond surfaceMult); held regions still fight for themselves. Rooms cap the colony: populationCap is min(old formula, 300 x 2^galleries + found chambers) and broodCapacity min(old, 12 x 2^brood rooms); a gallery costs 500 x 4^n food, a brood room 300 x 4^n; Nest Memory builds them when they bind (game.js autoRooms, also used by the test harness's hand player); an excavator may not dig out past the cap when the galleries hold it. Rooms do not apply where nothing can be dug (Sealed Nest, nomadic). Saves from before get the rooms their nest already is (dig.js grantRoomsForSave). Scouts are a caste (unlock 256, cost 50 x n^1.6, fight at 5): ring 1 of the Doorstep is always seen, ring r needs 5 x 2^(r-2) scouts, beyond that a creature shows as not scouted. Every number is Claude's, not yet confirmed.
 
 **23 December 2026, digging round 3 (branch `preview/digging`, not live).** Diggers mine only at a working face: 10 x 2^n places (Working faces room, 500 x 8^n food); diggers past the places wait. With the entrance closed nothing comes from outside (surfaceMult 0) and foragers/nanitics take free places at 35% of a digger. The queen lays at most 0.5 eggs/s, banked 60 s in dig.queen; game.js broodSlots caps every lay by it; Royal chamber (400 x 4^n) doubles it and the upgrade line queen_laying adds +50/+100/+200%. Rooms are a table (dig.js ROOMS: gallery, brood, royal, workings, garden +10% food, guard +10% strength) with unlock rules; the Dig tab builds rows from it and marks the one holding the colony back; Nest Memory builds royal chambers and working faces when they bind. js/nestmap.js draws the nest from the side on a canvas in the Dig tab. Old saves are granted royal chambers and working faces at load. Every number is Claude's, not yet confirmed.
+
+**24 December 2026, the six ideas together (branch `preview/ideas`, not live).** Merges `preview/landing`, `preview/shaft-forks`, `preview/entrance-events`, `preview/supercolony`, `preview/rival` and `preview/winged-queens`; the entries below and the Supercolony section say what each does. What the merge added so they agree: `landing.js steadyLand(game)` is the colony with the river in its bed, and everything priced or paid once from a rate reads it (`events.js steadyFood`, `forks.js legWork` and `nestStores`), so the flood and the rich bank move no price; nobody works the places below while `nestFlooded`; the root hall pays `FORKS.root - surfaceMult`, so 2.5 times outside whatever outside is worth; the mole cricket's tunnel goes through `forks.js digTunnel`, which stops at a fork. NEST_KEYS holds `landing`, `seat`, `events` and `alates`; `layRate` multiplies founding queens and visitors' gifts; winged queens grow at `hatchRate`, so they stand still while the nest is under water and gain from a warm midden; `dig.deep` and the neighbour (`hunt.world.territory.foe`) travel inside keys that were there. Every number in the six is Claude's, not yet confirmed.
+
+**24 December 2026, choose where she lands (branch `preview/ideas`, not live).** At a nuptial flight the player picks one of three lands (js/landing.js, js/landingui.js): Riverbank, Hills, Farmland. Each offer is a real land seed whose `startRegion` is that habitat, kept in `game.landing.offers` until she flies so a reload never rerolls it. Riverbank floods an open nest every 12 minutes and doubles outside food after; Hills give a room only for a space in the rock, opened by digging; Farmland is ploughed every 20 minutes, which clears the Doorstep except for bosses, and its ground pays double. First colonies, trials, new matrilines, daughters and old saves are on neutral land, where every reader returns 1 or Infinity. `game.landing` is per nest and additive.
+
+**24 December 2026, winged queens (branch `preview/ideas`, not live).** A flight needs its old size and at least one winged queen (js/alates.js, js/alatesui.js), raised on the Nuptial tab, which now opens at half the flight's size: 240 s of brood time, a tenth of the brood room, 20 protein (doubling from the fourth), a quarter of the speed with none. Room for 3, +1 per doubling past the gate. Each picks one of the three landing places, drawn from the land seeds; the first two always differ. Queens at the chosen place found together, each with her own reserves, wings and founding four (`foundingGeneration`), until those are grown; then one is left. Never in a trial. `game.alates` is per nest and additive. A test that calls `doFlight()` calls `giveQueen()` (test/harness.mjs) first, or the flight returns 0.
+
+**24 December 2026, a shaft that forks (branch `preview/ideas`, not live).** At 2 m the crew stops at a fork and the player picks one of two ways (js/forks.js, js/forksui.js), always of different kinds: wet (stream, root hall), old (abandoned nest, old workings), dark (cavern, termite galleries). A way is 30 cm, turns up its own finds, ends at a place kept for the run, and the shaft forks again without end. A fork waits for ever and nothing picks for the player; the crew mines on and banks up to half of the way. A way costs 600,000 x 1.25^n work held between 10 and 25 minutes of the crew that starts it. A place kind not met yet comes first. Scouts (5, doubling, at most 160) name the place in advance. All of it is `game.dig.deep`; an older save gets it at 2 m. Below 5 m burrow hazards stop getting stronger.
+
+**24 December 2026, the neighbour (branch `preview/ideas`, not live).** One named rival colony lives in a region of its own in the Territory, a nest at about ring 4 (`FOE.homeRing`) and two sectors beside it, under fog and doing nothing until the player holds ground next to it (js/rival.js `foeMet`, js/rivalui.js; numbers in FOE, TEMPERS and FOE_SPECIES). That meeting is Teiton's rule (24 December): combat progress, never an ant count. Everything below starts with it. Name, species and temper come from the land seed. Her size drifts towards a share of the player's own and her arms towards (army / raid)^0.9, both slowly, so growing fast gives a window. She takes empty ground, and marches after gathering in plain sight for 90 s if she likes the odds against the Patrollers. The player leaves her alone (default), presses, picks a sector, or robs her. Entrance closed: she never attacks. Her nest taken, she falls, and another queen settles 45 minutes later. The plough and the river do not reach her. She sits in `hunt.world.territory.foe`, with `foe` and `seat` on her cells; a save without her gets her on the next tick.
+
+**24 December 2026, something at the entrance (branch `preview/ideas`, not live).** `js/events.js` holds 14 small events with two answers each, `js/eventsui.js` the strip under the queen (it keeps its height, so nothing moves when something arrives) and the card. From 64 ants, first at 8 minutes of colony age, then every 9 to 13 minutes; at most 3 wait and the clock stops there; nothing expires, and an answer pays by the colony as it stands when given (food as seconds of the steady rate without a rally, protein as seconds of protein income). All kinds come once before any repeats (`stats.events.seen`, across colonies). None inside a trial. While the entrance is closed nothing comes to the door, what stood there waits outside and does not count against the 3, events inside the nest go on, and one ("Scratching at the entrance") only comes then. `game.events` is per nest (clock, waiting, effects, last) and starts blank with a colony. Lasting effects are factors read by ants.js (food, hatch), dig.js layRate and raids.js (timed attackers only). An attack an answer calls comes in the next tick (attackNow), because a warning would let the entrance be shut in its face. A land adds its own with `addEvents([...])`. Measured on the automatic player, 24 seeds, no lineage, against never answering: answers that fit the colony +15% ants at 1 h and +9% at 2 h, coin flips +10% and +6%, the opposite of the fitting answer +2% and 0%. `test/events.mjs` checks them. Every number is Claude's, not yet confirmed.
 
 **Built and working.** The founding phase plays end to end: the queen sheds her wings for 100 `reserves`, eggs cost 20 reserves each until the first worker emerges, the first four workers emerge as `nanitics` regardless of the caste chosen, and from then on eggs cost food and hatch into the selected caste. Foragers, excavators and nurses all do their jobs. Population gates at 16 / 64 / 256 are in.
 
@@ -618,13 +641,26 @@ on a held cell, so the map is the cap and the Guard supply sets it: there is no
 `MAX_NESTS` constant. `networkAge()` counts **nest-hours** and buys nothing; it
 matures traits, so time is the mechanic and there is no third tree.
 
-**The Supercolony ships as a skeleton and is gated behind two finished species.**
-The panel founds on the first available cell with the first three traits, and
-**choosing the cell and the three is the actual feature and is not built**. Nests
-are not connected either — no trails, so a specialised nest cannot feed another
-one, which was the whole argument for the layer. The network yield is unmeasured:
-six nests producing is six times the food into one line. None of it affects a
-colony that has not opened it, which is why pacing is untouched.
+**The Supercolony tab and its two choices (24 December 2026, branch `preview/ideas`, not live).**
+Gated behind two finished species, with a tab of its own (js/superpanel.js). The
+player picks one held region and three traits, then sends the daughter out. Until
+this build neither choice did anything: traits were tested on `game.stats`, which
+is the line's, so every daughter held all of her mother's traits at once, and the
+ground paid nothing. A nest in a supercolony now carries a **seat** (`game.seat`,
+in NEST_KEYS; null for a colony with no daughters): her number, the ground she
+lives on, and her own share of the counted stats (`own` plus the line's figure
+since she came into focus, settled in swapIn, swapOut and focusNest). Her ground
+pays her `HOME_GROUND` x4 what holding it pays (hunt.js homeGround); her mother
+goes on holding it. The two combat traits were read by nothing; they now count in
+combatMultiplier, only for a nest with a seat, so a lone colony fights as before.
+Rally and hiding are per nest now, and stats.playtime is driven by the nest in
+focus alone (all three were shared, so with N nests they ran N times too fast). Measured, 2 seeds, an hour from a 2,500-ant mother: no traits
+and no ground 5,190 ants, Worn Trails + Broad Holding + Thrifty Brood 6,450, aphid
+pasture in ring 3 6,360, midden 5,650; room and brood traits and ground change growth by under 2%, because
+food is what limits her. She earns most traits herself within the hour, so what
+is sent is a head start. HOME_GROUND is Claude's number, not yet confirmed. Nests
+are still not connected (no trails), the yield of several nests is unmeasured, and
+every reset still ends every nest (refoundColony keeps no `nests`).
 
 **A wall-clock assertion in a shim-dominated measurement is not a test.**
 `test/invariants.mjs` asserted `ms < 45` on one render of the brood window;

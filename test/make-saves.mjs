@@ -15,6 +15,7 @@ const W = await import("../js/worldmap.js");
 const M = await import("../js/matriline.js");
 const H = await import("../js/hunt.js");
 const SP = await import("../js/species.js");
+const SC = await import("../js/supercolony.js");
 
 const OUT = fileURLToPath(new URL("../dev/saves/", import.meta.url));
 mkdirSync(OUT, { recursive: true });
@@ -59,6 +60,8 @@ until("64", () => pop() >= 64, 3600);
 snap("04-nurses-64.json", "4. 64 ants: Nurses open", "Gate: Nurses.", () => A.isUnlocked(game, "nurse"));
 until("256", () => pop() >= 256 && H.huntUnlocked(game), 4 * 3600);
 snap("05-soldiers-256.json", "5. 256 ants: Soldiers, raids, Hunt board", "Gate: Soldiers, raids and the Hunt board open.", () => A.isUnlocked(game, "soldier") && H.huntUnlocked(game));
+until("500", () => G.queenSpace() > 0, 6 * 3600);
+G.raiseQueens(3);
 until("1000", () => G.flightReady(), 6 * 3600);
 snap("06-flight-ready.json", "6. 1,000 ants: Nuptial flight ready", "Gate: the first flight. Not taken.", () => G.flightReady());
 G.doFlight();
@@ -148,6 +151,20 @@ for (let guard = 0; tier() < 2 && guard < 4; guard++) {
 huntUntil("circle 3 settled", () => true, 1);
 snap("18-hunt-circle-3.json", "18. Hunt circle 3: two bosses", "CRAFTED: two circles marked taken from save 17 and merged by the game; the new circle has two bosses.", () => tier() >= 2 && H.bossesLeft(game) >= 2);
 
+// ---- a supercolony with ground to choose from: save 16 with sixteen regions
+//      marked held, one daughter already out and ten minutes played since
+reset();
+seed(16);
+S.stashSave(JSON.parse(readFileSync(OUT + "16-supercolony-ready.json", "utf8")));
+G.load();
+game.hunt.cells.slice(0, 16).forEach(c => { c.held = true; c.monster = null; c.boss = false; });
+game.stats.raidsWonTotal = Math.max(40, game.stats.raidsWonTotal || 0);
+const home = SC.buddableCells(game).find(x => x.cell.ring >= 2);
+G.budNest(home.index, SC.nestTraits(game).slice(0, 3));
+play(600, { hand: true });
+snap("19-supercolony-two-nests.json", "19. Supercolony: two nests, ground to choose", "CRAFTED: save 16 with sixteen regions marked held and one daughter founded, then ten minutes played.",
+  () => game.nests.length === 1 && SC.buddableCells(game).length >= 5);
+
 // ---- the named neighbour (rival.js). Lineage CRAFTED, then played with a
 //      fifth of the soldiers as Patrollers and a tenth as Raiders, until her
 //      column is gathering against ground the colony holds.
@@ -165,12 +182,66 @@ const train = () => {
   }
 };
 {
-  const met = () => V.foeStands(game) && !!V.foe(game).plan && T.heldCount(game) >= 4;
+  const met = () => V.foeMet(game) && !!V.foe(game).plan && T.heldCount(game) >= 4;
   const r = play(4 * 3600, { hand: true, stop: () => { train(); return met(); } });
   if (!met()) throw new Error("the neighbour never gathered a column");
   if (r.problems.length) throw new Error("neighbour: " + r.problems[0]);
 }
-snap("19-neighbour-column.json", "19. The neighbour's column gathers", "CRAFTED lineage, then played. The named rival colony is about to march on ground the colony holds.", () => V.foeStands(game) && !!V.foe(game).plan);
+snap("20-neighbour-column.json", "20. The neighbour's column gathers", "CRAFTED lineage, then played. The named rival colony is about to march on ground the colony holds.", () => V.foeStands(game) && !!V.foe(game).plan);
+
+// ---- the river bank, a fork, visitors and the neighbour at once. Lineage
+//      CRAFTED and the landing picked, then played with nobody answering.
+const LA = await import("../js/landing.js");
+const FO = await import("../js/forks.js");
+const EV = await import("../js/events.js");
+reset();
+seed(24);
+grantAllLineage();
+game.prestige.flightsTaken = 1;
+game.stats.flightsEver = 1;
+game.settings.ratios = { forager: 0, excavator: 0, digger: 15, nurse: 5, soldier: 8 };
+LA.landAt(game, G.landingOffers().find(o => o.habitat === "river"), true);
+{
+  const ready = () => V.foeMet(game) && FO.currentFork(game) && EV.waitingEvents(game).length >= 2 &&
+    game.landing.phase === "calm" && game.landing.wet === 0 && game.landing.clock < 200 && game.landing.clock > 120;
+  const r = play(4 * 3600, { hand: true, stop: () => {
+    train();
+    const l = game.landing;
+    if (l.phase === "rising" && l.clock < 20) G.setEntrance(true);
+    if (l.phase === "silt") G.setEntrance(false);
+    return ready();
+  } });
+  if (!ready()) throw new Error("the five ideas never stood together");
+  if (r.problems.length) throw new Error("five ideas: " + r.problems[0]);
+}
+snap("21-all-five-ideas.json", "21. River bank, a fork, visitors and the neighbour", "CRAFTED lineage and landing, then played. The river rises within a few minutes, the shaft waits at a fork, visitors wait at the entrance and the neighbour stands in the Territory.", () => LA.habitatOf(game) === "river" && !!FO.currentFork(game) && EV.waitingEvents(game).length >= 2);
+
+// ---- a push away from the neighbour's region: she is still under fog, and the
+//      sector the column takes within the minute stands next to hers
+reset();
+seed(77);
+grantAllLineage();
+{
+  const near = () => {
+    if (!V.foeStands(game) || V.foeMet(game)) return false;
+    const t = T.territory(game), to = T.nextTarget(game);
+    return to >= 0 && t.sortieTimer < 60 && t.sortieTimer > 40 && T.offence(game) > T.targetPower(game, t.cells[to]) * 1.1 &&
+      T.neighbours(t.cells[to]).some(j => t.cells[j].foe);
+  };
+  const r = play(6 * 3600, { hand: true, stop: () => { train(); return near(); } });
+  if (!near()) throw new Error("the neighbour's region was never one push away");
+  if (r.problems.length) throw new Error("region: " + r.problems[0]);
+}
+snap("23-before-the-neighbour.json", "23. One push from the neighbour's region", "CRAFTED lineage, then played. The next push, within a minute, takes ground beside a region nobody has seen yet.", () => V.foeStands(game) && !V.foeMet(game));
+
+// ---- winged queens: save 6 with three ready, two of them bound for one place
+reset();
+seed(6);
+S.stashSave(JSON.parse(readFileSync(OUT + "06-flight-ready.json", "utf8")));
+G.load();
+G.landingOffers();
+game.alates.ready = ["river", "hills", "river"];
+snap("22-winged-queens.json", "22. Winged queens ready", "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown.", () => G.flightReady() && G.flightLands().some(p => p.queens === 2));
 
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 

@@ -10,7 +10,7 @@ import {
   broodCapacity,
   broodCount,
   touchBrood,
-  NANITIC_GENERATION,
+  foundingGeneration,
   capPerExcavator,
   foodCap,
   offlineCapSeconds,
@@ -31,6 +31,7 @@ import {
   naniticLifespan,
   SOLDIER_RANKS,
   RANK_IDS,
+  FIGHTER_IDS,
   specialistOf,
   soldierCount,
   RALLY_COOLDOWN,
@@ -142,16 +143,23 @@ import { monsterById } from "./bestiary.js";
 import { digTick, entranceClosed, researchClose as research, setEntrance as entrance,
   buildRoom as build, roomPopCap, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
   minePlaces, roomOpen, digBarred } from "./dig.js";
+import * as forks from "./forks.js";
+import { answerEvent as answer, eventTick, eventTold } from "./events.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
-  nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED }
+  nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED,
+  firstSeat, daughterSeat, nextSeatNumber, settleSeat, openSeat, seatOldNests }
   from "./supercolony.js";
 import { initHunt, huntTick, huntUnlocked, marchTick, mergeTier, heldCells,
   SPAWN_SECONDS, ADVANCE_SECONDS, setGarrison, garrisonAvailable, marchesOut,
   seedBoard, canOccupy,
   garrisonedGuards, clampGarrisons } from "./hunt.js";
 import { openLevels } from "./worldmap.js";
+import { cleanLanding, habitatOf, LAND_WORDS, landAt, landTick, landingOffers as offersFor, landSpawnMult, landSurfaceMult,
+  onLand } from "./landing.js";
 import { territoryTick, territoryOpen, heldCount as sectorsHeld } from "./territory.js";
 import { rivalTick, rivalStory } from "./rival.js";
+import { alatesTick, cleanAlates, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
+  queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
 import { awardTrophy, trophyCount } from "./trophies.js";
@@ -205,6 +213,12 @@ function blankGame() {
     dig: { depth: 0, work: 0, fungus: 0, spring: 0, chambers: 0, chamberCount: 0,
       relics: [], blocked: 0, log: [], finds: 0, research: false, closed: false,
       gallery: 0, brood: 0 },
+    // where she came down, and what that land is doing (landing.js)
+    landing: cleanLanding(null),
+    // what waits at the entrance, and what an answer left running (events.js)
+    events: null,
+    // the winged queens raised for the next flight (alates.js)
+    alates: cleanAlates(null),
     trophies: {},
     trophyKills: {},
     ants: { nanitic: 0, forager: 0, bigforager: 0, excavator: 0, digger: 0, nurse: 0, soldier: 0, scout: 0,
@@ -269,6 +283,7 @@ function blankGame() {
       flightsEver: 0, jellyEver: 0, peakHeld: 0, circlesEver: 0, deepestDig: 0 },
     chronicle: [],
     nests: [],
+    seat: null,
     traits: [],
     prestige: { royalJelly: 0, royalJellyTotal: 0, flightsTaken: 0, upgrades: [] },
     lastSave: Date.now()
@@ -314,7 +329,11 @@ export const CHRONICLE_EVENTS = {
   loss: e => "The nest did not hold. " + e.a + " ants died to " + e.b + ".",
   bud: e => "A daughter walked out with " + (e.b || 0) + " workers and founded a " +
     "nest of her own, carrying " + e.a + ".",
+  land: e => "The queen came down " + (LAND_WORDS[e.a] || "somewhere new") + ".",
   rival: e => rivalStory(e.a, e.b),
+  event: e => eventTold(e.a, e.b),
+  queens: e => e.a + " queens came down together and raised their first workers side by side. " +
+    "Those are grown now, and one queen is left.",
   note: e => e.a
 };
 
@@ -365,7 +384,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "bigForagers",
   "upgrades", "runTime", "run", "hunt", "wings", "wingStrip", "wingsShed",
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "foragersSinceBig", "nextCaste", "traits",
-  "lastRaid", "rallyUntil", "rallyReadyAt", "dig"];
+  "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "seat", "events", "alates"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -377,19 +396,23 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "bigForagers",
 // observes the swap, because it begins and ends inside one synchronous call.
 function swapIn(snapshot) {
   const held = {};
+  settleSeat(game);
   for (const key of NEST_KEYS) {
     held[key] = game[key];
     if (key in snapshot) game[key] = snapshot[key];
   }
+  openSeat(game);
   touchBrood();
   return held;
 }
 
 function swapOut(held, snapshot) {
+  settleSeat(game);
   for (const key of NEST_KEYS) {
     snapshot[key] = game[key];
     game[key] = held[key];
   }
+  openSeat(game);
   touchBrood();
 }
 
@@ -433,6 +456,8 @@ export function budNest(cellIndex, traitIds) {
     const move = Math.floor((game.ants[caste] || 0) * BUD_SHARE);
     if (move <= 0) continue;
     game.ants[caste] -= move;
+    // the big ones go by name, so the youngest of them walk out
+    if (caste === "bigforager") nest.bigForagers = game.bigForagers.splice(-move);
     nest.ants[caste] = (nest.ants[caste] || 0) + move;
     taken += move;
   }
@@ -443,10 +468,12 @@ export function budNest(cellIndex, traitIds) {
   nest.emerged = Math.max(1, taken);
   nest.hunt = { cells: null, tier: 0, open: false, march: null,
     spawnTimer: 0, advanceTimer: 0 };
-  nest.cell = cellIndex;
+  clampGarrisons(game);
+  if (!game.seat) game.seat = firstSeat(game);
+  nest.seat = daughterSeat(nextSeatNumber(game), spot.cell.area, spot.cell.ring, taken);
   if (!Array.isArray(game.nests)) game.nests = [];
   game.nests.push(nest);
-  spot.cell.nest = game.nests.length;
+  spot.cell.nest = nest.seat.no;
   chronicle("bud", chosen.length
     ? chosen.map(id => traitById(id).name).join(", ") : "nothing at all", taken);
   save();
@@ -459,11 +486,13 @@ export function focusNest(index) {
   if (!(index >= 0 && index < list.length)) return false;
   const nest = list[index];
   const held = {};
+  settleSeat(game);
   for (const key of NEST_KEYS) {
     held[key] = game[key];
     game[key] = key in nest ? nest[key] : game[key];
   }
   for (const key of NEST_KEYS) nest[key] = held[key];
+  openSeat(game);
   touchBrood();
   save();
   return true;
@@ -489,11 +518,18 @@ export function inheritableTraits() {
   return nestTraits(game).map(id => traitById(id)).filter(Boolean);
 }
 
+// One answer to what waits at the entrance, and the chronicle remembers it.
+export function answerEvent(id, key) {
+  if (!answer(game, id, key)) return false;
+  chronicle("event", id, key);
+  return true;
+}
+
 export function shedWings() {
   if (game.wingsShed) return false;
   game.wingsShed = true;
-  game.reserves = QUEEN_RESERVES + prestigeStartingReserves(game);
-  game.wings = WING_COUNT;
+  game.reserves = (QUEEN_RESERVES + prestigeStartingReserves(game)) * foundingQueens(game);
+  game.wings = WING_COUNT * foundingQueens(game);
   return true;
 }
 
@@ -720,7 +756,10 @@ export const TUTORIAL_STEPS = [
     text: "Start here: press Shed her wings. Everything else in the colony waits on it." },
   { id: "lay",
     when: () => game.emerged === 0 && game.eggs.length === 0,
-    text: "Lay an egg. Each costs 20 reserves, so there are five in her — and the first four hatch as nanitics whatever caste you choose. That is how you get them; they cannot be laid on purpose.",
+    text: () => "Lay an egg. Each costs 20 reserves, so there are " + (foundingQueens(game) > 1
+      ? Math.floor(game.reserves / RESERVE_EGG_COST) + " in the " + foundingQueens(game) + " of them — and the first " + foundingGeneration(game)
+      : "five in her — and the first four") +
+      " hatch as nanitics whatever caste you choose. That is how you get them; they cannot be laid on purpose.",
     act: () => layEgg(game.nextCaste), label: "Lay an egg" },
   { id: "strip",
     when: () => game.wings > 0 && game.stats.foodEarned < 200,
@@ -776,6 +815,10 @@ export const ASSISTANT_STEPS = [
     when: () => canLay(autoCaste()) && game.eggs.length < broodCapacity(game),
     text: () => "There is room in the brood and food for another egg.",
     act: () => layEgg(autoCaste()), label: () => "Lay a " + (CASTES[autoCaste()] || {}).name },
+  { id: "queens",
+    when: () => queenSpace() > 0 && queensReady(game) + queensGrowing(game) === 0,
+    text: () => "The colony is large enough to raise winged queens. The nuptial flight needs at least one.",
+    act: () => raiseQueens(1) > 0, label: "Raise a winged queen" },
   { id: "flight",
     when: () => flightReady(),
     text: () => "She can take the nuptial flight whenever you are ready. The colony begins again, " +
@@ -814,7 +857,7 @@ export function tutorialStep() {
   if (!isUnlocked(game, "soldier")) {
     for (const step of TUTORIAL_STEPS) {
       if (!step.when()) continue;
-      return { id: step.id, text: step.text, act: step.act || null,
+      return { id: step.id, text: typeof step.text === "function" ? step.text() : step.text, act: step.act || null,
         label: step.act ? step.label : null };
     }
     return null;
@@ -1028,7 +1071,7 @@ export function pendingByCaste() {
   // exactly, which the brood tally already has counted -- so an established
   // colony does not walk its queue again. Measured at 208,000 eggs this call
   // alone cost 4.25ms a frame.
-  if (game.emerged >= NANITIC_GENERATION && !callowActive(game)) {
+  if (game.emerged >= foundingGeneration(game) && !callowActive(game)) {
     const out = {};
     for (const caste of Object.keys(CASTES)) {
       const n = broodCount(game, caste);
@@ -1194,6 +1237,16 @@ export function buildRoom(kind) {
   return build(game, kind);
 }
 
+// what the player settles below 2 m (forks.js); each is kept at once
+function settled(done) {
+  if (done) save();
+  return done;
+}
+export const chooseWay = side => settled(forks.chooseWay(game, side));
+export const settleNest = (index, moveIn) => settled(forks.settleNest(game, index, moveIn));
+export const takeCavern = index => settled(forks.takeCavern(game, index));
+export const setWar = (index, on) => settled(forks.setWar(game, index, on));
+
 // Nest Memory builds a room once the colony is pressing on it: a gallery when
 // the galleries are what holds the cap and the nest is nine-tenths full, a
 // brood room when the nurses could tend more than the rooms hold. Rooms come
@@ -1215,6 +1268,9 @@ export function buildNeededRooms() {
 function autoRooms() {
   if (population(game) + game.eggs.length >= populationCap(game) * 0.9 &&
       roomBinds("gallery", populationCap)) build(game, "gallery");
+  // in the hills every room uses up rock, so what the rest become is the
+  // player's to say; only a full nest is dealt with for them
+  if (onLand(game, "hills")) return;
   if (game.eggs.length >= broodCapacity(game) && roomBinds("brood", broodCapacity)) build(game, "brood");
   // the queen is the limit when her eggs run out with room still free
   if (queenBound()) build(game, "royal");
@@ -1313,14 +1369,40 @@ export function openHunt() {
 }
 
 export function flightReady() {
-  return !challengeActive(game) && population(game) >= flightGate(game);
+  return !challengeActive(game) && population(game) >= flightGate(game) && queensReady(game) > 0;
+}
+
+// Winged queens (alates.js). Never in a trial, where nobody can fly.
+export function queenSpace() {
+  if (challengeActive(game) || !game.wingsShed) return 0;
+  return Math.max(0, queenRoom(population(game), flightGate(game)) - queensReady(game) - queensGrowing(game));
+}
+
+export function raiseQueens(count) {
+  const n = raise(game, Math.min(count, queenSpace()), population(game), flightGate(game));
+  if (n) save();
+  return n;
+}
+
+export function flightLands() {
+  return flightPlaces(game);
 }
 
 export function flightReward() {
   return royalJellyEarned(game, population(game), achievementJellyBonus(game), flightGate(game));
 }
 
-export function doFlight() {
+// The three places she could come down, kept until she goes (landing.js).
+export function landingOffers() {
+  const fresh = !game.landing || !game.landing.offers;
+  const offers = offersFor(game);
+  if (fresh) save();
+  return offers;
+}
+
+// `offer` is the landing place picked from landingOffers(); without one she
+// comes down on neutral land.
+export function doFlight(offer) {
   if (!flightReady()) return 0;
   const earned = flightReward();
   // keep the running totals clean: the payout carries one decimal now
@@ -1347,7 +1429,10 @@ export function doFlight() {
   flown[line] = (flown[line] || 0) + 1;
   game.stats.speciesFlights = flown;
 
-  refoundColony(null, true);
+  const together = queensAt(game, offer);
+  refoundColony(null, true, offer);
+  foundTogether(game, together);
+  if (habitatOf(game)) chronicle("land", habitatOf(game));
   return earned;
 }
 
@@ -1361,7 +1446,7 @@ export function doFlight() {
 // `keepFood` is opt-in and only the flight asks for it. Every other caller
 // founds a colony that genuinely starts from nothing, which is what a trial and
 // a matriline reset are FOR.
-function refoundColony(extra, keepFood) {
+function refoundColony(extra, keepFood, offer) {
   const bankedTier = (game.hunt && game.hunt.tier) || 0;
   const surviving = {
     prestige: game.prestige,
@@ -1405,6 +1490,8 @@ function refoundColony(extra, keepFood) {
   // relearns. openHunt() rolls a fresh circle on the next tick.
   game.hunt = { cells: null, tier: bankedTier, open: false, march: null,
     spawnTimer: 0, advanceTimer: 0 };
+  // ...and the land under it is rolled here, or is the one she picked
+  landAt(game, offer, !digBarred(game));
 }
 
 export function enterChallenge(id) {
@@ -1625,7 +1712,9 @@ export function tick(dt, background) {
   // would raise the bar it is being measured by.
   // reuses the rate already computed above -- calling foodPerSecond twice a tick
   // was the single most expensive thing this block could have done
-  if (!challengeActive(game) && foodRate > (game.stats.peakFoodRate || 0)) {
+  // a river bank in its rich minutes would raise that bar for ever, so they
+  // are not counted
+  if (!challengeActive(game) && landSurfaceMult(game) <= 1 && foodRate > (game.stats.peakFoodRate || 0)) {
     game.stats.peakFoodRate = foodRate;
   }
   // Myrmecocystus holds its store in the bodies of living ants. What the colony
@@ -1647,7 +1736,8 @@ export function tick(dt, background) {
   // what THIS colony has gathered, which resets with it -- a trial that is
   // about sustaining output cannot be measured on a lifetime total
   if (game.run) game.run.foodEarned = (game.run.foodEarned || 0) + earned;
-  game.stats.playtime += dt;
+  // the line's own clock, so one nest drives it however many are running
+  if (!background) game.stats.playtime += dt;
   game.runTime = (game.runTime || 0) + dt;
 
   if (game.wingStrip > 0) game.wingStrip = Math.max(0, game.wingStrip - dt);
@@ -1671,8 +1761,16 @@ export function tick(dt, background) {
   runAutomation();
   sampleBottleneck(dt);
   digTick(game, dt);
+  if (landTick(game, dt, { closed: entranceClosed(game), population: population(game),
+    eggProtein: EGG_PROTEIN_COST, fighters: FIGHTER_IDS,
+    workers: ["forager", "digger", "nurse", "excavator"] }).length) {
+    touchBrood();
+    clampGarrisons(game);
+  }
+  eventTick(game, dt, background);
 
   const rate = hatchRate(game);
+  alatesTick(game, dt, rate);
   const tended = broodCapacity(game);
   // What one larva eats across the whole of its larval stage. Camponotus
   // recycles nitrogen so it costs less; Atta's Gongylidia pays it outright.
@@ -1693,6 +1791,7 @@ export function tick(dt, background) {
   // every tended egg: at a million ants the brood runs to hundreds of
   // thousands, so a function call per egg is milliseconds of the frame.
   const allFounders = callowActive(game);
+  const generation = foundingGeneration(game);
   const larvaFrom = LARVA_FROM * EGG_TIME;
   const larvaTo = LARVA_TO * EGG_TIME;
   const fedGain = FED_EGG_SPEED - 1;
@@ -1702,7 +1801,7 @@ export function tick(dt, background) {
     // game.emerged is read live, not hoisted: it rises as eggs hatch inside
     // this very loop, and in the founding phase that is what decides whether
     // the next one out is a nanitic
-    const founding = allFounders || game.emerged + i < NANITIC_GENERATION;
+    const founding = allFounders || game.emerged + i < generation;
     // A part-fed larva develops part-way between the two speeds rather than
     // falling off a cliff, so a colony that runs short of protein slows down
     // instead of stopping -- the same rule the old lump payment followed, made
@@ -1728,7 +1827,7 @@ export function tick(dt, background) {
       }
     }
     if (egg.progress >= EGG_TIME) {
-      const caste = allFounders || game.emerged < NANITIC_GENERATION
+      const caste = allFounders || game.emerged < generation
         ? "nanitic" : egg.caste;
       if (caste === "forager" && rollBigForager()) {
         game.ants.bigforager++;
@@ -1758,6 +1857,9 @@ export function tick(dt, background) {
     for (let i = limit; i < game.eggs.length; i++) game.eggs[write++] = game.eggs[i];
     game.eggs.length = write;
     touchBrood();
+    if (foundingQueens(game) > 1 && game.emerged >= generation) {
+      chronicle("queens", settleFounders(game));
+    }
   }
 
   // The ground around the nest. Monsters appear on the rim and walk inward,
@@ -1773,7 +1875,7 @@ export function tick(dt, background) {
     seedBoard(game, monsterPower(game));
   }
   if (huntUnlocked(game)) {
-    const breach = huntTick(game, dt, monsterPower(game), undefined, spawnRate(game));
+    const breach = huntTick(game, dt, monsterPower(game), undefined, spawnRate(game) * landSpawnMult(game));
     for (const cell of breach.breached) {
       // a breach is a raid, resolved by whatever is not away with the march
       noteRaid(resolveRaidFor(game, cell));
@@ -1891,6 +1993,12 @@ export function load() {
   if (!data) return 0;
 
   applySave(game, blankGame(), data);
+  // a nest saved before a key became its own would otherwise read the focused one's
+  for (const nest of nestList(game)) {
+    const blank = blankGame();
+    for (const key of NEST_KEYS) if (!(key in nest) && key !== "dig") nest[key] = blank[key];
+  }
+  seatOldNests(game);
   touchBrood();
   grantRoomsForSave(game, populationCap, broodCapacity);
   for (const nest of nestList(game)) {

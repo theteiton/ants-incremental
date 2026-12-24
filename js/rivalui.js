@@ -6,7 +6,7 @@
 import { fmt, fmtTime, setText } from "./panels.js";
 import { entranceClosed } from "./dig.js";
 import { territory, offence, patrolDefence, heldCount } from "./territory.js";
-import { foe, foeStands, foeTemper, foeKind, foeSpeciesName, foeMood, foeGround, foeColumn,
+import { foe, foeMet, foeTemper, foeKind, foeSpeciesName, foeMood, foeGround, foeColumn,
   foeStrength, stance, setStance, rob, robBlock, robPower, robLoot } from "./rival.js";
 import { kindOf } from "./worldmap.js";
 
@@ -49,7 +49,7 @@ export function foeLine(game, event) {
 // what the panel under the map says when one of her sectors is picked
 export function foeCellText(game, cell) {
   const f = foe(game);
-  if (!f || !cell.foe) return "";
+  if (!foeMet(game) || !cell.foe) return "";
   return cell.seat ? " The nest of " + f.name + " is here." +
     (foeKind(f).moves ? " Taken, it moves to other ground she holds." : " If it falls, she falls with it.")
     : " " + f.name + " holds it.";
@@ -81,9 +81,9 @@ const ROB_WHY = {
 
 export function renderRival(game, onTerritory) {
   const f = onTerritory ? foe(game) : null;
-  const stands = onTerritory && foeStands(game);
+  const stands = onTerritory && foeMet(game);
   show(el("foeKey"), !!stands);
-  // before she comes there is nothing to say; after a fall, there is
+  // before she is reached there is nothing to say; after a fall, there is
   const waiting = !!f && !stands && f.serial > 0;
   show(el("foePanel"), !!stands || waiting);
   if (!stands && !waiting) return;
@@ -122,7 +122,7 @@ export function mountRival(game, render) {
 // what of her the drawn map depends on, for the redraw key (ui.js mapKey)
 export function foeMapKey(game) {
   const f = foe(game);
-  return f ? f.name + (f.plan ? ">" + f.plan.cell : "") : "";
+  return f ? (foeMet(game) ? f.name : "") + (f.plan ? ">" + f.plan.cell : "") : "";
 }
 
 // the sectors a gathering column stands on and is aimed at

@@ -33,6 +33,11 @@ export function grantAllLineage() {
   }
 }
 
+// A flight needs a winged queen (js/alates.js). This gives one her wings now.
+export function giveQueen(n = 1) {
+  for (let i = 0; i < n; i++) game.alates.ready.push(["river", "hills", "farmland"][i % 3]);
+}
+
 export function grantAutomation() {
   for (const u of P.PRESTIGE_UPGRADES) {
     if (u.effect.type === "automation" && !game.prestige.upgrades.includes(u.id)) {
