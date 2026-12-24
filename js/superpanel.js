@@ -26,7 +26,7 @@ const percent = x => Math.round(x * 100) + "%";
 
 // What a share of this kind is worth to the nest that has it, in the player's
 // words. Room and brood are still held by what she builds (dig.js ROOMS).
-function worth(kind, share) {
+export function worth(kind, share) {
   if (kind === "food") return "+" + percent(share) + " food";
   if (kind === "protein") return "+" + percent(share) + " protein from hunting";
   if (kind === "strength" || kind === "combat") return "+" + percent(share) + " fighting strength";

@@ -5,6 +5,7 @@ import { foundingQueens, queenBroodMult } from "./alates.js";
 import { digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
   roomPopCap, roomBroodCap } from "./dig.js";
 import { rootFood } from "./forks.js";
+import { tableMult } from "./royaltable.js";
 import {
   instinctBaseCap, instinctBrood, instinctHatch, instinctOfflineHours, instinctEggCost
 } from "./instincts.js";
@@ -1130,7 +1131,7 @@ export function populationCap(game) {
     : (BASE_POPULATION_CAP + prestigeBaseCap(game) + instinctBaseCap(game)) * sealedCapScale(game);
   const raw = nestCapTrait * (Math.max(1, Math.floor(
     (base + capPerExcavator(game) * game.ants.excavator + digCapAdd(game)) *
-    masteryCap(game) * speciesCapMult(game) * territoryCap(game) * trophyCap(game))));
+    masteryCap(game) * speciesCapMult(game) * territoryCap(game) * trophyCap(game) * tableMult(game, "room"))));
   // ...and never past the galleries the colony has built (dig.js). A nomadic
   // column has no nest to build in, so it has no such limit.
   return nomadic(game) ? raw : Math.min(raw, roomPopCap(game));
@@ -1138,7 +1139,7 @@ export function populationCap(game) {
 
 export function hatchRate(game) {
   return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game) *
-    landHatchMult(game) * eventHatchMult(game);
+    landHatchMult(game) * eventHatchMult(game) * tableMult(game, "pace");
 }
 
 export function slotsPerNanitic(game) {
@@ -1160,7 +1161,7 @@ export function broodCapacity(game) {
       slotsPerNurse(game) * game.ants.nurse +
       slotsPerNanitic(game) * game.ants.nanitic * masteryNanitic(game) +
       speciesBroodAdd(game) + instinctBrood(game)) *
-    masteryBrood(game) * territoryBrood(game) * trophyBrood(game) * digBroodMult(game)
+    masteryBrood(game) * territoryBrood(game) * trophyBrood(game) * digBroodMult(game) * tableMult(game, "room")
   )));
   // the brood rooms the colony has built cap how many develop at once (dig.js)
   const held = nomadic(game) ? raw : Math.min(raw, roomBroodCap(game));
@@ -1226,7 +1227,7 @@ export function eggCurve(game, casteId) {
 function eggBase(game, curve) {
   if (!game) return curve.base;
   return curve.base * eggCostMultiplier(game) * instinctEggCost(game) *
-    passiveEggCost(game) * territoryEgg(game) * trophyEgg(game);
+    passiveEggCost(game) * territoryEgg(game) * trophyEgg(game) / tableMult(game, "egg");
 }
 
 export function eggPrice(casteId, n, game) {

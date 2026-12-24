@@ -1,6 +1,8 @@
 import { RAID_INTERVAL } from "./raids.js";
 import { cleanLanding } from "./landing.js";
 import { cleanAlates } from "./alates.js";
+import { cleanKin } from "./kin.js";
+import { cleanTable } from "./royaltable.js";
 
 export const SAVE_KEY = "ants_save_v9";
 export const LEGACY_SAVE_KEYS = ["ants_save_v8", "ants_save_v7", "ants_save_v6", "ants_save_v5", "ants_save_v4", "ants_save_v3", "ants_save_v2", "ants_save_v1"];
@@ -314,8 +316,10 @@ export function applySave(game, fresh, data) {
     royalJelly: savedPrestige.royalJelly || 0,
     royalJellyTotal: savedPrestige.royalJellyTotal || 0,
     flightsTaken: savedPrestige.flightsTaken || 0,
-    upgrades: Array.isArray(savedPrestige.upgrades) ? savedPrestige.upgrades : []
+    upgrades: Array.isArray(savedPrestige.upgrades) ? savedPrestige.upgrades : [],
+    table: cleanTable(savedPrestige.table)
   };
+  game.kin = cleanKin(data.kin);
   game.version = SAVE_VERSION;
   return game;
 }

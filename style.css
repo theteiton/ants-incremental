@@ -1344,6 +1344,9 @@ body.map-open { overflow: hidden; }
 }
 .super-card:hover:not(:disabled) { background: var(--hover); }
 .super-card.picked { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.super-card.sink { gap: 4px; }
+.super-card.sink .upgrade-cost { margin-top: auto; padding-top: 4px; }
+#tableBox p, #tab-supercolony p { max-width: 80ch; }
 .super-card.missing { background: transparent; border-style: dashed; opacity: 0.7; }
 
 /* the named neighbour, under the Territory map (rivalui.js) */

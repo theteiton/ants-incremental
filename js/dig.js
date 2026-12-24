@@ -11,6 +11,7 @@ import { deepStrength, deepTick, forkWaits, gardenPoints, layerDone, legFinds, n
   rootWorkers, shutInMult } from "./forks.js";
 import { eventLayMult } from "./events.js";
 import { foundingQueens } from "./alates.js";
+import { tableMult } from "./royaltable.js";
 
 // The shaft. Diggers, a caste of their own, dig straight down and mine, and whatever the ground holds turns up as they go: seeds, roots,
 // grubs, water, fungus, a chamber nobody is using, now and then something very
@@ -191,7 +192,7 @@ function crew(game) {
 // what the workings bring up every second, whatever the entrance is doing
 export function digMining(game) {
   const n = crew(game);
-  return n > 0 ? n * casteFoodPerSecond(game, "forager") * mineMult(game) : 0;
+  return n > 0 ? n * casteFoodPerSecond(game, "forager") * mineMult(game) * tableMult(game, "dig") : 0;
 }
 
 // ------------------------------------------------------------------- the queen
@@ -200,7 +201,8 @@ export function layRate(game) {
   if (digBarred(game)) return Infinity;
   const n = (game.dig && game.dig.royal) || 0;
   // queens who came down together all lay, until the founding generation is grown
-  return LAY_BASE * Math.pow(2, n) * (1 + effectTotal(game, "layRate")) * foundingQueens(game) * eventLayMult(game);
+  return LAY_BASE * Math.pow(2, n) * (1 + effectTotal(game, "layRate")) * foundingQueens(game) * eventLayMult(game) *
+    tableMult(game, "pace");
 }
 
 export function layStore(game) {
@@ -264,13 +266,13 @@ export function setEntrance(game, closed) {
 export function roomPopCap(game) {
   if (digBarred(game)) return Infinity;
   const n = (game.dig && game.dig.gallery) || 0;
-  return ROOMS.gallery.base * Math.pow(2, n) + digCapAdd(game);
+  return Math.floor((ROOMS.gallery.base * Math.pow(2, n) + digCapAdd(game)) * tableMult(game, "room"));
 }
 
 export function roomBroodCap(game) {
   if (digBarred(game)) return Infinity;
   const n = (game.dig && game.dig.brood) || 0;
-  return ROOMS.brood.base * Math.pow(2, n);
+  return Math.floor(ROOMS.brood.base * Math.pow(2, n) * tableMult(game, "room"));
 }
 
 export function roomFoodMult(game) {
@@ -334,7 +336,8 @@ export function digSpeed(game) {
   if (digBarred(game)) return 0;
   const n = crew(game) + landExtraCrew(game);
   if (n <= 0) return 0;
-  return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game);
+  return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game) *
+    tableMult(game, "dig");
 }
 
 export function stratumAt(depth) {

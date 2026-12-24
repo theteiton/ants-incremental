@@ -108,5 +108,10 @@
   "file": "22-winged-queens.json",
   "name": "22. Winged queens ready",
   "about": "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown."
+ },
+ {
+  "file": "23-what-resets-pay.json",
+  "name": "23. Royal table and kin scent to spend, flight ready",
+  "about": "CRAFTED from save 19: 400 Royal Jelly and 40 kin scent in hand, two grown daughter nests, three winged queens ready. Spend on the Nuptial and Supercolony tabs, then fly."
  }
 ]

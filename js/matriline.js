@@ -14,6 +14,7 @@ import {
   speciesFinished, passiveOf, activeValue, activeIs
 } from "./species.js";
 import { PRESTIGE_UPGRADES } from "./prestige.js";
+import { tableHaplotype } from "./royaltable.js";
 import { CHALLENGES, speciesTrialLevel, dulosisTrial, dulosisCapture,
   speciesTrialScale, masteryGarden, masteryQueens, masterySymbiont,
   masteryColumn, masteryCrop, masterySabre } from "./challenges.js";
@@ -98,11 +99,13 @@ export function matrilineTrialLevels(game) {
   return (game.matriline && game.matriline.trialLevels) || 0;
 }
 
-export function haplotypeEarned(game) {
+// `more` is the flight that ends the line and has not been counted yet; what the
+// royal table held is paid for here too, because the new line starts without it
+export function haplotypeEarned(game, more) {
   if (!matrilineReady(game) && matrilineCount(game) === 0) return 0;
-  const flights = Math.max(1, matrilineFlights(game));
+  const flights = Math.max(1, matrilineFlights(game) + (more || 0));
   const raw = HAPLO_SCALE * Math.pow(flights, HAPLO_EXPONENT) *
-    (1 + matrilineTrialLevels(game) / 8);
+    (1 + matrilineTrialLevels(game) / 8) * tableHaplotype(game);
   return Math.max(1, Math.round(raw * 10) / 10);
 }
 

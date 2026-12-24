@@ -83,6 +83,7 @@ import { fmt, setText, fmtFactor, watch } from "./panels.js";
 import { renderInstincts } from "./achievements.js";
 import { rootFood, rootWorkers } from "./forks.js";
 import { queenBroodMult } from "./alates.js";
+import { tableMult } from "./royaltable.js";
 import { diggers, digMining, digFoodMult, entranceClosed, surfaceMult } from "./dig.js";
 import { eventFoodMult } from "./events.js";
 
@@ -331,7 +332,8 @@ function capFormula(game) {
   return formula(fmt(populationCap(game)), [
     row("base", fmt(base)),
     row("+ per excavator", f(per)),
-    row("× excavators", fmt(game.ants.excavator))
+    row("× excavators", fmt(game.ants.excavator)),
+    tableMult(game, "room") > 1 && row("× royal table", "×" + f(tableMult(game, "room")))
   ]);
 }
 
@@ -343,6 +345,7 @@ function broodFormula(game) {
     row("× nurses", fmt(game.ants.nurse)),
     game.ants.nanitic > 0 && row("+ founders", fmt(game.ants.nanitic) +
       " × " + f(slotsPerNanitic(game))),
+    tableMult(game, "room") > 1 && row("× royal table", "×" + f(tableMult(game, "room"))),
     queenBroodMult(game) < 1 && row("× winged queens growing", "×" + f(queenBroodMult(game)))
   ]);
 }

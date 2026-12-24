@@ -160,6 +160,8 @@ import { territoryTick, territoryOpen, heldCount as sectorsHeld } from "./territ
 import { rivalTick, rivalStory } from "./rival.js";
 import { alatesTick, cleanAlates, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
+import { KIN, buyKin as buyScent, cleanKin, endKin, kinJelly, kinParty, noteHomes } from "./kin.js";
+import { feedTable as feed } from "./royaltable.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
 import { awardTrophy, trophyCount } from "./trophies.js";
@@ -285,7 +287,9 @@ function blankGame() {
     nests: [],
     seat: null,
     traits: [],
-    prestige: { royalJelly: 0, royalJellyTotal: 0, flightsTaken: 0, upgrades: [] },
+    prestige: { royalJelly: 0, royalJellyTotal: 0, flightsTaken: 0, upgrades: [], table: {} },
+    // what the supercolony's nests left behind, and what it bought (kin.js)
+    kin: cleanKin(null),
     lastSave: Date.now()
   };
 }
@@ -329,6 +333,9 @@ export const CHRONICLE_EVENTS = {
   loss: e => "The nest did not hold. " + e.a + " ants died to " + e.b + ".",
   bud: e => "A daughter walked out with " + (e.b || 0) + " workers and founded a " +
     "nest of her own, carrying " + e.a + ".",
+  kin: e => (e.a === 1 ? "A daughter nest ended" : e.a + " daughter nests ended") + " with the old colony. " +
+    (e.b > 0 ? "What is left is " + e.b + " kin scent." : "Too young to leave any scent."),
+  back: e => "Nest " + e.a + " followed the scent home and settled on her old kind of ground.",
   land: e => "The queen came down " + (LAND_WORDS[e.a] || "somewhere new") + ".",
   rival: e => rivalStory(e.a, e.b),
   event: e => eventTold(e.a, e.b),
@@ -440,11 +447,7 @@ export function budNest(cellIndex, traitIds) {
   const mine = nestTraits(game);
   const chosen = (traitIds || []).filter(id => traitById(id) && mine.indexOf(id) >= 0)
     .slice(0, INHERIT_WIDTH);
-  const fresh = blankGame();
-  const nest = {};
-  for (const key of NEST_KEYS) nest[key] = fresh[key];
-  nest.traits = chosen;
-  nest.runTime = 0;
+  const nest = blankNest(chosen);
   // A daughter WALKS OUT, which is the whole difference between budding and a
   // nuptial flight. She does not land alone and start from a queen's flight
   // muscle -- she leaves with a share of the workers, and the mother is that
@@ -461,23 +464,66 @@ export function budNest(cellIndex, traitIds) {
     nest.ants[caste] = (nest.ants[caste] || 0) + move;
     taken += move;
   }
-  // her queen came with her, so there are no wings to shed and no reserves to
-  // live on: this colony is already past its founding
-  nest.wingsShed = true;
-  nest.wings = 0;
-  nest.emerged = Math.max(1, taken);
-  nest.hunt = { cells: null, tier: 0, open: false, march: null,
-    spawnTimer: 0, advanceTimer: 0 };
+  // the line sends some of its own with her (kin.js)
+  nest.ants.forager += kinParty(game);
+  taken += kinParty(game);
   clampGarrisons(game);
-  if (!game.seat) game.seat = firstSeat(game);
-  nest.seat = daughterSeat(nextSeatNumber(game), spot.cell.area, spot.cell.ring, taken);
-  if (!Array.isArray(game.nests)) game.nests = [];
-  game.nests.push(nest);
+  settleDaughter(nest, spot.cell.area, spot.cell.ring, taken);
   spot.cell.nest = nest.seat.no;
   chronicle("bud", chosen.length
     ? chosen.map(id => traitById(id).name).join(", ") : "nothing at all", taken);
   save();
   return nest;
+}
+
+// A nest past its founding: the queen came with her daughters, so there are no
+// wings to shed and no reserves to live on.
+function blankNest(traits) {
+  const fresh = blankGame();
+  const nest = {};
+  for (const key of NEST_KEYS) nest[key] = fresh[key];
+  nest.traits = traits;
+  nest.runTime = 0;
+  nest.wingsShed = true;
+  nest.wings = 0;
+  return nest;
+}
+
+function settleDaughter(nest, area, ring, ants) {
+  nest.emerged = Math.max(1, ants);
+  if (!game.seat) game.seat = firstSeat(game);
+  nest.seat = daughterSeat(nextSeatNumber(game), area, ring, ants);
+  if (!Array.isArray(game.nests)) game.nests = [];
+  game.nests.push(nest);
+  noteHomes(game);
+}
+
+// A daughter of the last supercolony finds the new nest (kin.js "back"): one at
+// a time as this nest grows, never into a trial, and only once the colony lays
+// by itself, because a nest nobody plays would stand still without that.
+function followScent() {
+  const coming = game.kin.coming;
+  if (!coming.length || game.challenge || !superReady() || !automationUnlocked(game, "autoLay")) return;
+  if (population(game) < KIN.backAt * nestCount(game)) return;
+  const her = coming.shift();
+  const nest = blankNest(her.traits.filter(id => traitById(id)).slice(0, INHERIT_WIDTH));
+  const ants = KIN.party + kinParty(game);
+  nest.ants.nurse = nest.ants.excavator = Math.floor(ants / 10);
+  nest.ants.forager = ants - nest.ants.nurse - nest.ants.excavator;
+  settleDaughter(nest, her.area, her.ring, ants);
+  chronicle("back", nest.seat.no);
+}
+
+export function buyKin(id) {
+  if (!buyScent(game, id)) return false;
+  save();
+  return true;
+}
+
+export function feedTable(id) {
+  if (!feed(game, id)) return false;
+  save();
+  return true;
 }
 
 // Focus moves; nothing resets. The nest you leave keeps running.
@@ -1388,8 +1434,20 @@ export function flightLands() {
   return flightPlaces(game);
 }
 
+// Every nest of the line flies, because the reset ends every one of them. The
+// one being played raises the winged queens; the others only have to be as large
+// as a flight asks.
+export function flightNests() {
+  return [game].concat(nestList(game)).map(nest => {
+    const no = (nest.seat && nest.seat.no) || 1;
+    return { no, here: nest === game, ants: population(nest),
+      jelly: royalJellyEarned(nest, population(nest),
+        achievementJellyBonus(game) * (no > 1 ? kinJelly(game) : 1), flightGate(game)) };
+  });
+}
+
 export function flightReward() {
-  return royalJellyEarned(game, population(game), achievementJellyBonus(game), flightGate(game));
+  return Math.round(flightNests().reduce((n, x) => n + x.jelly, 0) * 10) / 10;
 }
 
 // The three places she could come down, kept until she goes (landing.js).
@@ -1404,6 +1462,18 @@ export function landingOffers() {
 // comes down on neutral land.
 export function doFlight(offer) {
   if (!flightReady()) return 0;
+  const earned = bankFlight();
+  const together = queensAt(game, offer);
+  refoundColony(null, true, offer);
+  foundTogether(game, together);
+  if (habitatOf(game)) chronicle("land", habitatOf(game));
+  return earned;
+}
+
+// What a flight pays, whatever ends the colony. A trial and a new matriline
+// begin from a colony that could fly as well, and ending it for nothing was a
+// trap: the same player flying first and entering second was paid.
+function bankFlight() {
   const earned = flightReward();
   // keep the running totals clean: the payout carries one decimal now
   game.prestige.royalJelly = Math.round((game.prestige.royalJelly + earned) * 100) / 100;
@@ -1428,11 +1498,6 @@ export function doFlight(offer) {
   const line = currentSpecies(game);
   flown[line] = (flown[line] || 0) + 1;
   game.stats.speciesFlights = flown;
-
-  const together = queensAt(game, offer);
-  refoundColony(null, true, offer);
-  foundTogether(game, together);
-  if (habitatOf(game)) chronicle("land", habitatOf(game));
   return earned;
 }
 
@@ -1448,7 +1513,11 @@ export function doFlight(offer) {
 // a matriline reset are FOR.
 function refoundColony(extra, keepFood, offer) {
   const bankedTier = (game.hunt && game.hunt.tier) || 0;
+  // every nest ends here, and this is where they are paid for (kin.js)
+  const kin = endKin(game);
+  if (kin.nests) chronicle("kin", kin.nests, kin.earned);
   const surviving = {
+    kin: game.kin,
     prestige: game.prestige,
     achievements: game.achievements,
     achievementPoints: game.achievementPoints,
@@ -1498,6 +1567,7 @@ export function enterChallenge(id) {
   if (!challengesUnlocked(game) || game.challenge) return false;
   const challenge = challengeById(id);
   if (!challenge || !challenge.open || challengeMastered(game, id)) return false;
+  if (flightReady()) bankFlight();
   refoundColony({ challenge: id });
   return true;
 }
@@ -1560,6 +1630,7 @@ export function completeChallenge() {
 export function doMatrilineReset(speciesId) {
   touchTrials();
   if (!matrilineReady(game)) return 0;
+  if (flightReady()) bankFlight();
   const earned = haplotypeEarned(game);
   // Retained Royalty keeps a share of the JELLY IN HAND, uncapped. It used to
   // be capped at the price of the lineage, which meant a player who had banked
@@ -1589,7 +1660,8 @@ export function doMatrilineReset(speciesId) {
     royalJelly: keep,
     royalJellyTotal: 0,
     flightsTaken: 0,
-    upgrades: inherited.filter(id => id !== "autoShed")
+    upgrades: inherited.filter(id => id !== "autoShed"),
+    table: {}
   };
   return earned;
 }
@@ -1982,7 +2054,10 @@ export function tick(dt, background) {
 
   // ...and every other nest in the network runs too. Only the focused nest
   // drives this, or the network would tick itself once per nest per nest.
-  if (!background) tickNests(dt);
+  if (!background) {
+    tickNests(dt);
+    followScent();
+  }
 }
 
 
@@ -1999,6 +2074,7 @@ export function load() {
     for (const key of NEST_KEYS) if (!(key in nest) && key !== "dig") nest[key] = blank[key];
   }
   seatOldNests(game);
+  noteHomes(game);
   touchBrood();
   grantRoomsForSave(game, populationCap, broodCapacity);
   for (const nest of nestList(game)) {

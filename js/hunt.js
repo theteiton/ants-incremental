@@ -16,6 +16,7 @@ import { doorstepRegions } from "./regions.js";
 import { startRegion } from "./worldmap.js";
 import { creatureName } from "./names.js";
 import { bareField, groundRng, landGroundMult, landSeed } from "./landing.js";
+import { homeShare, sisterHomes } from "./kin.js";
 
 export const SECTORS = 6;
 export const RINGS = 5;
@@ -491,7 +492,8 @@ export function boardClear(game) {
 export function territoryOf(game, kind) {
   const h = game.hunt;
   let held = homeGround(game.seat, kind);
-  if (!h || !h.open) return 1 + held;
+  const kin = kinGround(game, kind);
+  if (!h || !h.open) return 1 + held + kin;
   for (const c of h.cells) {
     if (!c.held || c.monster) continue;
     const area = areaById(c.area);
@@ -502,7 +504,16 @@ export function territoryOf(game, kind) {
   if (kind === "food") {
     held += TIER_YIELD * Math.sqrt(Math.max(0, h.tier || 0));
   }
-  return 1 + held;
+  return 1 + held + kin;
+}
+
+// ...and what the sister nests share of theirs (kin.js)
+export function kinGround(game, kind) {
+  const homes = sisterHomes(game);
+  if (!homes.length) return 0;
+  let total = 0;
+  for (const home of homes) total += homeGround(home, kind);
+  return total * homeShare(game);
 }
 
 // A daughter nest lives on the ground she was founded on (supercolony.js), so it

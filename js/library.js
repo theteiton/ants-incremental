@@ -15,6 +15,8 @@ import { digUnlocked, closeResearchReady } from "./dig.js";
 import { QUEENS, foundingQueens, queensFrom, queensGrowing, queensReady } from "./alates.js";
 import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
 import { foe } from "./rival.js";
+import { KIN, homeShareAt } from "./kin.js";
+import { TABLE, TABLE_LINES, tableLevels, tableOpen } from "./royaltable.js";
 
 // The colony's own record of what the words mean. Raised because a playtester
 // who had reached 187,000 ants said he understood "less than half" of what the
@@ -185,9 +187,15 @@ export const LIBRARY = [
   { id: "supercolony", group: "matriline", term: "Supercolony",
     known: game => Array.isArray(game.matriline && game.matriline.finished) &&
       game.matriline.finished.length >= 1,
-    short: "The line stops resetting and starts adding. A daughter walks out to ground you hold and founds a nest of her own, and both keep running.",
+    short: "The line starts adding instead of starting over. A daughter walks out to ground you hold and founds a nest of her own, and both keep running.",
     done: game => nestList(game).length > 0,
-    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. Nothing here is bought and nothing is reset; what accumulates is nests, and what it costs is your attention." },
+    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. A flight, a trial or a new matriline ends every nest; what they are worth then is under Kin scent." },
+
+  { id: "kinscent", group: "matriline", term: "Kin scent",
+    known: game => nestList(game).length > 0 || game.kin.total > 0,
+    short: "What makes many nests one supercolony. While they stand they share ground, and when a reset ends them the daughters leave it behind.",
+    done: game => game.kin.total > 0,
+    full: "Each nest gets " + Math.round(homeShareAt(0) * 100) + "% of what her sisters' home ground pays them, the best of each kind of ground once, so nests on different ground are worth more to each other. Every reset ends them all. A daughter who raised " + KIN.from + " ants of her own then leaves scent: 1 for that, 2.6 for five times as many, and half as much if a sister on the same kind of ground did better. It is spent at the bottom of the Supercolony tab, mostly on what the next supercolony starts with. No reset takes the scent or what it bought. In a real supercolony every nest carries the same scent on its skin, and that is why they do not fight." },
 
   { id: "nursery", group: "colony", term: "Egg, larva, pupa",
     known: game => game.eggs.length > 0 || game.stats.eggsHatched > 0,
@@ -274,7 +282,7 @@ export const LIBRARY = [
     known: game => runPeakCount(game, "population") >= 500,
     short: "At a thousand ants the queen takes wing. The colony disperses and a daughter founds the next one.",
     done: game => (game.prestige.flightsTaken || 0) > 0,
-    full: "It pays Royal Jelly based on the colony standing at the moment of the flight, so pushing further genuinely pays more. Food, ants, brood, bought adaptations and the raid record all reset; achievements, peaks, jelly and the Royal Lineage do not." },
+    full: "It pays Royal Jelly based on the colony standing at the moment of the flight, so pushing further genuinely pays more. In a supercolony every nest large enough is paid for, and every nest ends. Food, ants, brood, bought adaptations and the raid record all reset; achievements, peaks, jelly and the Royal Lineage do not." },
 
   { id: "queens", group: "prestige", term: "Winged queens",
     known: game => runPeakCount(game, "population") >= queensFrom(PRESTIGE_UNLOCK) || queensReady(game) + queensGrowing(game) > 0,
@@ -316,7 +324,19 @@ export const LIBRARY = [
     known: game => (game.prestige.royalJellyTotal || 0) > 0 || runPeakCount(game, "population") >= 500,
     short: "What a nuptial flight pays. It buys the Royal Lineage and never resets.",
     done: game => (game.prestige.royalJellyTotal || 0) > 0,
-    full: "Thirteen adaptations to spend it on. Eight make the next colony stronger, four sell automation, and the last one opens the Trials." },
+    full: "Thirteen adaptations to spend it on. Eight make the next colony stronger, four sell automation, and the last one opens the Trials. Once all thirteen are bought it feeds the royal table, which has no end." },
+
+  { id: "royaltable", group: "prestige", term: "The royal table",
+    known: game => tableOpen(game) || tableLevels(game) > 0,
+    short: "What Royal Jelly is for once the lineage is complete. It feeds the brood, and you say what the brood is raised for.",
+    done: game => tableLevels(game) > 0,
+    full: "Five lines without an end: " + TABLE_LINES.map(l => l.name).join(", ") + ". They share one price, and every level in any of them makes the next " + Math.round((TABLE.growth - 1) * 100) + "% dearer. Which is worth most depends on what holds the colony back: cheap eggs for a large colony, a quick brood for short flights, room for a species with a limit to its size, diggers for a closed nest. Nothing here works inside a trial. A new matriline clears the table, and each level it held adds " + Math.round(TABLE.haplotype * 100) + "% to the Haplotype." },
+
+  { id: "resets", group: "prestige", term: "What a reset pays",
+    known: game => (game.prestige.flightsTaken || 0) > 0,
+    short: "Every reset is total: the colony ends, and every other nest with it. Each kind pays in its own way.",
+    done: game => tableOpen(game),
+    full: "A nuptial flight pays Royal Jelly for every nest large enough to fly. A trial pays a bonus you keep for good, for each level cleared. A new matriline also ends the jelly, the lineage and the royal table, and pays Haplotype. Entering a trial or a new matriline from a colony that could fly counts as that flight first. Daughter nests leave kin scent whichever reset ends them. Achievements, instincts, trophies, taken circles and what scent bought are never lost." },
 
   // The layer took the bare name in 0.2.0.0, so the older entry -- which is
   // about the clock in the header rather than about the layer -- keeps its own

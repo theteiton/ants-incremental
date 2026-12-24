@@ -16,6 +16,7 @@ const M = await import("../js/matriline.js");
 const H = await import("../js/hunt.js");
 const SP = await import("../js/species.js");
 const SC = await import("../js/supercolony.js");
+const KI = await import("../js/kin.js");
 
 const OUT = fileURLToPath(new URL("../dev/saves/", import.meta.url));
 mkdirSync(OUT, { recursive: true });
@@ -224,6 +225,22 @@ G.load();
 G.landingOffers();
 game.alates.ready = ["river", "hills", "river"];
 snap("22-winged-queens.json", "22. Winged queens ready", "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown.", () => G.flightReady() && G.flightLands().some(p => p.queens === 2));
+
+// ---- what a reset pays: save 19 with jelly and scent in hand, played until two
+//      daughters have raised enough to leave some, and a winged queen ready
+reset();
+seed(23);
+S.stashSave(JSON.parse(readFileSync(OUT + "19-supercolony-two-nests.json", "utf8")));
+G.load();
+G.budNest(SC.buddableCells(game).filter(x => x.cell.area !== game.nests[0].seat.area).sort((a, b) => b.cell.ring - a.cell.ring)[0].index,
+  SC.nestTraits(game).slice(0, 3));
+play(1500, { hand: true });
+game.prestige.royalJelly = Math.max(game.prestige.royalJelly, 400);
+game.kin.scent = game.kin.total = 40;
+G.landingOffers();
+game.alates.ready = ["river", "hills", "river"];
+snap("23-what-resets-pay.json", "23. Royal table and kin scent to spend, flight ready", "CRAFTED from save 19: 400 Royal Jelly and 40 kin scent in hand, two grown daughter nests, three winged queens ready. Spend on the Nuptial and Supercolony tabs, then fly.",
+  () => G.flightReady() && game.nests.length === 2 && KI.scentEarned(game) > 0);
 
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 

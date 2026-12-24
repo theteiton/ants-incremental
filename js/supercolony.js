@@ -107,6 +107,10 @@ function peak(g) {
     ((g.run && g.run.peakPopulation) || 0) - ((g.seat && g.seat.sent) || 0));
 }
 
+export function raisedHere(g) {
+  return peak(g);
+}
+
 function heldNow(g) {
   let n = 0;
   if (g.hunt && g.hunt.cells) for (const c of g.hunt.cells) if (c.held && !c.monster) n++;

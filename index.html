@@ -35,6 +35,9 @@
   "./js/panels.js": "./js/panels.js?v=20261224l",
   "./js/prestige.js": "./js/prestige.js?v=20261224l",
   "./js/raids.js": "./js/raids.js?v=20261224l",
+  "./js/kin.js": "./js/kin.js?v=20261224l",
+  "./js/resetsui.js": "./js/resetsui.js?v=20261224l",
+  "./js/royaltable.js": "./js/royaltable.js?v=20261224l",
   "./js/regions.js": "./js/regions.js?v=20261224l",
   "./js/rival.js": "./js/rival.js?v=20261224l",
   "./js/rivalui.js": "./js/rivalui.js?v=20261224l",
@@ -416,6 +419,12 @@
     <h2>Royal Lineage Adaptations</h2>
     <p class="lineage-done" id="lineageDone" hidden></p>
     <div id="prestigeUpgradeList"></div>
+    <div id="tableBox" hidden>
+      <h2>The royal table</h2>
+      <p class="dim" id="tableNote"></p>
+      <div class="super-grid" id="tableList" hidden></div>
+      <p class="dim" id="tableEnds"></p>
+    </div>
   </section>
 
   <section class="panel tab" id="tab-matriline" hidden>
@@ -454,7 +463,10 @@
     </div>
     <p class="dim">Every nest is a whole colony that keeps running while you play another.</p>
     <ul class="super-nests" id="superNests"></ul>
-    <p class="dim" id="superResetNote" hidden>A nuptial flight, a trial or a new matriline ends every nest here, not only the one you are playing.</p>
+    <p class="dim" id="superResetNote" hidden>A nuptial flight, a trial or a new matriline ends every nest here, not only the one you are playing. A flight is paid for each nest large enough to fly, and a daughter who raised 1,000 ants of her own leaves kin scent behind.</p>
+    <p id="kinNow"></p>
+    <p id="kinEnds" hidden></p>
+    <p id="kinComing" hidden></p>
     <h2>Send a daughter out</h2>
     <h3>1. The ground she lives on</h3>
     <p class="dim" id="superGroundNote"></p>
@@ -464,6 +476,10 @@
     <div class="super-grid" id="superTraitList"></div>
     <p id="superSummary"></p>
     <button id="superSend">Send her out</button>
+    <h2>What the scent remembers</h2>
+    <p><span class="tally" id="kinTally">0 kin scent</span></p>
+    <p class="dim">Every nest of a supercolony carries one scent. Daughters leave it behind when a reset ends them, more for every ant they raised, and half as much when two lived on the same kind of ground. No reset takes the scent or what it bought.</p>
+    <div class="super-grid" id="kinList"></div>
   </section>
 
   <section class="panel tab" id="tab-challenges" hidden>
@@ -472,6 +488,7 @@
       <span class="dim" id="challengeReward"></span>
     </div>
     <p class="dim" id="challengeIntro"></p>
+    <p id="trialEnds" hidden></p>
     <p class="challenge-running" id="challengeRunning" hidden></p>
     <div id="challengeList"></div>
   </section>

@@ -31,6 +31,8 @@ import {
 import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
 import { nests as nestList } from "./supercolony.js";
 import { buildSuper, renderSuper } from "./superpanel.js";
+import { buildResets, flightNestsText, matrilineEnds, renderEndNotes, renderKin, renderTable, tableAffordable }
+  from "./resetsui.js";
 import { combatPerCaste, combatPower, hunting, huntRate, inHiding, HIDING_LOSS_STREAK,
   attackerPower, monsterPower, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
@@ -2266,7 +2268,7 @@ function renderBadges() {
   setBadge("badge-ants", eventsWaiting());
   setBadge("badge-upgrades", activeTab === "upgrades" ? 0 : upgrades);
   setBadge("badge-achievements", activeTab === "achievements" ? 0 : achievements);
-  setBadge("badge-prestige", activeTab === "prestige" ? 0 : prestige + queensWanted());
+  setBadge("badge-prestige", activeTab === "prestige" ? 0 : prestige + queensWanted() + tableAffordable());
   // A first colony opened on "Library 12" before the queen had done anything.
   // The entries are still there; the count waits for the first workers.
   const settled = game.emerged > 0 || (game.prestige && game.prestige.flightsTaken || 0) > 0;
@@ -2310,7 +2312,7 @@ function buildPrestige(onChange) {
     const earned = flightReward();
     el("flightModalDetail").textContent =
       "Disperse your colony of " + fmt(population(game)) + " ants to take flight into the summer air. " +
-      "You will earn +" + fmt(earned) + " Royal Jelly to enhance your future colonies. " +
+      "You will earn +" + fmt(earned) + " Royal Jelly to enhance your future colonies." + flightNestsText() + " " +
       "All achievements, peak records, and royal lineage adaptations remain forever.";
     offerLands();
     el("flightModal").hidden = false;
@@ -2365,9 +2367,9 @@ function renderPrestige() {
       " adaptations are hers. The Trials tab is open: her daughters can now establish colonies " +
       "under conditions that should kill them, and every level cleared strengthens every colony " +
       "founded afterwards. " +
-      "Royal Jelly still gathers with every flight" +
-      (p.royalJelly > 0 ? " (" + fmt(p.royalJelly) + " banked)" : "") + ".";
+      "Royal Jelly now goes to the royal table, below.";
   }
+  renderTable();
 
   PRESTIGE_UPGRADES.forEach(upgrade => {
     const ui = prestigeCards[upgrade.id];
@@ -2613,6 +2615,7 @@ function buildChallenges() {
 }
 
 function renderChallenges() {
+  renderEndNotes();
   const running = activeChallenge(game);
   const levels = challengeLevelsTotal(game);
   const met = challengeMet();
@@ -2815,7 +2818,7 @@ function render() {
   }
   else if (activeTab === "prestige") renderPrestige();
   else if (activeTab === "matriline") { renderMatriline(); renderNetworkGoal(); }
-  else if (activeTab === "supercolony") renderSuper();
+  else if (activeTab === "supercolony") { renderSuper(); renderKin(); }
   else if (activeTab === "challenges") renderChallenges();
   else if (activeTab === "library") {
     // marked here rather than inside renderLibrary(), which only runs on the
@@ -3151,11 +3154,12 @@ function renderMatriline() {
     "the adaptations, all of it — and commits the line to one species for the whole run. " +
     "What survives is what the matriline tree below has bought the right to inherit.";
 
-  const earned = haplotypeEarned(game);
+  const last = flightReady() ? 1 : 0;
+  const earned = haplotypeEarned(game, last);
   el("matYield").textContent = ready
     ? "Beginning one now would pay " + fmt(earned) + " Haplotype — " +
-      matrilineFlights(game) + " flights and " + matrilineTrialLevels(game) +
-      " trial levels behind this line."
+      (matrilineFlights(game) + last) + " flights and " + matrilineTrialLevels(game) +
+      " trial levels behind this line. " + matrilineEnds()
     : "";
   el("matGate").textContent = ready
     ? "Ready. Choose what the line becomes."
@@ -3893,6 +3897,7 @@ buildRaidDifficulty();
 buildLibrary();
 buildUpdates();
 buildMatriline();
+buildResets(render);
 buildAwayReport();
 setInstinctBuyer(id => { if (buyInstinct(id)) render(); });
 buildLibraryTabs();
