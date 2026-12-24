@@ -3,7 +3,7 @@ import { CASTES, affordableBatch, broodCapacity, casteStock, eggPrice, foodCap, 
 import { EGG_PROTEIN_COST, attackerPower, foodPerProtein, homeDefence, monsterPower, proteinPerSecond,
   raidInterval, raidsUnlocked } from "./raids.js";
 import { digBarred, digSecondsLeft, digState, digUnlocked, diggers, entranceClosed, layerWork,
-  setEntrance } from "./dig.js";
+  queenEggs, setEntrance } from "./dig.js";
 import { challengeActive } from "./challenges.js";
 import { nomadic } from "./matriline.js";
 
@@ -36,7 +36,7 @@ export const EVENT_GAP = [540, 780];
 export const MAX_WAITING = 3;
 
 // how long the food or protein an answer pays took the colony to gather
-export const PAY = { small: 40, half: 60, most: 90, full: 110, double: 150 };
+export const PAY = { small: 50, most: 90, full: 100, extra: 120 };
 
 const blank = () => ({ clock: FIRST_EVENT, waiting: [], effects: [], last: null });
 
@@ -145,13 +145,16 @@ export const eventFoodMult = game => effectMult(game, "food");
 export const eventHatchMult = game => effectMult(game, "hatch");
 // what is left of an attack on the nest; the ground outside is not covered
 export const eventAttackMult = game => effectMult(game, "attack");
+// how fast the queen lays (dig.js layRate)
+export const eventLayMult = game => effectMult(game, "lay");
 
 const EFFECT_NAMES = {
   guest: "Beetle in the midden",
+  followed: "Something on the trail",
   aphid: "Root aphids",
   bread: "Ant bread",
   blue: "The blue caterpillar",
-  lining: "Resin in the brood rooms",
+  lining: "Resin in the queen's chamber",
   gate: "Resin at the gate",
   compost: "Midden on the gardens",
   warmth: "Warm midden"
@@ -162,6 +165,7 @@ export function eventEffects(game) {
   return s.effects.filter(e => e && e.left > 0).map(e => {
     const does = [];
     if (e.food > 0 && e.food !== 1) does.push("food ×" + e.food.toFixed(2));
+    if (e.lay > 0 && e.lay !== 1) does.push("laying ×" + e.lay.toFixed(2));
     if (e.hatch > 0 && e.hatch !== 1) does.push("brood speed ×" + e.hatch.toFixed(2));
     if (e.attack > 0 && e.attack !== 1) does.push("attackers ×" + e.attack.toFixed(2));
     return { id: e.id, name: e.name || EFFECT_NAMES[e.id] || "", does: does.join(", "), left: e.left };
@@ -189,6 +193,15 @@ function proteinFact(game, f) {
     " being tended.";
 }
 
+// whether food or the queen is what holds the laying back
+function layFact(game, f) {
+  const caste = clutchCaste(game);
+  const pays = affordableBatch(caste, casteStock(game, caste), game.food, 10000, game);
+  const ready = queenEggs(game);
+  return "The food in store pays for " + (pays >= 10000 ? "thousands of" : f(pays)) + " more eggs" +
+    (isFinite(ready) ? ", and the queen has " + f(Math.floor(ready)) + " ready to lay." : ".");
+}
+
 const nurseCover = game => (game.ants.nurse || 0) * 2;
 
 function mites(game) {
@@ -197,7 +210,7 @@ function mites(game) {
 }
 
 function thiefPower(game) {
-  return monsterPower(game) * 0.4;
+  return monsterPower(game) * 1.5;
 }
 
 function woundedBack(game, n) {
@@ -208,6 +221,8 @@ function woundedBack(game, n) {
   return { back, cost: back * price };
 }
 
+const FOLLOWED = 2.5;
+
 const lastWounded = game => (game.lastRaid && game.lastRaid.dead && game.lastRaid.dead.soldier) || 0;
 
 export const EVENTS = [
@@ -216,14 +231,14 @@ export const EVENTS = [
     fact: (g, f) => proteinFact(g, f) + " " + count(g.ants.nurse || 0, "nurse") + " can keep " +
       f(nurseCover(g)) + " of them clean.",
     a: { label: "Drag it in whole",
-      says: (g, f) => "+" + f(proteinFor(g, PAY.double)) + " protein. " + (mites(g)
+      says: (g, f) => "+" + f(proteinFor(g, PAY.extra)) + " protein. " + (mites(g)
         ? "Mites come in with it: " + count(mites(g), "egg or larva is", "eggs and larvae are") + " lost."
         : "The nurses clean off the mites."),
-      act: g => { const lost = mites(g); giveProtein(g, proteinFor(g, PAY.double)); loseEggs(g, lost); },
+      act: g => { const lost = mites(g); giveProtein(g, proteinFor(g, PAY.extra)); loseEggs(g, lost); },
       told: "The colony dragged a dying beetle inside whole, mites and all." },
     b: { label: "Cut it up outside",
-      says: (g, f) => "+" + f(proteinFor(g, PAY.small)) + " protein and +" + f(foodFor(g, PAY.half)) + " food. No mites.",
-      act: g => { giveProtein(g, proteinFor(g, PAY.small)); giveFood(g, foodFor(g, PAY.half)); },
+      says: (g, f) => "+" + f(proteinFor(g, PAY.small)) + " protein and +" + f(foodFor(g, PAY.small)) + " food. No mites.",
+      act: g => { giveProtein(g, proteinFor(g, PAY.small)); giveFood(g, foodFor(g, PAY.small)); },
       told: "The colony cut up a dying beetle where it lay." } },
 
   { id: "queen", place: "door", title: "A strange queen",
@@ -246,8 +261,8 @@ export const EVENTS = [
       },
       told: "A strange queen was let in to lay one clutch. The workers killed her afterwards." },
     b: { label: "Kill her at the door",
-      says: (g, f) => "+" + f(proteinFor(g, PAY.most)) + " protein.",
-      act: g => giveProtein(g, proteinFor(g, PAY.most)),
+      says: (g, f) => "+" + f(proteinFor(g, PAY.full)) + " protein.",
+      act: g => giveProtein(g, proteinFor(g, PAY.full)),
       told: "A strange queen asked to come in. The workers killed her at the door." } },
 
   { id: "guest", place: "nest", needsNest: true, title: "A guest in the midden",
@@ -268,9 +283,13 @@ export const EVENTS = [
     story: "A single ant that is not yours is walking up and down the trail, laying a scent as it goes. It knows the way here. It also knows the way home.",
     fact: (g, f, t) => attackFact(g, f) + " It is due in " + t(Math.max(0, g.raidTimer)) + ".",
     a: { label: "Follow it home",
-      says: (g, f, t) => "+" + f(foodFor(g, PAY.full)) + " food out of their stores. The next attack follows you back: it comes in " +
-        t(Math.min(45, Math.max(0, g.raidTimer))) + ".",
-      act: g => { giveFood(g, foodFor(g, PAY.full)); g.raidTimer = Math.min(45, g.raidTimer); },
+      says: (g, f, t) => "+" + f(foodFor(g, PAY.most)) + " food out of their stores. Something follows you back: the next attack comes in " +
+        t(Math.min(45, Math.max(0, g.raidTimer))) + " and is worth " + f(attackerPower(g) * FOLLOWED) + ".",
+      act: g => {
+        giveFood(g, foodFor(g, PAY.most));
+        g.raidTimer = Math.min(45, g.raidTimer);
+        addEffect(g, { id: "followed", left: g.raidTimer + 5, attack: FOLLOWED });
+      },
       told: "The colony followed a strange scout home and robbed its nest. Something followed them back." },
     b: { label: "Kill it and scrub the trail",
       says: (g, f, t) => "+" + f(proteinFor(g, PAY.small)) + " protein. The next attack has to find the way again: it comes in " +
@@ -286,8 +305,8 @@ export const EVENTS = [
       act: g => addEffect(g, { id: "aphid", left: 1200, food: 1.08 }),
       told: "A lost aphid was put out to graze on the roots." },
     b: { label: "Eat it",
-      says: (g, f) => "+" + f(proteinFor(g, PAY.most)) + " protein.",
-      act: g => giveProtein(g, proteinFor(g, PAY.most)),
+      says: (g, f) => "+" + f(proteinFor(g, PAY.full)) + " protein.",
+      act: g => giveProtein(g, proteinFor(g, PAY.full)),
       told: "A lost aphid was carried home and eaten." } },
 
   { id: "cricket", place: "nest", needsNest: true, title: "A tunnel that is not yours",
@@ -302,8 +321,8 @@ export const EVENTS = [
       act: g => { const d = digState(g); d.blocked = 0; d.work = Math.max(d.work, layerWork(d.depth)); },
       told: "The diggers took over a mole cricket's tunnel." },
     b: { label: "Eat the cricket",
-      says: (g, f) => "+" + f(proteinFor(g, PAY.most)) + " protein. The tunnel falls in behind it.",
-      act: g => giveProtein(g, proteinFor(g, PAY.most)),
+      says: (g, f) => "+" + f(proteinFor(g, PAY.small)) + " protein, and +" + f(foodFor(g, PAY.small)) + " food out of its larder. The tunnel falls in behind it.",
+      act: g => { giveProtein(g, proteinFor(g, PAY.small)); giveFood(g, foodFor(g, PAY.small)); },
       told: "The diggers found a mole cricket in its tunnel and ate it." } },
 
   { id: "thieves", place: "nest", needsNest: true, title: "Thieves in the wall",
@@ -327,29 +346,28 @@ export const EVENTS = [
       told: "Thief ants cut into the brood rooms, and the colony brought the wall down on them." } },
 
   { id: "seeds", place: "nest", title: "The seeds are sprouting",
-    story: "Water got into a store, and the seeds in it have started to grow. They will not keep. Chewed for long enough they turn into something soft that even a larva can eat.",
-    fact: (g, f) => f(tended(g)) + " of " + f(broodCapacity(g)) + " places in the brood are in use, and there is room for " +
-      f(room(g)) + " more ants.",
+    story: "Water got into a store, and the seeds in it have started to grow. They will not keep. Chewed for long enough they turn into a soft bread, the best thing a laying queen can be given.",
+    fact: layFact,
     a: { label: "Eat them now",
       says: (g, f) => "+" + f(foodFor(g, PAY.full)) + " food.",
       act: g => giveFood(g, foodFor(g, PAY.full)),
       told: "A seed store sprouted, and the colony ate it in a day." },
-    b: { label: "Chew them into ant bread",
-      says: (g, f, t) => "The brood develops 35% faster for " + t(360) + ".",
-      act: g => addEffect(g, { id: "bread", left: 360, hatch: 1.35 }),
-      told: "A seed store sprouted, and the colony chewed it into bread for the larvae." } },
+    b: { label: "Chew them into bread for the queen",
+      says: (g, f, t) => "The queen lays 2.5 times as fast for " + t(480) + ".",
+      act: g => addEffect(g, { id: "bread", left: 480, lay: 2.5 }),
+      told: "A seed store sprouted, and the colony chewed it into bread for the queen." } },
 
   { id: "caterpillar", place: "door", title: "A blue butterfly's caterpillar",
     story: "It has dropped off its flower and curled up on the trail. It smells like one of your larvae, it sounds like a queen, and it sweats honey. Everything about it is a lie.",
     fact: (g, f) => "The brood holds " + f(g.eggs.length) + " eggs and larvae. " + proteinFact(g, f),
     a: { label: "Carry it to the larvae",
       says: (g, f, t) => "Food ×1.12 for " + t(900) + ". It eats " +
-        count(Math.min(g.eggs.length, Math.ceil(g.eggs.length * 0.2)), "egg") + " first.",
-      act: g => { loseEggs(g, Math.ceil(g.eggs.length * 0.2)); addEffect(g, { id: "blue", left: 900, food: 1.12 }); },
+        count(Math.min(g.eggs.length, Math.ceil(g.eggs.length * 0.4)), "egg") + " first.",
+      act: g => { loseEggs(g, Math.ceil(g.eggs.length * 0.4)); addEffect(g, { id: "blue", left: 900, food: 1.12 }); },
       told: "A blue butterfly's caterpillar was carried in and raised among the larvae." },
     b: { label: "Cut it up",
-      says: (g, f) => "+" + f(proteinFor(g, PAY.most)) + " protein.",
-      act: g => giveProtein(g, proteinFor(g, PAY.most)),
+      says: (g, f) => "+" + f(proteinFor(g, PAY.small)) + " protein and +" + f(foodFor(g, PAY.small)) + " food.",
+      act: g => { giveProtein(g, proteinFor(g, PAY.small)); giveFood(g, foodFor(g, PAY.small)); },
       told: "A blue butterfly's caterpillar tried to pass for a larva. Nobody was fooled." } },
 
   { id: "company", place: "door", title: "Ants without a nest",
@@ -383,12 +401,12 @@ export const EVENTS = [
 
   { id: "resin", place: "nest", needsNest: true, title: "A lump of resin",
     when: g => raidsUnlocked(g),
-    story: "A digger has brought up old pine resin. It keeps rot out of a brood room, and it glues the feet of anything that tries to squeeze through a gate.",
-    fact: (g, f) => entranceClosed(g) ? "The entrance is closed, so nothing is coming to the gate." : attackFact(g, f),
-    a: { label: "Line the brood rooms",
-      says: (g, f, t) => "The brood develops 20% faster for " + t(600) + ".",
-      act: g => addEffect(g, { id: "lining", left: 600, hatch: 1.2 }),
-      told: "Old resin was dug up and used to line the brood rooms." },
+    story: "A digger has brought up old pine resin. It keeps rot out of the queen's chamber, and it glues the feet of anything that tries to squeeze through a gate.",
+    fact: (g, f) => layFact(g, f) + " " + (entranceClosed(g) ? "The entrance is closed, so nothing is coming to the gate." : attackFact(g, f)),
+    a: { label: "Line the queen's chamber",
+      says: (g, f, t) => "The queen lays 60% faster for " + t(900) + ".",
+      act: g => addEffect(g, { id: "lining", left: 900, lay: 1.6 }),
+      told: "Old resin was dug up and used to line the queen's chamber." },
     b: { label: "Smear it on the gate",
       says: (g, f, t) => "For " + t(1080) + ", whatever attacks the nest is 20% weaker, and so is what it leaves behind.",
       act: g => addEffect(g, { id: "gate", left: 1080, attack: 0.8 }),
@@ -398,25 +416,24 @@ export const EVENTS = [
     story: "The refuse heap has grown until the middle of it is rotting, and it is warm to stand near. Somebody will have to move it.",
     fact: (g, f) => {
       const n = (g.dig && g.dig.garden) || 0;
-      return "The colony has " + (n ? count(n, "fungus garden") : "no fungus gardens") + ". " + f(tended(g)) + " of " +
-        f(broodCapacity(g)) + " places in the brood are in use.";
+      return "The colony has " + (n ? count(n, "fungus garden") : "no fungus gardens") + ". " + layFact(g, f);
     },
     a: { label: "Spread it on the gardens",
       says: (g, f, t) => "Food ×" + compost(g).toFixed(2) + " for " + t(900) + ". Every fungus garden adds to it.",
       act: g => addEffect(g, { id: "compost", left: 900, food: compost(g) }),
       told: "The midden was spread on the gardens." },
-    b: { label: "Heap it under the brood",
-      says: (g, f, t) => "The brood develops 25% faster for " + t(420) + ".",
-      act: g => addEffect(g, { id: "warmth", left: 420, hatch: 1.25 }),
-      told: "The midden was heaped under the brood rooms to keep them warm." } },
+    b: { label: "Heap it under the queen",
+      says: (g, f, t) => "In the warmth the queen lays twice as fast and the brood develops 30% faster, for " + t(420) + ".",
+      act: g => addEffect(g, { id: "warmth", left: 420, lay: 2, hatch: 1.3 }),
+      told: "The midden was heaped under the queen's chamber to keep it warm." } },
 
   { id: "knock", place: "shut", title: "Scratching at the entrance",
     when: g => raidsUnlocked(g),
     story: "Something is scratching at the plug from outside. It could be foragers who were on the trail when it closed. They would be carrying a lot by now. It could be something that wants you to think so.",
     fact: (g, f) => attackFact(g, f) + " Nothing can attack while the entrance stays closed.",
     a: { label: "Open up",
-      says: (g, f, t) => "+" + f(foodFor(g, PAY.double, true)) + " food. The entrance opens, and an attack finds it in " + t(45) + ".",
-      act: g => { giveFood(g, foodFor(g, PAY.double, true)); setEntrance(g, false); g.raidTimer = Math.min(45, raidInterval(g)); },
+      says: (g, f, t) => "+" + f(foodFor(g, PAY.extra, true)) + " food. The entrance opens, and an attack finds it in " + t(45) + ".",
+      act: g => { giveFood(g, foodFor(g, PAY.extra, true)); setEntrance(g, false); g.raidTimer = Math.min(45, raidInterval(g)); },
       told: "Something scratched at the closed entrance, and the colony opened it." },
     b: { label: "Keep it shut",
       says: (g, f) => "+" + f(foodFor(g, PAY.small)) + " food, passed in through a crack. The entrance stays closed.",
