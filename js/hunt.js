@@ -706,6 +706,8 @@ export function travelTime(cell) {
 export function sendMarch(game, index, share, max) {
   // nothing leaves a nest whose entrance is closed (dig.js)
   if (game.dig && game.dig.closed && game.dig.research) return null;
+  // and a nest with nobody in it sends nobody
+  if (!Object.values(game.ants || {}).some(n => n > 0)) return null;
   const h = game.hunt;
   if (!marchReady(game, max)) return null;
   const cell = cellAt(game, index);

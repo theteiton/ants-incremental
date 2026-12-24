@@ -22,20 +22,18 @@ export const LAND_NAMES = { river: "Riverbank", hills: "Hills", farmland: "Farml
 export const LAND_RULES = {
   river: {
     cost: () => "The river rises every " + minutes(RIVER.calm + RIVER.rising + RIVER.flood + RIVER.silt) +
-      " minutes. Close the entrance before it does, or the water takes " + pct(RIVER.brood) +
-      " of the brood and " + pct(RIVER.ants) + " of the workers, and nothing hatches or mines for " + minutes(RIVER.wet) + " minutes.",
-    gain: () => "Water that gets in also brings drowned insects: protein. Once it falls, food from outside is doubled for " +
-      minutes(RIVER.silt) + " minutes. Eggs develop " + pct(RIVER.hatch - 1) + " faster, and she can close the entrance from the start."
+      " minutes. Close the entrance in time, or it takes " + pct(RIVER.brood) + " of the brood and " + pct(RIVER.ants) +
+      " of the workers, and nothing hatches or mines for " + minutes(RIVER.wet) + " minutes.",
+    gain: () => "Eggs develop " + pct(RIVER.hatch - 1) + " faster, and after each rise food from outside is doubled for " + minutes(RIVER.silt) + " minutes."
   },
   hills: {
-    cost: () => "Rooms are cut into rock and need a space. The nest starts with " + HILLS.spaces + ", and every " +
-      HILLS.layersPerSpace * LAYER_CM + " cm of shaft opens one more. Digging takes " + HILLS.work + " times the work.",
-    gain: () => "Diggers mine " + HILLS.mine + " times as much, rooms cost half the food, and relics and empty chambers turn up twice as often."
+    cost: () => "The nest is cut into rock. It has space for " + HILLS.spaces + " rooms, and only digging opens more: one every " +
+      HILLS.layersPerSpace * LAYER_CM + " cm, at " + HILLS.work + " times the work.",
+    gain: () => "Diggers mine " + HILLS.mine + " times as much, and rooms cost half the food."
   },
   farmland: {
-    cost: () => "The plough passes every " + minutes(FARM.every) + " minutes and clears the Doorstep: held ground is lost and a column caught outside loses " +
-      "a third of its fighters.",
-    gain: () => "The ground starts empty, so columns can simply walk onto it. It pays double while it is held, and few creatures come. Only the bosses stay, at the field's edge."
+    cost: () => "The plough passes every " + minutes(FARM.every) + " minutes. All held ground is lost, and a third of any column caught outside.",
+    gain: () => "After each pass the ground around the nest is empty. Columns just walk onto it, and it pays double until the next."
   }
 };
 

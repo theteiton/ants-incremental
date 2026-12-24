@@ -1387,7 +1387,7 @@ function renderHunt() {
   // nothing marches out of a nest whose entrance is closed (dig.js)
   // empty ground is walked onto once the circle's residents are gone
   const empty = cell && !cell.monster && !cell.held && canOccupyCell(game, cell);
-  const canSend = !entranceClosed(game) && marchReady(game, maxMarches(game)) && cell && (cell.monster || empty);
+  const canSend = !entranceClosed(game) && population(game) > 0 && marchReady(game, maxMarches(game)) && cell && (cell.monster || empty);
   setHidden(el("huntControls"), !canSend);
   if (canSend && empty) {
     setText(el("huntTarget"), "Empty " + groundText(cell).toLowerCase() + " at ring " + cell.ring +

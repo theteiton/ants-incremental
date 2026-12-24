@@ -1200,6 +1200,10 @@ ul { list-style: none; margin: 0; padding: 0; }
 .land-strip span { flex: 1 1 180px; }
 .modal-box.flight-box { max-width: 560px; max-height: 88vh; overflow-y: auto; }
 .flight-box h3 { margin: 14px 0 8px; font-size: 14px; color: var(--text); }
+.flight-box .modal-actions {
+  position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 12px 20px;
+  background: var(--panel); border-top: 1px solid var(--line);
+}
 #landOffers { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
 .land-offer {
   display: flex; flex-direction: column; gap: 5px; width: 100%;
