@@ -15,6 +15,7 @@ import { newLandSeed, surveyCells, placeAreas } from "./terrain.js";
 import { doorstepRegions } from "./regions.js";
 import { startRegion } from "./worldmap.js";
 import { creatureName } from "./names.js";
+import { bareField, groundRng, landGroundMult, landSeed } from "./landing.js";
 
 export const SECTORS = 6;
 export const RINGS = 5;
@@ -244,7 +245,8 @@ export function seedBoard(game, basePower, rng) {
   const h = game.hunt;
   if (!h || !h.cells) return 0;
   const roll = rng || Math.random;
-  const want = BASE_MONSTERS_MIN +
+  const bare = bareField(game);
+  const want = bare ? 0 : BASE_MONSTERS_MIN +
     Math.floor(roll() * (BASE_MONSTERS_MAX - BASE_MONSTERS_MIN + 1));
   const free = h.cells.filter(c => !c.monster && !c.held);
   const choices = monsterChoices(Math.max(1, basePower) * Math.pow(TIER_SCALE, h.tier || 0),
@@ -265,7 +267,8 @@ export function seedBoard(game, basePower, rng) {
     placed++;
   }
   h.baseLeft = placed;
-  h.baseCount = placed;
+  // a bare field counts as opened, or it would be seeded again every tick
+  h.baseCount = bare ? 1 : placed;
   placeBosses(game, choices, roll);
   return placed;
 }
@@ -428,8 +431,8 @@ export function initHunt(game) {
   // already had and is only surveyed for height, so nothing under the player
   // changes but the relief.
   if (!h.cells || h.cells.length !== CELLS) {
-    h.land = newLandSeed();
-    h.cells = newBoard(null, h.land, h.tier);
+    landSeed(game);
+    h.cells = newBoard(groundRng(game, h.tier), h.land, h.tier);
   } else if (!h.land || h.cells.some(c => typeof c.elev !== "number")) {
     if (!h.land) h.land = newLandSeed();
     surveyCells(h.cells, h.land, h.tier, RINGS, SECTORS);
@@ -495,6 +498,7 @@ export function territoryOf(game, kind) {
     if (area.kind !== kind) continue;
     held += area.yield * c.ring;
   }
+  held *= landGroundMult(game);
   if (kind === "food") {
     held += TIER_YIELD * Math.sqrt(Math.max(0, h.tier || 0));
   }
@@ -749,7 +753,7 @@ export function mergeTier(game) {
   // a new circle is rolled fresh, so the ground beyond is never the ground behind
   // the same country further out: the land seed stays and the tier moves the slice
   if (!h.land) h.land = newLandSeed();
-  h.cells = newBoard(null, h.land, h.tier);
+  h.cells = newBoard(groundRng(game, h.tier), h.land, h.tier);
   h.baseLeft = 0;
   h.baseCount = 0;
   h.spawnTimer = SPAWN_SECONDS;

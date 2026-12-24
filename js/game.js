@@ -31,6 +31,7 @@ import {
   naniticLifespan,
   SOLDIER_RANKS,
   RANK_IDS,
+  FIGHTER_IDS,
   specialistOf,
   soldierCount,
   RALLY_COOLDOWN,
@@ -150,6 +151,8 @@ import { initHunt, huntTick, huntUnlocked, marchTick, mergeTier, heldCells,
   seedBoard, canOccupy,
   garrisonedGuards, clampGarrisons } from "./hunt.js";
 import { openLevels } from "./worldmap.js";
+import { cleanLanding, habitatOf, LAND_WORDS, landAt, landTick, landingOffers as offersFor, landSpawnMult, landSurfaceMult,
+  onLand } from "./landing.js";
 import { territoryTick, territoryOpen } from "./territory.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
@@ -204,6 +207,8 @@ function blankGame() {
     dig: { depth: 0, work: 0, fungus: 0, spring: 0, chambers: 0, chamberCount: 0,
       relics: [], blocked: 0, log: [], finds: 0, research: false, closed: false,
       gallery: 0, brood: 0 },
+    // where she came down, and what that land is doing (landing.js)
+    landing: cleanLanding(null),
     trophies: {},
     trophyKills: {},
     ants: { nanitic: 0, forager: 0, bigforager: 0, excavator: 0, digger: 0, nurse: 0, soldier: 0, scout: 0,
@@ -313,6 +318,7 @@ export const CHRONICLE_EVENTS = {
   loss: e => "The nest did not hold. " + e.a + " ants died to " + e.b + ".",
   bud: e => "A daughter walked out with " + (e.b || 0) + " workers and founded a " +
     "nest of her own, carrying " + e.a + ".",
+  land: e => "The queen came down " + (LAND_WORDS[e.a] || "somewhere new") + ".",
   note: e => e.a
 };
 
@@ -363,7 +369,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "bigForagers",
   "upgrades", "runTime", "run", "hunt", "wings", "wingStrip", "wingsShed",
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "foragersSinceBig", "nextCaste", "traits",
-  "lastRaid", "rallyUntil", "rallyReadyAt", "dig"];
+  "lastRaid", "rallyUntil", "rallyReadyAt", "dig", "landing"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -1213,6 +1219,9 @@ export function buildNeededRooms() {
 function autoRooms() {
   if (population(game) + game.eggs.length >= populationCap(game) * 0.9 &&
       roomBinds("gallery", populationCap)) build(game, "gallery");
+  // in the hills every room uses up rock, so what the rest become is the
+  // player's to say; only a full nest is dealt with for them
+  if (onLand(game, "hills")) return;
   if (game.eggs.length >= broodCapacity(game) && roomBinds("brood", broodCapacity)) build(game, "brood");
   // the queen is the limit when her eggs run out with room still free
   if (queenBound()) build(game, "royal");
@@ -1318,7 +1327,17 @@ export function flightReward() {
   return royalJellyEarned(game, population(game), achievementJellyBonus(game), flightGate(game));
 }
 
-export function doFlight() {
+// The three places she could come down, kept until she goes (landing.js).
+export function landingOffers() {
+  const fresh = !game.landing || !game.landing.offers;
+  const offers = offersFor(game);
+  if (fresh) save();
+  return offers;
+}
+
+// `offer` is the landing place picked from landingOffers(); without one she
+// comes down on neutral land.
+export function doFlight(offer) {
   if (!flightReady()) return 0;
   const earned = flightReward();
   // keep the running totals clean: the payout carries one decimal now
@@ -1345,7 +1364,8 @@ export function doFlight() {
   flown[line] = (flown[line] || 0) + 1;
   game.stats.speciesFlights = flown;
 
-  refoundColony(null, true);
+  refoundColony(null, true, offer);
+  if (habitatOf(game)) chronicle("land", habitatOf(game));
   return earned;
 }
 
@@ -1359,7 +1379,7 @@ export function doFlight() {
 // `keepFood` is opt-in and only the flight asks for it. Every other caller
 // founds a colony that genuinely starts from nothing, which is what a trial and
 // a matriline reset are FOR.
-function refoundColony(extra, keepFood) {
+function refoundColony(extra, keepFood, offer) {
   const bankedTier = (game.hunt && game.hunt.tier) || 0;
   const surviving = {
     prestige: game.prestige,
@@ -1403,6 +1423,8 @@ function refoundColony(extra, keepFood) {
   // relearns. openHunt() rolls a fresh circle on the next tick.
   game.hunt = { cells: null, tier: bankedTier, open: false, march: null,
     spawnTimer: 0, advanceTimer: 0 };
+  // ...and the land under it is rolled here, or is the one she picked
+  landAt(game, offer, !digBarred(game));
 }
 
 export function enterChallenge(id) {
@@ -1623,7 +1645,9 @@ export function tick(dt, background) {
   // would raise the bar it is being measured by.
   // reuses the rate already computed above -- calling foodPerSecond twice a tick
   // was the single most expensive thing this block could have done
-  if (!challengeActive(game) && foodRate > (game.stats.peakFoodRate || 0)) {
+  // a river bank in its rich minutes would raise that bar for ever, so they
+  // are not counted
+  if (!challengeActive(game) && landSurfaceMult(game) <= 1 && foodRate > (game.stats.peakFoodRate || 0)) {
     game.stats.peakFoodRate = foodRate;
   }
   // Myrmecocystus holds its store in the bodies of living ants. What the colony
@@ -1669,6 +1693,12 @@ export function tick(dt, background) {
   runAutomation();
   sampleBottleneck(dt);
   digTick(game, dt);
+  if (landTick(game, dt, { closed: entranceClosed(game), population: population(game),
+    eggProtein: EGG_PROTEIN_COST, fighters: FIGHTER_IDS,
+    workers: ["forager", "digger", "nurse", "excavator"] }).length) {
+    touchBrood();
+    clampGarrisons(game);
+  }
 
   const rate = hatchRate(game);
   const tended = broodCapacity(game);
@@ -1771,7 +1801,7 @@ export function tick(dt, background) {
     seedBoard(game, monsterPower(game));
   }
   if (huntUnlocked(game)) {
-    const breach = huntTick(game, dt, monsterPower(game), undefined, spawnRate(game));
+    const breach = huntTick(game, dt, monsterPower(game), undefined, spawnRate(game) * landSpawnMult(game));
     for (const cell of breach.breached) {
       // a breach is a raid, resolved by whatever is not away with the march
       noteRaid(resolveRaidFor(game, cell));

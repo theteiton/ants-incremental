@@ -207,13 +207,15 @@ import {
 } from "./achievements.js";
 import { drawSprite, spriteFor } from "./sprites.js";
 import { drawNest } from "./nestmap.js";
+import { offerLands, pickedLand, renderLand } from "./landingui.js";
+import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew } from "./landing.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
   libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
 // Everything renderHunt and renderTrophies actually USE. fmtFactor threw on
 // every frame, which killed render() before either panel wrote anything -- so
 // the static headings showed and none of the live content did.
 import { fmtFactor } from "./panels.js";
-import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, layerWork,
+import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, digSpeed, layerWork,
   stratumAt, wildFungusMult, digCapAdd, RELICS, LAYER_CM, ROOMS, ROOM_KINDS, roomCost, roomPopCap, roomBroodCap,
   entranceClosed, closeResearchReady, closeResearchCost, roomOpen, minePlaces, miningDiggers, miningWorkers,
   MINE, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
@@ -226,7 +228,7 @@ import { territoryOpen, territory, reachable, targetPower, offence, patrolDefenc
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower, guardOf, bossesLeft,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
   setGarrison, garrisonAvailable, garrisonedGuards, postedWorkers, marchShare, areaById, travelTime,
-  dangerOf, DANGER, UNKNOWN, scouted, scoutReach, scoutsForRing } from "./hunt.js";
+  canOccupyCell, dangerOf, DANGER, UNKNOWN, scouted, scoutReach, scoutsForRing } from "./hunt.js";
 import { heightEdge, heightWord, NEST_FRACTION } from "./terrain.js";
 import { LEVELS, levelOpen, levelCells, generateLevel, levelGeometry,
   kindOf, startRegion } from "./worldmap.js";
@@ -1383,9 +1385,14 @@ function renderHunt() {
 
   const cell = huntPick >= 0 ? cellAt(game, huntPick) : null;
   // nothing marches out of a nest whose entrance is closed (dig.js)
-  const canSend = !entranceClosed(game) && marchReady(game, maxMarches(game)) && cell && cell.monster;
+  // empty ground is walked onto once the circle's residents are gone
+  const empty = cell && !cell.monster && !cell.held && canOccupyCell(game, cell);
+  const canSend = !entranceClosed(game) && marchReady(game, maxMarches(game)) && cell && (cell.monster || empty);
   setHidden(el("huntControls"), !canSend);
-  if (canSend) {
+  if (canSend && empty) {
+    setText(el("huntTarget"), "Empty " + groundText(cell).toLowerCase() + " at ring " + cell.ring +
+      ", nothing on it. A column of any size takes it by walking there.");
+  } else if (canSend) {
     setText(el("huntTarget"), cellName(cell) + " at ring " + cell.ring +
       " on " + groundText(cell).toLowerCase() + " (" + edgeText(cell) + ")" +
       (scouted(game, cell)
@@ -2338,14 +2345,16 @@ function buildPrestige(onChange) {
       "Disperse your colony of " + fmt(population(game)) + " ants to take flight into the summer air. " +
       "You will earn +" + fmt(earned) + " Royal Jelly to enhance your future colonies. " +
       "All achievements, peak records, and royal lineage adaptations remain forever.";
+    offerLands();
     el("flightModal").hidden = false;
   };
   el("flightCancel").onclick = () => {
     el("flightModal").hidden = true;
   };
   el("flightConfirm").onclick = () => {
+    if (!pickedLand()) return;
     el("flightModal").hidden = true;
-    doFlight();
+    doFlight(pickedLand());
     selectTab("ants");
     render();
   };
@@ -2809,6 +2818,7 @@ function render() {
   renderBadges();
   renderInspector();
   renderQueen();
+  renderLand();
   renderWings();
   // the call is to the foragers, so it waits for the first of them -- on the
   // opening screen it sat beside Shed her wings as a second, useless red button
@@ -2920,6 +2930,16 @@ function roomState(kind) {
 }
 
 function renderRooms(d, barred) {
+  // in the hills a room also needs a space in the rock (landing.js)
+  const rock = !barred && isFinite(roomSpaces(game));
+  const full = rock && spacesFree(game) < 1;
+  setHidden(el("roomSpaces"), !rock);
+  if (rock) {
+    setText(el("roomSpaces"), "The rock has space for " + roomSpaces(game) + " rooms and " + roomsCut(game) +
+      " are cut" + (full ? ", so nothing more fits" : ". You decide what the free " +
+      (spacesFree(game) === 1 ? "one becomes" : fmt(spacesFree(game)) + " become")) +
+      ". The next space opens at " + fmtDepth(nextSpaceAt(game) * LAYER_CM) + ".");
+  }
   for (const kind of ROOM_KINDS) {
     const r = roomRows[kind];
     if (!r) continue;
@@ -2928,9 +2948,9 @@ function renderRooms(d, barred) {
     if (!open) continue;
     const st = roomState(kind);
     setText(r.text, ROOMS[kind].name + ": " + fmt(d[kind] || 0) + " built, " + st.now +
-      " · next " + fmt(roomCost(game, kind)) + " food" + (st.binds && !barred ? " · holding the colony back" : ""));
+      " · next " + fmt(roomCost(game, kind)) + " food" + (full ? " and a free space" : "") + (st.binds && !barred ? " · holding the colony back" : ""));
     r.text.title = ROOMS[kind].text;
-    r.button.disabled = !!barred || game.food < roomCost(game, kind);
+    r.button.disabled = !!barred || full || game.food < roomCost(game, kind);
   }
 }
 
@@ -2972,13 +2992,15 @@ function renderDig() {
       ", " + fmt(digMining(game)) + "/s in all. " + fmt(minePlaces(game)) + " places at the working faces" +
       (n > atFace ? "; the other " + fmt(n - atFace) + " diggers wait for room." : ".");
   }
+  if (!barred && nestFlooded(game)) crewText = "The lower rooms are under water. Nothing hatches and nobody mines or digs until it drains, in " + fmtTime(game.landing.wet) + ".";
+  else if (!barred && n <= 0 && landExtraCrew(game) > 0) crewText += " Until then the excavators cut the rock, slowly.";
   setText(el("digCrew"), crewText);
   const need = layerWork(d.depth);
   setWidth(el("digProgress"), Math.min(100, 100 * d.work / need).toFixed(1) + "%");
   let next;
   if (barred) next = "";
   else if (d.blocked > 0) next = "The shaft is held below. Digging starts again in " + fmtTime(d.blocked) + ".";
-  else if (n <= 0) next = "";
+  else if (digSpeed(game) <= 0) next = "";
   else {
     const wait = digSecondsLeft(game);
     next = "Next " + LAYER_CM + " cm " + (wait < 1 ? "in a moment." : "in about " + fmtTime(wait) + ".");

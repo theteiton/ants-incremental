@@ -5,6 +5,8 @@ import { rosterFor } from "./hunt.js";
 import { inRoster, monsterById } from "./bestiary.js";
 import { sealedActive } from "./challenges.js";
 import { nomadic } from "./matriline.js";
+import { nestFlooded, landDigSpeed, landExtraCrew, landFindMult, landMineMult, landRoomCostMult,
+  landSurfaceMult, spacesFree } from "./landing.js";
 
 // The shaft. Diggers, a caste of their own, dig straight down and mine, and whatever the ground holds turns up as they go: seeds, roots,
 // grubs, water, fungus, a chamber nobody is using, now and then something very
@@ -148,7 +150,7 @@ export function diggers(game) {
 
 export function mineMult(game) {
   const depth = (game.dig && game.dig.depth) || 0;
-  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth);
+  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth) * landMineMult(game);
 }
 
 export function minePlaces(game) {
@@ -159,12 +161,13 @@ export function minePlaces(game) {
 
 // diggers at a face; the rest wait for room
 export function miningDiggers(game) {
+  if (nestFlooded(game)) return 0;
   return Math.min(diggers(game), minePlaces(game));
 }
 
 // foragers and founders who cannot go up take the places left over
 export function miningWorkers(game) {
-  if (!entranceClosed(game) || digBarred(game)) return 0;
+  if (!entranceClosed(game) || digBarred(game) || nestFlooded(game)) return 0;
   const free = Math.max(0, minePlaces(game) - miningDiggers(game));
   return Math.min(free, (game.ants.forager || 0) + (game.ants.nanitic || 0));
 }
@@ -214,7 +217,7 @@ export function entranceClosed(game) {
 }
 
 export function surfaceMult(game) {
-  return entranceClosed(game) ? CLOSED_SURFACE : 1;
+  return entranceClosed(game) ? CLOSED_SURFACE : landSurfaceMult(game);
 }
 
 export function closeResearchReady(game) {
@@ -299,11 +302,11 @@ export function grantRoomsForSave(game, readCap, readBrood) {
 export function roomCost(game, kind) {
   const room = ROOMS[kind];
   const n = (game.dig && game.dig[kind]) || 0;
-  return room.cost * Math.pow(room.growth, n);
+  return room.cost * Math.pow(room.growth, n) * landRoomCostMult(game);
 }
 
 export function buildRoom(game, kind) {
-  if (!ROOMS[kind] || digBarred(game) || !roomOpen(game, kind)) return false;
+  if (!ROOMS[kind] || digBarred(game) || !roomOpen(game, kind) || spacesFree(game) < 1) return false;
   const d = digState(game);
   const cost = roomCost(game, kind);
   if (game.food < cost) return false;
@@ -317,9 +320,10 @@ export function layerWork(depth) {
 }
 
 export function digSpeed(game) {
-  const n = crew(game);
+  if (digBarred(game)) return 0;
+  const n = crew(game) + landExtraCrew(game);
   if (n <= 0) return 0;
-  return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0)));
+  return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game);
 }
 
 export function stratumAt(depth) {
@@ -428,6 +432,7 @@ function openLayer(game, d, depth) {
   if ((d.chamberCount || 0) >= CHAMBERS_MAX) delete weights.chamber;
   if (d.fungus >= FUNGUS_MAX) delete weights.fungus;
   if (RELICS.every(r => d.relics.indexOf(r.id) >= 0)) delete weights.relic;
+  for (const k in weights) weights[k] *= landFindMult(game, k);
   const kind = pick(weights);
   const fps = foodPerSecond(game);
   const T = findSeconds(depth);

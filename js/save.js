@@ -1,4 +1,5 @@
 import { RAID_INTERVAL } from "./raids.js";
+import { cleanLanding } from "./landing.js";
 
 export const SAVE_KEY = "ants_save_v9";
 export const LEGACY_SAVE_KEYS = ["ants_save_v8", "ants_save_v7", "ants_save_v6", "ants_save_v5", "ants_save_v4", "ants_save_v3", "ants_save_v2", "ants_save_v1"];
@@ -261,6 +262,12 @@ export function applySave(game, fresh, data) {
   game.dig = data.dig && typeof data.dig === "object" ? data.dig : surface();
   if (Array.isArray(game.nests)) {
     for (const n of game.nests) if (n && typeof n === "object" && !n.dig) n.dig = surface();
+  }
+  // a save from before the queen chose stands on neutral land; every nest needs
+  // the key, or the focused nest's land would ride along when they swap
+  game.landing = cleanLanding(data.landing);
+  if (Array.isArray(game.nests)) {
+    for (const n of game.nests) if (n && typeof n === "object") n.landing = cleanLanding(n.landing);
   }
   game.challenge = data.challenge || null;
   game.challenges = Object.assign({}, data.challenges || {});
