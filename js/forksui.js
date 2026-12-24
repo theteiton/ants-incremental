@@ -33,7 +33,7 @@ export function deepShown(game) {
 // The line under the progress bar: what the crew is doing at or below a fork.
 export function wayText(game, next) {
   if (digBarred(game)) return next;
-  if (currentFork(game)) return "The shaft waits at a fork. Choose a way below.";
+  if (currentFork(game)) return "The shaft waits at a fork. Choose a way to dig on.";
   const leg = currentLeg(game);
   if (!leg) return next;
   const left = (FORKS.layers - leg.done) * LAYER_CM;
@@ -178,11 +178,19 @@ export function renderForks(game) {
 // dashed piece of shaft stands for the ones above.
 
 const SHOWN = 5;
+const LEG_HEIGHT = 0.11;
 const WATER = "#5f9fb8";
 const ROOT = "#c9a873";
 const FACE = "#d8a24a";
 const EYES = "#ffd36b";
 const TERMITE = "#f0dcb8";
+
+// how tall the picture is for its width: it grows with the ways it has to show
+export function nestHeight(game) {
+  if (!deepShown(game)) return 0.75;
+  const legs = Math.min(SHOWN, deepPlaces(game).length + (currentLeg(game) ? 1 : 0));
+  return 0.75 + LEG_HEIGHT * (legs + 0.7);
+}
 
 function deepLayout(game, L, w, h) {
   const places = deepPlaces(game);
@@ -199,7 +207,7 @@ function deepLayout(game, L, w, h) {
     far = Math.max(far, Math.abs(at));
   }
   const dx = Math.min(w * 0.17, w * 0.38 / far);
-  const dy = (h - 16 - top) / (Math.max(3, shown.length) + 0.6);
+  const dy = (h - 16 - top) / (shown.length + 0.6);
   let x = L.cx;
   let y = top;
   const out = shown.map((p, i) => {
