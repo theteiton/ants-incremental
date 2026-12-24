@@ -10,6 +10,7 @@
 // group gets a handful, more as it grows.
 
 import { population } from "./ants.js";
+import { deepShown, drawDeep } from "./forksui.js";
 import { LAYER_CM, entranceClosed, miningDiggers, miningWorkers, ROOMS } from "./dig.js";
 
 const SKY = "#cfe0e6";
@@ -24,13 +25,13 @@ const ANT = { forager: "#c9473a", digger: "#e2b27a", nurse: "#f0a49a", soldier: 
 // the rooms off the shaft, top to bottom (the working faces are the bottom)
 const PLACES = { guard: 1, gallery: 1, brood: 1, royal: 1, garden: 1 };
 
-function dotsFor(n) {
+export function dotsFor(n) {
   if (!(n > 0)) return 0;
   return Math.min(9, 1 + Math.floor(Math.log2(n + 1)));
 }
 
 // a stable pseudo-random number per ant, so each one keeps its own pace
-function jitter(i, k) {
+export function jitter(i, k) {
   const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
   return x - Math.floor(x);
 }
@@ -44,9 +45,11 @@ export function labelSize(w) {
 // drawn long enough to give every name its own line rather than stacking them.
 export function nestLayout(game, w, h) {
   const d = game.dig || {};
+  // below 2 m the forks have the lower part of the picture to themselves
+  if (deepShown(game)) h = Math.round(w * 0.75);
   const top = Math.round(h * 0.16);
   const cx = Math.round(w * 0.5);
-  const depth = d.depth || 0;
+  const depth = deepShown(game) ? d.deep.from : d.depth || 0;
   const kinds = Object.keys(PLACES).filter(kind => (d[kind] || 0) > 0);
   const step = labelSize(w) * 1.7;
   const fromDepth = top + Math.round((h - top - 18) * Math.min(1, 0.35 + depth / 40));
@@ -125,7 +128,8 @@ export function drawNest(ctx, game, w, h, now) {
   ctx.textAlign = "left";
   ctx.fillStyle = LABEL;
   const depthCm = (game.dig && game.dig.depth || 0) * LAYER_CM;
-  ctx.fillText(depthCm > 0 ? (depthCm >= 100 ? (depthCm / 100).toFixed(1) + " m" : depthCm + " cm") : "", 6, L.bottom);
+  if (deepShown(game)) drawDeep(ctx, game, L, w, h, now, { TUNNEL, ROOM_FLOOR, LABEL, ANT, dot });
+  else ctx.fillText(depthCm > 0 ? (depthCm >= 100 ? (depthCm / 100).toFixed(1) + " m" : depthCm + " cm") : "", 6, L.bottom);
   drawAnts(ctx, game, L, shaftW, now, closed, w);
 }
 

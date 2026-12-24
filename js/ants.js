@@ -1,6 +1,7 @@
 import { traitFood, traitCap, traitBrood, traitEgg } from "./supercolony.js";
 import { digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
   roomPopCap, roomBroodCap } from "./dig.js";
+import { rootFood } from "./forks.js";
 import {
   instinctBaseCap, instinctBrood, instinctHatch, instinctOfflineHours, instinctEggCost
 } from "./instincts.js";
@@ -1092,7 +1093,7 @@ export function foodPerSecond(game) {
   for (const id in game.ants) rate += game.ants[id] * casteFoodPerSecond(game, id);
   // what comes from outside is cut while the entrance is closed; what the
   // diggers mine under the nest is not (dig.js)
-  return (rate + bigForagerOutput(game) + wingYield(game)) * surfaceMult(game) + digMining(game);
+  return (rate + bigForagerOutput(game) + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game);
 }
 
 // What one excavator adds to the cap. Sealed Nest sets it to nothing -- the soil

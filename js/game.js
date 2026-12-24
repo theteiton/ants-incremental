@@ -142,6 +142,7 @@ import { monsterById } from "./bestiary.js";
 import { digTick, entranceClosed, researchClose as research, setEntrance as entrance,
   buildRoom as build, roomPopCap, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
   minePlaces, roomOpen, digBarred } from "./dig.js";
+import * as forks from "./forks.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
   nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED }
   from "./supercolony.js";
@@ -1191,6 +1192,16 @@ export function setEntrance(closed) {
 export function buildRoom(kind) {
   return build(game, kind);
 }
+
+// what the player settles below 2 m (forks.js); each is kept at once
+function settled(done) {
+  if (done) save();
+  return done;
+}
+export const chooseWay = side => settled(forks.chooseWay(game, side));
+export const settleNest = (index, moveIn) => settled(forks.settleNest(game, index, moveIn));
+export const takeCavern = index => settled(forks.takeCavern(game, index));
+export const setWar = (index, on) => settled(forks.setWar(game, index, on));
 
 // Nest Memory builds a room once the colony is pressing on it: a gallery when
 // the galleries are what holds the cap and the nest is nine-tenths full, a
