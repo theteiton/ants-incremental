@@ -2936,7 +2936,7 @@ function renderRooms(d, barred) {
   setHidden(el("roomSpaces"), !rock);
   if (rock) {
     setText(el("roomSpaces"), "The rock has space for " + roomSpaces(game) + " rooms and " + roomsCut(game) +
-      " are cut" + (full ? ", so nothing more fits" : ". You decide what the free " +
+      (roomsCut(game) === 1 ? " is cut" : " are cut") + (full ? ", so nothing more fits" : ". You decide what the free " +
       (spacesFree(game) === 1 ? "one becomes" : fmt(spacesFree(game)) + " become")) +
       ". The next space opens at " + fmtDepth(nextSpaceAt(game) * LAYER_CM) + ".");
   }
