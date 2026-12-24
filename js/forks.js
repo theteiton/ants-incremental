@@ -23,7 +23,7 @@ import { nestFlooded, steadyLand } from "./landing.js";
 // All of it lives in game.dig.deep, per run and per nest.
 
 export const FORK_DEPTH = 20;
-export const FORKS = { layers: 3, work: 600000, growth: 1.25, min: 600, max: 1500, bank: 0.5,
+export const FORKS = { layers: 3, work: 600000, growth: 1.25, min: 1200, max: 1500, bank: 0.5,
   size: 0.05, root: 2.5, fish: 0.02, garden: 0.02, faces: 0.25, room: 0.12, strip: 180,
   strength: 0.05, beast: 1.15, raid: 1.25, warHunt: 0.5, warRise: 0.004, warToll: 0.002 };
 

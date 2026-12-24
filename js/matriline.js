@@ -495,6 +495,14 @@ export function speciesFlights(game, id) {
   return all[id] || 0;
 }
 
+// What the flights as this species were worth. A flight is one point, and every
+// winged queen past the third is one more (game.js doFlight), so a large colony
+// is worth pushing for. A save from before this has only its flights.
+export function speciesFlightPoints(game, id) {
+  const extra = (game.stats && game.stats.speciesQueens) || {};
+  return speciesFlights(game, id) * POINTS_PER_FLIGHT + (extra[id] || 0);
+}
+
 export function speciesTrialLevels(game, id) {
   let total = 0;
   for (const challenge of CHALLENGES) total += speciesTrialLevel(game, challenge.id, id);
@@ -510,7 +518,7 @@ export function speciesPoints(game, id) {
   // be most of the answer -- a species has to be PLAYED
   const branch = Math.min(speciesBranchOwned(game, id), 2);
   return speciesTrialLevels(game, id) * POINTS_PER_TRIAL_LEVEL +
-    speciesFlights(game, id) * POINTS_PER_FLIGHT +
+    speciesFlightPoints(game, id) +
     branch * POINTS_PER_BRANCH_NODE;
 }
 
