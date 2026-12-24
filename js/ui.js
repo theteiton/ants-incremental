@@ -565,8 +565,8 @@ function renderBrood() {
     let soonest = Infinity;
     for (let i = 0; i < tended; i++) soonest = Math.min(soonest, eggSecondsLeft(eggs[i], i));
     el("eggSummary").textContent =
-      tended + " of " + slots + " brood slots working — next hatches in " +
-      soonest.toFixed(1) + "s" +
+      tended + " of " + slots + " brood slots working — " + (nestFlooded(game)
+        ? "nothing hatches until the water drains" : "next hatches in " + soonest.toFixed(1) + "s") +
       (waiting > 0 ? ", " + fmt(waiting) + " waiting for a slot" : "");
   }
   const detailsButton = el("btnBroodDetails");
@@ -3520,7 +3520,7 @@ function updateBroodDialog() {
     pos: "#" + (i + 1),
     what: broodLabel(game, egg, i),
     progress: Math.min(100, (egg.progress / EGG_TIME) * 100).toFixed(1),
-    note: eggSecondsLeft(egg, i).toFixed(0) + "s"
+    note: nestFlooded(game) ? "under water" : eggSecondsLeft(egg, i).toFixed(0) + "s"
   })));
 
   // This window redraws every frame, and a queue built out of many small
