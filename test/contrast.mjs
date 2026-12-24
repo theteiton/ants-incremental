@@ -43,6 +43,10 @@ const CASES = [
   ["caste choice, hovered",    "dim",    "hover",  4.5],
   ["sub-tab, active",          "text",   "panel",  4.5],
   ["sub-tab, hovered",         "dim",    "hover",  4.5],
+  ["event answer",             "text",   "panel2", 4.5],
+  ["event answer, border",     "accent", "panel2", 3.0],
+  ["event answer, hovered",    "text",   "hover",  4.5],
+  ["event strip, quiet",       "dim",    "panel2", 4.5],
   ["filled button",            "btn-text", "accent", 3.0]
 ];
 

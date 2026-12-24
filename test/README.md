@@ -59,6 +59,7 @@ arithmetic on the palette rather than a matter of taste.
 | `library` | an entry that never becomes discoverable |
 | `badges` | a tab dot that counts wrong |
 | `assistant` / `assistant-steps` | the assistant offering something irreversible |
+| `events` | an entrance event that cannot be answered, lies, expires, or outlasts itself |
 | `render-writes` | a render writing DOM that has not changed |
 | `contrast` | a control unreadable in any of the three themes |
 | `pacing` *(slow)* | **how long the game takes, against the canon table** |
