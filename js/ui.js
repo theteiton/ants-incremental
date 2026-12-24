@@ -209,7 +209,7 @@ import { drawSprite, spriteFor } from "./sprites.js";
 import { drawNest } from "./nestmap.js";
 import { offerLands, pickedLand, renderLand } from "./landingui.js";
 import { buildQueens, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
-import { foundingQueens, queensFrom } from "./alates.js";
+import { foundingQueens, queensFrom, queensReady } from "./alates.js";
 import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew } from "./landing.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
   libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
@@ -364,7 +364,7 @@ const MILESTONES = [
   { at: CASTES.soldier.unlockAt,
     text: "Soldiers — and the first monster at the gate." },
   { at: queensFrom(PRESTIGE_UNLOCK),
-    text: "Winged queens, raised for the nuptial flight." },
+    text: "Winged queens, who are raised for the nuptial flight." },
   { at: PRESTIGE_UNLOCK,
     text: "the Nuptial Flight: she takes wing, and the colony begins again on Royal Jelly." }
 ];
@@ -411,7 +411,8 @@ function milestoneText() {
   }
   const lineage = PRESTIGE_UPGRADES.filter(u => prestigeUpgradeOwned(game, u)).length;
   if (lineage < PRESTIGE_UPGRADES.length) {
-    return "The flight is open. Next is the Royal Lineage — " + lineage + " of " +
+    return (queensReady(game) ? "The flight is open." : "The colony is large enough to fly, once a winged queen is raised on the Nuptial tab.") +
+      " Next is the Royal Lineage — " + lineage + " of " +
       PRESTIGE_UPGRADES.length + " adaptations bought, and the last of them opens the Trials.";
   }
   // only before the first matriline: once a line has begun, the gate is for

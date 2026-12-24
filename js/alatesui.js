@@ -40,7 +40,13 @@ const rows = [];
 
 function renderGrowing() {
   const box = el("queensGrowing");
-  const list = (game.alates && game.alates.growing) || [];
+  // queens started together grow together, so they share a line
+  const list = [];
+  for (const q of (game.alates && game.alates.growing) || []) {
+    const same = list.find(g => Math.abs(g.p - q.p) < 0.5);
+    if (same) same.n++;
+    else list.push({ p: q.p, n: 1 });
+  }
   while (rows.length < list.length) {
     const row = document.createElement("div");
     row.className = "queen-row";
@@ -61,7 +67,7 @@ function renderGrowing() {
     if (!q) return;
     const share = Math.min(1, q.p / QUEENS.time);
     const left = (QUEENS.time - q.p) / rate;
-    setText(r.name, "Growing, " + Math.floor(share * 100) + "%. Wings in " + fmtTime(left) + " if she is fed.");
+    setText(r.name, fmt(q.n) + " growing, " + Math.floor(share * 100) + "%. Wings in " + fmtTime(left) + (q.n > 1 ? " if they are fed." : " if she is fed."));
     r.fill.style.width = (share * 100).toFixed(1) + "%";
   });
 }
@@ -87,11 +93,10 @@ export function renderQueens() {
   setHidden(el("btnQueenAll"), space < 2);
   setText(el("btnQueenAll"), "Raise " + fmt(space));
   const next = nextQueenProtein(game);
-  setText(el("queensNote"), (space > 0
-    ? "Room for " + fmt(space) + " more. " + (space > 1 ? fmt(space) + " eat " + fmt(eats(space)) + " protein" : "She eats " + fmt(next) + " protein") +
-      ", ahead of the brood, and each takes a tenth of the brood room while she grows. Without protein she grows four times slower."
-    : "No room for more until " + fmt(nextQueenAt(pop, gate)) + " ants.") +
-    " The first two always pick different places. Each one after that finds a new place or joins a sister, and sisters found the next nest together.");
+  setText(el("queensNote"), space > 0
+    ? "The next one eats " + fmt(next) + " protein" + (space > 1 ? ", all " + fmt(space) + " eat " + fmt(eats(space)) : "") +
+      ". Each takes a tenth of the brood room while she grows, and without protein she grows four times slower."
+    : "No room for more until " + fmt(nextQueenAt(pop, gate)) + " ants.");
 }
 
 export function buildQueens() {
