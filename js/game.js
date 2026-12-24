@@ -85,10 +85,12 @@ import {
   sterileActive,
   callowActive,
   blightActive,
-  blightRate,
-  masteryLosses,
+  blightCure,
+  blightShare,
+  trialTick,
   BLIGHT_SEED,
-  CHALLENGE_TARGET
+  unfedLarvaSpeed,
+  masteryLosses,
 } from "./challenges.js";
 import {
   GENERIC, SPECIES, currentSpecies, speciesById, checkSpeciesFinished,
@@ -170,11 +172,11 @@ export { speciesTrialLevel } from "./challenges.js";
 export { challengeTarget, challengeTargetAmount, targetKind, challengeProgress, TARGET_KINDS,
   challengeFailed, challengeFailKind, FAIL_KINDS,
   callowActive, callowCrowding, masteryNanitic,
-  CALLOW_CROWDING, CALLOW_SCALE, CALLOW_TARGET_FOOD,
-  BARREN_SCALE, SEALED_SCALE, STERILE_ALLOWANCE, SEALED_TARGET_RATE,
+  CALLOW_CROWDING, CALLOW_SCALE,
+  BARREN_SCALE, SEALED_SCALE, STERILE_ALLOWANCE,
   barrenActive, sealedActive, sterileActive,
   masteryBrood, masteryCap, masteryUpgradeStrength, masteryUpgradeLevels } from "./challenges.js";
-export { CHALLENGES, CHALLENGE_MAX_LEVEL, CHALLENGE_REWARD_STEP, CHALLENGE_TARGET,
+export { CHALLENGES, CHALLENGE_MAX_LEVEL, CHALLENGE_REWARD_STEP,
   TRIAL_GIVES_UP, TRIAL_KEEPS, bestTrialLevel, challengeMastered, masteryFood, masteryOf,
   masterySoldier, siegeActive, siegeThreatScale, siegeThreatScaleAt,
   SIEGE_UNLOCK, SIEGE_INTERVAL, SIEGE_REFERENCE, SIEGE_BASE, SIEGE_LOSS_CAP,
@@ -253,6 +255,8 @@ function blankGame() {
     rallyTime: 0,
     rallyCooldown: 0,
     challenge: null,
+    // what the running trial keeps: the goal met, the share that is sick
+    trial: {},
     // per species now: challenges[speciesId][trialId]. Everything cleared
     // before layer 2 existed belongs to the generic line, which migrate() does.
     challenges: {},
@@ -540,7 +544,8 @@ export function eggSecondsLeft(egg, queuePosition) {
   const founding = emergingCaste(game, egg, queuePosition) === "nanitic";
   // reads how fed it actually is, not a flag: a part-fed larva develops
   // part-way between the two speeds and the countdown has to say so
-  const rate = hatchRate(game) * (1 + (FED_EGG_SPEED - 1) * broodFedShare(egg)) *
+  const slow = founding || broodStage(egg).id === "pupa" ? 1 : unfedLarvaSpeed(game);
+  const rate = hatchRate(game) * (slow + (FED_EGG_SPEED - slow) * broodFedShare(egg)) *
     (founding ? NANITIC_HATCH_SPEED : 1);
   return Math.max(0, (EGG_TIME - egg.progress) / rate);
 }
@@ -1154,14 +1159,34 @@ export function exile(casteId, count) {
   if (!(allowed > 0)) return 0;
   game.ants[casteId] -= allowed;
   game.stats.exiled += allowed;
-  // Under the Blight, exiling is the cure and the only one. The ants carried out
-  // are the sick ones first -- a colony that can tell which of its workers the
-  // fungus has is doing the one thing this trial is about -- so the count falls
-  // by what was taken, never below nothing.
-  if (blightActive(game) && game.run) {
-    game.run.infected = Math.max(0, (game.run.infected || 0) - allowed);
-  }
+  // under the Blight the sick go first, which is the only cure there is
+  blightCure(game, population(game) + allowed, allowed);
   return allowed;
+}
+
+// The Blight's one lever: every ant that shows it goes, whatever she does. The
+// diggers' chambers and the founders are left, so the nest keeps its room.
+const CARRIED_OUT = ["forager", "nurse", "digger", "soldier", "scout"];
+
+export function sickAnts() {
+  return blightShare(game) > BLIGHT_SEED ? Math.floor(blightShare(game) * population(game)) : 0;
+}
+
+export function carryOutSick() {
+  const pop = population(game);
+  const share = sickAnts() / Math.max(1, CARRIED_OUT.reduce((n, id) => n + (game.ants[id] || 0), 0));
+  let out = 0;
+  for (const id of CARRIED_OUT) {
+    const n = Math.min(game.ants[id] || 0, Math.ceil((game.ants[id] || 0) * share));
+    game.ants[id] -= n;
+    out += n;
+  }
+  if (!out) return 0;
+  game.stats.exiled += out;
+  blightCure(game, pop, out);
+  clampGarrisons(game);
+  save();
+  return out;
 }
 
 // Training a soldier into the next grade. It is bought with protein and it can
@@ -1795,6 +1820,7 @@ export function tick(dt, background) {
   const larvaFrom = LARVA_FROM * EGG_TIME;
   const larvaTo = LARVA_TO * EGG_TIME;
   const fedGain = FED_EGG_SPEED - 1;
+  const unfed = unfedLarvaSpeed(game);
   const step = rate * dt;
   for (let i = 0; i < limit; i++) {
     const egg = game.eggs[i];
@@ -1810,7 +1836,9 @@ export function tick(dt, background) {
     egg.fed = share > 0;
     const at = egg.progress;
     const wasLarva = at >= larvaFrom && at < larvaTo;
-    const delta = step * (1 + fedGain * share) * (founding ? NANITIC_HATCH_SPEED : 1);
+    const pace = wasLarva && !founding && unfed < 1
+      ? unfed + (FED_EGG_SPEED - unfed) * share : 1 + fedGain * share;
+    const delta = step * pace * (founding ? NANITIC_HATCH_SPEED : 1);
     egg.progress = at + delta;
     // ...and now it eats, for the part of the larval window it just crossed.
     // Charged on the progress ACTUALLY made rather than on `rate * dt`: a fed
@@ -1902,18 +1930,8 @@ export function tick(dt, background) {
     for (const [what, name] of rivalTick(game, dt, entranceClosed(game))) chronicle("rival", what, name);
   }
 
-  // The Blight. Infection grows on the infected and on the share it already
-  // holds, so it compounds -- and it is capped at the live headcount, because
-  // exiling is a cure and the count must fall with the colony rather than
-  // outliving the ants it was counting.
-  if (blightActive(game)) {
-    const run = game.run || (game.run = {});
-    const pop = population(game);
-    if (!(run.infected > 0)) run.infected = Math.min(pop, BLIGHT_SEED);
-    const share = pop > 0 ? run.infected / pop : 0;
-    run.infected = Math.min(pop, run.infected + blightRate(game) * run.infected * (1 + share) * dt);
-    run.population = pop;
-  }
+  // the running trial: its sickness spreads, and a goal once met stays met
+  if (!background && game.challenge) trialTick(game, challengeValues(), dt);
 
   if (!game.naniticsDied && game.runTime >= naniticLifespan(game) && game.ants.nanitic > 0) {
     chronicle("founders", game.ants.nanitic);

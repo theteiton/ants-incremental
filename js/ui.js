@@ -125,7 +125,7 @@ import {
   bestTrialLevel,
   masteryFood,
   masterySoldier,
-  CHALLENGE_TARGET,
+
   BARREN_SCALE,
   SEALED_SCALE,
   STERILE_ALLOWANCE,
