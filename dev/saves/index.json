@@ -88,5 +88,10 @@
   "file": "18-hunt-circle-3.json",
   "name": "18. Hunt circle 3: two bosses",
   "about": "CRAFTED: two circles marked taken from save 17 and merged by the game; the new circle has two bosses."
+ },
+ {
+  "file": "21-winged-queens.json",
+  "name": "21. Winged queens ready",
+  "about": "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown."
  }
 ]

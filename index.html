@@ -10,6 +10,8 @@
 <script type="importmap">
 { "imports": {
   "./js/achievements.js": "./js/achievements.js?v=20261224a",
+  "./js/alates.js": "./js/alates.js?v=20261224a",
+  "./js/alatesui.js": "./js/alatesui.js?v=20261224a",
   "./js/ants.js": "./js/ants.js?v=20261224a",
   "./js/atlas.js": "./js/atlas.js?v=20261224a",
   "./js/bestiary.js": "./js/bestiary.js?v=20261224a",
@@ -366,6 +368,14 @@
       <p id="prestigeDesc">
         When the colony reaches 1,000 ants, winged alates take flight into the warm summer air to mate and found a new dynasty.
       </p>
+      <h3>Winged queens</h3>
+      <p id="queensState"></p>
+      <div id="queensGrowing"></div>
+      <div class="queen-controls" id="queensControls" hidden>
+        <button id="btnQueen">Raise a winged queen</button>
+        <button id="btnQueenAll" hidden></button>
+      </div>
+      <p class="dim" id="queensNote" hidden></p>
       <p class="flight-yield" id="flightYield"></p>
       <button id="btnFlight" class="danger">Take the Nuptial Flight</button>
     </div>
@@ -642,6 +652,7 @@
     <p id="flightModalDetail"></p>
     <h3>Where she comes down</h3>
     <div id="landOffers" role="radiogroup" aria-label="Where she comes down"></div>
+    <p class="dim" id="landMissed" hidden></p>
     <div class="modal-actions">
       <button id="flightCancel">Cancel</button>
       <button id="flightConfirm" class="danger">Take Flight</button>

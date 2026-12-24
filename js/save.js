@@ -1,5 +1,6 @@
 import { RAID_INTERVAL } from "./raids.js";
 import { cleanLanding } from "./landing.js";
+import { cleanAlates } from "./alates.js";
 
 export const SAVE_KEY = "ants_save_v9";
 export const LEGACY_SAVE_KEYS = ["ants_save_v8", "ants_save_v7", "ants_save_v6", "ants_save_v5", "ants_save_v4", "ants_save_v3", "ants_save_v2", "ants_save_v1"];
@@ -268,6 +269,11 @@ export function applySave(game, fresh, data) {
   game.landing = cleanLanding(data.landing);
   if (Array.isArray(game.nests)) {
     for (const n of game.nests) if (n && typeof n === "object") n.landing = cleanLanding(n.landing);
+  }
+  // ...and the same for its winged queens; a save from before them has none
+  game.alates = cleanAlates(data.alates);
+  if (Array.isArray(game.nests)) {
+    for (const n of game.nests) if (n && typeof n === "object") n.alates = cleanAlates(n.alates);
   }
   game.challenge = data.challenge || null;
   game.challenges = Object.assign({}, data.challenges || {});

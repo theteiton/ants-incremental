@@ -3,11 +3,12 @@
 // only shows them, and the one button it has presses what the Dig tab already
 // offers.
 
-import { game, landingOffers, setEntrance } from "./game.js";
+import { game, flightLands, landingOffers, queenSpace, setEntrance } from "./game.js";
 import { fmt, fmtTime } from "./panels.js";
 import { digBarred, digUnlocked, entranceClosed, roomCost, roomOpen, LAYER_CM, ROOM_KINDS } from "./dig.js";
 import { AREAS, CELLS, newBoard, bossesLeft, heldCells, huntUnlocked } from "./hunt.js";
 import { POOLS, runRoster } from "./bestiary.js";
+import { NANITIC_GENERATION } from "./ants.js";
 import { FARM, HILLS, RIVER, habitatOf, nextSpaceAt, offerRng, roomsCut, roomSpaces, spacesFree } from "./landing.js";
 
 const el = id => document.getElementById(id);
@@ -75,7 +76,8 @@ export function offerLands() {
   box.replaceChildren();
   const tier = (game.hunt && game.hunt.tier) || 0;
   const cards = [];
-  for (const offer of landingOffers()) {
+  const places = flightLands();
+  for (const { offer, queens } of places) {
     const facts = landFacts(offer, tier);
     const card = document.createElement("button");
     card.className = "land-offer";
@@ -83,6 +85,10 @@ export function offerLands() {
     card.setAttribute("aria-checked", "false");
     const lines = [["b", LAND_NAMES[offer.habitat]], ["span", LAND_RULES[offer.habitat].cost()],
       ["span", LAND_RULES[offer.habitat].gain()], ["i", facts.ground + " " + facts.beasts]];
+    if (queens > 1) {
+      lines.splice(1, 0, ["em", fmt(queens) + " queens come down here together: " + fmt(queens) +
+        " times the reserves and wings, and " + fmt(NANITIC_GENERATION * queens) + " founding workers in place of " + NANITIC_GENERATION + "."]);
+    }
     if (offer.habitat !== "farmland" && digBarred(game)) {
       lines.push(["i", offer.habitat === "hills"
         ? "A column on the march digs no nest, so the rock changes nothing for her."
@@ -108,6 +114,12 @@ export function offerLands() {
   }
   el("flightConfirm").disabled = true;
   setText(el("flightConfirm"), "Pick a place first");
+  // somewhere else was in reach, and it takes another queen to find it
+  const missed = landingOffers().length - places.length;
+  setHidden(el("landMissed"), missed < 1);
+  setText(el("landMissed"), "No queen found the " + (missed === 1 ? "third place" : "other " + missed + " places") + " this time." +
+    (queenSpace() > 0 ? " Cancel and raise another, and she may." : ""));
+  if (cards.length === 1) cards[0].card.onclick();
 }
 
 // ------------------------------------------------------------------- the strip

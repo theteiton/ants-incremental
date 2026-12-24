@@ -10,7 +10,7 @@ import {
   broodCapacity,
   broodCount,
   touchBrood,
-  NANITIC_GENERATION,
+  foundingGeneration,
   capPerExcavator,
   foodCap,
   offlineCapSeconds,
@@ -153,6 +153,8 @@ import { initHunt, huntTick, huntUnlocked, marchTick, mergeTier, heldCells,
 import { openLevels } from "./worldmap.js";
 import { cleanLanding, habitatOf, LAND_WORDS, landAt, landTick, landingOffers as offersFor, landSpawnMult, landSurfaceMult,
   onLand } from "./landing.js";
+import { alatesTick, cleanAlates, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
+  queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
 import { territoryTick, territoryOpen } from "./territory.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
@@ -209,6 +211,8 @@ function blankGame() {
       gallery: 0, brood: 0 },
     // where she came down, and what that land is doing (landing.js)
     landing: cleanLanding(null),
+    // the winged queens raised for the next flight (alates.js)
+    alates: cleanAlates(null),
     trophies: {},
     trophyKills: {},
     ants: { nanitic: 0, forager: 0, bigforager: 0, excavator: 0, digger: 0, nurse: 0, soldier: 0, scout: 0,
@@ -319,6 +323,8 @@ export const CHRONICLE_EVENTS = {
   bud: e => "A daughter walked out with " + (e.b || 0) + " workers and founded a " +
     "nest of her own, carrying " + e.a + ".",
   land: e => "The queen came down " + (LAND_WORDS[e.a] || "somewhere new") + ".",
+  queens: e => e.a + " queens came down together and raised their first workers side by side. " +
+    "Those are grown now, and one queen is left.",
   note: e => e.a
 };
 
@@ -369,7 +375,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "bigForagers",
   "upgrades", "runTime", "run", "hunt", "wings", "wingStrip", "wingsShed",
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "foragersSinceBig", "nextCaste", "traits",
-  "lastRaid", "rallyUntil", "rallyReadyAt", "dig", "landing"];
+  "lastRaid", "rallyUntil", "rallyReadyAt", "dig", "landing", "alates"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -496,8 +502,8 @@ export function inheritableTraits() {
 export function shedWings() {
   if (game.wingsShed) return false;
   game.wingsShed = true;
-  game.reserves = QUEEN_RESERVES + prestigeStartingReserves(game);
-  game.wings = WING_COUNT;
+  game.reserves = (QUEEN_RESERVES + prestigeStartingReserves(game)) * foundingQueens(game);
+  game.wings = WING_COUNT * foundingQueens(game);
   return true;
 }
 
@@ -780,6 +786,10 @@ export const ASSISTANT_STEPS = [
     when: () => canLay(autoCaste()) && game.eggs.length < broodCapacity(game),
     text: () => "There is room in the brood and food for another egg.",
     act: () => layEgg(autoCaste()), label: () => "Lay a " + (CASTES[autoCaste()] || {}).name },
+  { id: "queens",
+    when: () => queenSpace() > 0 && queensReady(game) + queensGrowing(game) === 0,
+    text: () => "The colony is large enough to raise winged queens. The nuptial flight needs at least one.",
+    act: () => raiseQueens(1) > 0, label: "Raise a winged queen" },
   { id: "flight",
     when: () => flightReady(),
     text: () => "She can take the nuptial flight whenever you are ready. The colony begins again, " +
@@ -1032,7 +1042,7 @@ export function pendingByCaste() {
   // exactly, which the brood tally already has counted -- so an established
   // colony does not walk its queue again. Measured at 208,000 eggs this call
   // alone cost 4.25ms a frame.
-  if (game.emerged >= NANITIC_GENERATION && !callowActive(game)) {
+  if (game.emerged >= foundingGeneration(game) && !callowActive(game)) {
     const out = {};
     for (const caste of Object.keys(CASTES)) {
       const n = broodCount(game, caste);
@@ -1320,7 +1330,23 @@ export function openHunt() {
 }
 
 export function flightReady() {
-  return !challengeActive(game) && population(game) >= flightGate(game);
+  return !challengeActive(game) && population(game) >= flightGate(game) && queensReady(game) > 0;
+}
+
+// Winged queens (alates.js). Never in a trial, where nobody can fly.
+export function queenSpace() {
+  if (challengeActive(game) || !game.wingsShed) return 0;
+  return Math.max(0, queenRoom(population(game), flightGate(game)) - queensReady(game) - queensGrowing(game));
+}
+
+export function raiseQueens(count) {
+  const n = raise(game, Math.min(count, queenSpace()), population(game), flightGate(game));
+  if (n) save();
+  return n;
+}
+
+export function flightLands() {
+  return flightPlaces(game);
 }
 
 export function flightReward() {
@@ -1364,7 +1390,9 @@ export function doFlight(offer) {
   flown[line] = (flown[line] || 0) + 1;
   game.stats.speciesFlights = flown;
 
+  const together = queensAt(game, offer);
   refoundColony(null, true, offer);
+  foundTogether(game, together);
   if (habitatOf(game)) chronicle("land", habitatOf(game));
   return earned;
 }
@@ -1701,6 +1729,7 @@ export function tick(dt, background) {
   }
 
   const rate = hatchRate(game);
+  alatesTick(game, dt, rate);
   const tended = broodCapacity(game);
   // What one larva eats across the whole of its larval stage. Camponotus
   // recycles nitrogen so it costs less; Atta's Gongylidia pays it outright.
@@ -1721,6 +1750,7 @@ export function tick(dt, background) {
   // every tended egg: at a million ants the brood runs to hundreds of
   // thousands, so a function call per egg is milliseconds of the frame.
   const allFounders = callowActive(game);
+  const generation = foundingGeneration(game);
   const larvaFrom = LARVA_FROM * EGG_TIME;
   const larvaTo = LARVA_TO * EGG_TIME;
   const fedGain = FED_EGG_SPEED - 1;
@@ -1730,7 +1760,7 @@ export function tick(dt, background) {
     // game.emerged is read live, not hoisted: it rises as eggs hatch inside
     // this very loop, and in the founding phase that is what decides whether
     // the next one out is a nanitic
-    const founding = allFounders || game.emerged + i < NANITIC_GENERATION;
+    const founding = allFounders || game.emerged + i < generation;
     // A part-fed larva develops part-way between the two speeds rather than
     // falling off a cliff, so a colony that runs short of protein slows down
     // instead of stopping -- the same rule the old lump payment followed, made
@@ -1756,7 +1786,7 @@ export function tick(dt, background) {
       }
     }
     if (egg.progress >= EGG_TIME) {
-      const caste = allFounders || game.emerged < NANITIC_GENERATION
+      const caste = allFounders || game.emerged < generation
         ? "nanitic" : egg.caste;
       if (caste === "forager" && rollBigForager()) {
         game.ants.bigforager++;
@@ -1786,6 +1816,9 @@ export function tick(dt, background) {
     for (let i = limit; i < game.eggs.length; i++) game.eggs[write++] = game.eggs[i];
     game.eggs.length = write;
     touchBrood();
+    if (foundingQueens(game) > 1 && game.emerged >= generation) {
+      chronicle("queens", settleFounders(game));
+    }
   }
 
   // The ground around the nest. Monsters appear on the rim and walk inward,

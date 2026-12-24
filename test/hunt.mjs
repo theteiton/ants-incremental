@@ -1,4 +1,4 @@
-import { A, R, game, seed, reset, grantAllLineage, play } from "./harness.mjs";
+import { A, R, game, seed, reset, giveQueen, grantAllLineage, play } from "./harness.mjs";
 const G = await import("../js/game.js");
 const H = await import("../js/hunt.js");
 const T = await import("../js/trophies.js");
@@ -113,6 +113,7 @@ game.trophyKills = { aardvark: 40 };
 game.hunt = { cells: H.newBoard(), tier: 4, open: true, marches: [], spawnTimer: 1, advanceTimer: 1 };
 game.hunt.cells[0].held = true;
 while (A.population(game) < 1000) play(60, { hand: true });
+giveQueen();
 G.doFlight();
 console.log("");
 console.log("  after a flight: trophies kept " + (T.trophyGrade(game, "aardvark") === 3) +

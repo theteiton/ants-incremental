@@ -1,0 +1,100 @@
+// The winged queens on the Nuptial tab: how many are ready, where each picked,
+// what is growing, and the two buttons that raise more. Rules in alates.js.
+
+import { game, flightLands, flightGate, queenSpace, raiseQueens } from "./game.js";
+import { fmt, fmtTime } from "./panels.js";
+import { hatchRate, population } from "./ants.js";
+import { challengeActive } from "./challenges.js";
+import { LAND_NAMES } from "./landingui.js";
+import { QUEENS, nextQueenAt, nextQueenProtein, queenProtein, queenRoom, queensFrom, queensGrowing, queensReady } from "./alates.js";
+
+const el = id => document.getElementById(id);
+const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
+const setHidden = (node, hidden) => { if (node && node.hidden !== hidden) node.hidden = hidden; };
+const queens = n => fmt(n) + (n === 1 ? " winged queen" : " winged queens");
+
+export function placeText(place) {
+  return LAND_NAMES[place.offer.habitat] + (place.queens > 1 ? " (" + place.queens + " together)" : "");
+}
+
+// the dot on the tab: the colony could be raising a queen and has none at all
+export function queensWanted() {
+  return queenSpace() > 0 && queensReady(game) + queensGrowing(game) === 0 ? 1 : 0;
+}
+
+// what stands between the colony and the flight when it is not its size
+export function noQueenText() {
+  if (challengeActive(game) || population(game) < flightGate(game) || queensReady(game) > 0) return "";
+  return "The colony is large enough (" + fmt(population(game)) + " ants), but nobody has wings yet. " +
+    (queensGrowing(game) ? "Wait for the first winged queen." : "Raise a winged queen first.");
+}
+
+function eats(count) {
+  let total = 0;
+  const have = queensReady(game) + queensGrowing(game);
+  for (let i = 0; i < count; i++) total += queenProtein(have + i);
+  return total;
+}
+
+const rows = [];
+
+function renderGrowing() {
+  const box = el("queensGrowing");
+  const list = (game.alates && game.alates.growing) || [];
+  while (rows.length < list.length) {
+    const row = document.createElement("div");
+    row.className = "queen-row";
+    const name = document.createElement("span");
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    const fill = document.createElement("i");
+    bar.appendChild(fill);
+    row.appendChild(name);
+    row.appendChild(bar);
+    box.appendChild(row);
+    rows.push({ row, name, fill });
+  }
+  const rate = Math.max(1e-9, hatchRate(game));
+  rows.forEach((r, i) => {
+    const q = list[i];
+    setHidden(r.row, !q);
+    if (!q) return;
+    const share = Math.min(1, q.p / QUEENS.time);
+    const left = (QUEENS.time - q.p) / rate;
+    setText(r.name, "Growing, " + Math.floor(share * 100) + "%. Wings in " + fmtTime(left) + " if she is fed.");
+    r.fill.style.width = (share * 100).toFixed(1) + "%";
+  });
+}
+
+export function renderQueens() {
+  const pop = population(game);
+  const gate = flightGate(game);
+  const ready = queensReady(game);
+  const growing = queensGrowing(game);
+  const barred = challengeActive(game);
+  const space = queenSpace();
+  const room = queenRoom(pop, gate);
+  const open = !barred && (room > 0 || ready + growing > 0);
+  setText(el("queensState"), barred ? "Nobody can fly out of a trial, so no queens are raised here."
+    : !open ? "At " + fmt(queensFrom(gate)) + " ants the colony can raise winged queens. The flight needs at least one."
+    : ready ? queens(ready) + " ready: " + flightLands().map(placeText).join(", ") + "."
+      : growing ? "None has her wings yet." : "None yet. The flight needs at least one.");
+  renderGrowing();
+  setHidden(el("queensControls"), !open);
+  setHidden(el("queensNote"), !open);
+  if (!open) return;
+  el("btnQueen").disabled = space < 1;
+  setHidden(el("btnQueenAll"), space < 2);
+  setText(el("btnQueenAll"), "Raise " + fmt(space));
+  const next = nextQueenProtein(game);
+  setText(el("queensNote"), (space > 0
+    ? "Room for " + fmt(space) + " more. " + (space > 1 ? fmt(space) + " eat " + fmt(eats(space)) + " protein" : "She eats " + fmt(next) + " protein") +
+      ", ahead of the brood, and each takes a tenth of the brood room while she grows. Without protein she grows four times slower."
+    : "No room for more until " + fmt(nextQueenAt(pop, gate)) + " ants.") +
+    " The first two always pick different places. Each one after that finds a new place or joins a sister, and sisters found the next nest together.");
+}
+
+export function buildQueens() {
+  el("btnQueen").onclick = () => { raiseQueens(1); renderQueens(); };
+  el("btnQueenAll").onclick = () => { raiseQueens(queenSpace()); renderQueens(); };
+}

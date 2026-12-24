@@ -7,6 +7,7 @@ import { sealedActive } from "./challenges.js";
 import { nomadic } from "./matriline.js";
 import { nestFlooded, landDigSpeed, landExtraCrew, landFindMult, landMineMult, landRoomCostMult,
   landSurfaceMult, spacesFree } from "./landing.js";
+import { foundingQueens } from "./alates.js";
 
 // The shaft. Diggers, a caste of their own, dig straight down and mine, and whatever the ground holds turns up as they go: seeds, roots,
 // grubs, water, fungus, a chamber nobody is using, now and then something very
@@ -189,7 +190,8 @@ export function digMining(game) {
 export function layRate(game) {
   if (digBarred(game)) return Infinity;
   const n = (game.dig && game.dig.royal) || 0;
-  return LAY_BASE * Math.pow(2, n) * (1 + effectTotal(game, "layRate"));
+  // queens who came down together all lay, until the founding generation is grown
+  return LAY_BASE * Math.pow(2, n) * (1 + effectTotal(game, "layRate")) * foundingQueens(game);
 }
 
 export function layStore(game) {

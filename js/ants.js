@@ -1,5 +1,6 @@
 import { traitFood, traitCap, traitBrood, traitEgg } from "./supercolony.js";
 import { landHatchMult } from "./landing.js";
+import { foundingQueens, queenBroodMult } from "./alates.js";
 import { digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
   roomPopCap, roomBroodCap } from "./dig.js";
 import {
@@ -179,6 +180,10 @@ export function soldierCount(game) {
 }
 
 export const NANITIC_GENERATION = 4;
+// four for each queen that founded the nest (alates.js)
+export function foundingGeneration(game) {
+  return NANITIC_GENERATION * foundingQueens(game);
+}
 export const EGG_TIME = 24;
 
 // The brood is a nursery, not a queue. A real ant develops through three
@@ -1148,14 +1153,17 @@ export function slotsPerNurse(game) {
 export function broodCapacity(game) {
   const nestBroodTrait = traitBrood(game);
   const raw = nestBroodTrait + (Math.max(1, Math.floor(
-    (BASE_BROOD_SLOTS + prestigeBroodSlots(game) + sumEffect(game, "broodSlots") +
+    // each queen of a shared founding tends her own first brood
+    (BASE_BROOD_SLOTS * foundingQueens(game) + prestigeBroodSlots(game) + sumEffect(game, "broodSlots") +
       slotsPerNurse(game) * game.ants.nurse +
       slotsPerNanitic(game) * game.ants.nanitic * masteryNanitic(game) +
       speciesBroodAdd(game) + instinctBrood(game)) *
     masteryBrood(game) * territoryBrood(game) * trophyBrood(game) * digBroodMult(game)
   )));
   // the brood rooms the colony has built cap how many develop at once (dig.js)
-  return nomadic(game) ? raw : Math.min(raw, roomBroodCap(game));
+  const held = nomadic(game) ? raw : Math.min(raw, roomBroodCap(game));
+  // winged queens take room from the workers' brood while they grow
+  return Math.max(1, Math.floor(held * queenBroodMult(game)));
 }
 
 export function incubationTime(game) {
@@ -1331,10 +1339,10 @@ export function emergingCaste(game, egg, queuePosition) {
   // in the Nanitic Line every daughter is a founder, whatever was laid
   if (callowActive(game)) return "nanitic";
   const before = game.emerged + (queuePosition || 0);
-  return before < NANITIC_GENERATION ? "nanitic" : egg.caste;
+  return before < foundingGeneration(game) ? "nanitic" : egg.caste;
 }
 
 export function nextEggCaste(game) {
   if (callowActive(game)) return "nanitic";
-  return game.emerged + game.eggs.length < NANITIC_GENERATION ? "nanitic" : game.nextCaste;
+  return game.emerged + game.eggs.length < foundingGeneration(game) ? "nanitic" : game.nextCaste;
 }

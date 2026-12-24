@@ -59,6 +59,8 @@ until("64", () => pop() >= 64, 3600);
 snap("04-nurses-64.json", "4. 64 ants: Nurses open", "Gate: Nurses.", () => A.isUnlocked(game, "nurse"));
 until("256", () => pop() >= 256 && H.huntUnlocked(game), 4 * 3600);
 snap("05-soldiers-256.json", "5. 256 ants: Soldiers, raids, Hunt board", "Gate: Soldiers, raids and the Hunt board open.", () => A.isUnlocked(game, "soldier") && H.huntUnlocked(game));
+until("500", () => G.queenSpace() > 0, 6 * 3600);
+G.raiseQueens(3);
 until("1000", () => G.flightReady(), 6 * 3600);
 snap("06-flight-ready.json", "6. 1,000 ants: Nuptial flight ready", "Gate: the first flight. Not taken.", () => G.flightReady());
 G.doFlight();
