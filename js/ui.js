@@ -3838,7 +3838,7 @@ function buildReadoutHelp() {
     if (node) watch(node.closest(".readout") || node, { title, body, note, warn: false });
   }
   watch(el("queenPanel"), {
-    title: "The queen", body: "One queen per colony, always.",
+    title: "The queen", body: "One queen to a colony, once its first workers are grown.",
     note: () => game.wingsShed
       ? "She will never fly again. Everything the colony becomes comes out of her."
       : "She has landed and shed nothing yet. The first click is hers.",
