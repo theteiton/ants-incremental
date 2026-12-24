@@ -60,6 +60,8 @@ until("64", () => pop() >= 64, 3600);
 snap("04-nurses-64.json", "4. 64 ants: Nurses open", "Gate: Nurses.", () => A.isUnlocked(game, "nurse"));
 until("256", () => pop() >= 256 && H.huntUnlocked(game), 4 * 3600);
 snap("05-soldiers-256.json", "5. 256 ants: Soldiers, raids, Hunt board", "Gate: Soldiers, raids and the Hunt board open.", () => A.isUnlocked(game, "soldier") && H.huntUnlocked(game));
+until("500", () => G.queenSpace() > 0, 6 * 3600);
+G.raiseQueens(3);
 until("1000", () => G.flightReady(), 6 * 3600);
 snap("06-flight-ready.json", "6. 1,000 ants: Nuptial flight ready", "Gate: the first flight. Not taken.", () => G.flightReady());
 G.doFlight();
@@ -213,6 +215,15 @@ LA.landAt(game, G.landingOffers().find(o => o.habitat === "river"), true);
   if (r.problems.length) throw new Error("five ideas: " + r.problems[0]);
 }
 snap("21-all-five-ideas.json", "21. River bank, a fork, visitors and the neighbour", "CRAFTED lineage and landing, then played. The river rises within a few minutes, the shaft waits at a fork, visitors wait at the entrance and the neighbour stands in the Territory.", () => LA.habitatOf(game) === "river" && !!FO.currentFork(game) && EV.waitingEvents(game).length >= 2);
+
+// ---- winged queens: save 6 with three ready, two of them bound for one place
+reset();
+seed(6);
+S.stashSave(JSON.parse(readFileSync(OUT + "06-flight-ready.json", "utf8")));
+G.load();
+G.landingOffers();
+game.alates.ready = ["river", "hills", "river"];
+snap("22-winged-queens.json", "22. Winged queens ready", "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown.", () => G.flightReady() && G.flightLands().some(p => p.queens === 2));
 
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 

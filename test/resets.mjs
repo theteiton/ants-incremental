@@ -1,4 +1,4 @@
-import { A, game, seed, reset, grantAllLineage, play } from "./harness.mjs";
+import { A, game, seed, reset, giveQueen, grantAllLineage, play } from "./harness.mjs";
 const G = await import("../js/game.js");
 const H = await import("../js/hunt.js");
 const T = await import("../js/trophies.js");
@@ -35,7 +35,7 @@ function deepColony() {
 }
 
 const CASES = [
-  ["nuptial flight", () => G.doFlight(), true],
+  ["nuptial flight", () => { giveQueen(); G.doFlight(); }, true],
   ["matriline reset", () => G.doMatrilineReset("solenopsis"), false],
   ["entering a trial", () => G.enterChallenge("drought"), false],
   ["abandoning a trial", () => { G.enterChallenge("drought"); G.abandonChallenge(); }, false]

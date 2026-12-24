@@ -4,7 +4,7 @@ import { raidsUnlocked, raidsSeen } from "./raids.js";
 import { challengesUnlocked, challengeLevelsTotal, bestTrialLevel } from "./challenges.js";
 import { SPECIES, currentSpecies, speciesFinished, matrilineVisible, matrilineCount,
   gardenActive, haplotype } from "./matriline.js";
-import { prestigeUpgradeOwned, PRESTIGE_UPGRADES } from "./prestige.js";
+import { prestigeUpgradeOwned, PRESTIGE_UPGRADES, PRESTIGE_UNLOCK } from "./prestige.js";
 import { BROOD_STAGES } from "./ants.js";
 import { nests as nestList, INHERIT_WIDTH, nestTraits } from "./supercolony.js";
 import { huntUnlocked, heldCells, HOME_GROUND, AREAS, CELLS, RINGS, TIER_YIELD,
@@ -12,6 +12,7 @@ import { huntUnlocked, heldCells, HOME_GROUND, AREAS, CELLS, RINGS, TIER_YIELD,
 import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
 import { MONSTERS, BANDS } from "./bestiary.js";
 import { digUnlocked, closeResearchReady } from "./dig.js";
+import { QUEENS, foundingQueens, queensFrom, queensGrowing, queensReady } from "./alates.js";
 import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
 import { foe } from "./rival.js";
 
@@ -275,9 +276,21 @@ export const LIBRARY = [
     done: game => (game.prestige.flightsTaken || 0) > 0,
     full: "It pays Royal Jelly based on the colony standing at the moment of the flight, so pushing further genuinely pays more. Food, ants, brood, bought adaptations and the raid record all reset; achievements, peaks, jelly and the Royal Lineage do not." },
 
+  { id: "queens", group: "prestige", term: "Winged queens",
+    known: game => runPeakCount(game, "population") >= queensFrom(PRESTIGE_UNLOCK) || queensReady(game) + queensGrowing(game) > 0,
+    short: "The flight needs at least one, and the colony raises them on the Nuptial tab from half the flight's size on.",
+    done: game => queensReady(game) > 0,
+    full: "A larva becomes a queen by being fed far past what a worker gets. Each eats protein ahead of the brood and takes a tenth of the brood room while she grows. There is room for " + QUEENS.room + ", and for one more each time the colony doubles past the flight's size; from the fourth on, each eats twice what the last did. Those not used are gone with the colony, and entering a trial loses them too." },
+
+  { id: "sisters", group: "prestige", term: "Founding together",
+    known: game => queensReady(game) > 1 || foundingQueens(game) > 1,
+    short: "Queens who picked the same landing place found the next nest side by side.",
+    done: game => foundingQueens(game) > 1,
+    full: "Each brings her own reserves and wings, lays her own eggs and raises her own first four workers, so the nest is on its feet sooner. It does not last. When those workers are grown only one queen is left, and that is what happens in real founding groups too: queens of several species share the first weeks, and the workers or the queens themselves end it." },
+
   { id: "landing", group: "prestige", term: "Where she lands",
     known: game => runPeakCount(game, "population") >= 1000 || habitatOf(game) !== null,
-    short: "At each nuptial flight the queen is offered three places to come down, and each kind of land has one rule of its own.",
+    short: "Every nuptial flight has three places to come down, and the winged queens find them. Each kind of land has one rule of its own.",
     done: game => habitatOf(game) !== null,
     full: "Each offer is a real land, already rolled, so what is said about its ground and its creatures is what will be there. The three stay the same until she flies. The rule lasts as long as the colony does, and the line at the top of the page says what the land is doing. The first colony, a trial and the start of a new matriline stand on ordinary land with no rule." },
 
@@ -500,7 +513,8 @@ export function libraryUnread(game) {
 export const UPDATES = [
   { version: "0.4.2.0", name: "New ground",
     changes: [
-      "She chooses where to land. Every nuptial flight offers three places: a river bank that floods, hills where every room needs space cut in the rock, and farmland under the plough.",
+      "The queen chooses where to land. There are three kinds of place: a river bank that floods, hills where every room needs space cut in the rock, and farmland under the plough.",
+      "The nuptial flight needs a winged queen. The colony raises them on the Nuptial tab from 500 ants on, and each finds one of the places. Queens who found the same one start the next nest together.",
       "Something at the entrance. From 64 ants on, about every eleven minutes something turns up at the nest and the colony picks one of two answers. Fourteen kinds, no timers: up to three wait until you answer, and the chronicle remembers what you did.",
       "From 2 m down the shaft forks. You pick one of two ways, and each ends at a place the colony keeps: a stream, a root hall, an old nest, old workings, a cavern or a termite war.",
       "The Territory has a neighbour. One named colony grows, takes ground, gathers columns where you can see them and remembers being robbed.",

@@ -11,7 +11,7 @@ import {
   incubationTime,
   naniticLifespan,
   nextEggCaste,
-  NANITIC_GENERATION,
+  foundingGeneration,
   eggCost,
   foodPerSecond,
   isUnlocked,
@@ -209,6 +209,8 @@ import { drawSprite, spriteFor } from "./sprites.js";
 import { buildEvents, closeEvent, eventsWaiting, renderEvents } from "./eventsui.js";
 import { drawNest } from "./nestmap.js";
 import { offerLands, pickedLand, renderLand } from "./landingui.js";
+import { buildQueens, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
+import { foundingQueens, queensFrom, queensReady } from "./alates.js";
 import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew } from "./landing.js";
 import { buildForks, renderForks, nestHeight, wayText } from "./forksui.js";
 import { deepProtein, deepWaiting, fishers, nextLayerWork } from "./forks.js";
@@ -334,7 +336,8 @@ function renderQueen() {
   el("queenTitle").textContent = queenTitle();
   if (game.emerged === 0) {
     el("queenText").textContent =
-      "Her wing muscles are being metabolised into eggs. The first " + NANITIC_GENERATION +
+      (foundingQueens(game) > 1 ? foundingQueens(game) + " queens came down together, and their wing muscles are" : "Her wing muscles are") +
+      " being metabolised into eggs. The first " + foundingGeneration(game) +
       " workers will emerge as undersized nanitics whatever caste is chosen — nothing else will feed this brood.";
   } else if (game.ants.nanitic > 0) {
     const span = naniticLifespan(game);
@@ -364,6 +367,8 @@ const MILESTONES = [
     text: "Nurses, who tend the brood so more eggs develop at once." },
   { at: CASTES.soldier.unlockAt,
     text: "Soldiers — and the first monster at the gate." },
+  { at: queensFrom(PRESTIGE_UNLOCK),
+    text: "Winged queens, who are raised for the nuptial flight." },
   { at: PRESTIGE_UNLOCK,
     text: "the Nuptial Flight: she takes wing, and the colony begins again on Royal Jelly." }
 ];
@@ -401,7 +406,8 @@ function milestoneText() {
   const reach = runPeakCount(game, "population");
   const gate = flightGate(game);
   const next = MILESTONES
-    .map(m => m.at === PRESTIGE_UNLOCK ? { at: gate, text: m.text } : m)
+    .map(m => m.at === PRESTIGE_UNLOCK ? { at: gate, text: m.text }
+      : m.at === queensFrom(PRESTIGE_UNLOCK) ? { at: queensFrom(gate), text: m.text } : m)
     .find(milestone => reach < milestone.at);
   if (next) {
     return "Next milestone at " + fmt(next.at) + " ants — " + next.text +
@@ -409,7 +415,8 @@ function milestoneText() {
   }
   const lineage = PRESTIGE_UPGRADES.filter(u => prestigeUpgradeOwned(game, u)).length;
   if (lineage < PRESTIGE_UPGRADES.length) {
-    return "The flight is open. Next is the Royal Lineage — " + lineage + " of " +
+    return (queensReady(game) ? "The flight is open." : "The colony is large enough to fly, once a winged queen is raised on the Nuptial tab.") +
+      " Next is the Royal Lineage — " + lineage + " of " +
       PRESTIGE_UPGRADES.length + " adaptations bought, and the last of them opens the Trials.";
   }
   // only before the first matriline: once a line has begun, the gate is for
@@ -2128,7 +2135,7 @@ function raidWho(last) {
 
 function prestigeUnlocked(game) {
   const p = game.prestige || {};
-  return Math.max(game.peakPopulation || 0, population(game)) >= PRESTIGE_UNLOCK ||
+  return Math.max(game.peakPopulation || 0, population(game)) >= queensFrom(flightGate(game)) ||
     (p.flightsTaken || 0) > 0 || (p.royalJellyTotal || 0) > 0;
 }
 
@@ -2259,7 +2266,7 @@ function renderBadges() {
   setBadge("badge-ants", eventsWaiting());
   setBadge("badge-upgrades", activeTab === "upgrades" ? 0 : upgrades);
   setBadge("badge-achievements", activeTab === "achievements" ? 0 : achievements);
-  setBadge("badge-prestige", activeTab === "prestige" ? 0 : prestige);
+  setBadge("badge-prestige", activeTab === "prestige" ? 0 : prestige + queensWanted());
   // A first colony opened on "Library 12" before the queen had done anything.
   // The entries are still there; the count waits for the first workers.
   const settled = game.emerged > 0 || (game.prestige && game.prestige.flightsTaken || 0) > 0;
@@ -2297,6 +2304,7 @@ function buildPrestige(onChange) {
     list.appendChild(card);
   });
 
+  buildQueens();
   el("btnFlight").onclick = () => {
     if (!flightReady()) return;
     const earned = flightReward();
@@ -2328,6 +2336,7 @@ function renderPrestige() {
   const ready = flightReady();
   const projected = flightReward();
   el("btnFlight").disabled = !ready;
+  renderQueens();
   const perHour = jellyPerHour(projected, game.runTime || 0);
   // the gate, not the flat figure: a species with a hard ceiling is held to half
   // of it, and a tab saying 1,000 while the button unlocks at 700 is worse than
@@ -2340,7 +2349,7 @@ function renderPrestige() {
     : activeChallenge(game)
       ? "The queen cannot fly out of a trial. Claim or abandon " +
         activeChallenge(game).name + " on the Trials tab first."
-      : "Colony needs " + fmt(gate) + " ants to take flight (currently " + fmt(pop) + ").";
+      : noQueenText() || "Colony needs " + fmt(gate) + " ants to take flight (currently " + fmt(pop) + ").";
 
   // the tree is finite, and running out of it should read as the edge of what
   // is built rather than as something broken

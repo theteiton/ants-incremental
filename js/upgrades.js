@@ -82,6 +82,7 @@ import { buyUpgrade, game, markSeen, setSetting } from "./game.js";
 import { fmt, setText, fmtFactor, watch } from "./panels.js";
 import { renderInstincts } from "./achievements.js";
 import { rootFood, rootWorkers } from "./forks.js";
+import { queenBroodMult } from "./alates.js";
 import { diggers, digMining, digFoodMult, entranceClosed, surfaceMult } from "./dig.js";
 import { eventFoodMult } from "./events.js";
 
@@ -341,7 +342,8 @@ function broodFormula(game) {
     row("+ per nurse", f(slotsPerNurse(game))),
     row("× nurses", fmt(game.ants.nurse)),
     game.ants.nanitic > 0 && row("+ founders", fmt(game.ants.nanitic) +
-      " × " + f(slotsPerNanitic(game)))
+      " × " + f(slotsPerNanitic(game))),
+    queenBroodMult(game) < 1 && row("× winged queens growing", "×" + f(queenBroodMult(game)))
   ]);
 }
 

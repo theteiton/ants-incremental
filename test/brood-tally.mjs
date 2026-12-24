@@ -70,6 +70,7 @@ console.log("  across a hard reset and an import:      ", bad.length ? "MISMATCH
 
 // a flight and a matriline reset both refound the colony
 G.game.ants.forager += 2000;
+G.game.alates.ready.push("river");
 if (G.flightReady()) G.doFlight();
 assertTally("after a flight");
 G.game.stats.challengeLevels = 30;
