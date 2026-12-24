@@ -230,6 +230,7 @@ import { territoryOpen, territory, reachable, targetPower, offence, patrolDefenc
   heldCount, nestsTaken, nextTarget, setTerritoryPick, setTerritoryAuto,
   territoryHuntMult, sprayCut, sortieWait, RIVAL_RAID_SECONDS, neighbours, touchesHome,
   BATTLE_SHOWN } from "./territory.js";
+import { foeMet } from "./rival.js";
 import { renderRival, mountRival, foeLine, foeCellText, foeMapKey, foeAim } from "./rivalui.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower, guardOf, bossesLeft,
   marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
@@ -817,7 +818,9 @@ function anchorsOf(board) {
 function territorySeen(cells) {
   let reach = 2;
   for (const c of cells) if (c.held) reach = Math.max(reach, c.ring + 1);
-  return cells.map(c => c.held || c.foe || c.ring <= reach || touchesHome(c) ||
+  // the neighbour's region stays under fog until the colony stands next to it
+  const met = foeMet(game);
+  return cells.map(c => c.foe ? met : c.held || c.ring <= reach || touchesHome(c) ||
     (c.adj || []).some(j => cells[j] && cells[j].held));
 }
 

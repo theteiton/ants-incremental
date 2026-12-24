@@ -14,7 +14,7 @@ import { MONSTERS, BANDS } from "./bestiary.js";
 import { digUnlocked, closeResearchReady } from "./dig.js";
 import { QUEENS, foundingQueens, queensFrom, queensGrowing, queensReady } from "./alates.js";
 import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
-import { foe } from "./rival.js";
+import { foe, foeMet } from "./rival.js";
 
 // The colony's own record of what the words mean. Raised because a playtester
 // who had reached 187,000 ants said he understood "less than half" of what the
@@ -97,8 +97,8 @@ export const LIBRARY = [
     full: "So a Phorid Fly is a low grade for ever however lucky or persistent you are, and the ladder is climbed by hunting further out rather than by farming what is nearest. A band multiplies what all of its members give, ramping as it fills and reaching its full figure when complete — so filling one pays the whole way rather than only on the last card. What a creature teaches matches what it is: an antlion teaches holding ground, a pangolin teaches armour, a rove beetle teaches how brood care can be fooled." },
 
   { id: "neighbour", group: "hunt", term: "The neighbour",
-    known: game => !!foe(game),
-    short: "One other colony wants the Territory. It has a name, a species, a temper and a size of its own, and it plays on the same ground.",
+    known: game => foeMet(game) || !!(foe(game) && foe(game).serial > 0),
+    short: "One other colony lives in the Territory, in a region of its own, and you meet it when your ground reaches it. It has a name, a species, a temper and a size of its own, and it plays on the same ground.",
     done: game => { const f = foe(game); return !!f && (f.won + f.lost + f.robWait + f.serial > 0 || f.stance === "press"); },
     full: "She grows with the ground she holds, so taking her sectors starves her, and she arms to match your army, but slowly: a colony that has just grown stronger has a while to use it. The more ground she holds the thinner each sector is held. You can see her column gather a minute and a half before it marches, and Patrollers are what meets it. If they look too strong she waits and gathers more, and her own ground is weaker meanwhile. Robbing her stores pays protein and she remembers it. Leave her alone and the grudge fades. While the entrance is closed she never attacks, but she goes on taking empty ground. If her nest falls, all she held stands empty until another queen finds it." },
 
@@ -517,7 +517,7 @@ export const UPDATES = [
       "The nuptial flight needs a winged queen. The colony raises them on the Nuptial tab from 500 ants on, and each finds one of the places. Queens who found the same one start the next nest together.",
       "Something at the entrance. From 64 ants on, about every eleven minutes something turns up at the nest and the colony picks one of two answers. Fourteen kinds, no timers: up to three wait until you answer, and the chronicle remembers what you did.",
       "From 2 m down the shaft forks. You pick one of two ways, and each ends at a place the colony keeps: a stream, a root hall, an old nest, old workings, a cavern or a termite war.",
-      "The Territory has a neighbour. One named colony grows, takes ground, gathers columns where you can see them and remembers being robbed.",
+      "The Territory has a neighbour. One named colony lives in a region of its own out there. Once your ground reaches it, it grows, takes ground, gathers columns where you can see them and remembers being robbed.",
       "The Supercolony has a tab of its own. You choose the ground a daughter lives on and the three traits she carries, and both now count.",
       "Empty ground on the Hunt map can be walked onto, and the top bar shows the next attacker at its full strength."
     ] },

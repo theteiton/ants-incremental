@@ -182,7 +182,7 @@ const train = () => {
   }
 };
 {
-  const met = () => V.foeStands(game) && !!V.foe(game).plan && T.heldCount(game) >= 4;
+  const met = () => V.foeMet(game) && !!V.foe(game).plan && T.heldCount(game) >= 4;
   const r = play(4 * 3600, { hand: true, stop: () => { train(); return met(); } });
   if (!met()) throw new Error("the neighbour never gathered a column");
   if (r.problems.length) throw new Error("neighbour: " + r.problems[0]);
@@ -202,7 +202,7 @@ game.stats.flightsEver = 1;
 game.settings.ratios = { forager: 0, excavator: 0, digger: 15, nurse: 5, soldier: 8 };
 LA.landAt(game, G.landingOffers().find(o => o.habitat === "river"), true);
 {
-  const ready = () => V.foeStands(game) && FO.currentFork(game) && EV.waitingEvents(game).length >= 2 &&
+  const ready = () => V.foeMet(game) && FO.currentFork(game) && EV.waitingEvents(game).length >= 2 &&
     game.landing.phase === "calm" && game.landing.wet === 0 && game.landing.clock < 200 && game.landing.clock > 120;
   const r = play(4 * 3600, { hand: true, stop: () => {
     train();
@@ -215,6 +215,24 @@ LA.landAt(game, G.landingOffers().find(o => o.habitat === "river"), true);
   if (r.problems.length) throw new Error("five ideas: " + r.problems[0]);
 }
 snap("21-all-five-ideas.json", "21. River bank, a fork, visitors and the neighbour", "CRAFTED lineage and landing, then played. The river rises within a few minutes, the shaft waits at a fork, visitors wait at the entrance and the neighbour stands in the Territory.", () => LA.habitatOf(game) === "river" && !!FO.currentFork(game) && EV.waitingEvents(game).length >= 2);
+
+// ---- a push away from the neighbour's region: she is still under fog, and the
+//      sector the column takes within the minute stands next to hers
+reset();
+seed(77);
+grantAllLineage();
+{
+  const near = () => {
+    if (!V.foeStands(game) || V.foeMet(game)) return false;
+    const t = T.territory(game), to = T.nextTarget(game);
+    return to >= 0 && t.sortieTimer < 60 && t.sortieTimer > 40 && T.offence(game) > T.targetPower(game, t.cells[to]) * 1.1 &&
+      T.neighbours(t.cells[to]).some(j => t.cells[j].foe);
+  };
+  const r = play(6 * 3600, { hand: true, stop: () => { train(); return near(); } });
+  if (!near()) throw new Error("the neighbour's region was never one push away");
+  if (r.problems.length) throw new Error("region: " + r.problems[0]);
+}
+snap("23-before-the-neighbour.json", "23. One push from the neighbour's region", "CRAFTED lineage, then played. The next push, within a minute, takes ground beside a region nobody has seen yet.", () => V.foeStands(game) && !V.foeMet(game));
 
 // ---- winged queens: save 6 with three ready, two of them bound for one place
 reset();
