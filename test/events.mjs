@@ -148,6 +148,7 @@ ok(game.raidsWon + game.raidsLost === raids + 1, "nothing followed the colony ho
 ok(!elementFor("eventFight").hidden && /against/.test(elementFor("eventFight").textContent), "the card does not tell the fight");
 G.tick(0.1);
 ok(game.raidsWon + game.raidsLost === raids + 1, "it followed twice");
+ok(E.eventAttackMult(game) === 1, "the next attacker is still the one that followed");
 
 console.log("\n--- failures ---");
 console.log(bad.length ? bad.slice(0, 20).join("\n") : "none");

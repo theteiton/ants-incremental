@@ -128,6 +128,7 @@ function clutchCaste(game) {
 }
 
 const casteWord = (id, n) => ((CASTES[id] || {}).name || id).toLowerCase() + (n === 1 ? "" : "s");
+const minutes = n => n + " minutes";
 const count = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
 
 // ---------------------------------------------------------------- lasting effects
@@ -233,7 +234,8 @@ const FOLLOWED = 2.5;
 // The attack comes in the very next tick. A few seconds' warning would let the
 // entrance be shut in its face, and the food would have cost nothing.
 function attackNow(game) {
-  addEffect(game, { id: "followed", left: 60, attack: FOLLOWED });
+  if (!raidsUnlocked(game)) return;
+  addEffect(game, { id: "followed", left: 1, attack: FOLLOWED, once: true });
   game.raidTimer = 0;
 }
 
@@ -284,7 +286,7 @@ export const EVENTS = [
     story: "A rove beetle has been living on the refuse heap. It begs food from the workers, and it smells of something that makes angry insects forget why they came.",
     fact: (g, f) => entranceClosed(g) ? "The entrance is closed, so nothing is coming to attack." : attackFact(g, f),
     a: { label: "Let it stay",
-      says: (g, f, t) => "For " + t(1080) + ", whatever attacks the nest is 40% weaker, and so is what it leaves behind.",
+      says: (g, f, t) => "For " + minutes(18) + ", whatever attacks the nest is 40% weaker, and so is what it leaves behind.",
       act: g => addEffect(g, { id: "guest", left: 1080, attack: 0.6 }),
       told: "A rove beetle was allowed to stay in the midden." },
     b: { label: "Throw it out",
@@ -312,7 +314,7 @@ export const EVENTS = [
     story: "A forager has carried an aphid home without a scratch on it. It is fat, it is about to give birth, and there are roots down here to put it on.",
     fact: proteinFact,
     a: { label: "Put it on the roots",
-      says: (g, f, t) => "Food ×1.10 for " + t(1200) + ": about +" + f(worth(g, 1.1, 1200)) + " food at today's rate.",
+      says: (g, f, t) => "Food ×1.10 for " + minutes(20) + ": about +" + f(worth(g, 1.1, 1200)) + " food at today's rate.",
       act: g => addEffect(g, { id: "aphid", left: 1200, food: 1.1 }),
       told: "A lost aphid was put out to graze on the roots." },
     b: { label: "Eat it",
@@ -351,20 +353,20 @@ export const EVENTS = [
       told: "Thief ants cut into the brood rooms, and the colony dug them out." },
     b: { label: "Bring the wall down",
       says: (g, f, t) => "+" + f(proteinFor(g, PAY.small)) + " protein. " + (diggers(g) > 0
-        ? "The shaft goes no deeper for " + t(240) + "; mining goes on."
+        ? "The shaft goes no deeper for " + minutes(4) + "; mining goes on."
         : "Nobody is digging, so nothing is held up."),
       act: g => { giveProtein(g, proteinFor(g, PAY.small)); const d = digState(g); d.blocked = Math.max(d.blocked, 240); },
       told: "Thief ants cut into the brood rooms, and the colony brought the wall down on them." } },
 
   { id: "seeds", place: "nest", title: "The seeds are sprouting",
-    story: "Water got into a store, and the seeds in it have started to grow. They will not keep. Chewed for long enough they turn into a soft bread, the best thing a laying queen can be given.",
+    story: "Water got into a store, and the seeds in it have started to grow. They are no good as a store any more. Chewed for long enough they turn into a soft bread, the best thing a laying queen can be given.",
     fact: layFact,
     a: { label: "Eat them now",
       says: (g, f) => "+" + f(foodFor(g, PAY.full)) + " food.",
       act: g => giveFood(g, foodFor(g, PAY.full)),
       told: "A seed store sprouted, and the colony ate it in a day." },
     b: { label: "Chew them into bread for the queen",
-      says: (g, f, t) => "The queen lays twice as fast for " + t(180) + ".",
+      says: (g, f, t) => "The queen lays twice as fast for " + minutes(3) + ".",
       act: g => addEffect(g, { id: "bread", left: 180, lay: 2 }),
       told: "A seed store sprouted, and the colony chewed it into bread for the queen." } },
 
@@ -373,7 +375,7 @@ export const EVENTS = [
     fact: (g, f) => "The brood holds " + count(g.eggs.length, "egg or larva", "eggs and larvae") + ". In store: " +
       f(g.protein) + " protein and " + f(g.food) + " food.",
     a: { label: "Carry it to the larvae",
-      says: (g, f, t) => "Food ×1.15 for " + t(900) + ": about +" + f(worth(g, 1.15, 900)) + " food at today's rate. It eats " +
+      says: (g, f, t) => "Food ×1.15 for " + minutes(15) + ": about +" + f(worth(g, 1.15, 900)) + " food at today's rate. It eats " +
         count(Math.min(g.eggs.length, Math.ceil(g.eggs.length * 0.3)), "egg") + " first.",
       act: g => { loseEggs(g, Math.ceil(g.eggs.length * 0.3)); addEffect(g, { id: "blue", left: 900, food: 1.15 }); },
       told: "A blue butterfly's caterpillar was carried in and raised among the larvae." },
@@ -416,11 +418,11 @@ export const EVENTS = [
     story: "A digger has brought up old pine resin. It keeps rot out of the queen's chamber, and it glues the feet of anything that tries to squeeze through a gate.",
     fact: (g, f) => layFact(g, f) + " " + (entranceClosed(g) ? "The entrance is closed, so nothing is coming to the gate." : attackFact(g, f)),
     a: { label: "Line the queen's chamber",
-      says: (g, f, t) => "The queen lays 25% faster for " + t(600) + ".",
+      says: (g, f, t) => "The queen lays 25% faster for " + minutes(10) + ".",
       act: g => addEffect(g, { id: "lining", left: 600, lay: 1.25 }),
       told: "Old resin was dug up and used to line the queen's chamber." },
     b: { label: "Smear it on the gate",
-      says: (g, f, t) => "For " + t(1080) + ", whatever attacks the nest is 35% weaker, and so is what it leaves behind.",
+      says: (g, f, t) => "For " + minutes(18) + ", whatever attacks the nest is 35% weaker, and so is what it leaves behind.",
       act: g => addEffect(g, { id: "gate", left: 1080, attack: 0.65 }),
       told: "Old resin was dug up and smeared on the gate." } },
 
@@ -431,11 +433,11 @@ export const EVENTS = [
       return "The colony has " + (n ? count(n, "fungus garden") : "no fungus gardens") + ". " + layFact(g, f);
     },
     a: { label: "Spread it on the gardens",
-      says: (g, f, t) => "Food ×" + compost(g).toFixed(2) + " for " + t(900) + ": about +" + f(worth(g, compost(g), 900)) + " food at today's rate. Every fungus garden adds to it.",
+      says: (g, f, t) => "Food ×" + compost(g).toFixed(2) + " for " + minutes(15) + ": about +" + f(worth(g, compost(g), 900)) + " food at today's rate. Every fungus garden adds to it.",
       act: g => addEffect(g, { id: "compost", left: 900, food: compost(g) }),
       told: "The midden was spread on the gardens." },
     b: { label: "Heap it under the queen",
-      says: (g, f, t) => "In the warmth the queen lays 50% faster and the brood develops 30% faster, for " + t(240) + ".",
+      says: (g, f, t) => "In the warmth the queen lays 50% faster and the brood develops 30% faster, for " + minutes(4) + ".",
       act: g => addEffect(g, { id: "warmth", left: 240, lay: 1.5, hatch: 1.3 }),
       told: "The midden was heaped under the queen's chamber to keep it warm." } },
 
@@ -527,7 +529,12 @@ function arrive(game) {
 export function eventTick(game, dt, background) {
   const s = eventState(game);
   if (s.effects.length) {
-    for (const e of s.effects) if (e) e.left -= dt;
+    for (const e of s.effects) {
+      if (!e) continue;
+      // `once` is for the attack about to come, and ends with it
+      if (e.once) e.left = game.raidTimer <= 0 ? 1 : 0;
+      else e.left -= dt;
+    }
     s.effects = s.effects.filter(e => e && e.left > 0);
   }
   if (background || !eventsOpen(game)) {

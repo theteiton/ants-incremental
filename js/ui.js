@@ -31,7 +31,7 @@ import {
 import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
 import { nests as nestList, buddableCells, traitById, INHERIT_WIDTH, TRAITS } from "./supercolony.js";
 import { combatPerCaste, combatPower, hunting, huntRate, inHiding, HIDING_LOSS_STREAK,
-  monsterPower, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
+  attackerPower, monsterPower, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
   currentMonster, monsterById, RAID_DIFFICULTIES, raidDifficulty,
   raidDifficultyUnlocked } from "./raids.js";
@@ -609,7 +609,7 @@ function renderCombatBar() {
   const hidden = inHiding(game);
   const left = raidCountdown(game);
   const defence = combatPower(game);
-  const threat = monsterPower(game);
+  const threat = active ? attackerPower(game) : 0;
   const soon = active && !hidden && left <= RAID_WARNING;
   el("combatGroup").hidden = !active;
   if (!active) return;
@@ -2065,7 +2065,7 @@ function renderRaid() {
   const hidden = inHiding(game);
   const left = raidCountdown(game);
   const defence = combatPower(game);
-  const threat = monsterPower(game);
+  const threat = attackerPower(game);
   el("raidDefence").textContent = fmt(defence);
   el("raidThreat").textContent = fmt(threat);
   el("raidDefence").classList.toggle("losing", defence < threat);
