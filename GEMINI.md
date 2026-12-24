@@ -95,6 +95,7 @@ js/library.js       the lexicon and the player-facing changelog
 js/bestiary.js      the fifty-three creatures, their bands, pools and this run's roster
 js/hunt.js          the board, the march, held ground and the merged tiers
 js/terrain.js       the land under the board: seeded noise, height, relief (from WGS Engine)
+js/superpanel.js    the Supercolony tab: the nests, the ground and trait picker
 js/names.js         each run's tongue and the names of what lives out there (from WGS Engine)
 js/worldmap.js      the wider map: four levels beyond the board, opened by nest size
 js/territory.js     the Territory fights: auto pushes, rival raids, specialists' jobs
@@ -620,13 +621,26 @@ on a held cell, so the map is the cap and the Guard supply sets it: there is no
 `MAX_NESTS` constant. `networkAge()` counts **nest-hours** and buys nothing; it
 matures traits, so time is the mechanic and there is no third tree.
 
-**The Supercolony ships as a skeleton and is gated behind two finished species.**
-The panel founds on the first available cell with the first three traits, and
-**choosing the cell and the three is the actual feature and is not built**. Nests
-are not connected either — no trails, so a specialised nest cannot feed another
-one, which was the whole argument for the layer. The network yield is unmeasured:
-six nests producing is six times the food into one line. None of it affects a
-colony that has not opened it, which is why pacing is untouched.
+**The Supercolony tab and its two choices (24 December 2026, branch `preview/supercolony`, not live).**
+Gated behind two finished species, with a tab of its own (js/superpanel.js). The
+player picks one held region and three traits, then sends the daughter out. Until
+this build neither choice did anything: traits were tested on `game.stats`, which
+is the line's, so every daughter held all of her mother's traits at once, and the
+ground paid nothing. A nest in a supercolony now carries a **seat** (`game.seat`,
+in NEST_KEYS; null for a colony with no daughters): her number, the ground she
+lives on, and her own share of the counted stats (`own` plus the line's figure
+since she came into focus, settled in swapIn, swapOut and focusNest). Her ground
+pays her `HOME_GROUND` x4 what holding it pays (hunt.js homeGround); her mother
+goes on holding it. The two combat traits were read by nothing; they now count in
+combatMultiplier, only for a nest with a seat, so a lone colony fights as before.
+Rally and hiding are per nest now, and stats.playtime is driven by the nest in
+focus alone (all three were shared, so with N nests they ran N times too fast). Measured, 2 seeds, an hour from a 2,500-ant mother: no traits
+and no ground 5,190 ants, Worn Trails + Broad Holding + Thrifty Brood 6,450, aphid
+pasture in ring 3 6,360, midden 5,650; room and brood traits and ground change growth by under 2%, because
+food is what limits her. She earns most traits herself within the hour, so what
+is sent is a head start. HOME_GROUND is Claude's number, not yet confirmed. Nests
+are still not connected (no trails), the yield of several nests is unmeasured, and
+every reset still ends every nest (refoundColony keeps no `nests`).
 
 **A wall-clock assertion in a shim-dominated measurement is not a test.**
 `test/invariants.mjs` asserted `ms < 45` on one render of the brood window;

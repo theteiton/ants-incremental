@@ -1286,6 +1286,28 @@ body.map-open { overflow: hidden; }
   background: var(--panel2); border-left: 3px solid var(--accent); border-radius: 6px;
 }
 
+/* --------------------------------------------------------- the supercolony */
+#superSummary { margin: 14px 0 10px; }
+#tab-supercolony h3 { font-size: 14px; margin: 16px 0 4px; }
+.super-nests { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.super-nest {
+  display: flex; gap: 12px; align-items: center; justify-content: space-between;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px;
+}
+.super-nest.here { background: var(--panel2); border-left: 3px solid var(--accent); }
+.super-nest[hidden], .super-card[hidden] { display: none; }
+.super-nest div > *, .super-card > * { display: block; }
+.super-nest button { flex: none; padding: 8px 12px; }
+.super-grid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.super-card {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel2); color: var(--text); font-size: 13px; text-align: left;
+}
+.super-card:hover:not(:disabled) { background: var(--hover); }
+.super-card.picked { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.super-card.missing { background: transparent; border-style: dashed; opacity: 0.7; }
+
 /* ------------------------------------------------------------ the trophies */
 .trophy-band { margin-bottom: 18px; }
 .trophy-state { font-size: 12px; color: var(--good); margin: 0 0 8px; }

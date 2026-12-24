@@ -15,6 +15,7 @@ const W = await import("../js/worldmap.js");
 const M = await import("../js/matriline.js");
 const H = await import("../js/hunt.js");
 const SP = await import("../js/species.js");
+const SC = await import("../js/supercolony.js");
 
 const OUT = fileURLToPath(new URL("../dev/saves/", import.meta.url));
 mkdirSync(OUT, { recursive: true });
@@ -147,6 +148,20 @@ for (let guard = 0; tier() < 2 && guard < 4; guard++) {
 }
 huntUntil("circle 3 settled", () => true, 1);
 snap("18-hunt-circle-3.json", "18. Hunt circle 3: two bosses", "CRAFTED: two circles marked taken from save 17 and merged by the game; the new circle has two bosses.", () => tier() >= 2 && H.bossesLeft(game) >= 2);
+
+// ---- a supercolony with ground to choose from: save 16 with sixteen regions
+//      marked held, one daughter already out and ten minutes played since
+reset();
+seed(16);
+S.stashSave(JSON.parse(readFileSync(OUT + "16-supercolony-ready.json", "utf8")));
+G.load();
+game.hunt.cells.slice(0, 16).forEach(c => { c.held = true; c.monster = null; c.boss = false; });
+game.stats.raidsWonTotal = Math.max(40, game.stats.raidsWonTotal || 0);
+const home = SC.buddableCells(game).find(x => x.cell.ring >= 2);
+G.budNest(home.index, SC.nestTraits(game).slice(0, 3));
+play(600, { hand: true });
+snap("19-supercolony-two-nests.json", "19. Supercolony: two nests, ground to choose", "CRAFTED: save 16 with sixteen regions marked held and one daughter founded, then ten minutes played.",
+  () => game.nests.length === 1 && SC.buddableCells(game).length >= 5);
 
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 

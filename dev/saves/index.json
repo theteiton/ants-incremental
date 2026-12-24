@@ -88,5 +88,10 @@
   "file": "18-hunt-circle-3.json",
   "name": "18. Hunt circle 3: two bosses",
   "about": "CRAFTED: two circles marked taken from save 17 and merged by the game; the new circle has two bosses."
+ },
+ {
+  "file": "19-supercolony-two-nests.json",
+  "name": "19. Supercolony: two nests, ground to choose",
+  "about": "CRAFTED: save 16 with sixteen regions marked held and one daughter founded, then ten minutes played."
  }
 ]

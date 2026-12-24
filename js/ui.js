@@ -29,7 +29,8 @@ import {
   broodStage, broodFedShare,
   maxMarches, achievementSpawnBonus, achievementSpawnUnlocked, ACHIEVEMENT_SPAWN_RATE, ACHIEVEMENT_SPAWN_UNLOCK} from "./ants.js";
 import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
-import { nests as nestList, buddableCells, traitById, INHERIT_WIDTH, TRAITS } from "./supercolony.js";
+import { nests as nestList } from "./supercolony.js";
+import { buildSuper, renderSuper } from "./superpanel.js";
 import { combatPerCaste, combatPower, hunting, huntRate, inHiding, HIDING_LOSS_STREAK,
   monsterPower, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
@@ -169,8 +170,7 @@ import {
   buildRoom,
   queenBound,
   chronicleText,
-  budNest, focusNest, superReady, superProgress, networkNests, networkHours,
-  inheritableTraits} from "./game.js";
+  superReady, superProgress} from "./game.js";
 import {
   buildAnts,
   buildExileDialog,
@@ -243,7 +243,7 @@ import { bandMonsters, bandHeld, bandComplete, bandMultiplier, trophyGrade,
   kindName } from "./trophies.js";
 
 const el = id => document.getElementById(id);
-const TABS = ["ants", "dig", "upgrades", "combat", "achievements", "prestige", "matriline", "challenges", "library", "settings"];
+const TABS = ["ants", "dig", "upgrades", "combat", "achievements", "prestige", "matriline", "supercolony", "challenges", "library", "settings"];
 let activeTab = "ants";
 const casteButtons = {};
 
@@ -434,7 +434,7 @@ function milestoneText() {
     const sc = superProgress();
     return speciesName(line) + " is finished — " + done + " of " + SPECIES.length +
       " species banked. Begin another matriline to commit to the next one." +
-      (sc.have < sc.need ? " Finish " + sc.need + " and the supercolony opens on the Matriline tab." : "");
+      (sc.have < sc.need ? " Finish " + sc.need + " and the Supercolony tab opens." : "");
   }
   return "Every species is finished and every milestone this line has is behind her. " +
     "Deeper layers are being built for the beta.";
@@ -671,83 +671,19 @@ function renderChronicle() {
 }
 
 
-// Layer 3. Nothing is reset and there is no currency: the network simply has
-// more nests in it, each running the real tick and each carrying whatever three
-// traits its mother chose to send.
-function renderNetwork() {
-  const open = superReady();
-  // The supercolony used to appear out of nowhere at two finished species, with
-  // one dense paragraph and no word of what it was for. The box now shows from
-  // the moment the Matriline does, as a goal, and once open it says what a nest
-  // is, how to switch, how to found one and how traits are earned.
-  setHidden(el("networkBox"), false);
-  if (!open) {
-    const progress = superProgress();
-    setText(el("networkNote"), "Opens when " + progress.need + " species are finished (" +
-      progress.have + " so far). From then the line stops only resetting: it buds daughter " +
-      "nests, and every nest keeps running at once.");
-    setHidden(el("networkTraits"), true);
-    setHidden(el("networkList"), true);
-    setHidden(el("networkBud"), true);
-    return;
-  }
-  setHidden(el("networkList"), false);
-  const list = nestList(game);
-  const hours = networkHours() / 3600;
-  setText(el("networkNote"), networkNests() + (networkNests() === 1 ? " nest" : " nests") +
-    " running, " + hours.toFixed(1) + " nest-hours between them. Every nest is a whole colony " +
-    "that keeps playing while you play another. Click a nest below to switch to it; the one " +
-    "you leave carries on.");
-  const held = inheritableTraits();
-  const next = TRAITS.filter(t => held.indexOf(t) < 0).slice(0, 3);
-  setHidden(el("networkTraits"), false);
-  setText(el("networkTraits"), "Traits are earned by how a nest is played, and a daughter " +
-    "inherits " + INHERIT_WIDTH + " of them. This nest holds " +
-    (held.length ? held.map(t => t.name).join(", ") : "none yet") + "." +
-    (next.length ? " Next to earn: " + next.map(t => t.name + " (" + t.earn + ")").join(", ") + "." : ""));
+// Until two species are finished the Matriline tab names the supercolony as a
+// goal; after that it has a tab of its own (superpanel.js).
+function superOpen() {
+  return superReady() || nestList(game).length > 0;
+}
 
-  // NOT through fillRows: that helper owns the brood picker and binds every row
-  // it builds to it, so a network row would quietly reach into the brood.
-  const box = el("networkList");
-  while (box.children.length < list.length) {
-    const row = document.createElement("button");
-    row.className = "brood-row";
-    row.innerHTML = '<span class="brood-pos"></span><span class="brood-what"></span>' +
-      '<span class="brood-note"></span>';
-    // mousedown, for the same reason every other live list uses it: this panel
-    // redraws every frame and a node detached between down and up never gets
-    // its click
-    row.addEventListener("mousedown", () => {
-      const i = Number(row.dataset.nest);
-      if (i >= 0) { focusNest(i); render(); }
-    });
-    box.appendChild(row);
-  }
-  while (box.children.length > list.length) box.removeChild(box.lastChild);
-  list.forEach((nest, i) => {
-    const row = box.children[i];
-    row.dataset.nest = String(i);
-    const ants = Object.values(nest.ants || {}).reduce((a, b) => a + b, 0);
-    setText(row.querySelector(".brood-pos"), "Nest " + (i + 2));
-    setText(row.querySelector(".brood-what"),
-      (nest.traits || []).map(id => (traitById(id) || {}).name).filter(Boolean).join(", ")
-        || "no inheritance");
-    setText(row.querySelector(".brood-note"),
-      fmt(ants) + " ants · " + (nest.runTime / 3600).toFixed(1) + "h");
-  });
-
-  const spots = buddableCells(game);
-  setHidden(el("networkBud"), false);
-  setHidden(el("networkBudBtn"), spots.length === 0);
-  if (spots.length) {
-    const carry = inheritableTraits().slice(0, INHERIT_WIDTH);
-    setText(el("networkBudNote"), spots.length + " held cell" + (spots.length === 1 ? "" : "s") +
-      " to found on. She takes a tenth of the workers and carries " +
-      (carry.length ? carry.map(t => t.name).join(", ") : "nothing — this nest has earned no traits yet") + ".");
-  } else {
-    setText(el("networkBudNote"), "A daughter needs held ground. Take and hold a cell on the " +
-      "Hunt map (Combat tab), then found her here.");
-  }
+function renderNetworkGoal() {
+  setHidden(el("networkBox"), superOpen());
+  if (superOpen()) return;
+  const progress = superProgress();
+  setText(el("networkNote"), "Opens when " + progress.need + " species are finished (" +
+    progress.have + " so far). From then the line can send daughters out to nests of their " +
+    "own, and every nest keeps running at once.");
 }
 
 // What each kind of ground tints the paper of the atlas.
@@ -1425,7 +1361,7 @@ function renderHunt() {
 
   setText(el("huntHint"), cell
     ? (groundText(cell) + ". " + (cell.monster ? guardText(cell).trim() : cell.held
-        ? "Held. Nothing to fight here."
+        ? (cell.nest ? "Held. Nest " + cell.nest + " lives here." : "Held. Nothing to fight here.")
         : guardOf(game, cell)
           ? "Empty ground, but " + (guardOf(game, cell).name || "the " + cellName(guardOf(game, cell))) + " guards it: it cannot be taken while the boss lives."
           : "Empty ground — nothing holds it.")).trim()
@@ -2813,6 +2749,7 @@ function render() {
   setHidden(el("tabButton-dig"), !digUnlocked(game));
   setHidden(el("tabButton-prestige"), !prestigeUnlocked(game));
   setHidden(el("tabButton-matriline"), !matrilineVisible(game));
+  setHidden(el("tabButton-supercolony"), !superOpen());
   setHidden(el("tabButton-challenges"), !challengesUnlocked(game));
   setHidden(el("tabButton-library"), !libraryUnlocked(game));
   setHidden(el("takeover"), holdsSave());
@@ -2847,7 +2784,8 @@ function render() {
     else if (combatTab === "trophies") renderTrophies();
   }
   else if (activeTab === "prestige") renderPrestige();
-  else if (activeTab === "matriline") { renderMatriline(); renderNetwork(); }
+  else if (activeTab === "matriline") { renderMatriline(); renderNetworkGoal(); }
+  else if (activeTab === "supercolony") renderSuper();
   else if (activeTab === "challenges") renderChallenges();
   else if (activeTab === "library") {
     // marked here rather than inside renderLibrary(), which only runs on the
@@ -3678,12 +3616,7 @@ el("territoryPick").onclick = () => {
   render();
 };
 el("territoryAuto").onchange = event => { setTerritoryAuto(game, event.target.checked); render(); };
-el("networkBudBtn").onclick = () => {
-  const spots = buddableCells(game);
-  if (!spots.length) return;
-  budNest(spots[0].index, inheritableTraits().slice(0, INHERIT_WIDTH).map(t => t.id));
-  render();
-};
+buildSuper(() => render());
 el("huntPost").onclick = () => {
   const cell = huntPick >= 0 ? cellAt(game, huntPick) : null;
   if (cell) setGarrison(game, huntPick, (cell.guard || 0) + 1);

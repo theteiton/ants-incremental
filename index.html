@@ -35,6 +35,7 @@
   "./js/save.js": "./js/save.js?v=20261224i",
   "./js/species.js": "./js/species.js?v=20261224i",
   "./js/sprites.js": "./js/sprites.js?v=20261224i",
+  "./js/superpanel.js": "./js/superpanel.js?v=20261224i",
   "./js/supercolony.js": "./js/supercolony.js?v=20261224i",
   "./js/terrain.js": "./js/terrain.js?v=20261224i",
   "./js/territory.js": "./js/territory.js?v=20261224i",
@@ -156,6 +157,7 @@
     <button id="tabButton-achievements">Achievements<span class="badge" id="badge-achievements" hidden></span></button>
     <button id="tabButton-prestige" hidden>Nuptial<span class="badge" id="badge-prestige" hidden></span></button>
     <button id="tabButton-matriline" hidden>Matriline<span class="badge" id="badge-matriline" hidden></span></button>
+    <button id="tabButton-supercolony" hidden>Supercolony</button>
     <button id="tabButton-challenges" hidden>Trials</button>
     <button id="tabButton-library" hidden>Library<span class="badge" id="badge-library" hidden></span></button>
     <button id="tabButton-settings">Settings</button>
@@ -387,12 +389,6 @@
     <div id="networkBox" hidden>
       <h2>The supercolony</h2>
       <p class="dim" id="networkNote"></p>
-      <p class="dim" id="networkTraits" hidden></p>
-      <ul id="networkList"></ul>
-      <div class="hunt-controls" id="networkBud" hidden>
-        <span id="networkBudNote"></span>
-        <button id="networkBudBtn">Send a daughter out</button>
-      </div>
     </div>
     <div class="panel-head">
       <span class="tally" id="matHaploTally">0 Haplotype</span>
@@ -416,6 +412,25 @@
     <h2 id="matUpgradeHead">Matriline adaptations</h2>
     <p class="dim" id="matUpgradeNote"></p>
     <div id="matUpgradeList"></div>
+  </section>
+
+  <section class="panel tab" id="tab-supercolony" hidden>
+    <div class="panel-head">
+      <span class="tally" id="superTally">1 nest</span>
+      <span class="dim" id="superHours"></span>
+    </div>
+    <p class="dim">Every nest is a whole colony that keeps running while you play another.</p>
+    <ul class="super-nests" id="superNests"></ul>
+    <p class="dim" id="superResetNote" hidden>A nuptial flight, a trial or a new matriline ends every nest here, not only the one you are playing.</p>
+    <h2>Send a daughter out</h2>
+    <h3>1. The ground she lives on</h3>
+    <p class="dim" id="superGroundNote"></p>
+    <div class="super-grid" id="superGroundList"></div>
+    <h3>2. The traits she carries</h3>
+    <p class="dim" id="superTraitNote"></p>
+    <div class="super-grid" id="superTraitList"></div>
+    <p id="superSummary"></p>
+    <button id="superSend">Send her out</button>
   </section>
 
   <section class="panel tab" id="tab-challenges" hidden>
