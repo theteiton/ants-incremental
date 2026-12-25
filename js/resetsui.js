@@ -1,21 +1,21 @@
-// What each reset ends and pays, and the two places its pay is spent: the royal
-// table on the Nuptial tab (royaltable.js) and the kin scent on the Supercolony
-// tab (kin.js). Rules live there and in game.js; this file only shows them.
-import { game, buyKin, feedTable, flightGate, flightNests, flightReady, flightReward } from "./game.js";
+// What each reset ends and pays, the crossing, and the two places that pay is
+// spent: the royal table on the Nuptial tab (royaltable.js) and the kin scent on
+// the Supercolony tab (kin.js). Rules live there and in game.js; this file only shows them.
+import { game, buyKin, doCrossing, feedTable, flightGate, flightReady, flightReward, trialElsewhere } from "./game.js";
 import { fmt, setClass, setText } from "./panels.js";
 import { population } from "./ants.js";
-import { challengeActive } from "./challenges.js";
+import { challengeActive, challengeById } from "./challenges.js";
 import { automationUnlocked, PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
-import { nestCount, nests } from "./supercolony.js";
+import { nestCount, nests, SUPER_SPECIES_NEEDED } from "./supercolony.js";
 import { AREAS, kinGround } from "./hunt.js";
-import { worth } from "./superpanel.js";
+import { nestName, worth } from "./superpanel.js";
 import { TABLE, TABLE_LINES, tableCost, tableLevel, tableLevels, tableMultAt, tableOpen } from "./royaltable.js";
-import { KIN, KIN_LINES, homeShareAt, kinCost, kinLevel, kinMaxed, scentEarned, scentReport, sisterHomes } from "./kin.js";
+import { KIN, KIN_LINES, crossingReady, homeShareAt, kinCost, kinLevel, kinMaxed, scentEarned, scentReport,
+  sisterHomes, speciesShare } from "./kin.js";
 
 const el = id => document.getElementById(id);
 const hide = (node, value) => { if (node && node.hidden !== value) node.hidden = value; };
 const percent = x => Math.round(x * 100) + "%";
-const nestOf = no => (no === 1 ? "the first nest" : "Nest " + no);
 
 function listed(words) {
   return words.length < 2 ? words.join("") : words.slice(0, -1).join(", ") + " and " + words[words.length - 1];
@@ -23,51 +23,43 @@ function listed(words) {
 
 // ------------------------------------------------------------ what a reset pays
 
-// "this colony", or "this colony and 2 other nests"
-export function endedText() {
+// What stands through a reset of the two lower layers: every nest but the one
+// being played, and that one's place in the supercolony.
+function standing() {
   const others = nestCount(game) - 1;
-  return "this colony" + (others ? " and " + others + (others === 1 ? " other nest" : " other nests") : "");
-}
-
-function scentText() {
-  const scent = scentEarned(game);
-  return scent > 0 ? fmt(scent) + " kin scent" : "";
+  if (!others) return "";
+  return others === 1 ? "The other nest stands" : "The other " + others + " nests stand";
 }
 
 // what the flight window adds once there is more than one nest
 export function flightNestsText() {
-  if (nestCount(game) < 2) return "";
-  const paying = flightNests().filter(n => n.jelly > 0);
-  const scent = scentText();
-  return " It ends " + endedText() + ". The jelly comes from " +
-    listed(paying.map(n => nestOf(n.no) + " (" + fmt(Math.round(n.jelly)) + ")")) + "." +
-    (scent ? " The daughters also leave " + scent + "." : "");
+  return standing() ? " It ends the colony in " + nestName(game).replace("First", "the first") + " only. " + standing() + "." : "";
 }
 
 // A trial or a matriline ends the colony too, and is paid as a flight when the
 // colony could have flown.
 function endNote(act, flightPays) {
   if (challengeActive(game)) return "";
-  const scent = scentText();
-  const ends = act + " ends " + endedText();
-  if (flightReady()) {
-    return ends + ". It counts as a flight" + flightPays + (scent ? ", and the daughters leave " + scent : "") + ".";
-  }
-  if (population(game) >= flightGate(game)) {
-    return ends + ". No winged queen is ready, so it does not count as a flight. With one ready it would" +
-      (scent ? ". The daughters leave " + scent : "") + ".";
-  }
-  return scent ? ends + ". The daughters leave " + scent + "." : "";
+  const large = population(game) >= flightGate(game);
+  if (!large && !standing()) return "";
+  return act + " ends this colony." +
+    (flightReady() ? " It counts as a flight" + flightPays + "."
+      : large ? " No winged queen is ready, so it does not count as a flight. With one ready it would." : "") +
+    (standing() ? " " + standing() + "." : "");
 }
 
 export function renderEndNotes() {
-  const trial = endNote("Entering a trial", " and pays " + fmt(flightReward()) + " Royal Jelly");
+  const away = trialElsewhere();
+  const trial = away
+    ? nestName(away) + " is in " + ((challengeById(away.challenge) || {}).name || "a trial") + ". The line runs one trial at a time."
+    : endNote("Entering a trial", " and pays " + fmt(flightReward()) + " Royal Jelly");
   hide(el("trialEnds"), !trial);
   setText(el("trialEnds"), trial);
 }
 
 export function matrilineEnds() {
-  return endNote("A new matriline", ", one more toward the Haplotype");
+  const note = endNote("A new matriline", ", one more toward the Haplotype");
+  return note && standing() ? note.slice(0, -1) + ", and they become the new species too." : note;
 }
 
 // --------------------------------------------------------------------- cards
@@ -106,6 +98,7 @@ export function buildResets(render) {
   redraw = render;
   for (const line of TABLE_LINES) tableCards[line.id] = sinkCard(el("tableList"), line, feedTable);
   for (const line of KIN_LINES) kinCards[line.id] = sinkCard(el("kinList"), line, buyKin);
+  buildCrossing();
 }
 
 // ---------------------------------------------------------- the royal table
@@ -158,10 +151,11 @@ export function renderTable() {
 
 const KIN_WORDS = {
   back: n => n + (n === 1 ? " daughter returns" : " daughters return"),
+  ways: n => Math.min(PRESTIGE_UPGRADES.length, n * 3) + " adaptations known",
   home: n => percent(homeShareAt(n)) + " shared",
   party: n => "+" + n * 50 + " workers",
   gate: n => "+" + n * 5 + "% strength for each sister nest",
-  air: n => "+" + n * 10 + "% jelly from daughters"
+  air: n => "+" + n * 20 + "% Royal Jelly and Haplotype"
 };
 
 function sharedNow() {
@@ -170,12 +164,49 @@ function sharedNow() {
   return "This nest's share of her sisters' ground: " + listed(kinds.map(k => worth(k, kinGround(game, k)))) + ".";
 }
 
-function endsNow() {
+// ------------------------------------------------------------- the crossing
+
+let armed = false;
+
+function crossingYield() {
   const list = scentReport(game);
   if (!list.length) return "";
-  return "If the nests ended now: " + listed(list.map(d => d.scent > 0
+  const share = speciesShare(game);
+  const finished = game.matriline.finished.length;
+  return "Crossing now would pay " + fmt(scentEarned(game)) + " kin scent. " + listed(list.map(d => d.scent > 0
     ? "Nest " + d.no + " leaves " + fmt(d.scent)
-    : "Nest " + d.no + " leaves nothing yet (" + fmt(d.raised) + " of " + fmt(KIN.from) + " ants raised)")) + ".";
+    : "Nest " + d.no + " leaves nothing yet (" + fmt(d.raised) + " of " + fmt(KIN.from) + " ants raised)")) + "." +
+    (share > 1 ? " With " + finished + " species finished it is " + percent(share - 1) + " more." : "");
+}
+
+function crossingGate() {
+  const have = game.matriline.finished.length;
+  if (challengeActive(game)) return "Nobody crosses out of a trial. Claim or abandon it first.";
+  if (have < SUPER_SPECIES_NEEDED) return "It asks for " + SUPER_SPECIES_NEEDED +
+    " species finished in this supercolony (" + have + " so far).";
+  if (!(scentEarned(game) > 0)) return "It asks for a daughter nest that has raised " + fmt(KIN.from) + " ants of its own.";
+  return "Ready.";
+}
+
+function buildCrossing() {
+  const button = el("btnCrossing");
+  button.onclick = () => {
+    // pressed twice, the same as a new matriline
+    if (!armed) armed = true;
+    else { armed = false; doCrossing(); }
+    redraw();
+  };
+}
+
+function renderCrossing() {
+  const ready = crossingReady(game);
+  const pays = crossingYield();
+  if (!ready) armed = false;
+  hide(el("crossYield"), !pays);
+  setText(el("crossYield"), pays);
+  setText(el("crossGate"), crossingGate());
+  el("btnCrossing").disabled = !ready;
+  setText(el("btnCrossing"), armed ? "Really cross? Every nest and both layers below end." : "Cross the sea");
 }
 
 function comingText() {
@@ -193,8 +224,7 @@ export function renderKin() {
   const alone = !nests(game).length;
   setText(el("kinNow"), alone ? "Two nests or more share a part of their home ground with each other, the best of each kind once."
     : sharedNow());
-  setText(el("kinEnds"), endsNow());
-  hide(el("kinEnds"), alone);
+  renderCrossing();
   const coming = comingText();
   setText(el("kinComing"), coming);
   hide(el("kinComing"), !coming);

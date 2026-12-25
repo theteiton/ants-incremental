@@ -1,6 +1,6 @@
-// What each reset pays for what it ends: every nest at a flight, the flight a
-// trial or a matriline would have swallowed, the royal table and the kin scent.
-import { G, A, C, S, game, seed, reset, giveQueen, grantAllLineage, play } from "./harness.mjs";
+// Resets go by tier: a higher one ends everything below it and a lower one never
+// touches what is above. Flight, trial, matriline, crossing, and what each pays.
+import { G, A, C, P, S, game, seed, reset, giveQueen, grantAllLineage, play } from "./harness.mjs";
 const M = await import("../js/matriline.js");
 const T = await import("../js/royaltable.js");
 const K = await import("../js/kin.js");
@@ -28,31 +28,144 @@ function supercolony(n) {
   play(20 * 60, { hand: true });
 }
 
-console.log("=== A FLIGHT PAYS FOR EVERY NEST, AND DAUGHTERS LEAVE SCENT ===");
+let homes = [];
+
+// what belongs to the supercolony, which nothing but the crossing may move
+const above = () => JSON.stringify([SC.nests(game).map(n => [n.seat, n.ants, n.traits, n.run.peakPopulation]),
+  game.kin.scent, game.kin.levels, game.kin.homes, game.traits, game.seat && [game.seat.no, game.seat.area, game.seat.ring]]);
+
+console.log("=== A FLIGHT ENDS ONE COLONY AND NOTHING ABOVE IT ===");
 supercolony(2);
 giveQueen();
-const homes = SC.nests(game).map(n => ({ area: n.seat.area, ring: n.seat.ring, traits: n.traits.slice() }));
 {
-  const list = G.flightNests();
-  const scent = K.scentEarned(game);
-  console.log("  " + list.map(n => n.ants + " ants: " + n.jelly).join(" | ") + "   scent " + scent);
-  note(list.length === 3 && list.every(n => n.jelly > 0), "a nest paid nothing");
-  note(near(G.flightReward(), list.reduce((n, x) => n + x.jelly, 0)), "the flight is not the sum of its nests");
-  note(scent > 2, "two grown daughters left " + scent + " scent");
-  game.kin.scent = 100;
-  note(G.buyKin("back") && G.buyKin("back"), "could not buy scent");
-  note(near(game.kin.scent, 100 - 4 - 8), "scent spent wrongly: " + game.kin.scent);
-  const had = game.prestige.royalJelly;
-  const reward = G.flightReward();
+  const was = above(), scent = K.scentEarned(game), traits = SC.nestTraits(game).join();
+  const reward = G.flightReward(), had = game.prestige.royalJelly;
+  note(reward > 0, "a colony that can fly is worth nothing");
   G.doFlight();
   note(near(game.prestige.royalJelly - had, reward), "jelly paid differs from the figure shown");
-  note(near(game.kin.scent, 88 + scent), "scent paid differs from the figure shown");
-  note(!SC.nests(game).length && !game.seat && A.population(game) === 0, "something survived the flight");
+  note(A.population(game) === 0, "the colony outlived its flight");
+  note(above() === was, "the flight touched the supercolony");
+  note(SC.nestTraits(game).join() === traits, "the nest lost traits it had earned: " + SC.nestTraits(game));
+  note(near(K.scentEarned(game), scent) && game.kin.crossings === 0, "a flight moved the scent");
+  note(!G.flightReady() && G.flightReward() === 0, "a second flight is paid for the nests that stand");
+
+  // a daughter flies for herself: her ground, her traits and her sisters stay
+  G.focusNest(0);
+  const seat = JSON.stringify([game.seat.no, game.seat.area, game.seat.ring]), born = JSON.stringify(game.traits);
+  const raised = SC.raisedHere(game), hers = SC.nestTraits(game).join(), sister = JSON.stringify(SC.nests(game).map(n => n.ants));
+  const left = K.scentEarned(game);
+  giveQueen();
+  const pays = G.flightReward(), jelly = game.prestige.royalJelly;
+  note(G.doFlight() > 0 && near(game.prestige.royalJelly - jelly, pays), "a daughter could not fly");
+  note(JSON.stringify([game.seat.no, game.seat.area, game.seat.ring]) === seat && JSON.stringify(game.traits) === born, "a daughter lost her place");
+  note(SC.raisedHere(game) === raised && SC.nestTraits(game).join() === hers && near(K.scentEarned(game), left), "a daughter lost what she had raised");
+  note(JSON.stringify(SC.nests(game).map(n => n.ants)) === sister, "a daughter's flight touched a sister");
+  play(600, { hand: true });
+  note(SC.raisedHere(game) === raised, "a small colony counts on top of the last one");
+  G.focusNest(SC.nests(game).findIndex(n => n.seat.no === 1));
+}
+
+console.log("=== A TRIAL TOO, IN ONE NEST AT A TIME ===");
+{
+  play(25 * 60, { hand: true });
+  game.alates.ready = [];
+  const saved = JSON.stringify(game);
+  const jelly = game.prestige.royalJelly, flights = game.prestige.flightsTaken;
+  note(!G.flightReady() && G.enterChallenge("drought"), "could not enter");
+  note(game.prestige.royalJelly === jelly && game.prestige.flightsTaken === flights, "a colony that could not fly was paid");
+  S.applySave(game, JSON.parse(saved), JSON.parse(saved)); A.touchBrood(); K.noteHomes(game);
+  giveQueen();
+  const was = above(), reward = G.flightReward();
+  note(G.enterChallenge("drought"), "could not enter from a colony that can fly");
+  note(near(game.prestige.royalJelly - jelly, reward) && game.prestige.flightsTaken === flights + 1, "entering did not count as the flight");
+  note(above() === was, "the trial touched the supercolony");
+  note(game.food === 0 && A.population(game) === 0, "the trial did not start empty");
+  note(!K.crossingReady(game), "the line can cross out of a trial");
+  const before = SC.nests(game).map(n => A.population(n));
+  play(300, { hand: true });
+  note(SC.nests(game).every((n, i) => !n.challenge && A.population(n) > before[i]), "the sisters do not run on beside a trial");
+  G.focusNest(0);
+  note(!game.challenge && G.trialElsewhere() && !G.enterChallenge("siege"), "two nests are in a trial at once");
+  G.focusNest(SC.nests(game).findIndex(n => n.challenge));
+  note(game.challenge === "drought", "the trial was lost by looking away");
+  const code = G.exportSave();
+  G.focusNest(0);
+  const away = G.exportSave();
+  note(G.importSave(away) && G.trialElsewhere(), "a save lost the trial of a nest nobody plays");
+  G.importSave(code);
+  const after = game.prestige.royalJelly;
+  G.abandonChallenge();
+  note(game.prestige.royalJelly === after && SC.nests(game).length === 2, "giving up was paid, or ended a nest");
+}
+
+console.log("=== A NEW MATRILINE ENDS THE LINEAGE, NOT THE NESTS ===");
+{
+  play(30 * 60, { hand: true });
+  giveQueen();
+  game.prestige.royalJellyTotal = 200;
+  game.prestige.table = { egg: 1, room: 1, pace: 1 };
+  const shown = M.haplotypeEarned(game, 1);
+  const bare = M.haplotypeEarned(Object.assign({}, game, { prestige: Object.assign({}, game.prestige, { table: {} }) }), 1);
+  note(near(shown / bare, 1.06, 0.01), "three levels on the table add " + (shown / bare));
+  SC.nests(game)[0].challenge = "drought";
+  const was = above(), count = SC.nests(game).length;
+  const earned = G.doMatrilineReset("atta");
+  console.log("  " + earned + " haplotype");
+  note(near(earned, shown, 1e-9), "the matriline paid " + earned + ", shown " + shown);
+  note(above() === was && count === SC.nests(game).length, "the matriline touched the supercolony");
+  note(!G.trialElsewhere(), "a trial of the old line runs on");
+  note(T.tableLevels(game) === 0 && game.prestige.upgrades.length === 0, "the table or the lineage was not cleared");
+  const problems = [];
+  play(600, { hand: true, problems });
+  note(!problems.length, "the nests that stand break under the new line: " + problems[0]);
+}
+
+console.log("=== THE CROSSING ENDS EVERYTHING BELOW IT AND PAYS SCENT ===");
+{
+  grantAllLineage();
+  play(1200, { hand: true });
+  Object.assign(game.matriline, { haplotype: 9, haplotypeTotal: 30, resets: 3, upgrades: ["mat_lay"], finished: SP.SPECIES.slice(0, 1).map(s => s.id) });
+  game.challenges = { atta: { drought: 5 }, generic: { siege: 2 } };
+  game.stats.bestTrial = { atta: { drought: 5 }, generic: { siege: 2 } };
+  game.stats.speciesFlights = { atta: 40 }; game.stats.speciesQueens = { atta: 3 };
+  game.hunt.tier = 4;
+  note(!K.crossingReady(game) && G.doCrossing() === 0, "crossed with one species finished");
+  game.matriline.finished = SP.SPECIES.slice(0, 2).map(s => s.id);
+  const two = K.scentEarned(game);
+  game.matriline.finished = SP.SPECIES.slice(0, 4).map(s => s.id);
+  note(near(K.scentEarned(game) / two, 1.5, 0.05), "two species more add " + K.scentEarned(game) / two);
+  game.kin.scent = 100; game.kin.levels = {};
+  note(G.buyKin("back") && G.buyKin("back") && G.buyKin("ways"), "could not buy scent");
+  note(near(game.kin.scent, 100 - 4 - 8 - 4), "scent spent wrongly: " + game.kin.scent);
+  homes = SC.nests(game).map(n => ({ area: n.seat.area, ring: n.seat.ring, traits: n.traits.slice() }));
+  const scent = K.scentEarned(game), held = [game.achievementXp, JSON.stringify(game.trophies), game.stats.flightsEver].join();
+  const mastery = C.masteryFood(game), levels = JSON.stringify(game.kin.levels);
+  note(K.crossingReady(game) && near(G.doCrossing(), scent), "the crossing paid something else than it showed");
+  console.log("  " + scent + " scent");
+  note(near(game.kin.scent, 84 + scent) && JSON.stringify(game.kin.levels) === levels && game.kin.crossings === 1, "scent was paid wrongly");
+  note(!SC.nests(game).length && !game.seat && !game.traits.length && A.population(game) === 0 && !game.hunt.tier, "something of the old coast survived");
+  note(game.prestige.royalJelly === 0 && game.prestige.royalJellyTotal === 0 && !game.prestige.flightsTaken && !T.tableLevels(game), "the first tier survived");
+  note(game.prestige.upgrades.join() === P.PRESTIGE_UPGRADES.slice(0, 3).map(u => u.id).join(), "Old Ways gave " + game.prestige.upgrades);
+  const m = game.matriline;
+  note(!m.haplotype && !m.haplotypeTotal && !m.resets && !m.species && !m.upgrades.length && !m.finished.length, "the second tier survived");
+  play(5);
+  note(!m.finished.length && SP.SPECIES.every(s => M.speciesPoints(game, s.id) === 0) && !C.challengeLevelsTotal(game), "a species is still counted");
+  note(C.masteryFood(game) === mastery && C.bestTrialLevel(game, "siege") === 2, "a trial mastery was taken back");
+  note([game.achievementXp, JSON.stringify(game.trophies), game.stats.flightsEver].join() === held, "an achievement or a trophy was taken back");
+  note(G.superReady() && !K.crossingReady(game), "the line does not own what it crossed for");
   note(game.kin.coming.length === 2 && !game.kin.homes.length, "the two daughters are not on their way");
 }
 
 console.log("=== THEY FIND THE NEXT NEST ===");
 {
+  // nobody lays for a nest nobody plays, so the daughters wait for Brood Instinct
+  play(90 * 60, { hand: true, stop: () => A.population(game) > 600 });
+  note(!SC.nests(game).length, "a daughter came before the colony could lay by itself");
+  grantAllLineage();
+  note(G.enterChallenge("drought"), "no trial on the far shore");
+  play(40 * 60, { hand: true });
+  note(!SC.nests(game).length, "a daughter came into the trial");
+  G.abandonChallenge();
   play(3600, { hand: true, stop: () => SC.nests(game).length > 0 });
   note(A.population(game) >= K.KIN.backAt, "a daughter came back at " + A.population(game) + " ants");
   play(3600, { hand: true, stop: () => SC.nests(game).length > 1 });
@@ -64,6 +177,17 @@ console.log("=== THEY FIND THE NEXT NEST ===");
   }
   play(600, { hand: true });
   note(back.every(n => A.population(n) > K.KIN.party), "a returned daughter does not grow");
+}
+
+console.log("=== KIN IN THE AIR PAYS BOTH LOWER TIERS ===");
+{
+  game.kin.scent = 100; game.kin.total = 200;
+  play(600, { hand: true, stop: () => A.population(game) > 1200 });
+  const jelly = G.flightReward();
+  game.prestige.royalJellyTotal = 500;
+  const haplo = M.haplotypeEarned(game);
+  note(jelly > 0 && G.buyKin("air"), "could not buy the air");
+  note(near(G.flightReward() / jelly, 1.2, 0.02) && near(M.haplotypeEarned(game) / haplo, 1.2, 0.03), "it adds " + G.flightReward() / jelly + " and " + M.haplotypeEarned(game) / haplo);
 }
 
 console.log("=== NESTS SHARE THEIR GROUND, NEVER WITH THEMSELVES ===");
@@ -106,52 +230,6 @@ console.log("=== THE ROYAL TABLE ===");
   game.prestige.upgrades.push(last);
 }
 
-console.log("=== ENTERING A TRIAL ===");
-{
-  game.alates.ready = [];
-  const jelly = game.prestige.royalJelly, flights = game.prestige.flightsTaken;
-  const saved = JSON.stringify(game);
-  note(!G.flightReady() && G.enterChallenge("drought"), "could not enter");
-  note(game.prestige.royalJelly === jelly && game.prestige.flightsTaken === flights, "a colony that could not fly was paid");
-  S.applySave(game, JSON.parse(saved), JSON.parse(saved)); A.touchBrood(); K.noteHomes(game);
-  giveQueen();
-  const reward = G.flightReward(), hatch = A.hatchRate(game);
-  note(G.enterChallenge("drought"), "could not enter from a colony that can fly");
-  note(near(game.prestige.royalJelly - jelly, reward) && game.prestige.flightsTaken === flights + 1, "entering did not count as the flight");
-  note(game.food === 0 && A.population(game) === 0, "the trial did not start empty");
-  note(T.tableMult(game, "pace") === 1 && T.tableLevels(game) === 3, "the table works in a trial, or was lost to it");
-  note(hatch > 0 && game.kin.coming.length === 2, "the daughters are not waiting for the trial to end");
-  note(game.kin.coming.length <= K.kinLevel(game, "back"), "more daughters follow than were bought");
-  play(40 * 60, { hand: true });
-  note(!SC.nests(game).length, "a daughter came into the trial");
-  const after = game.prestige.royalJelly;
-  G.abandonChallenge();
-  note(game.prestige.royalJelly === after, "giving up was paid");
-}
-
-console.log("=== A NEW MATRILINE ===");
-{
-  play(30 * 60, { hand: true });
-  giveQueen();
-  game.prestige.royalJellyTotal = 200;
-  const shown = M.haplotypeEarned(game, 1);
-  const bare = M.haplotypeEarned(Object.assign({}, game, { prestige: Object.assign({}, game.prestige, { table: {} }) }), 1);
-  note(near(shown / bare, 1.06, 0.01), "three levels on the table add " + (shown / bare));
-  const scent = game.kin.scent, levels = JSON.stringify(game.kin.levels);
-  const earned = G.doMatrilineReset("atta");
-  console.log("  " + earned + " haplotype");
-  note(near(earned, shown, 1e-9), "the matriline paid " + earned + ", shown " + shown);
-  note(T.tableLevels(game) === 0 && T.tableCost(game) === 8, "the table was not cleared");
-  note(game.kin.scent >= scent && JSON.stringify(game.kin.levels) === levels, "the matriline took the scent");
-  // nobody lays for a nest nobody plays, so the daughters wait for Brood Instinct
-  if (!game.kin.coming.length) game.kin.coming = [{ area: "loam", ring: 2, traits: [] }];
-  play(90 * 60, { hand: true, stop: () => A.population(game) > 600 });
-  note(!SC.nests(game).length, "a daughter came before the colony could lay by itself");
-  game.prestige.upgrades.push("prestige_10");
-  play(5, { hand: true });
-  note(SC.nests(game).length === 1, "no daughter came once it could");
-}
-
 console.log("=== SAVES ===");
 {
   game.prestige.table = { egg: 2 };
@@ -171,5 +249,5 @@ console.log("=== SAVES ===");
   }
 }
 
-console.log("\n--- " + (bad.length ? bad.join("\n") : "every reset pays for what it ends") + " ---");
+console.log("\n--- " + (bad.length ? bad.join("\n") : "a lower reset never touches a higher tier") + " ---");
 process.exit(bad.length ? 1 : 0);

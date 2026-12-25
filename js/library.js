@@ -84,7 +84,7 @@ export const LIBRARY = [
     known: game => huntUnlocked(game),
     short: "Clear all thirty cells and the whole circle folds into the nest for good. A fresh thirty appear outside it, harder than the last.",
     done: game => !!(game.hunt && game.hunt.tier > 0),
-    full: "So the board has no edge and never gets bigger to read: it is always thirty cells, and the difficulty lives in how many circles are already behind you. A merged circle keeps paying for ever, and it survives a nuptial flight — the ground was taken permanently. What it pays goes as the square root of how many you hold, because circles do not stop and a straight line would eventually make the map the whole game." },
+    full: "So the board has no edge and never gets bigger to read: it is always thirty cells, and the difficulty lives in how many circles are already behind you. A merged circle keeps paying, through every nuptial flight and new matriline. Only a crossing leaves it behind. What it pays goes as the square root of how many you hold, because circles do not stop and a straight line would eventually make the map the whole game." },
 
   { id: "trophy", group: "hunt", term: "Trophies",
     known: game => huntUnlocked(game),
@@ -189,13 +189,19 @@ export const LIBRARY = [
       game.matriline.finished.length >= 1,
     short: "The line starts adding instead of starting over. A daughter walks out to ground you hold and founds a nest of her own, and both keep running.",
     done: game => nestList(game).length > 0,
-    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. A flight, a trial or a new matriline ends every nest; what they are worth then is under Kin scent." },
+    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. A flight, a trial or a new matriline ends only the colony in the nest you play: the nest keeps its ground and its traits, and the others run on. Only the crossing ends them." },
 
   { id: "kinscent", group: "matriline", term: "Kin scent",
     known: game => nestList(game).length > 0 || game.kin.total > 0,
-    short: "What makes many nests one supercolony. While they stand they share ground, and when a reset ends them the daughters leave it behind.",
+    short: "What makes many nests one supercolony. While they stand they share ground, and at a crossing the daughters leave it behind.",
     done: game => game.kin.total > 0,
-    full: "Each nest gets " + Math.round(homeShareAt(0) * 100) + "% of what her sisters' home ground pays them, the best of each kind of ground once, so nests on different ground are worth more to each other. Every reset ends them all. A daughter who raised " + KIN.from + " ants of her own then leaves scent: 1 for that, 2.6 for five times as many, and half as much if a sister on the same kind of ground did better. It is spent at the bottom of the Supercolony tab, mostly on what the next supercolony starts with. No reset takes the scent or what it bought. In a real supercolony every nest carries the same scent on its skin, and that is why they do not fight." },
+    full: "Each nest gets " + Math.round(homeShareAt(0) * 100) + "% of what her sisters' home ground pays them, the best of each kind of ground once, so nests on different ground are worth more to each other. The crossing ends them all. A daughter who raised " + KIN.from + " ants of her own then leaves scent: 1 for that, 2.6 for five times as many, and half as much if a sister on the same kind of ground did better. It is spent at the bottom of the Supercolony tab, mostly on what the next supercolony starts with. No reset takes the scent or what it bought. In a real supercolony every nest carries the same scent on its skin, and that is why they do not fight." },
+
+  { id: "crossing", group: "matriline", term: "The crossing",
+    known: game => game.kin.crossings > 0 || (nestList(game).length > 0 && game.matriline.finished.length >= 2),
+    short: "The reset of the supercolony, and the only thing that ends its nests. It pays in kin scent.",
+    done: game => game.kin.crossings > 0,
+    full: "It asks for two species finished in this supercolony and one daughter who has raised " + KIN.from + " ants of her own. Every species finished past the second adds " + Math.round(KIN.species * 100) + "% to the scent. On the far shore the line begins again with nothing but its scent, except that daughters can walk out from the start. Argentine ants really did cross like this, in the soil of potted plants and in cargo, and the supercolonies of Europe, California and Japan still treat one another as sisters." },
 
   { id: "nursery", group: "colony", term: "Egg, larva, pupa",
     known: game => game.eggs.length > 0 || game.stats.eggsHatched > 0,
@@ -334,9 +340,9 @@ export const LIBRARY = [
 
   { id: "resets", group: "prestige", term: "What a reset pays",
     known: game => (game.prestige.flightsTaken || 0) > 0,
-    short: "Every reset is total: the colony ends, and every other nest with it. Each kind pays in its own way.",
+    short: "Resets come in tiers. A higher one ends everything below it, and a lower one never touches what is above.",
     done: game => tableOpen(game),
-    full: "A nuptial flight pays Royal Jelly for every nest large enough to fly. A trial pays a bonus you keep for good, for each level cleared. A new matriline also ends the jelly, the lineage and the royal table, and pays Haplotype. Entering a trial or a new matriline from a colony that could fly counts as that flight first. Daughter nests leave kin scent whichever reset ends them. Achievements, instincts, trophies, taken circles and what scent bought are never lost." },
+    full: "First the nuptial flight. It ends the colony in one nest and pays Royal Jelly. A trial ends the same and pays a level: a bonus while the line lasts, and a mastery no reset takes. Entering a trial or a new matriline from a colony that could fly counts as that flight first. Second the new matriline. It also ends the jelly, the lineage and the royal table, and pays Haplotype. Third the crossing. It also ends every nest, the circles, the Haplotype with all it bought, the finished species and the trial levels, and pays kin scent. Achievements, masteries, instincts, trophies and what scent bought stand above every tier." },
 
   // The layer took the bare name in 0.2.0.0, so the older entry -- which is
   // about the clock in the header rather than about the layer -- keeps its own
@@ -535,6 +541,7 @@ export const UPDATES = [
     changes: [
       "The queen chooses where to land. There are three kinds of place: a river bank that floods, hills where every room needs space cut in the rock, and farmland under the plough.",
       "The nuptial flight needs a winged queen. The colony raises them on the Nuptial tab from 500 ants on, and each finds one of the places. Queens who found the same one start the next nest together.",
+      "A big flight counts for more. Every winged queen past the third adds a species point, so a flight at 4,000 ants is worth 3.",
       "Something at the entrance. From 64 ants on, about every eleven minutes something turns up at the nest and the colony picks one of two answers. Fourteen kinds, no timers: up to three wait until you answer, and the chronicle remembers what you did.",
       "From 2 m down the shaft forks. You pick one of two ways, and each ends at a place the colony keeps: a stream, a root hall, an old nest, old workings, a cavern or a termite war.",
       "The Territory has a neighbour. One named colony grows, takes ground, gathers columns where you can see them and remembers being robbed.",

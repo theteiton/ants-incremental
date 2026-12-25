@@ -15,6 +15,7 @@ import {
 } from "./species.js";
 import { PRESTIGE_UPGRADES } from "./prestige.js";
 import { tableHaplotype } from "./royaltable.js";
+import { kinPay, kinWays } from "./kin.js";
 import { CHALLENGES, speciesTrialLevel, dulosisTrial, dulosisCapture,
   speciesTrialScale, masteryGarden, masteryQueens, masterySymbiont,
   masteryColumn, masteryCrop, masterySabre } from "./challenges.js";
@@ -105,7 +106,7 @@ export function haplotypeEarned(game, more) {
   if (!matrilineReady(game) && matrilineCount(game) === 0) return 0;
   const flights = Math.max(1, matrilineFlights(game) + (more || 0));
   const raw = HAPLO_SCALE * Math.pow(flights, HAPLO_EXPONENT) *
-    (1 + matrilineTrialLevels(game) / 8) * tableHaplotype(game);
+    (1 + matrilineTrialLevels(game) / 8) * tableHaplotype(game) * kinPay(game);
   return Math.max(1, Math.round(raw * 10) / 10);
 }
 
@@ -299,10 +300,11 @@ function activeAdd(game, key) {
 }
 
 export function inheritedPrestige(game) {
-  const keep = [];
+  // what the scent remembers comes first (kin.js), then what the tree carries
+  const keep = PRESTIGE_UPGRADES.slice(0, kinWays(game)).map(u => u.id);
   for (const u of MATRILINE_UPGRADES) {
     if (u.effect.type !== "inherit" || !matrilineUpgradeOwned(game, u.id)) continue;
-    keep.push(u.effect.prestige);
+    if (keep.indexOf(u.effect.prestige) < 0) keep.push(u.effect.prestige);
   }
   return keep;
 }
@@ -498,6 +500,14 @@ export function speciesFlights(game, id) {
   return all[id] || 0;
 }
 
+// What the flights as this species were worth. A flight is one point, and every
+// winged queen past the third is one more (game.js doFlight), so a large colony
+// is worth pushing for. A save from before this has only its flights.
+export function speciesFlightPoints(game, id) {
+  const extra = (game.stats && game.stats.speciesQueens) || {};
+  return speciesFlights(game, id) * POINTS_PER_FLIGHT + (extra[id] || 0);
+}
+
 export function speciesTrialLevels(game, id) {
   let total = 0;
   for (const challenge of CHALLENGES) total += speciesTrialLevel(game, challenge.id, id);
@@ -513,7 +523,7 @@ export function speciesPoints(game, id) {
   // be most of the answer -- a species has to be PLAYED
   const branch = Math.min(speciesBranchOwned(game, id), 2);
   return speciesTrialLevels(game, id) * POINTS_PER_TRIAL_LEVEL +
-    speciesFlights(game, id) * POINTS_PER_FLIGHT +
+    speciesFlightPoints(game, id) +
     branch * POINTS_PER_BRANCH_NODE;
 }
 

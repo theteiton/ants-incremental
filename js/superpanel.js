@@ -5,6 +5,7 @@
 import { game, budNest, focusNest, networkNests, networkHours, BUD_SHARE } from "./game.js";
 import { TRAITS, INHERIT_WIDTH, nests, nestTraits, traitById, traitEarned, buddableCells }
   from "./supercolony.js";
+import { challengeById } from "./challenges.js";
 import { AREAS, areaById, homeGround } from "./hunt.js";
 import { fmt, fmtTime, setText, setClass } from "./panels.js";
 
@@ -141,6 +142,7 @@ function renderNests() {
     let ants = 0;
     for (const caste in nest.ants) ants += nest.ants[caste] || 0;
     setText(row.parts.figures, fmt(ants) + " ants, " + fmtTime(nest.runTime || 0) + " old" +
+      (nest.challenge ? ", in " + (challengeById(nest.challenge) || {}).name : "") +
       (nest.hiding && (nest.raidsWon || nest.raidsLost) ? ", gone to ground" : ""));
     hide(row.parts.go, index < 0);
   });

@@ -5,34 +5,38 @@
 //
 //   standing   a nest shares part of her home ground with every sister nest,
 //              the best of each kind of ground once
-//   ended      every reset is total and ends every nest. A daughter who raised
-//              enough ants of her own leaves scent behind, and scent buys what
-//              the next supercolony starts from
+//   ended      the crossing, the reset of this layer, ends every nest and both
+//              layers below. A daughter who raised enough ants of her own
+//              leaves scent behind, and scent buys what the next supercolony
+//              starts from
 //
-// It belongs to the line, not to a nest, so no reset takes it. Imports
-// supercolony.js alone, which imports nothing.
-import { nests, raisedHere } from "./supercolony.js";
+// Nothing stands above it, so no reset takes it. Imports supercolony.js alone,
+// which imports nothing.
+import { nests, raisedHere, SUPER_SPECIES_NEEDED } from "./supercolony.js";
 
 // exported so the balance sims can try other values; every number is Claude's
 export const KIN = {
   from: 1000,       // ants a daughter raises herself before she leaves any scent
   power: 0.6,       // and how it grows from there: 5,000 ants leave 2.6
   share: 0.25,      // of a sister's home ground
+  species: 0.25,    // more scent for each species finished past the two it asks
   backAt: 500,      // ants for the first daughter back, as many again for each next
   party: 50
 };
 
 export const KIN_LINES = [
   { id: "back", name: "Followed Home", base: 4, growth: 2, max: 5,
-    desc: "After a reset your strongest daughters find the new nest, one for each level. Each brings her ground and the traits she was sent with." },
+    desc: "After a crossing your strongest daughters find the new nest, one for each level. Each brings her ground and the traits she was sent with." },
+  { id: "ways", name: "Old Ways", base: 4, growth: 1.8, max: 5, step: 3,
+    desc: "Every new matriline, and every crossing, begins with the first adaptations of the Royal Lineage already known, three for each level." },
   { id: "home", name: "Shared Ground", base: 3, growth: 2, max: 5, step: 0.15,
     desc: "Nests share more of their home ground with each other." },
   { id: "party", name: "Larger Party", base: 2, growth: 1.6, step: 50,
     desc: "More workers walk out with every daughter. They come from the brood of the whole line, so her mother does not lose them." },
   { id: "gate", name: "One Scent at the Gate", base: 3, growth: 1.8, step: 0.05,
     desc: "Every nest fights harder for each sister nest that stands." },
-  { id: "air", name: "Kin in the Air", base: 5, growth: 1.6, step: 0.1,
-    desc: "Daughter nests pay more Royal Jelly when the line takes a flight." }
+  { id: "air", name: "Kin in the Air", base: 4, growth: 1.6, step: 0.2,
+    desc: "Every flight pays more Royal Jelly, and every new matriline more Haplotype." }
 ];
 
 const INDEX = {};
@@ -42,7 +46,7 @@ export function kinLineById(id) {
   return INDEX[id] || null;
 }
 
-const blank = () => ({ scent: 0, total: 0, levels: {}, coming: [], homes: [] });
+const blank = () => ({ scent: 0, total: 0, crossings: 0, levels: {}, coming: [], homes: [] });
 const tidy = x => Math.round(x * 100) / 100;
 
 // what a save holds, made safe; a save from before scent has none
@@ -52,6 +56,7 @@ export function cleanKin(data) {
   const num = x => (Number.isFinite(x) && x > 0 ? x : 0);
   out.scent = num(data.scent);
   out.total = Math.max(out.scent, num(data.total));
+  out.crossings = Math.floor(num(data.crossings));
   for (const line of KIN_LINES) {
     const n = Math.min(line.max || Infinity, Math.floor(num(data.levels && data.levels[line.id])));
     if (n) out.levels[line.id] = n;
@@ -129,9 +134,14 @@ export function kinParty(game) {
   return INDEX.party.step * kinLevel(game, "party");
 }
 
-// what a daughter nest's jelly is multiplied by at a flight
-export function kinJelly(game) {
+// what a flight's jelly and a matriline's Haplotype are multiplied by
+export function kinPay(game) {
   return 1 + INDEX.air.step * kinLevel(game, "air");
+}
+
+// how many of the lineage's first adaptations a new line already knows
+export function kinWays(game) {
+  return INDEX.ways.step * kinLevel(game, "ways");
 }
 
 // ------------------------------------------------------------- when they end
@@ -154,12 +164,25 @@ export function scentReport(game) {
   return list;
 }
 
-export function scentEarned(game) {
-  return Math.round(scentReport(game).reduce((n, d) => n + d.scent, 0) * 10) / 10;
+const finished = game => ((game.matriline && game.matriline.finished) || []).length;
+
+// The crossing ends the matrilines too, so what they reached is paid for in it.
+export function speciesShare(game) {
+  return 1 + KIN.species * Math.max(0, finished(game) - SUPER_SPECIES_NEEDED);
 }
 
-// Called once as a reset begins, while the nests still stand. Returns how many
-// of them left scent and how much.
+export function scentEarned(game) {
+  return Math.round(scentReport(game).reduce((n, d) => n + d.scent, 0) * speciesShare(game) * 10) / 10;
+}
+
+// Two species finished in THIS supercolony, every time, and a daughter with
+// something to leave. Never out of a trial.
+export function crossingReady(game) {
+  return !game.challenge && finished(game) >= SUPER_SPECIES_NEEDED && scentEarned(game) > 0;
+}
+
+// Called once as the crossing begins, while the nests still stand. Returns how
+// many daughters there were and what they left.
 export function endKin(game) {
   if (!game.kin) game.kin = blank();
   const kin = game.kin;
@@ -167,8 +190,9 @@ export function endKin(game) {
   const earned = scentEarned(game);
   kin.scent = tidy(kin.scent + earned);
   kin.total = tidy(kin.total + earned);
-  // the strongest follow, however young, or a line that flies often would lose
-  // them; those who had not found this nest yet keep looking for the next
+  kin.crossings = (kin.crossings || 0) + 1;
+  // the strongest follow, however young; those who had not found this nest yet
+  // keep looking for the next
   kin.coming = report.filter(d => d.area).map(d => ({ area: d.area, ring: d.ring, traits: d.traits.slice() }))
     .concat(kin.coming).slice(0, kinLevel(game, "back"));
   kin.homes = [];

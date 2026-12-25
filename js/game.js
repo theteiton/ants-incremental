@@ -77,6 +77,8 @@ import {
   challengeById,
   challengeMastered,
   challengesUnlocked,
+  bestTrialLevel,
+  CHALLENGES,
   challengeFailed,
   challengeTarget,
   challengeTargetMet,
@@ -126,7 +128,7 @@ import {
 export { claimSave, holdsSave, SAVE_KEY, SAVE_VERSION, LEGACY_SAVE_KEYS, LOCK_KEY } from "./save.js";
 export { GENERIC, SPECIES, SPECIES_TARGET, currentSpecies, playingSpecies, speciesById,
   speciesName, speciesFinished, speciesPoints, speciesComplete, speciesTrialLevels,
-  speciesFlights, speciesBranch, speciesBranchOwned,
+  speciesFlights, speciesFlightPoints, speciesBranch, speciesBranchOwned,
   MATRILINE_UPGRADES, matrilineUpgradeById, matrilineUpgradeOwned, matrilineUpgradesIn,
   matrilineReady, matrilineVisible, matrilineCount, matrilineJellyNeeded,
   matrilineFlights, matrilineTrialLevels, haplotype, haplotypeEarned, jellyBanked,
@@ -147,7 +149,7 @@ import * as forks from "./forks.js";
 import { answerEvent as answer, eventTick, eventTold } from "./events.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
   nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED,
-  firstSeat, daughterSeat, nextSeatNumber, settleSeat, openSeat, seatOldNests }
+  firstSeat, daughterSeat, nextSeatNumber, settleSeat, restSeat, openSeat, seatOldNests }
   from "./supercolony.js";
 import { initHunt, huntTick, huntUnlocked, marchTick, mergeTier, heldCells,
   SPAWN_SECONDS, ADVANCE_SECONDS, setGarrison, garrisonAvailable, marchesOut,
@@ -158,9 +160,9 @@ import { cleanLanding, habitatOf, LAND_WORDS, landAt, landTick, landingOffers as
   onLand } from "./landing.js";
 import { territoryTick, territoryOpen, heldCount as sectorsHeld } from "./territory.js";
 import { rivalTick, rivalStory } from "./rival.js";
-import { alatesTick, cleanAlates, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
+import { alatesTick, cleanAlates, extraQueens, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
-import { KIN, buyKin as buyScent, cleanKin, endKin, kinJelly, kinParty, noteHomes } from "./kin.js";
+import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, kinPay, noteHomes } from "./kin.js";
 import { feedTable as feed } from "./royaltable.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
@@ -281,7 +283,7 @@ function blankGame() {
     peakUpgrades: { all: 0, colony: 0, combat: 0, deepest: 0 },
     stats: { foodEarned: 0, eggsHatched: 0, playtime: 0, exiled: 0, proteinEarned: 0,
       raidsWonTotal: 0, eggsCancelled: 0, challengeLevels: 0, bestTrial: {},
-      trained: 0, trainingDeaths: 0, speciesFlights: {}, awayReturns: 0,
+      trained: 0, trainingDeaths: 0, speciesFlights: {}, speciesQueens: {}, awayReturns: 0,
       flightsEver: 0, jellyEver: 0, peakHeld: 0, circlesEver: 0, deepestDig: 0 },
     chronicle: [],
     nests: [],
@@ -333,8 +335,8 @@ export const CHRONICLE_EVENTS = {
   loss: e => "The nest did not hold. " + e.a + " ants died to " + e.b + ".",
   bud: e => "A daughter walked out with " + (e.b || 0) + " workers and founded a " +
     "nest of her own, carrying " + e.a + ".",
-  kin: e => (e.a === 1 ? "A daughter nest ended" : e.a + " daughter nests ended") + " with the old colony. " +
-    (e.b > 0 ? "What is left is " + e.b + " kin scent." : "Too young to leave any scent."),
+  kin: e => "The line crossed the sea and left " + (e.a === 1 ? "a daughter nest" : e.a + " daughter nests") +
+    " behind. What came along is " + e.b + " kin scent.",
   back: e => "Nest " + e.a + " followed the scent home and settled on her old kind of ground.",
   land: e => "The queen came down " + (LAND_WORDS[e.a] || "somewhere new") + ".",
   rival: e => rivalStory(e.a, e.b),
@@ -391,7 +393,8 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "bigForagers",
   "upgrades", "runTime", "run", "hunt", "wings", "wingStrip", "wingsShed",
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "foragersSinceBig", "nextCaste", "traits",
-  "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "seat", "events", "alates"];
+  "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "seat", "events", "alates",
+  "challenge"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -1434,20 +1437,10 @@ export function flightLands() {
   return flightPlaces(game);
 }
 
-// Every nest of the line flies, because the reset ends every one of them. The
-// one being played raises the winged queens; the others only have to be as large
-// as a flight asks.
-export function flightNests() {
-  return [game].concat(nestList(game)).map(nest => {
-    const no = (nest.seat && nest.seat.no) || 1;
-    return { no, here: nest === game, ants: population(nest),
-      jelly: royalJellyEarned(nest, population(nest),
-        achievementJellyBonus(game) * (no > 1 ? kinJelly(game) : 1), flightGate(game)) };
-  });
-}
-
+// Only the nest being played flies. Her sisters belong to the layer above, so
+// they stand, and each is paid for once: when her own colony flies.
 export function flightReward() {
-  return Math.round(flightNests().reduce((n, x) => n + x.jelly, 0) * 10) / 10;
+  return royalJellyEarned(game, population(game), achievementJellyBonus(game) * kinPay(game), flightGate(game));
 }
 
 // The three places she could come down, kept until she goes (landing.js).
@@ -1498,6 +1491,9 @@ function bankFlight() {
   const line = currentSpecies(game);
   flown[line] = (flown[line] || 0) + 1;
   game.stats.speciesFlights = flown;
+  const extra = Object.assign({}, game.stats.speciesQueens || {});
+  extra[line] = (extra[line] || 0) + extraQueens(game);
+  game.stats.speciesQueens = extra;
   return earned;
 }
 
@@ -1511,11 +1507,13 @@ function bankFlight() {
 // `keepFood` is opt-in and only the flight asks for it. Every other caller
 // founds a colony that genuinely starts from nothing, which is what a trial and
 // a matriline reset are FOR.
+//
+// It ends the nest being played and nothing above it. The sister nests, and the
+// number, the home ground and the traits of this one, are the supercolony's:
+// only the crossing (below) takes them, and the circles with them.
 function refoundColony(extra, keepFood, offer) {
   const bankedTier = (game.hunt && game.hunt.tier) || 0;
-  // every nest ends here, and this is where they are paid for (kin.js)
-  const kin = endKin(game);
-  if (kin.nests) chronicle("kin", kin.nests, kin.earned);
+  restSeat(game);
   const surviving = {
     kin: game.kin,
     prestige: game.prestige,
@@ -1543,7 +1541,10 @@ function refoundColony(extra, keepFood, offer) {
     // Trophies are a lifetime collection, like achievements: what the line has
     // ever beaten, it has beaten. Nothing a reset does can take one back.
     trophies: game.trophies,
-    trophyKills: game.trophyKills
+    trophyKills: game.trophyKills,
+    nests: game.nests,
+    seat: game.seat,
+    traits: game.traits
   };
   const keptFood = keepFood ? (game.food || 0) * instinctKeptFood(game) : 0;
   Object.assign(game, blankGame());
@@ -1563,8 +1564,13 @@ function refoundColony(extra, keepFood, offer) {
   landAt(game, offer, !digBarred(game));
 }
 
+// One trial at a time for the whole line: the ladder is the line's, not a nest's.
+export function trialElsewhere() {
+  return nestList(game).find(n => n.challenge) || null;
+}
+
 export function enterChallenge(id) {
-  if (!challengesUnlocked(game) || game.challenge) return false;
+  if (!challengesUnlocked(game) || game.challenge || trialElsewhere()) return false;
   const challenge = challengeById(id);
   if (!challenge || !challenge.open || challengeMastered(game, id)) return false;
   if (flightReady()) bankFlight();
@@ -1650,6 +1656,8 @@ export function doMatrilineReset(speciesId) {
   m.flights = 0;
   m.trialLevels = 0;
 
+  // the ladder a sister nest was climbing belonged to the old line
+  for (const nest of nestList(game)) nest.challenge = null;
   refoundColony({ challenge: null });
   // A species whose optimum shares differ from the generic ones says so, and
   // committing to her is where they are set -- the automation would otherwise
@@ -1664,6 +1672,42 @@ export function doMatrilineReset(speciesId) {
     table: {}
   };
   return earned;
+}
+
+// ------------------------------------------------------------- layer 3
+//
+// The crossing: the one reset of the supercolony, and the only thing that ends
+// it. A few workers and a queen are carried over the sea, which is how the real
+// ones spread, and everything on the old coast stays there: every nest, the
+// circles, and both layers below. What the daughters leave is kin scent.
+//
+// Trial levels go with the matrilines that cleared them. The masteries are read
+// off the best level any line ever reached and belong to the achievements, which
+// no reset takes, so the record is folded under a name that is no species.
+export function doCrossing() {
+  touchTrials();
+  if (!crossingReady(game)) return 0;
+  const left = endKin(game);
+  chronicle("kin", left.nests, left.earned);
+  const past = {};
+  for (const challenge of CHALLENGES) {
+    const top = bestTrialLevel(game, challenge.id);
+    if (top) past[challenge.id] = top;
+  }
+  // shares laid down for a species go with her
+  if (speciesRatios(currentSpecies(game))) game.settings.ratios = blankGame().settings.ratios;
+  game.nests = [];
+  game.seat = null;
+  game.traits = [];
+  if (game.hunt) game.hunt.tier = 0;
+  refoundColony({ challenge: null, challenges: {} });
+  game.stats.bestTrial = { past };
+  game.stats.speciesFlights = {};
+  game.stats.speciesQueens = {};
+  game.matriline = blankGame().matriline;
+  game.prestige = Object.assign(blankGame().prestige, { upgrades: inheritedPrestige(game) });
+  save();
+  return left.earned;
 }
 
 export function buyInstinct(id) {
