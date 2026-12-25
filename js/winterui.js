@@ -40,7 +40,7 @@ function awakeText() {
 
 function mildState(w) {
   return { name: "Mild season", text: "Autumn comes in " + fmtTime(w.clock) + ", winter " + minutes(WINTER.autumn) + " minutes later." +
-    (w.last ? " Last winter: " + lower(winterSum(w.last)) : "") };
+    (w.last ? " Last winter: " + lower(winterSum(w.last)) + (w.last.paid > 0 ? " The ground paid " + fmt(w.last.paid) + " food." : "") : "") };
 }
 
 const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
