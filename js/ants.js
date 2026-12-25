@@ -29,7 +29,7 @@ import {
   prestigeBroodSlots,
   prestigeNaniticMult
 } from "./prestige.js";
-import { bigBodies, mutantMult } from "./mutants.js";
+import { bigBodies, bigMouths, mutantMult } from "./mutants.js";
 
 export const CASTES = {
   nanitic: {
@@ -343,13 +343,13 @@ const FOOD_PER_SECOND = {
 export const CASTE_COSTS = {
   // Workers are cheap and the room for them is dear: food goes into buildings
   // first (dig.js) and into eggs to fill them after.
-  forager: { base: 1.5, exponent: 1.55 },
-  excavator: { base: 80, exponent: 1.6 },
+  forager: { base: 1.5, exponent: 1.65 },
+  excavator: { base: 80, exponent: 1.7 },
   // a digger mines 0.6 to 1.6 foragers' worth, so she costs four
-  digger: { base: 6, exponent: 1.55 },
-  scout: { base: 400, exponent: 1.6 },
-  nurse: { base: 40, exponent: 1.5 },
-  soldier: { base: 200, exponent: 1.6 }
+  digger: { base: 6, exponent: 1.65 },
+  scout: { base: 400, exponent: 1.7 },
+  nurse: { base: 40, exponent: 1.6 },
+  soldier: { base: 200, exponent: 1.7 }
 };
 
 
@@ -969,7 +969,7 @@ export const GARDEN_PER_NURSE = 4;
 export const GARDEN_YIELD = 2;
 
 export function gardenBringing(game) {
-  return game.ants.forager + bigBodies(game) + game.ants.nanitic;
+  return game.ants.forager + bigMouths(game) + game.ants.nanitic;
 }
 
 export function gardenCapacity(game) {

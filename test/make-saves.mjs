@@ -10,6 +10,7 @@
 
 import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+const MU = await import("../js/mutants.js");
 import { A, C, G, P, S, game, seed, reset, grantAutomation, grantAllLineage, play } from "./harness.mjs";
 const W = await import("../js/worldmap.js");
 const M = await import("../js/matriline.js");
@@ -255,7 +256,7 @@ atTrial("sp_atta", () => {
   Object.assign(game.settings.ratios, SP.speciesRatios("atta"));
   game.stats.speciesFlights = { atta: 18 };
 });
-until("the garden nearly met", () => G.challengeCount() >= C.challengeTargetAmount(game, C.activeChallenge(game)) - 15, 3600);
+until("the garden nearly met", () => G.challengeCount() >= C.challengeTargetAmount(game, C.activeChallenge(game)) - 15, 3 * 3600);
 game.moments.list = [];
 snap("40-trial-nearly-met.json", "40. A trial about to be met", "CRAFTED line, then played. A Leafcutter in the Blighted Garden, 15 ants short. Claiming it finishes her, which opens the Supercolony.",
   () => game.challenge === "sp_atta" && !G.challengeMet());
@@ -273,6 +274,22 @@ game.food = Math.max(game.food, 2e6);
 game.moments.list = [];
 snap("50-buildings.json", "50. Buildings to raise", "A first colony after 16 minutes, by hand, with 2M food banked (CRAFTED).",
   () => game.dig.gallery >= 6 && game.dig.garden > 0);
+
+// ---- the same colony an hour on: mutants of every kind, a hero, some ready
+//      to be raised a rank, and a raid close enough to teach her something
+play(74 * 60, { hand: true });
+until("a second hero", () => MU.kindMutants(game, "soldier").length >= 2, 3600);
+{
+  const hero = MU.kindMutants(game, "soldier")[0];
+  hero.won = Math.max(hero.won, 25);
+  hero.l = MU.TOP_LEVEL;
+  MU.touchMutants(game);
+}
+game.protein = Math.max(game.protein, 25000);
+game.raidTimer = 45;
+game.moments.list = [];
+snap("51-mutants.json", "51. Mutants and a hero", "CRAFTED: save 50 played on for more than an hour, 25K protein, the eldest hero ready for the next rank, a raid in 45 seconds.",
+  () => MU.kindMutants(game, "soldier").length >= 2 && MU.mutantsOf(game).some(m => !MU.rankWaits(m)));
 
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 

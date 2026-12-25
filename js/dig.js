@@ -63,7 +63,7 @@ const MOVE_MIN = 50;
 // building answers first shows up. Prices are tuned so that the level a colony
 // needs next costs it about half a minute of income.
 export const ROOMS = {
-  gallery: { name: "Gallery", base: 30, cost: 1000,
+  gallery: { name: "Gallery", base: 30, cost: 1700,
     names: ["Gallery", "Vaulted gallery", "Pillared hall", "Great hall", "Buried city"],
     text: "Room for the colony to live in. Three levels double how many ants the nest holds." },
   brood: { name: "Brood room", base: 3, cost: 6000,

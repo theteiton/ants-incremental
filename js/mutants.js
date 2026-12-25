@@ -35,12 +35,12 @@ export const WOUND_SECONDS = 300;
 // The first of a kind comes within `first` hatches and every one after it takes
 // `step` times more, so a kind has a handful of them however large the nest.
 export const KINDS = {
-  forager: { name: "Forager", first: 3, step: 3.5, need: 60, harder: 4, works: "faster while the foragers are rallied" },
-  nurse: { name: "Nurse", first: 5, step: 2.8, need: 60, harder: 4, works: "faster while every brood place is taken" },
-  excavator: { name: "Excavator", first: 4, step: 2.6, need: 60, harder: 4, works: "and a good deal from every building raised" },
-  digger: { name: "Digger", first: 5, step: 3, need: 60, harder: 4, works: "and a good deal from every 10 cm dug" },
-  scout: { name: "Scout", first: 5, step: 2.8, need: 60, harder: 4, works: "faster while a column is out" },
-  soldier: { name: "Soldier", first: 30, step: 4.5, need: 40, harder: 3, hero: true, works: "only from battles, by her part in them" }
+  forager: { name: "Forager", first: 3, step: 6, need: 60, harder: 4, works: "faster while the foragers are rallied" },
+  nurse: { name: "Nurse", first: 6, step: 6, need: 60, harder: 4, works: "faster while every brood place is taken" },
+  excavator: { name: "Excavator", first: 5, step: 6, need: 60, harder: 4, works: "and a good deal from every building raised" },
+  digger: { name: "Digger", first: 6, step: 6, need: 60, harder: 4, works: "and a good deal from every 10 cm dug" },
+  scout: { name: "Scout", first: 6, step: 6, need: 60, harder: 4, works: "faster while a column is out" },
+  soldier: { name: "Soldier", first: 30, step: 8, need: 40, harder: 3, hero: true, works: "only from battles, by her part in them" }
 };
 export const KIND_IDS = Object.keys(KINDS);
 
@@ -49,28 +49,28 @@ const trial = (id, name) => ({ when: g => bestTrialLevel(g, id) > 0, how: "Clear
 
 // The pool. `pays` is the sum it adds to and `each` what a newborn gives.
 export const TRAITS = {
-  big: { kind: "forager", name: "Big Forager", pays: "food", each: 0.01,
+  big: { kind: "forager", name: "Big Forager", pays: "food", each: 0.006,
     say: x => "all food +" + pct(x) + ", and gathers like several" },
-  meat: { kind: "forager", name: "Meat Carrier", pays: "protein", each: 0.03, trickle: 0.0015,
+  meat: { kind: "forager", name: "Meat Carrier", pays: "protein", each: 0.015, trickle: 0.0015,
     say: x => "protein +" + pct(x) + ", and carries a little home herself",
     when: g => stat(g, "proteinEarned") > 0, how: "Bring in the first protein." },
-  trail: { kind: "forager", name: "Trail Layer", pays: "rally", each: 0.05,
+  trail: { kind: "forager", name: "Trail Layer", pays: "rally", each: 0.012,
     say: x => "rallied foragers bring " + pct(x) + " more",
     when: g => stat(g, "flightsEver") > 0, how: "Make a first nuptial flight." },
-  warm: { kind: "nurse", name: "Warm Nurse", pays: "hatch", each: 0.02, say: x => "eggs develop " + pct(x) + " faster" },
-  milk: { kind: "nurse", name: "Milk Nurse", pays: "larva", each: 0.04, say: x => "larvae eat " + pct(1 - 1 / (1 + x)) + " less protein",
+  warm: { kind: "nurse", name: "Warm Nurse", pays: "hatch", each: 0.015, say: x => "eggs develop " + pct(x) + " faster" },
+  milk: { kind: "nurse", name: "Milk Nurse", pays: "larva", each: 0.03, say: x => "larvae eat " + pct(1 - 1 / (1 + x)) + " less protein",
     when: g => stat(g, "raidsWonTotal") > 0, how: "Win a first raid." },
   sorter: Object.assign({ kind: "nurse", name: "Egg Sorter", pays: "brood", each: 0.015, say: x => "brood places +" + pct(x) },
     trial("barren", "Barren Brood")),
-  master: { kind: "excavator", name: "Master Excavator", pays: "build", each: 0.02, say: x => "buildings cost " + pct(1 - 1 / (1 + x)) + " less" },
-  vault: { kind: "excavator", name: "Vault Excavator", pays: "gallery", each: 0.01, say: x => "galleries hold " + pct(x) + " more",
+  master: { kind: "excavator", name: "Master Excavator", pays: "build", each: 0.012, say: x => "buildings cost " + pct(1 - 1 / (1 + x)) + " less" },
+  vault: { kind: "excavator", name: "Vault Excavator", pays: "gallery", each: 0.006, say: x => "galleries hold " + pct(x) + " more",
     when: g => (g.peakPopulation || 0) >= 300, how: "Grow the colony to 300 ants." },
   shaper: Object.assign({ kind: "excavator", name: "Room Shaper", pays: "shape", each: 0.03, say: x => "what buildings get from their ground +" + pct(x) },
     trial("sealed", "Sealed Nest")),
-  iron: { kind: "digger", name: "Iron Jaw", pays: "mine", each: 0.03, say: x => "mining +" + pct(x) },
-  deep: { kind: "digger", name: "Deep Digger", pays: "finds", each: 0.06, say: x => "finds in the shaft +" + pct(x),
+  iron: { kind: "digger", name: "Iron Jaw", pays: "mine", each: 0.015, say: x => "mining +" + pct(x) },
+  deep: { kind: "digger", name: "Deep Digger", pays: "finds", each: 0.025, say: x => "finds in the shaft +" + pct(x),
     when: g => stat(g, "deepestDig") >= 100, how: "Dig 1 m down." },
-  claw: { kind: "digger", name: "Quick Claw", pays: "dig", each: 0.05, say: x => "the shaft goes down " + pct(x) + " faster",
+  claw: { kind: "digger", name: "Quick Claw", pays: "dig", each: 0.02, say: x => "the shaft goes down " + pct(x) + " faster",
     when: g => stat(g, "deepestDig") >= 200, how: "Dig 2 m down." },
   legs: { kind: "scout", name: "Long-legged Scout", pays: "march", each: 0.05, say: x => "columns march " + pct(x) + " faster" },
   path: { kind: "scout", name: "Pathfinder", pays: "field", each: 0.02, say: x => "columns away from the nest fight " + pct(x) + " harder",
@@ -130,7 +130,7 @@ function sums(game) {
   const key = list.length + "|" + flightMult(game) + "|" + (game.challenge || "");
   const had = kept.get(list);
   if (had && had.key === key) return had.out;
-  const out = { bodies: 0, trickle: 0, heroes: 0 };
+  const out = { bodies: 0, mouths: 0, trickle: 0, heroes: 0 };
   for (const m of list) {
     if (wounded(game, m) || silenced(game, m.k)) continue;
     for (const id of m.t) {
@@ -138,6 +138,7 @@ function sums(game) {
       if (!t) continue;
       const x = traitWorth(game, m, id);
       out[t.pays] = (out[t.pays] || 0) + x;
+      if (id === "big") out.mouths += BIG_BODY;
       if (id === "big") out.bodies += BIG_BODY * worthOf(m) * flightMult(game);
       if (t.trickle) out.trickle += t.trickle * worthOf(m) * flightMult(game);
     }
@@ -152,6 +153,9 @@ export function mutantSum(game, pays) { return sums(game)[pays] || 0; }
 export function mutantMult(game, pays) { return 1 + mutantSum(game, pays); }
 // the foragers the big ones gather like, and the soldiers the heroes fight like
 export function bigBodies(game) { return sums(game).bodies; }
+// what they carry into a leafcutter's garden: a big ant is five of them there,
+// however well she works
+export function bigMouths(game) { return sums(game).mouths; }
 export function heroBodies(game) { return sums(game).heroes; }
 
 // ---------------------------------------------------------------------- birth
@@ -228,7 +232,7 @@ export function gainExp(game, m, x) {
   return up;
 }
 
-const RANK_PROTEIN = [250, 5000, 100000];
+const RANK_PROTEIN = [500, 20000, 800000];
 const HERO_WINS = [0, 25, 100];
 export function rankCost(m) { return m.r < RANKS.length - 1 ? RANK_PROTEIN[m.r] : Infinity; }
 export function rankWins(m) { return isHero(m) ? HERO_WINS[m.r] || 0 : 0; }
