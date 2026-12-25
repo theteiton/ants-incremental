@@ -15,7 +15,7 @@ import {
 } from "./species.js";
 import { PRESTIGE_UPGRADES } from "./prestige.js";
 import { CHALLENGES, speciesTrialLevel, dulosisTrial, dulosisCapture,
-  speciesTrialScale, masteryGarden, masteryQueens, masterySymbiont,
+  speciesTrialScale, singleQueen, unfedLarvaSpeed, masteryGarden, masteryQueens, masterySymbiont,
   masteryColumn, masteryCrop, masterySabre } from "./challenges.js";
 
 // what the whole Royal Lineage costs, which is the cap on what Retained
@@ -372,8 +372,7 @@ export function speciesCapMult(game) {
   if (base === 1) return 1;
   // the trial takes the polygyne BONUS, not the whole cap, or a single-queen
   // colony would hold less than an ordinary one
-  const bonus = (base - 1) * speciesTrialScale(game, "solenopsis") * masteryQueens(game);
-  return 1 + bonus;
+  return singleQueen(game) ? 1 : 1 + (base - 1) * masteryQueens(game);
 }
 
 export function speciesBroodAdd(game) {
@@ -401,7 +400,10 @@ export function speciesProteinCostMult(game) {
   // Aposymbiotic runs the other way: a smaller scale means a DEARER egg, so the
   // debuff divides where every other one multiplies.
   const trial = speciesTrialScale(game, "camponotus") / masterySymbiont(game);
-  return (1 / trial) * activeValue(game, "proteinCostMult", 1) * activeMult(game, "proteinCostMultScale");
+  // ...and a branch that made feeding free does not make it free in her trial
+  const branch = activeMult(game, "proteinCostMultScale");
+  return (1 / trial) * activeValue(game, "proteinCostMult", 1) *
+    (branch > 0 || unfedLarvaSpeed(game) >= 1 ? branch : 1);
 }
 
 export function speciesExcavatorCapMult(game) {

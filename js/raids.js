@@ -12,7 +12,7 @@ import {
 import { masterySoldier, bestTrialLevel, siegeActive, siegeThreatScale, challengeFailed,
   SIEGE_UNLOCK, SIEGE_INTERVAL, SIEGE_REFERENCE, SIEGE_BASE, SIEGE_LOSS_CAP,
   masteryLosses, masteryCapture,
-  SIEGE_RAMP } from "./challenges.js";
+  SIEGE_RAMP, speciesTrialScale, trialRaidInterval, trialThreat } from "./challenges.js";
 
 export const RAID_UNLOCK = 256;
 // The gate moved from 400 to 256; the threat curve deliberately did not. Monster
@@ -277,7 +277,7 @@ export function monsterPower(game) {
   const learned = level.seesMastery > 0
     ? Math.pow(masterySoldier(game), level.seesMastery) : 1;
   return monsterBase(game) * Math.pow(reach / reference, level.exponent) *
-    monsterWinGrowth(game) * monsterRamp(game) * learned;
+    monsterWinGrowth(game) * monsterRamp(game) * learned * trialThreat(game);
 }
 
 
@@ -449,8 +449,9 @@ export function raidUnlockAt(game) {
 }
 
 export function raidInterval(game) {
-  const base = siegeActive(game) ? SIEGE_INTERVAL : RAID_INTERVAL;
-  return base * speciesRaidIntervalMult(game);
+  // a siege keeps its own clock whoever it has found
+  if (siegeActive(game)) return SIEGE_INTERVAL;
+  return RAID_INTERVAL * speciesRaidIntervalMult(game) * trialRaidInterval(game);
 }
 
 export function raidsUnlocked(game) {
@@ -569,12 +570,16 @@ function captureBrood(game) {
   // fixed amount per raid WON, which is exactly what dulosis should be: she
   // grows by raiding and by nothing else, so the growth is linear in raids.
   const diggerCap = CAPTURE_DIGGER_CAP * speciesCaptureDiggerMult(game);
-  const diggers = capPerExcavator(game) > 0
+  let diggers = capPerExcavator(game) > 0
     ? Math.min(diggerCap, Math.max(1, Math.round(want * CAPTURE_DIGGERS))) : 0;
+  // The Failed Raid: what limits her is the room the diggers make, so it is the
+  // diggers that go missing -- half of one is a raid in two that brings none
+  const found = speciesTrialScale(game, "polyergus");
+  if (found < 1) diggers = Math.floor(diggers * found + Math.random());
   // and a ceiling on the rest: the column carries what it can carry. Without it
   // Eciton walked its own captures past the nomadic cap -- 859 ants in a column
   // built for 500 -- which is the cap bypass again in a new coat.
-  const room = Math.max(0, populationCap(game) - population(game));
+  const room = Math.max(0, Math.floor(populationCap(game) - population(game)));
   const rest = Math.max(0, Math.min(want - diggers, room));
   if (diggers <= 0 && rest <= 0) return 0;
   game.ants.excavator += diggers;

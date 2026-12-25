@@ -584,7 +584,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 }
 .challenge.locked { opacity: 0.5; border-left-color: var(--line); }
 .challenge.mastered { border-left-color: var(--good); opacity: 0.8; }
-.challenge.running { border-color: var(--good); border-left-color: var(--good); }
+.challenge.running { border-color: var(--good); border-left-color: var(--good); order: -1; }
 .challenge-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .challenge-head b { font-size: 14px; }
 .challenge-level { font-size: 11px; color: var(--dim); white-space: nowrap; }
@@ -1493,3 +1493,40 @@ body.map-open { overflow: hidden; }
 .fork-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .fork-way { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
 .fork-way button { margin-top: auto; align-self: flex-start; }
+
+/* the running trial, over every tab like the land she chose */
+.trial-strip { border-left-color: var(--accent); }
+.trial-strip.due { border-left-color: var(--good); }
+.challenge-hint { font-size: 12px; color: var(--dim); }
+.challenge[hidden] { display: none; }
+
+/* The big moments (momentsui.js). Bottom right on a desk, folding to a title
+   after a while; under the header on a phone, clear of the row of tabs. */
+.moments {
+  position: fixed; right: 16px; bottom: 16px; z-index: 11; width: 330px;
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+}
+.moment {
+  pointer-events: auto; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px;
+  padding: 10px 12px; font-size: 13px; line-height: 1.45; color: var(--text);
+  background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--line);
+  border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+.moment.big { border-color: var(--good); border-left-color: var(--good); }
+.moment b { font-size: 14px; }
+.moment span { grid-column: 1 / -1; color: var(--dim); }
+.moment button { background: transparent; color: var(--text); border: 1px solid var(--line); font-size: 12px; }
+.moment button:hover:not(:disabled) { background: var(--hover); }
+.moment .moment-go { grid-column: 1 / -1; justify-self: start; padding: 5px 12px; }
+.moment.folded { grid-template-columns: 1fr auto auto; padding-top: 6px; padding-bottom: 6px; align-items: center; }
+.moment.folded span { display: none; }
+.moment.folded .moment-go { grid-column: 2; grid-row: 1; padding: 3px 9px; }
+.moment.folded .moment-close { grid-column: 3; grid-row: 1; }
+.moment .moment-close { padding: 0 9px; font-size: 16px; line-height: 24px; align-self: start; }
+@media (max-width: 699px) {
+  .moments { left: 10px; right: 10px; bottom: auto; top: calc(var(--header-h, 110px) + 8px); width: auto; }
+  .moment .moment-close { min-width: 36px; line-height: 32px; }
+  .moment .moment-go { padding: 8px 14px; }
+}
+:root[data-screen="compact"] .moments { bottom: 110px; }
+@media (max-width: 699px) { :root[data-screen="compact"] .moments { bottom: auto; } }

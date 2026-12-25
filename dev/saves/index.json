@@ -113,5 +113,15 @@
   "file": "30-rooms-to-place.json",
   "name": "30. Rooms to place",
   "about": "CRAFTED: automation granted, 5M food banked, laying switched off. The ants chose every spot; most rooms have a better one."
+  },
+  {
+  "file": "40-trial-nearly-met.json",
+  "name": "40. A trial about to be met",
+  "about": "CRAFTED line, then played. A Leafcutter in the Blighted Garden, 15 ants short. Claiming it finishes her, which opens the Supercolony."
+ },
+ {
+  "file": "41-the-blight.json",
+  "name": "41. The Blight, a third of the colony sick",
+  "about": "CRAFTED line, then played with nobody carried out."
  }
 ]

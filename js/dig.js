@@ -3,7 +3,7 @@ import { broodCapacity, casteFoodPerSecond, effectTotal, foodPerSecond, incubati
 import { EGG_PROTEIN_COST, homeDefence, monsterPower, raidsUnlocked } from "./raids.js";
 import { rosterFor } from "./hunt.js";
 import { inRoster, monsterById } from "./bestiary.js";
-import { sealedActive } from "./challenges.js";
+import { sealedActive, singleQueen, speciesTrialScale } from "./challenges.js";
 import { nomadic } from "./matriline.js";
 import { nestFlooded, landDigSpeed, landExtraCrew, landFindMult, landMineMult, landRoomCostMult,
   landSurfaceMult, spacesFree, steadyLand } from "./landing.js";
@@ -63,6 +63,7 @@ export const ROOMS = {
   brood: { name: "Brood room", base: 12, cost: 300, growth: 4,
     text: "Room for eggs and larvae. Each one doubles how many develop at once." },
   royal: { name: "Royal chamber", base: LAY_BASE, cost: 400, growth: 4,
+    unlock: game => !singleQueen(game),
     text: "Where the queen lays. Each one doubles how many eggs she can lay." },
   workings: { name: "Working faces", one: "a working face", base: MINE_PLACES, step: 2, cost: 500, growth: 8,
     unlock: game => isUnlocked(game, "digger"),
@@ -203,9 +204,10 @@ export function digMining(game) {
 
 export function layRate(game) {
   if (digBarred(game)) return Infinity;
-  const n = (game.dig && game.dig.royal) || 0;
+  const n = singleQueen(game) ? 0 : (game.dig && game.dig.royal) || 0;
   // queens who came down together all lay, until the founding generation is grown
-  return LAY_BASE * Math.pow(2, n) * (1 + effectTotal(game, "layRate")) * foundingQueens(game) * eventLayMult(game);
+  return LAY_BASE * Math.pow(2, n) * (1 + effectTotal(game, "layRate")) * foundingQueens(game) * eventLayMult(game) *
+    speciesTrialScale(game, "solenopsis");
 }
 
 export function layStore(game) {

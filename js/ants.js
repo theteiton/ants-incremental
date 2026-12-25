@@ -979,7 +979,9 @@ export function gardenCapacity(game) {
 }
 
 export function gardenThrottle(game) {
-  if (!gardenActive(game)) return 1;
+  // where every daughter is a founder there is nobody to tend a garden, and
+  // founders live on the queen's reserves rather than on the fungus
+  if (!gardenActive(game) || callowActive(game)) return 1;
   const bringing = gardenBringing(game);
   if (bringing <= 0) return GARDEN_YIELD;
   return Math.min(1, gardenCapacity(game) / bringing) * GARDEN_YIELD;
@@ -988,10 +990,8 @@ export function gardenThrottle(game) {
 // Everything that takes food away, multiplied together. Trials plug in here,
 // and so does whatever comes after them.
 export function foodPenalty(game) {
-  // blightThrottle needs the headcount, which challenges.js cannot compute --
-  // it cannot import this file, because this file imports it
   return hidingPenalty(game) * challengeDebuff(game) * gardenThrottle(game) *
-    blightThrottle(game, population(game));
+    blightThrottle(game);
 }
 
 // Myrmecocystus keeps its store in the bodies of living ants, so what the
@@ -1127,8 +1127,10 @@ export function populationCap(game) {
   const nestCapTrait = traitCap(game);
   const base = nomadic(game)
     ? nomadCap(game) + instinctBaseCap(game)
-    : (BASE_POPULATION_CAP + prestigeBaseCap(game) + instinctBaseCap(game)) * sealedCapScale(game);
-  const raw = nestCapTrait * (Math.max(1, Math.floor(
+    : (BASE_POPULATION_CAP + prestigeBaseCap(game) +
+      // sealed in, there is no digging deeper by instinct either
+      (sealedActive(game) ? 0 : instinctBaseCap(game))) * sealedCapScale(game);
+  const raw = Math.floor(nestCapTrait * Math.max(1, Math.floor(
     (base + capPerExcavator(game) * game.ants.excavator + digCapAdd(game)) *
     masteryCap(game) * speciesCapMult(game) * territoryCap(game) * trophyCap(game))));
   // ...and never past the galleries the colony has built (dig.js). A nomadic
