@@ -128,5 +128,10 @@
   "file": "50-buildings.json",
   "name": "50. Buildings to raise",
   "about": "A first colony after 16 minutes, by hand, with 2M food banked (CRAFTED)."
+ },
+ {
+  "file": "51-mutants.json",
+  "name": "51. Mutants and a hero",
+  "about": "CRAFTED: save 50 played on for more than an hour, 25K protein, the eldest hero ready for the next rank, a raid in 45 seconds."
  }
 ]

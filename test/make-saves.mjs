@@ -261,7 +261,7 @@ game.moments.list = [];
 snap("40-trial-nearly-met.json", "40. A trial about to be met", "CRAFTED line, then played. A Leafcutter in the Blighted Garden, 15 ants short. Claiming it finishes her, which opens the Supercolony.",
   () => game.challenge === "sp_atta" && !G.challengeMet());
 atTrial("blight", () => { game.challenges = { generic: { blight: 1 } }; game.stats.bestTrial = { generic: { blight: 1 } }; });
-until("a sick colony", () => C.blightShare(game) >= 0.3 && pop() >= 400, 3600, { hand: true });
+until("a sick colony", () => C.blightShare(game) >= 0.3 && pop() >= 120, 3600, { hand: true });
 game.moments.list = [];
 snap("41-the-blight.json", "41. The Blight, a third of the colony sick", "CRAFTED line, then played with nobody carried out.", () => C.blightShare(game) >= 0.29);
 
