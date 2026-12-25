@@ -4,8 +4,8 @@ import { fmt, setText } from "./panels.js";
 
 // The corner where the big moments are told (moments.js decides what is one).
 // The newest three stand. A small one leaves after a while; a big one folds to
-// its title, so that it covers no button, and stays until it is closed or its
-// tab is opened.
+// its title when a newer one comes or after a while, so that it covers little,
+// and stays until it is closed or its tab is opened.
 
 const SHOWN = 3;
 const STANDS_FOR = 12000;
@@ -62,7 +62,7 @@ export function renderMoments() {
     }
     const ui = cards.get(m.id);
     const spec = momentKind(m.k);
-    ui.card.classList.toggle("folded", spec.big === true && now - ui.since > STANDS_FOR);
+    ui.card.classList.toggle("folded", spec.big === true && (now - ui.since > STANDS_FOR || m !== show[show.length - 1]));
     setText(ui.title, spec.title(m, fmt));
     setText(ui.text, spec.text(m, fmt));
   }
