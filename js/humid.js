@@ -43,7 +43,7 @@ export const AIR = {
   guard: { rows: [1, 7], pays: "strength", base: 0.06, gain: 0.12 }
 };
 export const PLACED = Object.keys(AIR);
-export const BREATH = { garden: 8, gallery: -8 };
+export const BREATH = { garden: 12, gallery: -8 };
 const EGG_LEAST = 0.6;
 // what a save's rooms paid before they had a place, as a share of `gain`
 const OLD_FIT = 1 / 3;
@@ -60,7 +60,7 @@ function rollGround(seed, habitat) {
   const rng = landRng(seed + "|damp");
   const between = (lo, hi) => lo + (hi - lo) * rng();
   const top = between(12, 38) + (habitat === "river" ? 16 : habitat === "hills" ? -8 : 0);
-  const rise = between(28, 62);
+  const rise = between(34, 66);
   const tilt = between(-13, 13);
   const veins = [];
   const count = (rng() < 0.55 ? 1 : 2) + (habitat === "hills" ? 1 : 0);

@@ -2922,7 +2922,7 @@ function renderRooms(d, barred) {
     const gain = barred ? null : roomGain(game, kind);
     setText(r.text, ROOMS[kind].name + ": " + [fmt(d[kind] || 0) + " built", st.now, AIR[kind] && !barred ? kindAir(game, kind) : ""].filter(Boolean).join(", ") +
       " · next " + fmt(roomCost(game, kind)) + " food" + (full ? " and a free space" : "") +
-      (barred ? "" : st.binds ? " · holding the colony back" : gain.more ? "" : " · another adds " + gain.text));
+      (barred ? "" : st.binds ? " · holding the colony back" : gain.more ? "" : " · another gives " + gain.text));
     r.text.title = ROOMS[kind].text;
     r.button.disabled = !!barred || full || game.food < roomCost(game, kind);
   }
