@@ -73,6 +73,16 @@ game.challenge = "sealed"; ok(B.boost(game, "food") === 1, "a sealed nest still 
 elementFor("tabButton-dig").fire("click");
 ok(!elementFor("hallBox").hidden, "the unique buildings are not shown");
 
+// a higher garden must never pay less with the gardeners there are
+H.reset(); H.seed(4); game.ants.forager = 3000; game.ants.gardener = 130;
+let paid = 0;
+for (let n = 1; n <= 30; n++) {
+  game.dig.garden = n;
+  const now = HD.roomPays(game, { k: "garden", s: 0 }) * (1 + HD.TENDED_GAIN * HD.tended(game));
+  if (now <= paid) bad.push("the garden pays less at level " + n + " than at " + (n - 1));
+  paid = now;
+}
+
 console.log("\n--- failures ---");
 console.log(bad.length ? bad.join("\n") : "none");
 process.exit(bad.length ? 1 : 0);

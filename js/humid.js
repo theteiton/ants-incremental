@@ -193,7 +193,10 @@ function shapeOf(game, list) {
 }
 
 // Gardeners at the beds make the garden pay up to half as much again.
-export function gardenBeds(game) { return Math.round(4 * Math.pow(2, Math.max(0, levelOf(game, "garden") - 1) / 3)); }
+// Beds that doubled every three levels made a higher garden pay LESS with the
+// same gardeners, since a smaller share of it was tended. At this pace a level
+// always adds.
+export function gardenBeds(game) { return Math.max(4, Math.round(2.3 * Math.pow(levelOf(game, "garden"), 1.5))); }
 export function tended(game) {
   if (!levelOf(game, "garden")) return 0;
   return Math.min(1, ((game.ants && game.ants.gardener) || 0) / gardenBeds(game));

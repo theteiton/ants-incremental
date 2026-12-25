@@ -17,48 +17,48 @@ const less = x => pct(1 - 1 / (1 + x));
 
 // `cost` puts it up; a part's first level costs `part`. `each` is one level.
 export const HALLS = {
-  cistern: { trial: "drought", of: "Drought", name: "Deep Cistern", cost: 1e6, part: 3e5,
+  cistern: { trial: "drought", of: "Drought", name: "Deep Cistern", cost: 2e8, part: 6e7,
     text: "Water kept from the wet months, far below where the drought reaches.",
     parts: {
       well: { name: "Well shaft", pays: "food", each: 0.02, say: x => "all food +" + pct(x) },
       sluice: { name: "Sluice", pays: "mine", each: 0.04, say: x => "mining +" + pct(x) } } },
-  infirmary: { trial: "blight", of: "The Blight", name: "Infirmary", cost: 6e5, part: 2e5,
+  infirmary: { trial: "blight", of: "The Blight", name: "Infirmary", cost: 1.2e8, part: 4e7,
     text: "The wounded are licked clean here, by workers who have seen worse.",
     parts: {
       beds: { name: "Moss beds", pays: "shield", each: 0.08, say: x => "a won fight costs " + less(x) + " fewer soldiers" },
       bath: { name: "Acid bath", pays: "heal", each: 0.2, say: x => "wounded heroes stand again " + less(x) + " sooner" } } },
-  captives: { trial: "dulosis", of: "The Slave-Maker", name: "Captives' Quarter", cost: 8e5, part: 2.5e5,
+  captives: { trial: "dulosis", of: "The Slave-Maker", name: "Captives' Quarter", cost: 1.6e8, part: 5e7,
     text: "Brood carried home from beaten nests wakes up here and thinks it was born here.",
     parts: {
       cells: { name: "Foreign brood", pays: "captives", each: 0.001, say: x => "every won battle brings home workers, " + pct(x) + " of the colony, as far as there is room" },
       tribute: { name: "Tribute store", pays: "spoils", each: 0.03, say: x => "spoils of battle +" + pct(x) } } },
-  jars: { trial: "repletes", of: "The Repletes", name: "Living Larder", cost: 8e5, part: 2.5e5,
+  jars: { trial: "repletes", of: "The Repletes", name: "Living Larder", cost: 1.6e8, part: 5e7,
     text: "Rows of workers hang from the ceiling, round as grapes and full of honey.",
     parts: {
       rows: { name: "Hanging rows", pays: "offline", each: 0.5, say: x => "the colony works " + (Math.round(x * 10) / 10) + " hours longer while you are away" },
       tap: { name: "Honey tap", pays: "rally", each: 0.03, say: x => "rallied foragers bring " + pct(x) + " more" } } },
-  stone: { trial: "sealed", of: "Sealed Nest", name: "Stone Halls", cost: 1.2e6, part: 4e5,
+  stone: { trial: "sealed", of: "Sealed Nest", name: "Stone Halls", cost: 2.4e8, part: 8e7,
     text: "Rooms cut where the soil is hard as stone. They need no props, so they can be wide.",
     parts: {
       pillars: { name: "Pillars", pays: "gallery", each: 0.02, say: x => "galleries hold " + pct(x) + " more" },
       keystone: { name: "Keystone", pays: "build", each: 0.03, say: x => "buildings cost " + less(x) + " less" } } },
-  vault: { trial: "barren", of: "Barren Brood", name: "Warm Vault", cost: 1e6, part: 3e5,
+  vault: { trial: "barren", of: "Barren Brood", name: "Warm Vault", cost: 2e8, part: 6e7,
     text: "Rotting leaves behind the walls keep it warm the whole year.",
     parts: {
       hearth: { name: "Leaf hearth", pays: "hatch", each: 0.04, say: x => "eggs develop " + pct(x) + " faster" },
       cribs: { name: "Cribs", pays: "brood", each: 0.03, say: x => "brood places +" + pct(x) } } },
-  bastion: { trial: "siege", of: "Endless Siege", name: "Bastion", cost: 1.2e6, part: 4e5,
+  bastion: { trial: "siege", of: "Endless Siege", name: "Bastion", cost: 2.4e8, part: 8e7,
     text: "A gate within the gate, narrow enough for one attacker at a time.",
     parts: {
       wall: { name: "Wall", pays: "gate", each: 0.04, say: x => "strength at the gate +" + pct(x) },
       sally: { name: "Sally port", pays: "field", each: 0.03, say: x => "columns away from the nest fight " + pct(x) + " harder" },
       yard: { name: "Drill yard", pays: "learn", each: 0.05, say: x => "mutants and heroes learn " + pct(x) + " faster" } } },
-  habit: { trial: "sterile", of: "Sterile", name: "Hall of Habits", cost: 6e5, part: 2e5,
+  habit: { trial: "sterile", of: "Sterile", name: "Hall of Habits", cost: 1.2e8, part: 4e7,
     text: "Every worker walks through it on the way out, and does what the one before her did.",
     parts: {
       trails: { name: "Worn trails", pays: "upgrades", each: 0.05, say: x => "upgrades cost " + less(x) + " less food" },
       rhythm: { name: "Digging rhythm", pays: "dig", each: 0.04, say: x => "the shaft goes down " + pct(x) + " faster" } } },
-  founders: { trial: "callow", of: "Nanitic Line", name: "Founders' Hall", cost: 1e6, part: 3e5,
+  founders: { trial: "callow", of: "Nanitic Line", name: "Founders' Hall", cost: 2e8, part: 6e7,
     text: "The first queen's first daughters lie here. The brood is carried past them once.",
     parts: {
       line: { name: "Old blood", pays: "birth", each: 0.05, say: x => "mutants hatch after " + less(x) + " fewer eggs" },
