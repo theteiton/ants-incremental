@@ -31,7 +31,7 @@
 //   river     the river is frozen and does not rise; it rises soon after the
 //             thaw, on the melt water
 //   hills     the snow lies half as long again, and the frost splits the rock,
-//             so digging is half as fast again
+//             so digging is a quarter faster
 //   farmland  no plough passes in winter, the stubble fills the store half as
 //             fast again, and the colony stays on what it took: little lives on
 //             a ploughed field to take it back
@@ -49,9 +49,11 @@ export const WINTER = {
   mild: 1740,          // from one thaw to the next autumn
   autumn: 360,
   winter: 600,
-  outside: 0.25,       // of the food and prey from outside, while awake
+  short: 300,          // the first winter this line ever sees, to learn it on
+  outside: 1 / 3,      // of the food and prey from outside, while awake
   harvest: 1,          // what autumn adds to the food from outside, all of it stored
-  store: 600,          // a full store, in seconds of what the colony gathers outside
+  store: 600,          // a full store, in seconds of what the colony gathers outside, and so
+                       // the seconds it lasts (half of it for the first, short winter)
   put: 0.5,            // of all food, when the player has it put by
   shut: 0.5,           // how fast the store goes with the entrance closed
   asleep: 0.6,         // what a sleeping creature or neighbour fights with
@@ -59,7 +61,7 @@ export const WINTER = {
   dig: 3,              // digging, with the entrance closed
   mine: 2,             // and mining
   still: 0.5,          // mining and digging, while the colony sleeps
-  hills: 1.5, frost: 1.5,      // length of the winter, and digging, in the hills
+  hills: 1.5, frost: 1.25,     // length of the winter, and digging, in the hills
   stubble: 1.5,        // the autumn harvest on farmland
   melt: 120,           // from the thaw to the river's rise
   stir: 180            // and to the first step of whatever wakes
@@ -68,7 +70,7 @@ export const WINTER = {
 const PHASES = ["before", "mild", "autumn", "winter"];
 
 export function blankWinter() {
-  return { phase: "before", clock: 0, times: 0, store: 0, goal: 0, saving: false, slept: 0, sleptAll: 0, from: null, last: null };
+  return { phase: "before", clock: 0, times: 0, store: 0, goal: 0, span: WINTER.store, saving: false, slept: 0, sleptAll: 0, from: null, last: null };
 }
 
 // what a save holds, made safe; a save from before winter has its year ahead
@@ -79,6 +81,7 @@ export function cleanWinter(data) {
   for (const key of ["clock", "times", "store", "goal", "slept", "sleptAll"]) {
     if (Number.isFinite(data[key]) && data[key] >= 0) out[key] = data[key];
   }
+  if (data.span > 0 && Number.isFinite(data.span)) out.span = data.span;
   out.saving = !!data.saving;
   if (data.from && typeof data.from === "object") out.from = data.from;
   if (data.last && typeof data.last === "object") out.last = data.last;
@@ -89,7 +92,7 @@ export function cleanWinter(data) {
 // so she goes to sleep at once if that season is winter.
 export function daughterWinter(game) {
   const w = cleanWinter(game.winter);
-  return Object.assign(blankWinter(), { phase: w.phase, clock: w.clock });
+  return Object.assign(blankWinter(), { phase: w.phase, clock: w.clock, span: w.span });
 }
 
 // ------------------------------------------------------------- reading it
@@ -104,8 +107,10 @@ export function colonySleeps(game) {
   return isWinter(game) && !(game.winter.store > 0);
 }
 
+const seenWinter = game => !!(game.stats && game.stats.winters > 0);
+
 export function winterLength(game) {
-  return WINTER.winter * (habitatOf(game) === "hills" ? WINTER.hills : 1);
+  return (seenWinter(game) ? WINTER.winter : WINTER.short) * (habitatOf(game) === "hills" ? WINTER.hills : 1);
 }
 
 // food and prey from outside
@@ -130,7 +135,7 @@ export function winterDigSpeed(game) {
 // what the store pays out a second (winterTick pays it, so tick() leaves it out)
 export function storeRate(game) {
   if (!isWinter(game) || colonySleeps(game)) return 0;
-  return game.winter.goal / WINTER.store * (shutIn(game) ? WINTER.shut : 1);
+  return game.winter.goal / game.winter.span * (shutIn(game) ? WINTER.shut : 1);
 }
 
 // what lives outside fights half asleep
@@ -144,7 +149,7 @@ export function harvestMult(game) {
 export function awakeSeconds(game, closed) {
   const w = game.winter;
   if (!w || !(w.goal > 0)) return 0;
-  return w.store / w.goal * WINTER.store / (closed ? WINTER.shut : 1);
+  return w.store / w.goal * w.span / (closed ? WINTER.shut : 1);
 }
 
 export function setSaving(game, on) {
@@ -196,7 +201,7 @@ function gather(game, w, span, env) {
 }
 
 function live(game, w, span, env) {
-  const need = w.goal / WINTER.store * (env.closed ? WINTER.shut : 1);
+  const need = w.goal / w.span * (env.closed ? WINTER.shut : 1);
   const awake = need > 0 ? Math.min(span, w.store / need) : 0;
   game.food += need * awake;
   w.store = awake < span ? 0 : Math.max(0, w.store - need * awake);
@@ -248,7 +253,8 @@ function turn(game, w, env) {
   if (w.phase === "mild") {
     w.phase = "autumn";
     w.clock = WINTER.autumn;
-    w.goal = Math.max(1, env.steady().out * WINTER.store);
+    w.span = WINTER.store * (seenWinter(game) ? 1 : WINTER.short / WINTER.winter);
+    w.goal = Math.max(1, env.steady().out * w.span);
     w.store = 0;
     return { k: "autumn" };
   }
@@ -268,6 +274,7 @@ function turn(game, w, env) {
   w.goal = 0;
   w.from = null;
   w.times++;
+  game.stats.winters = (game.stats.winters || 0) + 1;
   w.phase = "mild";
   w.clock = WINTER.mild;
   return { k: "thaw", first: w.times === 1 };

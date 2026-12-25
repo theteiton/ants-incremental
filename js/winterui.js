@@ -20,7 +20,7 @@ const minutes = s => Math.round(s / 60);
 // what the cold does to each land the queen can pick
 export const LAND_WINTER = {
   river: () => "The river freezes in winter and rises " + minutes(WINTER.melt) + " minutes after the thaw.",
-  hills: () => "Winter is " + minutes(WINTER.winter * WINTER.hills) + " minutes long up here, and frost splits the rock: digging goes " +
+  hills: () => "Winter is half as long again up here, and frost splits the rock: digging goes " +
     WINTER.frost + " times as fast.",
   farmland: () => "No plough passes in winter, the stubble fills the winter store sooner, and ground taken in winter stays yours."
 };

@@ -19,9 +19,12 @@ const note = (ok, m) => { if (!ok) fails.push(m); console.log("  " + (ok ? "ok  
 const near = (a, b, by) => Math.abs(a - b) <= Math.abs(b) * by + 1e-6;
 const Y = W.WINTER;
 
-function colony(minutes, land, s = 11) {
+function colony(minutes, land, first) {
+  const s = 11;
   reset(); seed(s); grantAllLineage();
   game.prestige.flightsTaken = game.stats.flightsEver = 1;
+  // the line has seen a winter, or its first would be the short one
+  game.stats.winters = first ? 0 : 1;
   game.settings.ratios = { forager: 0, excavator: 0, digger: 15, nurse: 5, soldier: 8 };
   if (land) L.landAt(game, G.landingOffers().find(o => o.habitat === land), true);
   play(minutes * 60, { step: 2 });
@@ -34,13 +37,13 @@ console.log("=== THE YEAR ===");
 reset(); seed(3); grantAutomation();
 play(400);
 note(game.winter.phase === "before", "a colony without soldiers has no season");
-colony(8);
+colony(8, null, true);
 note(game.winter.phase === "mild" && game.winter.clock <= Y.first, "the year turns from " + Y.pop + " ants on");
 {
   const seen = [];
   let t = 0, last = game.winter.phase, at = 0;
   while (seen.length < 5 && t < 9000) { G.tick(1); t++; if (game.winter.phase !== last) { seen.push(game.winter.phase + ":" + (t - at)); last = game.winter.phase; at = t; } }
-  note(seen.slice(1).join(" ") === ["winter:" + Y.autumn, "mild:" + Y.winter, "autumn:" + Y.mild, "winter:" + Y.autumn].join(" "), "seasons keep their length: " + seen.join(" "));
+  note(seen.slice(1).join(" ") === ["winter:" + Y.autumn, "mild:" + Y.short, "autumn:" + Y.mild, "winter:" + Y.autumn].join(" "), "seasons keep their length: " + seen.join(" "));
 }
 probs("after a year");
 
