@@ -10,8 +10,8 @@
 //   gallery  dry        its stores keep: a little more food
 //   brood    damp       eggs develop faster
 //   royal    in between every egg costs less food
-//   garden   wet        6% more food in the wrong air, 18% in the right one
-//   guard    by the door, whatever the damp: 6% strength far below, 18% at the top
+//   garden   wet        5% more food in the wrong air, 15% in the right one
+//   guard    by the door, whatever the damp: 5% strength far below, 15% at the top
 // Humidity is only ever a property of a place. Nothing is stored or spent.
 //
 // Rooms change the air next to them: a garden makes the spots beside, above and
@@ -36,17 +36,17 @@ const FIRST_ROWS = 2;
 // `want` is the damp a room likes, `fade` how far outside it the gain is gone.
 // exported so the balance sims can try other values
 export const AIR = {
-  gallery: { want: [0, 35], fade: 22, pays: "food", base: 0, gain: 0.04 },
-  brood: { want: [55, 75], fade: 18, pays: "hatch", base: 0, gain: 0.08 },
-  royal: { want: [40, 56], fade: 16, pays: "egg", base: 0, gain: 0.03 },
-  garden: { want: [78, 100], fade: 28, pays: "food", base: 0.06, gain: 0.12 },
-  guard: { rows: [1, 7], pays: "strength", base: 0.06, gain: 0.12 }
+  gallery: { want: [0, 35], fade: 22, pays: "food", base: 0, gain: 0.025 },
+  brood: { want: [55, 75], fade: 18, pays: "hatch", base: 0, gain: 0.06 },
+  royal: { want: [40, 56], fade: 16, pays: "egg", base: 0, gain: 0.02 },
+  garden: { want: [78, 100], fade: 28, pays: "food", base: 0.05, gain: 0.1 },
+  guard: { rows: [1, 7], pays: "strength", base: 0.05, gain: 0.1 }
 };
 export const PLACED = Object.keys(AIR);
 export const BREATH = { garden: 12, gallery: -8 };
 const EGG_LEAST = 0.6;
-// what a save's rooms paid before they had a place, as a share of `gain`
-const OLD_FIT = 1 / 3;
+// what every garden and guard chamber paid before rooms had a place
+const OLD_PAY = 0.1;
 // the least a spot must suit a room for the colony to take it by itself
 const FAIR = 1 / 3;
 // how much each kind of gain counts when the colony picks a spot by itself
@@ -165,7 +165,7 @@ export function fitOf(kind, spot, damp) {
 function payOf(game, r, list) {
   const air = AIR[r.k];
   const fit = r.s < 0 ? 0 : fitOf(r.k, r.s, air.rows ? 0 : dampAt(game, r.s, list));
-  return air.base + air.gain * Math.max(fit, r.o && air.base > 0 ? OLD_FIT : 0);
+  return Math.max(air.base + air.gain * fit, r.o && air.base > 0 ? OLD_PAY : 0);
 }
 
 // what one standing room gives from where it stands
