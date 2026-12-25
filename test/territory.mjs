@@ -116,7 +116,7 @@ if (game.ants.forager !== foragers) bad.push("a fight in the Territory killed wo
 for (const c of t.cells) { c.held = false; c.rival = null; delete c.taken; }
 game.ants.raider = 5000;
 game.hunt.won = false;
-for (const c of game.hunt.cells) c.held = false;
+for (const c of game.hunt.cells) c.held = c.once = false;
 t.sortieTimer = 1;
 T.territoryTick(game, 2);
 if (T.heldCount(game) !== 0) bad.push("the colony pushed out before its own ground was won");

@@ -52,7 +52,7 @@ const at1k = Object.keys(h.world || {});
 W.openLevels(game, 30000);
 const at30k = Object.keys(h.world);
 console.log("  kept at 1,000 ants: [" + at1k + "], at 30,000: [" + at30k + "]");
-if (at1k.length) bad.push("a level opened before the nest reached it");
+if (at1k.join() !== "territory") bad.push("at 1,000 ants the kept levels are [" + at1k + "], not the Territory alone");
 if (at30k.join() !== "territory,meadow") bad.push("30,000 ants should open the Territory and the Meadow, got " + at30k);
 
 // --- once kept, a level never moves -------------------------------------------

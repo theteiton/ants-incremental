@@ -613,7 +613,7 @@ function captureBrood(game) {
   // Eciton walked its own captures past the nomadic cap -- 859 ants in a column
   // built for 500 -- which is the cap bypass again in a new coat.
   const room = Math.max(0, populationCap(game) - population(game));
-  const rest = Math.max(0, Math.min(want - diggers, room));
+  const rest = Math.floor(Math.max(0, Math.min(want - diggers, room)));
   if (diggers <= 0 && rest <= 0) return 0;
   game.ants.excavator += diggers;
   game.ants.forager += rest;
