@@ -111,7 +111,7 @@ export function buildResets(render) {
 // ---------------------------------------------------------- the royal table
 
 const TABLE_WORDS = {
-  egg: m => percent(1 - 1 / m) + " cheaper",
+  egg: m => "eggs " + percent(1 - 1 / m) + " cheaper",
   pace: m => "+" + percent(m - 1) + " speed",
   room: m => "+" + percent(m - 1) + " room",
   dig: m => "+" + percent(m - 1) + " mined and dug",
@@ -119,7 +119,8 @@ const TABLE_WORDS = {
 };
 
 function step(level, words) {
-  return (level ? "Now " + words(level) + ", then " : "") + words(level + 1) + ".";
+  const next = words(level + 1) + ".";
+  return level ? "Now " + words(level) + ", then " + next : next[0].toUpperCase() + next.slice(1);
 }
 
 export function tableAffordable() {
@@ -130,18 +131,21 @@ export function renderTable() {
   const open = tableOpen(game);
   const levels = tableLevels(game);
   const left = PRESTIGE_UPGRADES.filter(u => !prestigeUpgradeOwned(game, u)).length;
-  hide(el("tableBox"), !open && !(game.prestige.flightsTaken > 0));
-  hide(el("tableList"), !open);
-  setText(el("tableNote"), !open
-    ? "Opens when the lineage is complete, " + left + (left === 1 ? " adaptation" : " adaptations") +
-      " from now. From then on Royal Jelly feeds the brood, without an end."
-    : "Royal Jelly now feeds the brood. Pick what this line is raised for: every level, in any of the five, makes the next one " +
-      percent(TABLE.growth - 1) + " dearer." +
-      (challengeActive(game) ? " Nothing here works inside a trial, like the rest of the lineage." : ""));
-  setText(el("tableEnds"), !open ? "" : "A new matriline clears the table and starts the prices over. " +
+  // the table stands above the thirteen cards it follows, which by then are
+  // all bought; until then there is only a line under them saying it is there
+  hide(el("tableBox"), !open);
+  hide(el("tableHint"), open || !(game.prestige.flightsTaken > 0));
+  if (!open) {
+    setText(el("tableHint"), "After these comes the royal table, where Royal Jelly feeds the brood without an end. " +
+      left + (left === 1 ? " adaptation" : " adaptations") + " to go.");
+    return;
+  }
+  setText(el("tableNote"), "Royal Jelly now feeds the brood. Pick what this line is raised for: every level, in any of the five, makes the next one " +
+    percent(TABLE.growth - 1) + " dearer." +
+    (challengeActive(game) ? " Nothing here works inside a trial, like the rest of the lineage." : ""));
+  setText(el("tableEnds"), "A new matriline clears the table and starts the prices over. " +
     (levels ? "Its " + levels + (levels === 1 ? " level adds " : " levels add ") + percent(levels * TABLE.haplotype) +
       " to the Haplotype that matriline pays." : "Each level adds " + percent(TABLE.haplotype) + " to the Haplotype that matriline pays."));
-  if (!open) return;
   const cost = tableCost(game);
   for (const line of TABLE_LINES) {
     const level = tableLevel(game, line.id);

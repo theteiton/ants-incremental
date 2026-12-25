@@ -1347,6 +1347,7 @@ body.map-open { overflow: hidden; }
 .super-card.sink { gap: 4px; }
 .super-card.sink .upgrade-cost { margin-top: auto; padding-top: 4px; }
 #tableBox p, #tab-supercolony p { max-width: 80ch; }
+#tableBox { margin-bottom: 16px; }
 .super-card.missing { background: transparent; border-style: dashed; opacity: 0.7; }
 
 /* the named neighbour, under the Territory map (rivalui.js) */

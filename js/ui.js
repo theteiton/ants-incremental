@@ -2367,7 +2367,7 @@ function renderPrestige() {
       " adaptations are hers. The Trials tab is open: her daughters can now establish colonies " +
       "under conditions that should kill them, and every level cleared strengthens every colony " +
       "founded afterwards. " +
-      "Royal Jelly now goes to the royal table, below.";
+      "Royal Jelly now goes to the royal table, above.";
   }
   renderTable();
 
