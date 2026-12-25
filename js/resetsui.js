@@ -40,7 +40,7 @@ export function flightNestsText() {
   const paying = flightNests().filter(n => n.jelly > 0);
   const scent = scentText();
   return " It ends " + endedText() + ". The jelly comes from " +
-    listed(paying.map(n => nestOf(n.no) + " (" + fmt(n.jelly) + ")")) + "." +
+    listed(paying.map(n => nestOf(n.no) + " (" + fmt(Math.round(n.jelly)) + ")")) + "." +
     (scent ? " The daughters also leave " + scent + "." : "");
 }
 
