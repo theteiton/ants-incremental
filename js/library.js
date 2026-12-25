@@ -56,7 +56,7 @@ export const LIBRARY = [
     known: game => !!game.winter && game.winter.phase !== "before",
     short: "Once a colony has soldiers its year turns. After a long mild season comes an autumn to prepare in, and then " + WINTER.winter / 60 + " quiet minutes. The first a line ever sees is half as long.",
     done: game => !!game.winter && game.winter.times > 0,
-    full: "In winter nothing roams, nothing attacks and no visitor comes to the door, and food and prey from outside fall to a third. The colony lives on its winter store. Autumn fills it: the foragers bring in twice as much, and the extra goes into the store by itself. Half of all other food can be put by too. A full store keeps the colony awake all winter with the entrance open; with the entrance closed it lasts twice as long. Open, the army can march while everything out there is asleep at " + Math.round(WINTER.asleep * 100) + "% of its strength, and any empty ground can be walked onto. What is taken pays food at the thaw, more the further out it lies, and then the colony walks home from it unless a Guard is posted there. Closed, everyone works below: mining goes " + WINTER.mine + " times and digging " + WINTER.dig + " times as fast. If the store runs out the colony sleeps until the thaw. Nothing hatches and nobody goes out, but no ant is lost, however long you were away." },
+    full: "In winter nothing roams, nothing attacks and no visitor comes to the door, and food and prey from outside fall to a third. The colony lives on its winter store. Autumn fills it: the foragers bring in twice as much, and the extra goes into the store by itself, so a rally in autumn is worth most. Half of all other food can be put by too. A full store keeps the colony awake all winter with the entrance open; with the entrance closed it lasts twice as long. Open, the army can march while everything out there is asleep at " + Math.round(WINTER.asleep * 100) + "% of its strength, and any empty ground can be walked onto. What is taken pays food at the thaw, more the further out it lies, and then the colony walks home from it unless a Guard is posted there. Closed, everyone works below: mining goes " + WINTER.mine + " times and digging " + WINTER.dig + " times as fast. If the store runs out the colony sleeps until the thaw. Nothing hatches and nobody goes out, but no ant is lost, however long you were away." },
 
   { id: "winterlands", group: "colony", term: "Winter on each land",
     known: game => habitatOf(game) !== null && !!game.winter && game.winter.phase !== "before",
@@ -524,6 +524,13 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.4.3.0", name: "Winter",
+    changes: [
+      "The year turns once a colony has soldiers. Six minutes of autumn fill a winter store by themselves, and you can have half of all other food put by too. Then come ten minutes of winter, five the first time.",
+      "In winter nothing roams and nothing attacks. March on sleeping creatures and walk onto empty ground, which pays food at the thaw, or close the entrance and have everyone mine and dig.",
+      "A colony whose store runs out sleeps until the thaw. No ant dies of it, however long you were away.",
+      "Winter differs by land: a frozen river that rises after the thaw, a longer one with split rock in the hills, and fields no plough crosses."
+    ] },
   { version: "0.4.2.0", name: "New ground",
     changes: [
       "The queen chooses where to land. There are three kinds of place: a river bank that floods, hills where every room needs space cut in the rock, and farmland under the plough.",

@@ -49,8 +49,8 @@ function autumnState(w) {
   const share = Math.floor(100 * w.store / w.goal);
   const land = LAND_WINTER[habitatOf(game)];
   return { name: "Autumn", save: true, bar: w.store / w.goal,
-    text: "Winter comes in " + fmtTime(w.clock) + ". The foragers bring in " + (1 + harvestMult(game)) +
-      " times as much, and the extra goes into the winter store: " + share + "% full, " + awakeText() + "." +
+    text: "Winter comes in " + fmtTime(w.clock) + ". The foragers bring in " + (harvestMult(game) === 1 ? "twice" : (1 + harvestMult(game)) + " times") +
+      " as much, and the extra goes into the winter store: " + share + "% full, " + awakeText() + "." +
       (land ? " " + land() : "") };
 }
 
@@ -64,14 +64,14 @@ function winterState(w) {
   const closed = entranceClosed(game);
   const lasts = awakeSeconds(game, closed) >= w.clock ? "The store lasts until then." : "The store lasts " + fmtTime(awakeSeconds(game, closed)) +
     (closed || !canShut() ? "." : ", twice as long with the entrance closed.");
-  const start = "The thaw is in " + thaw + ". " + lasts + " Nothing out there moves or attacks";
+  const start = "The thaw is in " + thaw + ". " + lasts + " Nothing outside moves or attacks";
   if (closed) {
     return { name: "Winter", bar, act: "open", text: start + ", and everyone works below: mining ×" + WINTER.mine + ", digging ×" + WINTER.dig + "." +
       (currentFork(game) ? " But the shaft waits at a fork: pick a way on the Dig tab." : "") };
   }
   const taken = winterGround(game).length;
   const pay = taken ? " " + taken + (taken === 1 ? " region" : " regions") + " taken so far, worth " + fmt(winterPay()) + " food at the thaw."
-    : " Send columns: creatures are asleep at " + Math.round(WINTER.asleep * 100) + "% of their strength, any empty ground can be walked onto, and what you take pays at the thaw.";
+    : " Creatures sleep at " + Math.round(WINTER.asleep * 100) + "% strength and empty ground is free to walk onto. What you take pays at the thaw.";
   return { name: "Winter", bar, act: canShut() ? "close" : null, map: huntUnlocked(game), text: start + "." + (huntUnlocked(game) ? pay : "") };
 }
 
