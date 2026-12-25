@@ -13,7 +13,7 @@ import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
 import { MONSTERS, BANDS } from "./bestiary.js";
 import { digUnlocked, closeResearchReady } from "./dig.js";
 import { QUEENS, foundingQueens, queensFrom, queensGrowing, queensReady } from "./alates.js";
-import { dampAt, fitOf } from "./humid.js";
+import { AIR, dampAt, fitOf } from "./humid.js";
 import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
 import { foe } from "./rival.js";
 
@@ -28,6 +28,8 @@ import { foe } from "./rival.js";
 // once you have something to attach it to. Nothing undiscovered is listed at
 // all, so the library is a record of this colony rather than a spoiler for the
 // next one.
+
+const pct = x => Math.round(x * 1000) / 10 + "%";
 
 export const LIBRARY_GROUPS = [
   { id: "castes", name: "The castes" },
@@ -414,7 +416,7 @@ export const LIBRARY = [
     known: game => digUnlocked(game),
     short: "The colony's buildings. Each room answers one need, and the Dig tab marks the one holding the colony back.",
     done: game => { const d = game.dig || {}; return ["gallery", "brood", "royal", "workings", "garden", "guard"].some(k => (d[k] || 0) > 0); },
-    full: "Gallery: how many ants the nest holds, doubled by each one. Brood room: how many eggs develop at once, doubled by each one. Royal chamber: how fast the queen lays, doubled by each one. Working face: how many can mine at once. Fungus garden, from 50 cm down: +6 to 18% to all food each. Guard chamber, once attacks begin: +6 to 18% fighting strength each. Each room costs more than the last of its kind. All but the working faces stand on a spot of the nest map, and you choose which. Nest Memory builds the ones that are holding the colony back, on the first spot from the top that suits them at all. Where nothing can be dug — Sealed Nest, a column on the march — no room limits apply." },
+    full: "Gallery: how many ants the nest holds, doubled by each one. Brood room: how many eggs develop at once, doubled by each one. Royal chamber: how fast the queen lays, doubled by each one. Working face: how many can mine at once. Fungus garden, from 50 cm down: +5 to 15% to all food each. Guard chamber, once attacks begin: +5 to 15% fighting strength each. Each room costs more than the last of its kind. All but the working faces stand on a spot of the nest map, and you choose which. Nest Memory builds the ones that are holding the colony back, on the first spot from the top that suits them at all. Where nothing can be dug — Sealed Nest, a column on the march — no room limits apply." },
 
   { id: "laying", group: "dig", term: "The queen's laying",
     known: game => !!game.wingsShed,
@@ -438,7 +440,7 @@ export const LIBRARY = [
     known: game => digUnlocked(game),
     short: "Every spot in the ground has its own damp, and every kind of room likes a different one.",
     done: game => (game.dig.rooms || []).some(r => r.s >= 0 && fitOf(r.k, r.s, dampAt(game, r.s)) >= 1),
-    full: "A room does its work wherever it stands; the right spot adds to it. Galleries like it dry, where their stores keep: up to 4% more food each. Brood rooms like it damp, 55 to 75%: eggs develop up to 8% faster. The queen likes it in between, 40 to 56%: every egg costs up to 3% less. Fungus gardens like it wet, 78% or more: 18% more food there against 6% in dry ground. Guard chambers only want to be near the entrance. A garden makes the spots beside, above and below it damper, a gallery drier. The ground is new for every colony: damper with depth as a rule, but with wet veins, dry pockets and stone. A new row opens every 20 cm, down to 2 m, and the next one can always be read before it is reached. A room can be moved, or change places with another, for 20 seconds of the colony's food." },
+    full: "A room does its work wherever it stands; the right spot adds to it. Galleries like it dry, where their stores keep: up to " + pct(AIR.gallery.gain) + " more food each. Brood rooms like it damp, 55 to 75%: eggs develop up to " + pct(AIR.brood.gain) + " faster. The queen likes it in between, 40 to 56%: every egg costs up to " + pct(AIR.royal.gain) + " less. Fungus gardens like it wet, 78% or more: " + pct(AIR.garden.base + AIR.garden.gain) + " more food there against " + pct(AIR.garden.base) + " in dry ground. Guard chambers only want to be near the entrance. A garden makes the spots beside, above and below it damper, a gallery drier. The ground is new for every colony: damper with depth as a rule, but with wet veins, dry pockets and stone. A new row opens every 20 cm, down to 2 m, and the next one can always be read before it is reached. A room can be moved, or change places with another, for 20 seconds of the colony's food." },
 
   { id: "nestmap", group: "dig", term: "The nest map",
     known: game => digUnlocked(game),

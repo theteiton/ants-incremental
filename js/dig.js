@@ -69,10 +69,10 @@ export const ROOMS = {
     text: "Faces cut into the shaft wall. Each one doubles how many ants can mine at once." },
   garden: { name: "Fungus garden", cost: 5000, growth: 4,
     unlock: game => ((game.dig && game.dig.depth) || 0) >= GARDEN_DEPTH,
-    text: "A bed of cultivated fungus. Each one adds 6% to all food, and up to 18% where it is wet." },
+    text: "A bed of cultivated fungus. Each one adds 5% to all food, and up to 15% where it is wet." },
   guard: { name: "Guard chamber", cost: 20000, growth: 4,
     unlock: game => raidsUnlocked(game),
-    text: "Soldiers posted below. Each one adds 6% fighting strength, and up to 18% close to the entrance." }
+    text: "Soldiers posted below. Each one adds 5% fighting strength, and up to 15% close to the entrance." }
 };
 export const ROOM_KINDS = Object.keys(ROOMS);
 const GRANTED = ["gallery", "brood", "royal", "workings"];
