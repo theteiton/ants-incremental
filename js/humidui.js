@@ -21,8 +21,8 @@ import { nestShape } from "./nestmap.js";
 
 const node = id => document.getElementById(id);
 const metres = cm => cm < 100 ? cm + " cm" : (cm / 100).toFixed(cm % 100 ? 1 : 0) + " m";
-const points = x => (Math.round(Math.abs(x) * 1000) / 10) + "%";
-const signed = x => (x < 0 ? "−" : "+") + points(x);
+const points = x => (Math.round(Math.abs(x) * 1000 + 1e-6) / 10) + "%";
+const signed = x => points(x) === "0%" ? "0%" : (x < 0 ? "−" : "+") + points(x);
 const lower = kind => ROOMS[kind].name.toLowerCase();
 
 let view = { doing: null, kind: null, from: -1, spot: -1 };

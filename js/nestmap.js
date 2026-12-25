@@ -185,7 +185,7 @@ export function drawNest(ctx, game, w, h, now, k, marks) {
   ctx.ellipse(L.cx, L.bottom, L.faceW / 2, Math.max(6, shaftW), 0, 0, Math.PI * 2);
   ctx.fill();
   if (L.rows) drawSpots(ctx, game, L, k, marks, 0);
-  drawAnts(ctx, game, L, shaftW, now, closed, w);
+  drawAnts(ctx, game, L, shaftW, now, closed, w, k);
   if (L.rows) drawSpots(ctx, game, L, k, marks, 1);
   ctx.font = labelSize(w) + "px sans-serif";
   ctx.textBaseline = "middle";
@@ -206,9 +206,9 @@ function dot(ctx, x, y, r, color) {
   ctx.fill();
 }
 
-function drawAnts(ctx, game, L, shaftW, now, closed, w) {
+function drawAnts(ctx, game, L, shaftW, now, closed, w, k) {
   const t = now / 1000;
-  const r = Math.max(1.6, w * 0.006);
+  const r = Math.max(1.6, Math.min(w * 0.006, 2.8 * k));
   const a = game.ants || {};
   // diggers at the face, shuffling back and forth along it
   const atFace = dotsFor(miningDiggers(game));
@@ -264,7 +264,8 @@ function drawAnts(ctx, game, L, shaftW, now, closed, w) {
     }
   }
   // with no chamber yet she sits in the shaft, just under the entrance
-  const queenAt = placesOf(game, L, "royal")[0] || { x: L.cx, y: L.top + shaftW * 1.6 };
+  const chamber = placesOf(game, L, "royal")[0];
+  const queenAt = chamber ? { x: chamber.x - chamber.rw * 0.36, y: chamber.y } : { x: L.cx, y: L.top + shaftW * 1.6 };
   dot(ctx, queenAt.x, queenAt.y, r * 2.2, ANT.queen);
   const guards = dotsFor((a.soldier || 0) + (a.major || 0) + (a.scout || 0));
   const posts = placesOf(game, L, "guard");
