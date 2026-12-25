@@ -77,20 +77,18 @@ snap("09-territory-2500.json", "9. 2,500 ants: Territory map level", "Gate: the 
 // ---- every adaptation owned (crafted): trials, then the bigger map levels
 grantAllLineage();
 snap("10-trials-open.json", "10. Full lineage: Trials open", "CRAFTED: every lineage adaptation granted (Trials included). Same colony as 9.", () => C.challengesUnlocked(game));
-until("meadow", () => levelIs("meadow"), 10 * 3600);
-snap("11-meadow-25k.json", "11. 25,000 ants: Meadow map level", "CRAFTED lineage, then played. Gate: the Meadow level.", () => levelIs("meadow"));
-// Past the Meadow a run needs the matriline's bonuses, so the last two levels
+until("25,000", () => reach() >= 25000, 10 * 3600);
+snap("11-meadow-25k.json", "11. 25,000 ants", "CRAFTED lineage, then played to 25,000 ants.", () => reach() >= 25000);
+// Past 25,000 ants a run needs the matriline's bonuses, so the next two saves
 // are CRAFTED by raising the peak this run has reached. The ant count stays.
 function raisePeak(to) {
   game.run.peakPopulation = Math.max(game.run.peakPopulation || 0, to);
   G.tick(1);
 }
 raisePeak(250000);
-if (!levelIs("valley")) throw new Error("valley not open after crafting");
-snap("12-valley-peak.json", "12. Valley map level (peak raised)", "CRAFTED: Meadow colony with this run's peak set to 250,000, which opens the Valley. Ant count unchanged.", () => levelIs("valley"));
+snap("12-valley-peak.json", "12. Peak raised to 250,000", "CRAFTED: save 11 with this run's peak set to 250,000. Ant count unchanged.", () => reach() >= 250000);
 raisePeak(2.5e6);
-if (!levelIs("coast")) throw new Error("coast not open after crafting");
-snap("13-coast-peak.json", "13. All five map levels (peak raised)", "CRAFTED: peak set to 2.5M, which opens the Coast. Ant count unchanged.", () => levelIs("coast"));
+snap("13-coast-peak.json", "13. Peak raised to 2.5M", "CRAFTED: save 11 with this run's peak set to 2.5 million. Ant count unchanged.", () => reach() >= 2.5e6);
 
 // ---- the matriline: jelly banked to the gate (crafted)
 const need = M.matrilineJellyNeeded(game);

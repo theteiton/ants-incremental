@@ -535,6 +535,7 @@ export const UPDATES = [
     changes: [
       "The queen chooses where to land. There are three kinds of place: a river bank that floods, hills where every room needs space cut in the rock, and farmland under the plough.",
       "The nuptial flight needs a winged queen. The colony raises them on the Nuptial tab from 500 ants on, and each finds one of the places. Queens who found the same one start the next nest together.",
+      "A big flight counts for more. Every winged queen past the third adds a species point, so a flight at 4,000 ants is worth 3.",
       "Something at the entrance. From 64 ants on, about every eleven minutes something turns up at the nest and the colony picks one of two answers. Fourteen kinds, no timers: up to three wait until you answer, and the chronicle remembers what you did.",
       "From 2 m down the shaft forks. You pick one of two ways, and each ends at a place the colony keeps: a stream, a root hall, an old nest, old workings, a cavern or a termite war.",
       "The Territory has a neighbour. One named colony grows, takes ground, gathers columns where you can see them and remembers being robbed.",

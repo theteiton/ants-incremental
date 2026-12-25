@@ -51,18 +51,18 @@
  },
  {
   "file": "11-meadow-25k.json",
-  "name": "11. 25,000 ants: Meadow map level",
-  "about": "CRAFTED lineage, then played. Gate: the Meadow level."
+  "name": "11. 25,000 ants",
+  "about": "CRAFTED lineage, then played to 25,000 ants."
  },
  {
   "file": "12-valley-peak.json",
-  "name": "12. Valley map level (peak raised)",
-  "about": "CRAFTED: Meadow colony with this run's peak set to 250,000, which opens the Valley. Ant count unchanged."
+  "name": "12. Peak raised to 250,000",
+  "about": "CRAFTED: save 11 with this run's peak set to 250,000. Ant count unchanged."
  },
  {
   "file": "13-coast-peak.json",
-  "name": "13. All five map levels (peak raised)",
-  "about": "CRAFTED: peak set to 2.5M, which opens the Coast. Ant count unchanged."
+  "name": "13. Peak raised to 2.5M",
+  "about": "CRAFTED: save 11 with this run's peak set to 2.5 million. Ant count unchanged."
  },
  {
   "file": "14-matriline-ready.json",

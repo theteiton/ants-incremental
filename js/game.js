@@ -126,7 +126,7 @@ import {
 export { claimSave, holdsSave, SAVE_KEY, SAVE_VERSION, LEGACY_SAVE_KEYS, LOCK_KEY } from "./save.js";
 export { GENERIC, SPECIES, SPECIES_TARGET, currentSpecies, playingSpecies, speciesById,
   speciesName, speciesFinished, speciesPoints, speciesComplete, speciesTrialLevels,
-  speciesFlights, speciesBranch, speciesBranchOwned,
+  speciesFlights, speciesFlightPoints, speciesBranch, speciesBranchOwned,
   MATRILINE_UPGRADES, matrilineUpgradeById, matrilineUpgradeOwned, matrilineUpgradesIn,
   matrilineReady, matrilineVisible, matrilineCount, matrilineJellyNeeded,
   matrilineFlights, matrilineTrialLevels, haplotype, haplotypeEarned, jellyBanked,
@@ -161,7 +161,7 @@ import { cleanLanding, habitatOf, LAND_WORDS, landAt, landTick, landingOffers as
   onLand } from "./landing.js";
 import { territoryTick, territoryOpen, heldCount as sectorsHeld } from "./territory.js";
 import { rivalTick, rivalStory } from "./rival.js";
-import { alatesTick, cleanAlates, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
+import { alatesTick, cleanAlates, extraQueens, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
@@ -285,7 +285,7 @@ function blankGame() {
     peakUpgrades: { all: 0, colony: 0, combat: 0, deepest: 0 },
     stats: { foodEarned: 0, eggsHatched: 0, playtime: 0, exiled: 0, proteinEarned: 0,
       raidsWonTotal: 0, eggsCancelled: 0, challengeLevels: 0, bestTrial: {},
-      trained: 0, trainingDeaths: 0, speciesFlights: {}, awayReturns: 0,
+      trained: 0, trainingDeaths: 0, speciesFlights: {}, speciesQueens: {}, awayReturns: 0,
       flightsEver: 0, jellyEver: 0, peakHeld: 0, circlesEver: 0, deepestDig: 0 },
     chronicle: [],
     nests: [],
@@ -688,6 +688,7 @@ function runAutomation(dt) {
   const budget = Math.max(0, game.food - reserve);
   const n = affordableBatch(caste, casteStock(game, caste), budget, want, game);
   if (n > 0) layEggs(n, caste);
+  if (n > 0 && automationOn("autoBuy")) broodRooms();
 }
 
 export function setNextCaste(casteId) {
@@ -1285,13 +1286,20 @@ export function buildNeededRooms() {
 function autoRooms() {
   if (population(game) + game.eggs.length >= populationCap(game) * 0.9 &&
       roomBinds("gallery", populationCap)) build(game, "gallery");
+  broodRooms();
+  if (!onLand(game, "hills") && roomOpen(game, "workings") && diggers(game) > minePlaces(game)) build(game, "workings");
+}
+
+// Looked at again right after laying: in a long step the queen has filled up
+// and the brood has holes in it by the time the next one begins, so asked only
+// then, neither ever seemed to be the limit while nobody was watching.
+function broodRooms() {
   // in the hills every room uses up rock, so what the rest become is the
   // player's to say; only a full nest is dealt with for them
   if (onLand(game, "hills")) return;
   if (game.eggs.length >= broodCapacity(game) && roomBinds("brood", broodCapacity)) build(game, "brood");
   // the queen is the limit when her eggs run out with room still free
   if (queenBound()) build(game, "royal");
-  if (roomOpen(game, "workings") && diggers(game) > minePlaces(game)) build(game, "workings");
 }
 
 // She has laid all she has and the nest still has room for more.
@@ -1445,6 +1453,9 @@ export function doFlight(offer) {
   const line = currentSpecies(game);
   flown[line] = (flown[line] || 0) + 1;
   game.stats.speciesFlights = flown;
+  const extra = Object.assign({}, game.stats.speciesQueens || {});
+  extra[line] = (extra[line] || 0) + extraQueens(game);
+  game.stats.speciesQueens = extra;
 
   const together = queensAt(game, offer);
   refoundColony(null, true, offer);

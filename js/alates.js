@@ -50,6 +50,11 @@ export function queensGrowing(game) {
   return (game.alates && game.alates.growing.length) || 0;
 }
 
+// queens past the first three, each worth one more species point at a flight
+export function extraQueens(game) {
+  return Math.max(0, queensReady(game) - QUEENS.room);
+}
+
 export function queensFrom(gate) {
   return Math.round(gate * QUEENS.from);
 }
