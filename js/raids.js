@@ -449,8 +449,9 @@ export function raidUnlockAt(game) {
 }
 
 export function raidInterval(game) {
-  const base = siegeActive(game) ? SIEGE_INTERVAL : RAID_INTERVAL;
-  return base * speciesRaidIntervalMult(game) * trialRaidInterval(game);
+  // a siege keeps its own clock whoever it has found
+  if (siegeActive(game)) return SIEGE_INTERVAL;
+  return RAID_INTERVAL * speciesRaidIntervalMult(game) * trialRaidInterval(game);
 }
 
 export function raidsUnlocked(game) {

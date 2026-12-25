@@ -16,15 +16,18 @@
 const GROWTH = ["food", "cap", "brood"];
 export const TRIAL_FIGURES = {
   drought: { goals: [300, 400, 530, 650, 900], learns: GROWTH, power: [0.27, 0.18] },
-  blight: { goals: [900, 1300, 1600, 1900, 2000], learns: GROWTH, power: [0.09, 0.15] },
+  blight: { goals: [900, 1300, 1600, 1900, 2000], learns: GROWTH, power: [0.09, 0.13] },
   dulosis: { goals: [150, 210, 290, 420, 600], learns: GROWTH, power: [0.4, 0.41] },
   repletes: { goals: [6e5, 8e5, 9e5, 9e5, 9e5], learns: GROWTH, power: [0.25, 0.43] },
-  sealed: { goals: [8000, 8000, 8000, 8000, 8000], learns: ["food", "cap", "nanitic"], power: [0.9, 0.75] },
+  sealed: { goals: [2.5e6, 3.5e6, 4.5e6, 5e6, 5e6], learns: ["food", "cap", "nanitic"], power: [0.92, 0.8] },
   barren: { goals: [700, 800, 850, 850, 850], learns: GROWTH, power: [0.14, 0.34] },
   siege: { goals: [15, 15, 15, 15, 15] },
   sterile: { goals: [700, 800, 800, 800, 800], learns: GROWTH, power: [0, 0.12] },
-  // the generation burns out sooner each time, so what it can gather shrinks
-  callow: { goals: [90000, 75000, 55000, 40000, 28000], learns: ["food", "nanitic"], power: [1, 1] },
+  // the generation burns out sooner each time, so what it can gather shrinks.
+  // Laying without a stop reaches 269K, 114K and 38K on attempts one, three and
+  // five; stopping at the right crowd reaches two to three times that. From the
+  // third attempt on the goal needs the stop, which is what the trial is about.
+  callow: { goals: [200000, 170000, 140000, 100000, 60000], learns: ["food", "nanitic"], power: [1, 1] },
   sp_atta: { goals: [300, 450, 650, 850, 1000], learns: GROWTH, power: [0.3, 0.3],
     scale: [0.3, 0.15, 0.075, 0.037, 0.018] },
   sp_solenopsis: { goals: [1.5e5, 4e5, 9e5, 1.4e6, 2e6], learns: GROWTH, power: [0.5, 0.47],
@@ -76,3 +79,8 @@ const HALTED_THREAT = [1.5, 2.2, 3.2, 4.6, 6.5];
 export function haltedThreatAt(level) {
   return at(HALTED_THREAT, level);
 }
+
+// What a line that raids for its workers is asked in the colony trials: a share
+// of the Slave-Maker's headcount, and of what a sealed nest full of foragers
+// would gather.
+export const RAIDER_ASK = { ants: 0.5, sealed: 0.07 };

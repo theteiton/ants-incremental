@@ -88,6 +88,8 @@ import {
   blightCure,
   blightShare,
   trialTick,
+  siegeActive,
+  SIEGE_UNLOCK,
   BLIGHT_SEED,
   unfedLarvaSpeed,
   masteryLosses,
@@ -1969,7 +1971,9 @@ export function tick(dt, background) {
   // only the raids after it used the trial's clock.
   const interval = raidInterval(game);
   if (game.raidTimer > interval) game.raidTimer = interval;
-  if (raidsHalted(game)) {
+  // the siege opens when the nest is worth finding, not on an empty chamber
+  const unfound = siegeActive(game) && runPeakCount(game, "population") < SIEGE_UNLOCK;
+  if (raidsHalted(game) || unfound) {
     // the trial is lost; the attacks stop and the colony waits to be abandoned
     game.raidTimer = raidInterval(game);
   } else if (raidsUnlocked(game)) {

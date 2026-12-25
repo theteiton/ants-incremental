@@ -1,6 +1,7 @@
 import { PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
 import { currentSpecies, speciesName } from "./species.js";
-import { RAIDER_INTERVAL, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialPowerAt, trialScaleAt } from "./trials.js";
+import { nomadCap, nomadic } from "./matriline.js";
+import { RAIDER_ASK, RAIDER_INTERVAL, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialPowerAt, trialScaleAt } from "./trials.js";
 
 // A trial founds a colony under conditions that should kill it. Each one takes
 // one thing away, asks for the thing it is about, and pays that same thing back
@@ -103,10 +104,24 @@ export function lineStrength(game, id) {
   return total;
 }
 
+const NOMAD_ASK = 0.6;
+
 export function challengeTargetAmount(game, challenge) {
   const level = challengeLevel(game, challenge.id);
-  return tidyGoal(trialGoalAt(challenge.id, level) *
-    Math.pow(lineStrength(game, challenge.id), trialPowerAt(challenge.id, level)));
+  const ask = id => trialGoalAt(id, level) *
+    Math.pow(lineStrength(game, challenge.id), trialPowerAt(id, level));
+  let goal = ask(challenge.id);
+  const kind = challengeTarget(challenge).kind;
+  const counted = kind === "population" || kind === "healthy";
+  // a line that takes its workers in raids grows by the raid, whatever else is
+  // taken from it, so it is measured against the Slave-Maker's own ladder
+  if (currentSpecies(game) === "polyergus" && challenge.id !== "dulosis" && !challenge.species) {
+    if (counted) goal = Math.min(goal, ask("dulosis") * RAIDER_ASK.ants);
+    if (challenge.id === "sealed") goal *= RAIDER_ASK.sealed;
+  }
+  // a column that cannot grow past its ceiling is not asked to
+  const ceiling = counted && nomadic(game) ? nomadCap(game) * masteryCap(game) * NOMAD_ASK : Infinity;
+  return tidyGoal(Math.min(goal, ceiling));
 }
 
 // the debuff for the level being attempted, and the permanent reward held from
@@ -315,7 +330,7 @@ export const CHALLENGES = [
     flavour: "The soil sets like stone. However many diggers she raises, the chambers do not widen.",
     debuff: "Excavators raise no population cap at all, and the base nest is smaller with every attempt.",
     // it denies you room, so it gives room back
-    target: { kind: "foodRate" },
+    target: { kind: "runFood" },
     mastery: { type: "cap", step: 2, name: "Hollowed Earth",
       desc: "What the colony learned sealed in. Every level of it doubles the population cap, for good." },
     plan: ""
