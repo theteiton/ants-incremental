@@ -85,7 +85,6 @@ import {
   challengeProgress,
   sterileActive,
   callowActive,
-  blightActive,
   blightCure,
   blightShare,
   trialTick,

@@ -1,5 +1,5 @@
 import { PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
-import { currentSpecies, speciesName } from "./species.js";
+import { currentSpecies } from "./species.js";
 import { nomadCap, nomadic } from "./matriline.js";
 import { RAIDER_ASK, RAIDER_INTERVAL, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialPowerAt, trialScaleAt } from "./trials.js";
 

@@ -108,5 +108,15 @@
   "file": "22-winged-queens.json",
   "name": "22. Winged queens ready",
   "about": "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown."
+ },
+ {
+  "file": "40-trial-nearly-met.json",
+  "name": "40. A trial about to be met",
+  "about": "CRAFTED line, then played. A Leafcutter in the Blighted Garden, 15 ants short. Claiming it finishes her, which opens the Supercolony."
+ },
+ {
+  "file": "41-the-blight.json",
+  "name": "41. The Blight, a third of the colony sick",
+  "about": "CRAFTED line, then played with nobody carried out."
  }
 ]

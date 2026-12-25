@@ -339,7 +339,7 @@ export const LIBRARY = [
     known: game => challengesUnlocked(game),
     short: "A colony founded on purpose under conditions that should kill it. Claim it or abandon it; you lose only the colony.",
     done: game => challengeLevelsTotal(game) > 0,
-    full: "The lineage's automation comes with you and its strength does not, and everything earned on the Achievements tab still pays. Each trial asks for the thing it is about: Drought, Barren Brood and Sterile ask for a colony of 600, Sealed Nest asks for a food rate from a nest that cannot widen, the Nanitic Line asks for what one burning-out generation can gather, and Endless Siege asks you to hold the gate for fifteen attacks without losing one." },
+    full: "The lineage's automation comes with you and its strength does not, and everything earned on the Achievements tab still pays. Each trial asks for the thing it is about: most ask for a colony of a size, the Blight counts only the healthy, Sealed Nest and the Nanitic Line ask for what one colony can gather, the Repletes for food standing in the nest, and Endless Siege for fifteen attacks held without losing one. A goal once met stays met until you claim it. Every species has one more trial, which is hers alone." },
 
   { id: "mastery", group: "trials", term: "Mastery",
     known: game => challengesUnlocked(game),
@@ -511,6 +511,17 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.4.3.0", name: "Trials that mean it",
+    changes: [
+      "Every trial has a real handicap and its card says it with this attempt's own numbers, and names what decides it. Nine of them used to promise a food cut that was not there.",
+      "The six species trials work, and each one is offered only while the line plays that species.",
+      "The Blight can be seen and cured: sick ants hatch from sick nurses, and a button at the top of the page carries them out.",
+      "Goals were set again for every attempt, so none is met in a minute and none is out of reach. A line that has cleared other trials is asked for more, but no longer for more than it can raise.",
+      "A goal once met stays met until you claim it. Entering, giving up and claiming each ask once more and say how many ants stay behind.",
+      "The big moments are told: a trial met or lost, a species finished, the Supercolony or a map open, the Territory taken whole, a boss killed, ground lost, something old found in the shaft.",
+      "A tab opens at its top.",
+      "Nothing you have earned was reduced. Every trial level and every mastery you hold still counts."
+    ] },
   { version: "0.4.2.0", name: "New ground",
     changes: [
       "The queen chooses where to land. There are three kinds of place: a river bank that floods, hills where every room needs space cut in the rock, and farmland under the plough.",

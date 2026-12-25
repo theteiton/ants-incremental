@@ -4,7 +4,7 @@ import {
   DULOSIS_CAPTURE, DULOSIS_SCALE, REPLETE_PER_ANT, REPLETE_SCALE, SIEGE_INTERVAL, SIEGE_LOSS_CAP, SIEGE_UNLOCK,
   STERILE_ALLOWANCE, TRIAL_GIVES_UP, TRIAL_KEEPS, activeChallenge, bestTrialLevel, blightLeft, blightRateAt,
   blightShare, callowCrowding, challengeAvailable, challengeDebuffAt, challengeFailKind, challengeFailed,
-  challengeLevel, challengeMastered, challengeReward, challengeTargetAmount, masteryColumn, masteryCrop, masteryFood,
+  challengeLevel, challengeMastered, challengeReward, challengeTargetAmount, masteryCrop, masteryFood,
   masteryGarden, masterySabre, siegeThreatScaleAt, targetKind } from "./challenges.js";
 import { foodCap, levelsOwned, linesWithMastery, population, populationCap } from "./ants.js";
 import { haltedThreatAt, trialScaleAt } from "./trials.js";

@@ -225,6 +225,28 @@ G.landingOffers();
 game.alates.ready = ["river", "hills", "river"];
 snap("22-winged-queens.json", "22. Winged queens ready", "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown.", () => G.flightReady() && G.flightLands().some(p => p.queens === 2));
 
+// ---- two trials under way. The lines are CRAFTED: save 10 as a Leafcutter
+//      two points short of finished with the Fire ant behind her, and as she is.
+const atTrial = (id, line) => {
+  reset();
+  seed(40);
+  S.stashSave(JSON.parse(readFileSync(OUT + "10-trials-open.json", "utf8")));
+  G.load();
+  line();
+  if (!G.enterChallenge(id)) throw new Error(id + " could not be entered");
+};
+atTrial("sp_atta", () => {
+  Object.assign(game.matriline, { species: "atta", resets: 2, finished: ["solenopsis"] });
+  Object.assign(game.settings.ratios, SP.speciesRatios("atta"));
+  game.stats.speciesFlights = { atta: 18 };
+});
+until("the garden nearly met", () => G.challengeCount() >= C.challengeTargetAmount(game, C.activeChallenge(game)) - 15, 3600);
+snap("40-trial-nearly-met.json", "40. A trial about to be met", "CRAFTED line, then played. A Leafcutter in the Blighted Garden, 15 ants short. Claiming it finishes her, which opens the Supercolony.",
+  () => game.challenge === "sp_atta" && !G.challengeMet());
+atTrial("blight", () => { game.challenges = { generic: { blight: 1 } }; game.stats.bestTrial = { generic: { blight: 1 } }; });
+until("a sick colony", () => C.blightShare(game) >= 0.3 && pop() >= 400, 3600, { hand: true });
+snap("41-the-blight.json", "41. The Blight, a third of the colony sick", "CRAFTED line, then played with nobody carried out.", () => C.blightShare(game) >= 0.29);
+
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 
 // read each one back through the game's own load path
