@@ -15,7 +15,7 @@ import { broodCapacity, populationCap } from "./ants.js";
 import { buildRoom, moveRoom, queenBound } from "./game.js";
 import { LAYER_CM, ROOMS, digBarred, layRate, moveCost, roomCost, roomOpen } from "./dig.js";
 import { spacesFree } from "./landing.js";
-import { AIR, COLS, PLACED, airChange, airEgg, airFood, airHatch, airStrength, bestSpot, dampAt, fitOf, freeSpots,
+import { AIR, COLS, PLACED, airChange, airEgg, airFood, airHatch, airStrength, bestSpot, dampAt, fitOf,
   groundOf, openRows, outerRooms, roomAt, roomPays, rooms, rowOpensAt, spotOpen, withMove, withRoom } from "./humid.js";
 import { nestShape } from "./nestmap.js";
 
@@ -224,15 +224,17 @@ function summary(game) {
 function card(game) {
   const { doing, kind, spot, from } = view;
   if (doing === "build") {
-    const free = freeSpots(game);
     const name = lower(kind);
     const gain = roomGain(game, kind);
     if (spot < 0 || !spotOpen(game, spot) || roomAt(game, spot)) {
       const best = bestSpot(game, kind);
       return { title: "Where should the " + name + " stand?",
         text: LIKES[kind] + " " + (best < 0 ? "Every spot is taken, so it would go into the outer nest and give the least."
-          : "Tap a spot. Best now: " + where(best).toLowerCase() + ".") + " It costs " + price(roomCost(game, kind)) + "." + held(game),
-        acts: [buildAct(game, kind, -1, free.length ? "Let the ants choose" : "Build it anyway"), CANCEL] };
+          : "Tap a spot.") + " It costs " + price(roomCost(game, kind)) + "." + held(game),
+        acts: [best < 0 ? buildAct(game, kind, -1, "Build it anyway") : { label: "Show the best spot", act: () => {
+          view.spot = best;
+          if (spots[best].button.scrollIntoView) spots[best].button.scrollIntoView({ block: "center" });
+        } }, CANCEL] };
     }
     return { title: ROOMS[kind].name + ", " + where(spot).toLowerCase() + ", " + dampWord(dampAt(game, spot)),
       text: "This gives " + changeText(airChange(game, withRoom(game, kind, spot))) + "." +

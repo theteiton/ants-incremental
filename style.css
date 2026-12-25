@@ -1486,7 +1486,7 @@ body.map-open { overflow: hidden; }
 /* while a spot is being chosen the card stays in sight, above the menu a small
    screen keeps along its foot */
 .nest-card.busy { position: sticky; bottom: 8px; z-index: 5; border-color: var(--accent); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3); }
-:root[data-screen="compact"] .nest-card.busy { bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+:root[data-screen="compact"] .nest-card.busy { bottom: calc(var(--menu-h, 92px) + 8px); }
 .nest-card [hidden] { display: none; }
 .nest-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .nest-acts button { min-height: 40px; padding: 8px 12px; font-size: 13px; text-align: left; }

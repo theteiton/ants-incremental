@@ -3951,6 +3951,12 @@ document.documentElement.setAttribute("data-tab", activeTab);
     new ResizeObserver(() => document.documentElement.style.setProperty("--header-h",
       header.offsetHeight + "px")).observe(header);
   }
+  // ...and the placing card just above the menu a small screen keeps at its foot
+  const menu = document.querySelector && document.querySelector("nav.tabs");
+  if (menu && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => document.documentElement.style.setProperty("--menu-h",
+      menu.offsetHeight + "px")).observe(menu);
+  }
 }
 // an automatic screen style follows the window as it is resized or turned
 if (typeof window !== "undefined" && window.addEventListener) {
