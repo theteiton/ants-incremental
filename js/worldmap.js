@@ -35,7 +35,7 @@ const K = (id, name, w, fit, note) => ({ id, name, w, fit, note });
 export const LEVELS = [
   { id: "doorstep", name: "Doorstep", span: "1 m", across: 1, radius: 1, unlockAt: 0,
     note: "The ground the colony can reach in a morning. This is where the Hunt is fought." },
-  { id: "territory", name: "Territory", span: "30 m", across: 30, radius: 30, unlockAt: 2500,
+  { id: "territory", name: "Territory", span: "30 m", across: 30, radius: 30, unlockAt: 0,
     note: "Every stone and stem the colony's trails run past, and the trails of its neighbours.",
     kinds: [
       K("litter", "Leaf litter", 26, (e, w) => 1 - Math.abs(w - 0.55) * 2, "Dead leaves a hand deep, and everything that lives in them."),
@@ -88,8 +88,8 @@ export function levelById(id) {
   return LEVELS.find(l => l.id === id) || null;
 }
 
-// A level opens by the size the nest has reached this run, so the map grows as
-// the colony does.
+// The Doorstep and the Territory open with combat itself (Teiton's rule, 24
+// December); the levels beyond open by the size the nest has reached this run.
 export function levelOpen(game, index, reach) {
   const level = LEVELS[index];
   if (!level) return false;

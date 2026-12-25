@@ -156,7 +156,8 @@ import { initHunt, huntTick, huntUnlocked, marchTick, mergeTier, heldCells,
 import { openLevels } from "./worldmap.js";
 import { cleanLanding, habitatOf, LAND_WORDS, landAt, landTick, landingOffers as offersFor, landSpawnMult, landSurfaceMult,
   onLand } from "./landing.js";
-import { territoryTick, territoryOpen, heldCount as sectorsHeld } from "./territory.js";
+import { territoryTick, territoryOpen, territory, heldCount as sectorsHeld } from "./territory.js";
+import { homeGroundTick, settleColumn } from "./homeground.js";
 import { rivalTick, rivalStory } from "./rival.js";
 import { alatesTick, cleanAlates, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
@@ -1881,7 +1882,7 @@ export function tick(dt, background) {
       noteRaid(resolveRaidFor(game, cell));
     }
     // and the army in the field, which fights with only what was sent
-    marchTick(game, dt, cell => noteRaid(resolveRaidFor(game, cell, true)));
+    marchTick(game, dt, (cell, march) => noteRaid(settleColumn(game, cell, march, resolveRaidFor(game, cell, true))));
     // The high-water mark of ground held, which a reset must never walk back.
     // Counted rather than filtered: heldCells() allocates an array every tick
     // and only its length was ever wanted.
@@ -1897,7 +1898,12 @@ export function tick(dt, background) {
     openLevels(game, runPeakCount(game, "population"));
     // and the Territory fights itself: pushes out and pushes back (territory.js)
     // nothing pushes out, or is pushed back, while the entrance is closed
-    if (!entranceClosed(game)) territoryTick(game, dt);
+    // the Doorstep comes first: columns at its own ground, Patrollers at what fell
+    if (!entranceClosed(game)) {
+      const world = territory(game);
+      for (const fight of homeGroundTick(game, dt, !world || world.auto !== false)) noteRaid(fight);
+      territoryTick(game, dt);
+    }
     // the named neighbour lives on her own clock, closed entrance or not (rival.js)
     for (const [what, name] of rivalTick(game, dt, entranceClosed(game))) chronicle("rival", what, name);
   }
