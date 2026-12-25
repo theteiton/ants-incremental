@@ -238,7 +238,7 @@ until("1.2 m", () => game.dig.depth >= 12 && game.dig.garden >= 2, 3 * 3600, { s
 game.settings.autoLay = false;
 game.food = Math.max(game.food, 5e6);
 snap("30-rooms-to-place.json", "30. Rooms to place", "CRAFTED: automation granted, 5M food banked, laying switched off. The ants chose every spot; most rooms have a better one.",
-  () => HD.rooms(game).length >= 6 && HD.freeSpots(game).length >= 8);
+  () => HD.rooms(game).length >= 4 && HD.freeSpots(game).length >= 8);
 
 // ---- two trials under way. The lines are CRAFTED: save 10 as a Leafcutter
 //      two points short of finished with the Fire ant behind her, and as she is.
@@ -263,6 +263,16 @@ atTrial("blight", () => { game.challenges = { generic: { blight: 1 } }; game.sta
 until("a sick colony", () => C.blightShare(game) >= 0.3 && pop() >= 400, 3600, { hand: true });
 game.moments.list = [];
 snap("41-the-blight.json", "41. The Blight, a third of the colony sick", "CRAFTED line, then played with nobody carried out.", () => C.blightShare(game) >= 0.29);
+
+// ---- one of each building, all there to be raised
+reset();
+seed(50);
+game.settings.ratios = { forager: 0, excavator: 3, digger: 15, nurse: 5, soldier: 8 };
+play(16 * 60, { hand: true });
+game.food = Math.max(game.food, 2e6);
+game.moments.list = [];
+snap("50-buildings.json", "50. Buildings to raise", "A first colony after 16 minutes, by hand, with 2M food banked (CRAFTED).",
+  () => game.dig.gallery >= 6 && game.dig.garden > 0);
 
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 

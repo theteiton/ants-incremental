@@ -60,6 +60,12 @@ export function holdsBack(game, kind) {
   return false;
 }
 
+// a building the colony is waiting for that it can pay for right now
+export function buildingsWaiting(game) {
+  if (digBarred(game)) return 0;
+  return ROOM_KINDS.some(k => roomOpen(game, k) && holdsBack(game, k) && roomPayable(game, k) && roomFits(game, k)) ? 1 : 0;
+}
+
 export function costLine(game, kind) {
   return fmt(roomCost(game, kind)) + " food" + (byInstalments(game, kind) ? " to go, paid in parts" : "") + (roomFits(game, kind) ? "" : " and a free space in the rock");
 }
@@ -104,7 +110,9 @@ export function renderBuildings(game) {
     const back = holdsBack(game, kind);
     if (c.back !== back) { c.back = back; c.card.classList.toggle("wanted", back); }
     put(c.name, buildingName(ROOMS[kind], Math.max(1, n)));
-    put(c.level, (n ? "level " + n : "not built") + (back ? " · holds the colony back" : ""));
+    // the grown name on its own hides which building it is, and the map uses the plain one
+    const plain = shortName(kind), grownName = buildingName(ROOMS[kind], Math.max(1, n)).toLowerCase();
+    put(c.level, (plain !== grownName ? plain + ", " : "") + (n ? "level " + n : "not built") + (back ? " · holds the colony back" : ""));
     put(c.now, n ? "Now " + [doesNow(game, kind), airNow(game, kind)].filter(Boolean).join("; ") + "."
       : ROOMS[kind].text);
     const then = raised(game, kind);

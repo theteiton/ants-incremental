@@ -57,6 +57,7 @@ arithmetic on the palette rather than a matter of taste.
 | `away-report` | offline progress paying the wrong amount |
 | `instincts` | spending that lowers the achievement level, or an overspent pool |
 | `library` | an entry that never becomes discoverable |
+| `buildings` | a level that costs or gives the wrong amount, an old nest losing room |
 | `badges` | a tab dot that counts wrong |
 | `assistant` / `assistant-steps` | the assistant offering something irreversible |
 | `events` | an entrance event that cannot be answered, lies, expires, or outlasts itself |

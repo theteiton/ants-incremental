@@ -196,7 +196,7 @@ import { drawSprite, spriteFor } from "./sprites.js";
 import { buildEvents, closeEvent, eventsWaiting, renderEvents } from "./eventsui.js";
 import { drawNest, nestShape } from "./nestmap.js";
 import { buildNest, nestMarks, renderNest } from "./humidui.js";
-import { buildBuildings, renderBuildings } from "./buildui.js";
+import { buildBuildings, renderBuildings, buildingsWaiting } from "./buildui.js";
 import { offerLands, pickedLand, renderLand } from "./landingui.js";
 import { buildQueens, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
 import { foundingQueens, queensFrom, queensReady } from "./alates.js";
@@ -2263,7 +2263,7 @@ function renderBadges() {
   // digit sits inside the dot rather than beside it.
   const unread = libraryUnread(game) + (updatesUnread(game) ? 1 : 0);
   const matriline = matrilineVisible(game) && !matrilineCount(game) && matrilineReady(game) ? 1 : 0;
-  setBadge("badge-dig", activeTab === "dig" ? 0 : deepWaiting(game));
+  setBadge("badge-dig", activeTab === "dig" ? 0 : deepWaiting(game) + buildingsWaiting(game));
   setBadge("badge-ants", eventsWaiting());
   setBadge("badge-upgrades", activeTab === "upgrades" ? 0 : upgrades);
   setBadge("badge-achievements", activeTab === "achievements" ? 0 : achievements);
