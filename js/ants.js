@@ -367,7 +367,7 @@ export const CASTE_COSTS = {
   scout: { base: 400, exponent: 1.7 },
   nurse: { base: 40, exponent: 1.6 },
   soldier: { base: 200, exponent: 1.7 },
-  herder: { base: 15, exponent: 1.65 },
+  herder: { base: 10, exponent: 1.65 },
   gardener: { base: 60, exponent: 1.65 }
 };
 

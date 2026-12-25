@@ -41,18 +41,18 @@ const FIRST_ROWS = 2;
 // exported so the balance sims can try other values
 // `base` and `gain` are for ONE level of the building; every level adds the same.
 export const AIR = {
-  gallery: { want: [0, 35], fade: 22, pays: "food", base: 0, gain: 0.008 },
-  brood: { want: [55, 75], fade: 18, pays: "hatch", base: 0, gain: 0.02 },
-  royal: { want: [40, 56], fade: 16, pays: "egg", base: 0, gain: 0.007 },
-  garden: { want: [78, 100], fade: 28, pays: "food", base: 0.02, gain: 0.05 },
-  guard: { rows: [1, 7], pays: "strength", base: 0.03, gain: 0.06 },
+  gallery: { want: [0, 35], fade: 22, pays: "food", base: 0, gain: 0.004 },
+  brood: { want: [55, 75], fade: 18, pays: "hatch", base: 0, gain: 0.012 },
+  royal: { want: [40, 56], fade: 16, pays: "egg", base: 0, gain: 0.005 },
+  garden: { want: [78, 100], fade: 28, pays: "food", base: 0.012, gain: 0.023 },
+  guard: { rows: [1, 7], pays: "strength", base: 0.02, gain: 0.04 },
   // the third stage: each wants something else of its spot
-  aphids: { rows: [0, 5], pays: "aphid", base: 0, gain: 0.08 },
-  larder: { want: [18, 42], fade: 20, pays: "protein", base: 0.03, gain: 0.05 },
-  midden: { beside: "garden", pays: "shape", base: 0.01, gain: 0.03 },
-  masons: { stone: true, pays: "build", base: 0.015, gain: 0.025 },
-  scent: { rows: [0, 6], pays: "rally", base: 0.015, gain: 0.03 },
-  yard: { beside: "guard", pays: "learn", base: 0.03, gain: 0.05 },
+  aphids: { rows: [0, 5], pays: "aphid", base: 0, gain: 0.03 },
+  larder: { want: [18, 42], fade: 20, pays: "protein", base: 0.02, gain: 0.03 },
+  midden: { beside: "garden", pays: "shape", base: 0.004, gain: 0.012 },
+  masons: { stone: true, pays: "build", base: 0.006, gain: 0.01 },
+  scent: { rows: [0, 6], pays: "rally", base: 0.008, gain: 0.014 },
+  yard: { beside: "guard", pays: "learn", base: 0.02, gain: 0.03 },
   granary: { want: [0, 20], fade: 20, pays: "offline", base: 0.1, gain: 0.25 }
 };
 export const PLACED = Object.keys(AIR);
@@ -60,7 +60,7 @@ export const BREATH = { garden: 12, gallery: -8 };
 const EGG_LEAST = 0.6;
 // what a garden or guard chamber from before the map paid, for each of the two
 // levels it became
-const OLD_PAY = 0.05;
+const OLD_PAY = 0.035;
 // the least a spot must suit a room for the colony to take it by itself
 const FAIR = 1 / 3;
 // how much each kind of gain counts when the colony picks a spot by itself

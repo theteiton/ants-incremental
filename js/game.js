@@ -1305,7 +1305,7 @@ export const setWar = (index, on) => settled(forks.setWar(game, index, on));
 // While the nest or the brood is full nothing can be laid, so the food for a
 // dear level gathers by itself; what is not pressing is bought only when it
 // costs less than EASY seconds of food.
-const EASY = 45;
+const EASY = 20;
 
 export function buildNeededRooms() {
   autoRooms();

@@ -65,7 +65,7 @@ const MOVE_MIN = 50;
 // building answers first shows up. Prices are tuned so that the level a colony
 // needs next costs it about half a minute of income.
 export const ROOMS = {
-  gallery: { name: "Gallery", base: 30, cost: 1700,
+  gallery: { name: "Gallery", base: 30, cost: 1500,
     names: ["Gallery", "Vaulted gallery", "Pillared hall", "Great hall", "Buried city"],
     text: "Room for the colony to live in. Three levels double how many ants the nest holds." },
   brood: { name: "Brood room", base: 3, cost: 6000,
@@ -82,17 +82,17 @@ export const ROOMS = {
   garden: { name: "Fungus garden", cost: 40000,
     names: ["Fungus garden", "Fungus terraces", "Fungus hall", "Fungus forest"],
     unlock: game => ((game.dig && game.dig.depth) || 0) >= GARDEN_DEPTH,
-    text: "A bed of cultivated fungus. Each level adds 2% to all food, and up to 7% where it is wet." },
+    text: "A bed of cultivated fungus. Each level adds 1.2% to all food, and up to 3.5% where it is wet." },
   guard: { name: "Guard chamber", base: 5, cost: 40000,
     names: ["Guard chamber", "Guard hall", "Gatehouse", "Bastion", "Citadel"],
     unlock: game => raidsUnlocked(game),
-    text: "Posts for soldiers. Those who live here take no room in the galleries and fight half as hard again at the gate. Each level adds posts and 3% fighting strength, up to 9% close to the entrance." },
+    text: "Posts for soldiers. Those who live here take no room in the galleries and fight half as hard again at the gate. Each level adds posts and 2% fighting strength, up to 6% close to the entrance." },
   // What follows is not needed to grow, and each asks for another kind of spot:
   // the colony that wants everything runs out of food, and of good places.
   scent: { name: "Scent hall", cost: 20000,
     names: ["Scent hall", "Scent gallery", "Great scent hall"],
     unlock: game => runPeakCount(game, "population") >= 100,
-    text: "The way to the food is painted on its walls. Each level makes a rally bring 1.5% more, and up to 4.5% close to the entrance." },
+    text: "The way to the food is painted on its walls. Each level makes a rally bring 0.8% more, and up to 2.2% close to the entrance." },
   aphids: { name: "Aphid barn", base: 5, cost: 25000,
     names: ["Aphid barn", "Aphid byre", "Aphid halls", "Aphid quarter"],
     unlock: game => runPeakCount(game, "population") >= 150,
@@ -100,7 +100,7 @@ export const ROOMS = {
   larder: { name: "Larder", cost: 60000,
     names: ["Larder", "Cold larder", "Great larder"],
     unlock: game => raidsUnlocked(game),
-    text: "Meat keeps here. Each level brings 3% more protein from hunting and battles, and up to 8% where it is fairly dry." },
+    text: "Meat keeps here. Each level brings 2% more protein from hunting and battles, and up to 5% where it is fairly dry." },
   granary: { name: "Granary", cost: 60000,
     names: ["Granary", "Deep granary", "Great granary"],
     unlock: game => runPeakCount(game, "population") >= 400,
@@ -108,15 +108,15 @@ export const ROOMS = {
   midden: { name: "Midden", cost: 80000,
     names: ["Midden", "Deep midden", "Great midden"],
     unlock: game => ((game.dig && game.dig.garden) || 0) >= 3,
-    text: "A heap that warms and feeds the ground around it. Each level makes what every other building gets from its spot worth 1% more, and 4% when the heap lies next to the garden." },
+    text: "A heap that warms and feeds the ground around it. Each level makes what every other building gets from its spot worth 0.4% more, and 1.6% when the heap lies next to the garden." },
   yard: { name: "Training yard", cost: 120000,
     names: ["Training yard", "Training hall", "Great training hall"],
     unlock: game => (game.raidsWon || 0) >= 5,
-    text: "Old fighters bite young ones until they bite back. Each level makes mutants and heroes learn 3% faster, and 8% next to the guard chamber." },
+    text: "Old fighters bite young ones until they bite back. Each level makes mutants and heroes learn 2% faster, and 5% next to the guard chamber." },
   masons: { name: "Masons' yard", cost: 150000,
     names: ["Masons' yard", "Masons' hall", "Great masons' hall"],
     unlock: game => ((game.dig && game.dig.gallery) || 0) >= 12,
-    text: "Pebbles sorted by size, ready to be laid. Each level makes buildings 1.5% cheaper, and 4% next to stone." }
+    text: "Pebbles sorted by size, ready to be laid. Each level makes buildings 0.6% cheaper, and 1.6% next to stone." }
 };
 export const ROOM_KINDS = Object.keys(ROOMS);
 const GRANTED = ["gallery", "brood", "royal", "workings"];
