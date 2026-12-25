@@ -1480,8 +1480,8 @@ body.map-open { overflow: hidden; }
 .challenge-hint { font-size: 12px; color: var(--dim); }
 .challenge[hidden] { display: none; }
 
-/* The big moments (momentsui.js). Bottom right on a desk, where nothing is
-   pressed; under the header on a phone, clear of the row of tabs. */
+/* The big moments (momentsui.js). Bottom right on a desk, folding to a title
+   after a while; under the header on a phone, clear of the row of tabs. */
 .moments {
   position: fixed; right: 16px; bottom: 16px; z-index: 11; width: 330px;
   display: flex; flex-direction: column; gap: 8px; pointer-events: none;
@@ -1498,6 +1498,10 @@ body.map-open { overflow: hidden; }
 .moment button { background: transparent; color: var(--text); border: 1px solid var(--line); font-size: 12px; }
 .moment button:hover:not(:disabled) { background: var(--hover); }
 .moment .moment-go { grid-column: 1 / -1; justify-self: start; padding: 5px 12px; }
+.moment.folded { grid-template-columns: 1fr auto auto; padding-top: 6px; padding-bottom: 6px; align-items: center; }
+.moment.folded span { display: none; }
+.moment.folded .moment-go { grid-column: 2; grid-row: 1; padding: 3px 9px; }
+.moment.folded .moment-close { grid-column: 3; grid-row: 1; }
 .moment .moment-close { padding: 0 9px; font-size: 16px; line-height: 24px; align-self: start; }
 @media (max-width: 699px) {
   .moments { left: 10px; right: 10px; bottom: auto; top: calc(var(--header-h, 110px) + 8px); width: auto; }

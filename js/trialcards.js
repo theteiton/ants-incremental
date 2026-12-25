@@ -36,12 +36,15 @@ function sealedRoom() {
 }
 
 const RULES = {
-  drought: L => "All food × " + pct(challengeDebuffAt(L)) + " on this attempt. With what the trials have taught " +
-    "the line that comes to × " + pct(challengeDebuffAt(L) * challengeReward(game) * masteryFood(game)) + ".",
+  drought: L => {
+    const learned = challengeReward(game) * masteryFood(game);
+    return "All food × " + pct(challengeDebuffAt(L)) + " on this attempt." + (learned > 1
+      ? " With what the trials have taught the line that comes to × " + pct(challengeDebuffAt(L) * learned) + "." : "");
+  },
   blight: L => "A sickness spreads. A sick ant gathers nothing and does not count, and daughters raised by sick " +
     "nurses hatch sick. Left alone it takes " + pct(BLIGHT_CEILING) + " of the colony in about " +
     fmtTime(Math.log(BLIGHT_CEILING / (1 - BLIGHT_CEILING) * 49) / blightRateAt(L)) +
-    " on this attempt, and then the colony falls.",
+    " on this attempt.",
   dulosis: L => "The queen lays nothing but soldiers. Every worker is taken in a raid you win: up to " +
     pct(DULOSIS_CAPTURE * Math.pow(DULOSIS_SCALE, top(L))) + " of the colony each time, and never more than the " +
     "nest has room for. Attacks come more often than usual.",

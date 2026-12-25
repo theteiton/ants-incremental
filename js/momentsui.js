@@ -3,11 +3,12 @@ import { closeMoment, closeMomentsFor, momentKind, momentState } from "./moments
 import { fmt, setText } from "./panels.js";
 
 // The corner where the big moments are told (moments.js decides what is one).
-// The newest three stand; a small one leaves after a while, a big one stays
-// until it is closed or its tab is opened.
+// The newest three stand. A small one leaves after a while; a big one folds to
+// its title, so that it covers no button, and stays until it is closed or its
+// tab is opened.
 
 const SHOWN = 3;
-const SMALL_FOR = 12000;
+const STANDS_FOR = 12000;
 const cards = new Map();
 let box = null;
 let openTab = () => {};
@@ -44,7 +45,7 @@ export function renderMoments() {
   for (const m of list.slice()) {
     const spec = momentKind(m.k);
     const ui = cards.get(m.id);
-    if (!spec || (ui && !spec.big && !covered && now - ui.since > SMALL_FOR)) closeMoment(game, m.id);
+    if (!spec || (ui && !spec.big && !covered && now - ui.since > STANDS_FOR)) closeMoment(game, m.id);
     else if (ui && covered) ui.since = now;
   }
   const show = momentState(game).list.slice(-SHOWN);
@@ -61,6 +62,7 @@ export function renderMoments() {
     }
     const ui = cards.get(m.id);
     const spec = momentKind(m.k);
+    ui.card.classList.toggle("folded", spec.big === true && now - ui.since > STANDS_FOR);
     setText(ui.title, spec.title(m, fmt));
     setText(ui.text, spec.text(m, fmt));
   }
