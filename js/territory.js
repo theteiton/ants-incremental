@@ -18,6 +18,7 @@
 import { combatPerSoldier, combatMultiplier, homeDefence, monsterPower } from "./raids.js";
 import { SOLDIER_RANKS, SPECIALISTS, population, populationCap } from "./ants.js";
 import { WORLD_SECTORS, WORLD_RINGS } from "./worldmap.js";
+import { heroesFought, mutantMult } from "./mutants.js";
 import { foeHold, foeLostGround, stance, foe, foeSpeciesName } from "./rival.js";
 
 export const SORTIE_SECONDS = 150;       // how often the colony pushes outward, at first
@@ -133,7 +134,7 @@ export function sortieForce(game) {
 }
 
 export function offence(game) {
-  return sortieForce(game).units * combatPerSoldier(game) * combatMultiplier(game);
+  return sortieForce(game).units * combatPerSoldier(game) * combatMultiplier(game) * mutantMult(game, "field");
 }
 
 export function sprayCut(game) {
@@ -248,6 +249,7 @@ export function sortie(game, index) {
     cell.rival = null;
   }
   cell.held = true;
+  heroesFought(game, { won: true, power, defence: strength, army: strength, soldier: combatPerSoldier(game) * combatMultiplier(game) });
   if (t.pick === index) t.pick = null;
   const event = { kind: "sortie", won: true, cell: index, power, strength, dead, captured, rival };
   if (from) Object.assign(event, { foe: from.name }, foeLostGround(game, index));

@@ -28,6 +28,7 @@
 
 import { landRng } from "./terrain.js";
 import { habitatOf, landSeed } from "./landing.js";
+import { mutantMult } from "./mutants.js";
 
 export const COLS = 4;
 export const ROWS = 12;
@@ -168,7 +169,7 @@ export function fitOf(kind, spot, damp) {
 function payOf(game, r, list) {
   const air = AIR[r.k];
   const fit = r.s < 0 ? 0 : fitOf(r.k, r.s, air.rows ? 0 : dampAt(game, r.s, list));
-  return Math.max(air.base + air.gain * fit, r.o && air.base > 0 ? OLD_PAY : 0) * levelOf(game, r.k);
+  return Math.max(air.base + air.gain * fit * mutantMult(game, "shape"), r.o && air.base > 0 ? OLD_PAY : 0) * levelOf(game, r.k);
 }
 
 export function levelOf(game, kind) {

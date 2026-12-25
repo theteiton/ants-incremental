@@ -1,7 +1,7 @@
 const PALETTES = {
   nanitic: { d: "#7d5f55", h: "#8d6d62", t: "#7d5f55", b: "#6d5149", a: "#5d443d" },
   forager: { d: "#8e2f26", h: "#b8453a", t: "#a03a30", b: "#8e2f26", a: "#6d221b" },
-  bigforager: { d: "#a3332a", h: "#d1503f", t: "#bb4335", b: "#a3332a", a: "#7d251d" },
+  mutant: { d: "#a3332a", h: "#d1503f", t: "#bb4335", b: "#a3332a", a: "#7d251d" },
   excavator: { d: "#7a3b2a", h: "#964a34", t: "#85402e", b: "#6d3425", a: "#552718" },
   digger: { d: "#6a4a32", h: "#86603f", t: "#765338", b: "#5e422c", a: "#46301f" },
   scout: { d: "#8a5a26", h: "#ad7433", t: "#99652b", b: "#7d5122", a: "#5e3c18" },
@@ -57,7 +57,7 @@ const BODIES = {
     "...bbbbbbbbb...",
     "....bbbbbbb...."
   ],
-  bigforager: [
+  mutant: [
     "...ggggggggg...",
     "..a.ggggggg.a..",
     "..ahhhhhhhhha..",

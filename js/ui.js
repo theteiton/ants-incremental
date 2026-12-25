@@ -196,6 +196,7 @@ import { drawSprite, spriteFor } from "./sprites.js";
 import { buildEvents, closeEvent, eventsWaiting, renderEvents } from "./eventsui.js";
 import { drawNest, nestShape } from "./nestmap.js";
 import { buildNest, nestMarks, renderNest } from "./humidui.js";
+import { buildMutants, renderMutants } from "./mutantui.js";
 import { buildBuildings, renderBuildings, buildingsWaiting } from "./buildui.js";
 import { offerLands, pickedLand, renderLand } from "./landingui.js";
 import { buildQueens, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
@@ -1027,7 +1028,7 @@ function drawAtlas(ctx, size, index) {
       const cell = cells[m.cell];
       const a = anchors[m.cell];
       if (!cell || !a) continue;
-      const trip = Math.max(1, travelTime(cell));
+      const trip = Math.max(1, travelTime(cell, game));
       const t = m.out > 0 ? 1 - m.out / trip : Math.max(0, m.home / trip);
       ctx.save();
       ctx.strokeStyle = ATLAS_INK.ink;
@@ -2619,7 +2620,7 @@ function render() {
   renderBrood();
   renderCombatBar();
   renderRaid();
-  if (activeTab === "ants") renderAnts();
+  if (activeTab === "ants") { renderAnts(); renderMutants(game); }
   else if (activeTab === "dig") renderDig();
   else if (activeTab === "upgrades") renderUpgrades();
   else if (activeTab === "achievements") {
@@ -3668,6 +3669,8 @@ buildTrialStrip(selectTab, render);
 buildMoments(selectTab);
 buildCasteChoice();
 buildAnts(render);
+buildMutants(render);
+el("autoRank").onchange = event => { setSetting("autoRank", event.target.checked); render(); };
 buildExileDialog();
 buildUpgrades(render);
 buildAchievements(game);

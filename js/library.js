@@ -16,6 +16,7 @@ import { QUEENS, foundingQueens, queensFrom, queensGrowing, queensReady } from "
 import { AIR, dampAt, fitOf } from "./humid.js";
 import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
 import { foe } from "./rival.js";
+import { isHero, mutantsOf } from "./mutants.js";
 
 // The colony's own record of what the words mean. Raised because a playtester
 // who had reached 187,000 ants said he understood "less than half" of what the
@@ -124,11 +125,23 @@ export const LIBRARY = [
     done: game => held(game, "forager"),
     full: "The backbone of the colony and the caste every other one exists to support. Rallying drives them onto the trails for triple food. Every forager fights at a quarter of a strength from the day she hatches, and the Combat adaptations add to that. While the entrance is closed they cannot go out, so they mine in any free place at the working faces instead." },
 
-  { id: "bigforager", group: "castes", term: "Big Forager",
-    known: game => held(game, "bigforager"),
-    short: "An oversized forager that hatches by chance from an ordinary forager egg. She cannot be laid on purpose.",
-    done: game => peakCasteCount(game, "bigforager") >= 2,
-    full: "Each is worth five foragers and grows five per cent stronger every minute she is alive, up to triple. They arrive rarely and on a widening gap, so they thin out as the colony grows — until the first nuptial flight, after which the colony knows how to feed them and each is worth twenty-five times what she was." },
+  { id: "bigforager", group: "castes", term: "Mutant",
+    known: game => held(game, "mutant"),
+    short: "A rare ant born with a trait of her own. Any egg can hatch one, and she is not counted with her kind.",
+    done: game => peakCasteCount(game, "mutant") >= 2,
+    full: "Every hatch without a mutant makes the next one likelier until it is certain, and each mutant makes the one after her rarer. Worker mutants earn a point of experience for every second they live, twice as much while their kind is hard at work, and a good deal at once when a building is raised or a layer dug. A newborn's bonus grows by a quarter of itself with every level. At level ten she can be raised a rank for protein: her bonus keeps all it had and goes on from there, and she learns one more trait. The first nuptial flight makes every trait worth three times as much. When a raid is lost the least grown of them fall first." },
+
+  { id: "traitpool", group: "castes", term: "Trait pool",
+    known: game => held(game, "mutant"),
+    short: "All the traits a mutant can be born with. She only gets those the colony has unlocked.",
+    done: game => peakCasteCount(game, "mutant") >= 3,
+    full: "There are traits for every kind, and each works on what the kind is there for: food, hatching, buildings, mining, marches or battle. Most are unlocked by playing, and three of them only by clearing a trial. Traits of one sort add together. The trait fewest of a kind carry comes up most often, so a run of bad luck evens out." },
+
+  { id: "hero", group: "castes", term: "Hero",
+    known: game => mutantsOf(game).some(isHero),
+    short: "A soldier mutant. She leads the army, starts at the Unique rank and learns only from battles.",
+    done: game => mutantsOf(game).some(m => isHero(m) && m.l > 1),
+    full: "A hero earns experience in every battle of the nest, of a column away from it or of a push into new ground. A battle that was close teaches more than an easy one, a boss three times as much, and so does a larger part in it: her own arm, and what her banner lends to the rest. She needs level ten and a number of battles won before she can be raised to the next rank. If the battle is lost she is carried home wounded, stands again after five minutes, and learns half as much from it. She never dies." },
 
   { id: "excavator", group: "castes", term: "Excavator",
     known: game => isUnlocked(game, "excavator"),
@@ -220,7 +233,7 @@ export const LIBRARY = [
     known: () => true,
     short: "The queen drives the foragers onto the trails: triple forager food for thirty seconds, then ninety to recover.",
     done: game => (game.stats.playtime || 0) > 300,
-    full: "The one thing a hand can do to the food rate. Worked steadily it holds about one and a half times an idler's output. Big Foragers ride on it because they are paid as a multiple of a forager; the founding nanitics do not, because they are not out on the trails to be called back." },
+    full: "The one thing a hand can do to the food rate. Worked steadily it holds about one and a half times an idler's output. Big Foragers ride on it because they gather like several foragers; the founding nanitics do not, because they are not out on the trails to be called back." },
 
   { id: "exile", group: "colony", term: "Exiling",
     known: game => held(game, "forager"),
@@ -233,7 +246,7 @@ export const LIBRARY = [
     known: game => raidsUnlocked(game),
     short: "Something finds the nest and attacks it. Win and it is stripped for protein and food; lose and ants die.",
     done: game => raidsSeen(game) > 0,
-    full: "Losses fall in a fixed order — soldiers first, then foragers, big foragers, nanitics, nurses, and excavators last. A won raid still costs soldiers, scaled by how close it was: overmatch and you walk away nearly whole." },
+    full: "Losses fall in a fixed order — soldiers first, then foragers, mutants, nanitics, nurses, and excavators last. A won raid still costs soldiers, scaled by how close it was: overmatch and you walk away nearly whole." },
 
   { id: "strength", group: "combat", term: "Fighting strength",
     known: game => raidsUnlocked(game),
@@ -520,6 +533,14 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.4.5.0", name: "Born different",
+    changes: [
+      "Every kind of ant can hatch mutants now, not only foragers. They have a window of their own on the Ants tab and are not counted with their kind.",
+      "A mutant is born with a trait out of a pool, and only from what the colony has unlocked: food, hatching, building, mining, marches, battle. Playing unlocks more of it, and three trials do.",
+      "They grow by levels, and at level ten protein raises them a rank: Rare, Unique, Legendary, Mythic. Each rank teaches one more trait.",
+      "Soldier mutants are heroes. They start at Unique, learn only from battles and by their part in them, and are wounded rather than lost.",
+      "Your Big Foragers kept their names, and their years became levels. After a nuptial flight every mutant's trait is worth three times as much; Big Foragers alone used to gather twenty-five times as much."
+    ] },
   { version: "0.4.4.0", name: "One of each",
     changes: [
       "There is one of each building now, and it grows by levels. Every level costs twice the last. Three levels double the room for ants, eggs, laying or mining, and the building gets a new name.",

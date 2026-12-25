@@ -1,7 +1,7 @@
+import { bigBodies, mutantMult } from "./mutants.js";
 import {
   achievementFoodBonus,
   ACHIEVEMENT_FOOD_RATE,
-  bigForagerOutput,
   baseFood,
   NANITIC_BROOD_SLOTS,
   NANITIC_HALFLIFE,
@@ -274,8 +274,8 @@ function colonyFoodFormula(game) {
     rows.push(row(fmt(held) + " " + casteName(caste) + (held === 1 ? "" : "s") +
       " at " + fmt(each) + "/s", fmt(held * each) + "/s"));
   }
-  if (game.ants.bigforager > 0) {
-    rows.push(row(fmt(game.ants.bigforager) + " big foragers", fmt(bigForagerOutput(game)) + "/s"));
+  if (bigBodies(game) > 0) {
+    rows.push(row("big foragers, gathering like " + fmt(bigBodies(game)) + " foragers", fmt(bigBodies(game) * casteFoodPerSecond(game, "forager")) + "/s"));
   }
   if (surfaceMult(game) !== 1) rows.push(row((entranceClosed(game) ? "entrance closed" : surfaceMult(game) < 1 ? "river over its bank" : "rich river bank") +
     ": everything from outside", "×" + surfaceMult(game)));
@@ -295,6 +295,7 @@ function overallFoodFormula(game) {
       row("achievements", "×" + f(achievementFoodBonus(game)), [
         row("level " + game.achievementLevel, "×" + f(ACHIEVEMENT_FOOD_RATE) + " each")
       ]),
+    mutantMult(game, "food") > 1 && row("mutants", "×" + f(mutantMult(game, "food"))),
     trials > 1 && row("trials", "×" + f(trials), [
       challengeReward(game) > 1 && row("levels cleared", "×" + f(challengeReward(game))),
       masteryFood(game) > 1 && row("Deep Cisterns", "×" + f(masteryFood(game)))
@@ -381,17 +382,6 @@ function monsterFormula(game) {
   ]);
 }
 
-function bigForagerFormula(game) {
-  return formula(fmt(bigForagerOutput(game)) + "/s", [
-    row("a forager", fmt(casteFoodPerSecond(game, "forager")) + "/s"),
-    row("× big forager", "×" + fmt(BIG_FORAGER_BASE_SHOWN)),
-    row("× age", "up to ×3"),
-    row("× count", fmt(game.ants.bigforager))
-  ]);
-}
-
-const BIG_FORAGER_BASE_SHOWN = 5;
-
 // every layer at once, for the Formulas panel in Settings
 export function formulaSummary(game) {
   const rows = [
@@ -402,9 +392,6 @@ export function formulaSummary(game) {
     if (game.ants[caste] > 0) {
       rows.push({ name: CASTES[caste].name + " food", shape: foodFormula(game, caste) });
     }
-  }
-  if (game.ants.bigforager > 0) {
-    rows.push({ name: "Big Forager food", shape: bigForagerFormula(game) });
   }
   if (wingYield(game) > 0) {
     rows.push({ name: "Wing muscle", shape: formula(fmt(wingYield(game)) + "/s", [

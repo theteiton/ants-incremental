@@ -17,6 +17,8 @@
   "./js/bestiary.js": "./js/bestiary.js?v=20261225x",
   "./js/buildings.js": "./js/buildings.js?v=20261225x",
   "./js/buildui.js": "./js/buildui.js?v=20261225x",
+  "./js/mutants.js": "./js/mutants.js?v=20261225x",
+  "./js/mutantui.js": "./js/mutantui.js?v=20261225x",
   "./js/challenges.js": "./js/challenges.js?v=20261225x",
   "./js/dev.js": "./js/dev.js?v=20261225x",
   "./js/devlog.js": "./js/devlog.js?v=20261225x",
@@ -190,6 +192,18 @@
 
   <section class="panel tab" id="tab-ants">
     <ul id="casteList"></ul>
+    <div id="mutantBox" hidden>
+      <h2>Mutants</h2>
+      <p class="dim" id="mutantIntro"></p>
+      <button id="rankAll" hidden></button>
+      <label class="check" id="autoRankRow" hidden><input type="checkbox" id="autoRank"><span>Raise them by themselves, with up to half of the protein in store</span></label>
+      <div id="mutantKinds"></div>
+      <details id="traitPoolBox">
+        <summary id="traitPoolHead">Trait pool</summary>
+        <p class="dim">A mutant is born with one trait out of the unlocked part of the pool, and learns one more with each rank. The trait fewest of them carry comes up most often.</p>
+        <ul id="traitPool"></ul>
+      </details>
+    </div>
   </section>
 
   <section class="panel tab" id="tab-dig" hidden>

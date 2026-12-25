@@ -8,7 +8,7 @@ const G = await import("../js/game.js");
 const g = G.game;
 G.hardReset();
 g.ants.forager = 2000; g.ants.soldier = 300; g.ants.nurse = 100; g.ants.excavator = 100;
-g.ants.guard = 20; g.ants.bigforager = 3; g.bigForagers = [10, 200, 900];
+g.ants.guard = 20; g.bigForagers = [10, 200, 900]; (await import("../js/mutants.js")).settleMutants(g);
 g.peakPopulation = 5000; g.run.peakPopulation = 5000; g.stats.playtime = 9000;
 g.achievementLevel = 30; g.achievementPoints = 400;
 g.matriline.finished = ["atta", "solenopsis"];

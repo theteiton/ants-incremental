@@ -1503,6 +1503,26 @@ body.map-open { overflow: hidden; }
 .build-level { font-size: 12px; color: var(--dim); }
 .build-card.wanted .build-level { color: var(--accent); }
 .build-card button { margin-top: auto; min-height: 40px; }
+/* the mutants' window on the Ants tab */
+#mutantBox { margin-top: 18px; }
+.mutant-kind, #traitPoolBox { border-top: 1px solid var(--line); padding: 10px 0; }
+.mutant-kind summary, #traitPoolBox summary { cursor: pointer; min-height: 28px; line-height: 28px; }
+.mutant-kind summary b { margin-right: 10px; }
+.mutant-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 8px 0; }
+.mutant-card { display: flex; gap: 10px; padding: 10px; font-size: 13px; border: 1px solid var(--line);
+  border-left: 3px solid var(--line); border-radius: 6px; background: var(--panel2); }
+.mutant-card[data-rank="1"] { border-left-color: var(--dim); }
+.mutant-card[data-rank="2"], .mutant-card[data-rank="3"] { border-left-color: var(--accent); }
+.mutant-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.mutant-body p { margin: 0; line-height: 1.4; }
+.mutant-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
+.mutant-head span { color: var(--dim); font-size: 12px; }
+.mutant-bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.mutant-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+.mutant-body button { min-height: 40px; }
+#traitPool { list-style: none; padding: 0; margin: 0; }
+#traitPool li { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 6px 0; font-size: 13px; border-top: 1px solid var(--line); }
+#traitPool li.locked { color: var(--dim); }
 .fork-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .fork-way { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
 .fork-way button { margin-top: auto; align-self: flex-start; }

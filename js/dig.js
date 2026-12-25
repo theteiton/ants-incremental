@@ -14,6 +14,7 @@ import { deepStrength, deepTick, forkWaits, gardenPoints, layerDone, legFinds, n
 import { grown, levelFromCount, needsSpace, PRICE_STEP } from "./buildings.js";
 import { eventLayMult } from "./events.js";
 import { foundingQueens } from "./alates.js";
+import { LAYER_EXP, mutantMult, teach } from "./mutants.js";
 
 // The shaft. Diggers, a caste of their own, dig straight down and mine, and whatever the ground holds turns up as they go: seeds, roots,
 // grubs, water, fungus, a chamber nobody is using, now and then something very
@@ -206,7 +207,7 @@ function crew(game) {
 // what the workings bring up every second, whatever the entrance is doing
 export function digMining(game) {
   const n = crew(game);
-  return n > 0 ? n * casteFoodPerSecond(game, "forager") * mineMult(game) : 0;
+  return n > 0 ? n * casteFoodPerSecond(game, "forager") * mineMult(game) * mutantMult(game, "mine") : 0;
 }
 
 // ------------------------------------------------------------------- the queen
@@ -303,7 +304,7 @@ export function guardPosts(game) {
 // number, so four times as many save twice as much.
 export const TUNE = { saves: 0.11 };
 export function builderMult(game) {
-  return 1 / (1 + TUNE.saves * Math.sqrt((game.ants && game.ants.excavator) || 0));
+  return 1 / (1 + TUNE.saves * Math.sqrt((game.ants && game.ants.excavator) || 0)) / mutantMult(game, "build");
 }
 
 export function roomFoodMult(game) {
@@ -429,7 +430,7 @@ export function digSpeed(game) {
   if (digBarred(game)) return 0;
   const n = crew(game) + landExtraCrew(game);
   if (n <= 0) return 0;
-  return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game);
+  return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game) * mutantMult(game, "dig");
 }
 
 export function stratumAt(depth) {
@@ -541,7 +542,7 @@ function openLayer(game, d, depth) {
   for (const k in weights) weights[k] *= landFindMult(game, k);
   const kind = pick(weights);
   const fps = foodPerSecond(game);
-  const T = findSeconds(depth);
+  const T = findSeconds(depth) * mutantMult(game, "finds");
   const cm = (depth + 1) * LAYER_CM;
   d.finds = (d.finds || 0) + 1;
   if (kind === "seeds" || kind === "tuber" || kind === "midden") {
@@ -553,7 +554,7 @@ function openLayer(game, d, depth) {
       : "An old midden, rotted down to something a larva can eat";
     note(d, cm, what + ": +{n} food.", amount);
   } else if (kind === "grubs" || kind === "cicada") {
-    const eggs = eggsWorth(game, kind === "grubs" ? 0.03 : 0.06, depth);
+    const eggs = eggsWorth(game, kind === "grubs" ? 0.03 : 0.06, depth) * mutantMult(game, "finds");
     const got = giveProtein(game, eggs);
     if (kind === "cicada") giveFood(game, fps * T);
     if (kind === "grubs") note(d, cm, "A nest of beetle grubs: +{n} protein.", got);
@@ -611,6 +612,7 @@ export function digTick(game, dt) {
   while (d.work >= nextLayerWork(game) && guard++ < 64) {
     d.work -= nextLayerWork(game);
     openLayer(game, d, d.depth);
+    teach(game, "digger", LAYER_EXP);
     d.depth++;
     if (d.depth * LAYER_CM > (game.stats.deepestDig || 0)) game.stats.deepestDig = d.depth * LAYER_CM;
     if (outerRooms(game).length) settleRooms(game);

@@ -29,6 +29,7 @@ import {
   prestigeBroodSlots,
   prestigeNaniticMult
 } from "./prestige.js";
+import { bigBodies, mutantMult } from "./mutants.js";
 
 export const CASTES = {
   nanitic: {
@@ -61,11 +62,11 @@ export const CASTES = {
     layable: true,
     role: "Tends the brood, so every egg develops faster."
   },
-  bigforager: {
-    name: "Big Forager",
+  mutant: {
+    name: "Mutant",
     unlockAt: 0,
     layable: false,
-    role: "A rare oversized forager. Cannot be laid; she hatches from ordinary forager eggs."
+    role: "Born by chance from an ordinary egg, with a trait of her own. Not counted with her kind."
   },
   soldier: {
     name: "Soldier",
@@ -224,7 +225,6 @@ export function broodFedShare(egg) {
 }
 export const BASE_POPULATION_CAP = 30;
 export const RESERVE_EGG_COST = 20;
-export const BIG_FORAGER_PRESTIGE_MULT = 25;
 export const NANITIC_LIFESPAN = 7200;
 export const BASE_BROOD_SLOTS = 3;
 // What one nurse does: every egg develops this much faster, and costs this much
@@ -234,11 +234,6 @@ export const BASE_BROOD_SLOTS = 3;
 // twice as much. Counted one by one they ran away, and a colony of 40,000 paid a
 // thirteenth of the price for an egg.
 export const TUNE = { nurse: 0.14, thrift: 0.028 };
-export const BIG_FORAGER_BASE = 5;
-export const BIG_FORAGER_FIRST = 3;
-export const BIG_FORAGER_GROWTH = 3.5;
-export const BIG_FORAGER_AGE_GAIN = 0.05;
-export const BIG_FORAGER_AGE_CAP = 3;
 
 // Rallying is the one thing a player can do to the food rate by hand. It is a
 // forager multiplier, so big foragers ride on it too and the founding
@@ -336,7 +331,7 @@ export function achievementTop(rate) {
 const FOOD_PER_SECOND = {
   nanitic: 6,
   forager: 1,
-  bigforager: 0,
+  mutant: 0,
   excavator: 0,
   nurse: 0,
   soldier: 0,
@@ -901,7 +896,7 @@ export function rallyActive(game) {
 }
 
 export function rallyMultiplier(game, casteId) {
-  return casteId === "forager" && rallyActive(game) ? RALLY_MULT : 1;
+  return casteId === "forager" && rallyActive(game) ? RALLY_MULT * mutantMult(game, "rally") : 1;
 }
 
 export function casteFoodPerSecond(game, casteId) {
@@ -936,7 +931,7 @@ export function globalFoodMultiplier(game) {
   const nestOwn = traitFood(game);
   return nestOwn * (productEffect(game, "globalFood") * achievementFoodBonus(game) *
     prestigeFoodMultiplier(game) * challengeReward(game) * masteryFood(game) *
-    huntTerritory(game) * trophyFood(game) * digFoodMult(game) * eventFoodMult(game));
+    huntTerritory(game) * trophyFood(game) * digFoodMult(game) * eventFoodMult(game) * mutantMult(game, "food"));
 }
 
 // Held ground, and the trophies that make holding it pay more. Bounded on
@@ -974,7 +969,7 @@ export const GARDEN_PER_NURSE = 4;
 export const GARDEN_YIELD = 2;
 
 export function gardenBringing(game) {
-  return game.ants.forager + game.ants.bigforager * BIG_FORAGER_BASE + game.ants.nanitic;
+  return game.ants.forager + bigBodies(game) + game.ants.nanitic;
 }
 
 export function gardenCapacity(game) {
@@ -1017,94 +1012,12 @@ export function offlineCapSeconds(game) {
     masteryOffline(game) * 3600;
 }
 
-export function bigForagerThreshold(game) {
-  const found = game.bigForagers ? game.bigForagers.length : 0;
-  return Math.round(BIG_FORAGER_FIRST * Math.pow(BIG_FORAGER_GROWTH, found));
-}
-
-export function bigForagerMultiplier(game, bornAt) {
-  const minutes = Math.max(0, (game.stats.playtime - bornAt) / 60);
-  return Math.min(BIG_FORAGER_AGE_CAP, 1 + BIG_FORAGER_AGE_GAIN * minutes);
-}
-
-// the flight teaches the colony to raise them properly; before it they are an
-// early-game curiosity that fades to a few percent of production
-// Earned on the Achievements tab rather than bought in the lineage, and every
-// achievement bonus stays live inside a trial. Suppressing this one made the
-// Bonuses page contradict itself: it says the colony knows how to feed an
-// oversized forager, and then it did not.
-export function bigForagerBonus(game) {
-  return (game.prestige && game.prestige.flightsTaken || 0) > 0 ? BIG_FORAGER_PRESTIGE_MULT : 1;
-}
-
-// A colony of nine thousand is a number. A Big Forager is not: she is one ant,
-// she has a birthday, she grows stronger every minute she survives, and there
-// are rarely more than a dozen of her. Naming her is the cheapest thing this
-// game can do to stop reading like a spreadsheet.
-//
-// The name is DERIVED from her birth time rather than stored, so the roster
-// stays an array of numbers and no save changes. Real ants have no names, so
-// these are keeper's epithets -- what you would call her to tell her apart.
-const BIG_NAMES_A = ["Broad", "Long", "Grey", "Pale", "Dark", "Split", "Bent",
-  "Bright", "Old", "Iron", "Copper", "Ash", "Amber", "Scarred", "Quick", "Heavy",
-  "Red", "Blunt", "Keen", "Rough", "Still", "Deep", "Gilt", "Crook"];
-const BIG_NAMES_B = ["Jaw", "Shanks", "Mandible", "Antenna", "Carapace", "Femur",
-  "Claw", "Back", "Gaster", "Palp", "Tarsus", "Crest", "Shoulder", "Thorax",
-  "Scape", "Spur"];
-
-export function bigForagerName(bornAt) {
-  // a cheap integer hash of the birth second, stable for the life of the ant
-  let h = Math.floor((bornAt || 0) * 1000) >>> 0;
-  h = (h ^ 61) ^ (h >>> 16);
-  h = (h + (h << 3)) >>> 0;
-  h = (h ^ (h >>> 4)) >>> 0;
-  h = Math.imul(h, 0x27d4eb2d) >>> 0;
-  h = (h ^ (h >>> 15)) >>> 0;
-  return BIG_NAMES_A[h % BIG_NAMES_A.length] + "-" +
-    BIG_NAMES_B[(h >>> 8) % BIG_NAMES_B.length];
-}
-
-// Her whole story, for the roster: who she is, how long she has been at it and
-// what she is worth right now. Sorted oldest first, because the oldest is the
-// strongest and she is the one worth looking at.
-export function bigForagerRoster(game) {
-  if (!game.bigForagers || !game.bigForagers.length) return [];
-  const each = BIG_FORAGER_BASE * bigForagerBonus(game) * casteFoodPerSecond(game, "forager");
-  const now = (game.stats && game.stats.playtime) || 0;
-  const roster = game.bigForagers.map(bornAt => ({
-    bornAt,
-    name: bigForagerName(bornAt),
-    minutes: Math.max(0, (now - bornAt) / 60),
-    mult: bigForagerMultiplier(game, bornAt),
-    rate: each * bigForagerMultiplier(game, bornAt)
-  })).sort((x, y) => x.bornAt - y.bornAt);
-  // The name is a hash of the birth time and there are only a few hundred of
-  // them, so with a dozen sisters alive a collision is likely rather than rare
-  // -- the birthday problem. Two ants with one name is worse than a plain
-  // count, so the roster numbers a repeat rather than the namer trying to be
-  // unique: derivation stays pure and the display stays unambiguous.
-  const seen = {};
-  for (const ant of roster) {
-    const n = (seen[ant.name] = (seen[ant.name] || 0) + 1);
-    if (n > 1) ant.name += " " + "II III IV V VI VII VIII IX X".split(" ")[n - 2];
-  }
-  return roster;
-}
-
-export function bigForagerOutput(game) {
-  if (!game.bigForagers || game.bigForagers.length === 0) return 0;
-  const each = BIG_FORAGER_BASE * bigForagerBonus(game) * casteFoodPerSecond(game, "forager");
-  let total = 0;
-  for (const bornAt of game.bigForagers) total += each * bigForagerMultiplier(game, bornAt);
-  return total;
-}
-
 export function foodPerSecond(game) {
   let rate = 0;
   for (const id in game.ants) rate += game.ants[id] * casteFoodPerSecond(game, id);
   // what comes from outside is cut while the entrance is closed; what the
   // diggers mine under the nest is not (dig.js)
-  return (rate + bigForagerOutput(game) + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game);
+  return (rate + bigBodies(game) * casteFoodPerSecond(game, "forager") + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game);
 }
 
 // What one excavator adds to the cap. Sealed Nest sets it to nothing -- the soil
@@ -1120,7 +1033,7 @@ export function maxMarches(game) {
 // How much more the galleries hold than their level says: the Excavation line,
 // the lineage's wider tunnels and a species that cuts instead of digging.
 export function galleryMult(game) {
-  return (1 + sumEffect(game, "galleryRoom") + prestigeRoom(game)) * speciesExcavatorCapMult(game);
+  return (1 + sumEffect(game, "galleryRoom") + prestigeRoom(game)) * speciesExcavatorCapMult(game) * mutantMult(game, "gallery");
 }
 
 // everything that multiplies room for ants, wherever the room comes from
@@ -1161,7 +1074,7 @@ export function nurseThrift(game) {
 
 export function hatchRate(game) {
   return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game) *
-    landHatchMult(game) * eventHatchMult(game) * nurseSpeed(game);
+    landHatchMult(game) * eventHatchMult(game) * nurseSpeed(game) * mutantMult(game, "hatch");
 }
 
 export function slotsPerNanitic(game) {
@@ -1176,7 +1089,7 @@ export function foundersBrood(game) {
 export function broodOf(game, places) {
   return traitBrood(game) + Math.max(1, Math.floor(
     (places + sumEffect(game, "broodSlots") + speciesBroodAdd(game) + instinctBrood(game)) *
-    masteryBrood(game) * territoryBrood(game) * trophyBrood(game) * digBroodMult(game)));
+    masteryBrood(game) * territoryBrood(game) * trophyBrood(game) * digBroodMult(game) * mutantMult(game, "brood")));
 }
 
 export function broodCapacity(game) {

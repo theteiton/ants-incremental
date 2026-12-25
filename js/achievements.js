@@ -10,7 +10,8 @@ import {
   CHALLENGES, CHALLENGE_MAX_LEVEL, CHALLENGE_REWARD_STEP,
   bestTrialLevel, trialLevelsEver, trialsWithMastery
 } from "./challenges.js";
-import { bigForagerBonus, BIG_FORAGER_PRESTIGE_MULT, populationCap,
+import { FLIGHT_MULT, flightMult } from "./mutants.js";
+import { populationCap,
   broodCapacity, hatchRate } from "./ants.js";
 import { combatPower } from "./raids.js";
 import { instinctOfflineHours, instinctKeptFood, instinctEggCost,
@@ -245,13 +246,12 @@ export const ACHIEVEMENT_TRACKS = [
     value: g => peakOf(g, "nurse"),
     thresholds: grown(3, 20000, 1.32) },
 
-  // the k-th big forager needs round(3 x 3.5^k) forager hatches since the last,
-  // so twelve is about 4,600 hatches and twenty is about 690,000. The old ladder
-  // ran to eighty, which read as "you are playing this wrong" to anyone counting.
-  { id: "bigforager", name: "Big Foragers", unit: "big foragers",
-    desc: "Oversized foragers that hatched by chance.",
-    value: g => peakOf(g, "bigforager"),
-    thresholds: ladder(1, 20, 1.33) },
+  // every kind has its own widening gap between mutants (mutants.js KINDS), so a
+  // large nest of all six kinds ends up with sixty or so
+  { id: "bigforager", name: "Mutants", unit: "mutants",
+    desc: "Ants born with a trait of their own, the most at once.",
+    value: g => peakOf(g, "mutant"),
+    thresholds: ladder(1, 60, 1.33) },
 
   { id: "soldier", name: "Soldiers", unit: "soldiers",
     desc: "The standing army at its largest.",
@@ -598,13 +598,12 @@ const TRIAL_BOXES = trialsWithMastery().map(challenge => ({
 
 const UNLOCK_BOXES = [
   { id: "bigforager", name: "Raised on royal jelly",
-    desc: "The colony finally knows how to feed an oversized forager.",
-    unlocked: game => bigForagerBonus(game) > 1,
-    value: game => bigForagerBonus(game) > 1
-      ? BIG_FORAGER_PRESTIGE_MULT + "× big forager food" : "Locked",
-    note: game => bigForagerBonus(game) > 1
-      ? "Every big forager gathers " + BIG_FORAGER_PRESTIGE_MULT +
-        " times what she did. They stop being a curiosity and carry the colony until the deep forager upgrades land."
+    desc: "The colony finally knows how to feed the ants that are born different.",
+    unlocked: game => flightMult(game) > 1,
+    value: game => flightMult(game) > 1
+      ? FLIGHT_MULT + "× every mutant trait" : "Locked",
+    note: game => flightMult(game) > 1
+      ? "The trait of every mutant is worth " + FLIGHT_MULT + " times what it was."
       : "Locked until your first nuptial flight." },
   { id: "autoshed", name: "Instinct to shed",
     desc: "She has landed before. She sheds her wings on touching down, and strips them for food without being told.",

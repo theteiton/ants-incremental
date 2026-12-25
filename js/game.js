@@ -4,7 +4,6 @@ import {
   EGG_TIME,
   eggCost,
   emergingCaste,
-  bigForagerThreshold,
   broodCapacity,
   broodCount,
   touchBrood,
@@ -140,7 +139,9 @@ export { GENERIC_NAME, PASSIVE_KINDS } from "./species.js";
 // creates no local binding
 import { speciesRatios } from "./species.js";
 import { broodStage, broodFedShare, LARVA_SPAN, BROOD_STAGES,
-  bigForagerRoster } from "./ants.js";
+} from "./ants.js";
+import { BUILD_EXP, TRAITS, hatchMutant, mutantMult, mutantName, mutantTick, isHero, rankUp as raiseRank, rankUpAll, takeMutants, teach,
+  touchMutants } from "./mutants.js";
 import { monsterById } from "./bestiary.js";
 import { digTick, entranceClosed, researchClose as research, setEntrance as entrance,
   buildRoom as build, moveRoom as move, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
@@ -225,10 +226,10 @@ function blankGame() {
     alates: cleanAlates(null),
     trophies: {},
     trophyKills: {},
-    ants: { nanitic: 0, forager: 0, bigforager: 0, excavator: 0, digger: 0, nurse: 0, soldier: 0, scout: 0,
+    ants: { nanitic: 0, forager: 0, mutant: 0, excavator: 0, digger: 0, nurse: 0, soldier: 0, scout: 0,
       major: 0, supermajor: 0, guard: 0, patroller: 0, raider: 0, sprayer: 0 },
-    bigForagers: [],
-    foragersSinceBig: 0,
+    mutants: [],
+    mutantWait: {},
     protein: 0,
     raidTimer: RAID_INTERVAL,
     raidsWon: 0,
@@ -271,7 +272,7 @@ function blankGame() {
     queenName: "",
     settings: { exileEnabled: true, hideLocked: false, hideOwned: false, theme: "atlas", screen: "auto",
       upgradeFilter: "all", upgradeSort: "default", feedBrood: true,
-      autoShed: true, autoBuy: true, autoLay: true, autoRatio: true, foodReserve: 0,
+      autoShed: true, autoBuy: true, autoLay: true, autoRatio: true, autoRank: false, foodReserve: 0,
       stickyInspector: false, awayReport: true, tutorial: true,
       broodScope: "waiting", broodDirection: "back", layAmount: 10,
       notation: "suffix", raidDifficulty: "sheltered",
@@ -325,7 +326,8 @@ export const CHRONICLE_MAX = 60;
 // The sentence is built at render time, which also means the wording can be
 // improved later without rewriting anybody's history.
 export const CHRONICLE_EVENTS = {
-  big: e => "An oversized daughter emerged. The colony calls her " + e.a + ".",
+  big: e => (e.b && e.b !== "Big Forager" ? "A mutant hatched: " + e.b + ". The colony calls her " : "An oversized daughter emerged. The colony calls her ") + e.a + ".",
+  hero: e => "A soldier like no other hatched. She leads the line now: " + e.a + ".",
   founders: e => "The founding generation is spent. " + e.a + " of them worked " +
     "themselves to death on the queen's flight muscle, which is what a founding " +
     "generation is for.",
@@ -392,10 +394,10 @@ function noteRaid(result) {
 //
 // Listing what is per-nest rather than what is shared is the safe direction: a
 // key nobody remembered to add stays shared, which is what it already was.
-const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "bigForagers",
+const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "mutants", "mutantWait",
   "upgrades", "runTime", "run", "hunt", "wings", "wingStrip", "wingsShed",
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
-  "emerged", "naniticsDied", "foragersSinceBig", "nextCaste", "traits",
+  "emerged", "naniticsDied", "nextCaste", "traits",
   "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "seat", "events", "alates"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
@@ -467,9 +469,14 @@ export function budNest(cellIndex, traitIds) {
   for (const caste in game.ants) {
     const move = Math.floor((game.ants[caste] || 0) * BUD_SHARE);
     if (move <= 0) continue;
+    // mutants go by name: the youngest of them walk out, and the heroes stay
+    if (caste === "mutant") {
+      nest.mutants = takeMutants(game, move);
+      nest.ants.mutant = nest.mutants.length;
+      taken += nest.mutants.length;
+      continue;
+    }
     game.ants[caste] -= move;
-    // the big ones go by name, so the youngest of them walk out
-    if (caste === "bigforager") nest.bigForagers = game.bigForagers.splice(-move);
     nest.ants[caste] = (nest.ants[caste] || 0) + move;
     taken += move;
   }
@@ -1251,8 +1258,18 @@ export function setEntrance(closed) {
 }
 
 export function buildRoom(kind, spot) {
-  return settled(build(game, kind, spot));
+  return settled(putUp(kind, spot));
 }
+
+// raising anything teaches the excavator mutants, whoever ordered it
+function putUp(kind, spot) {
+  const done = build(game, kind, spot);
+  if (done) teach(game, "excavator", BUILD_EXP);
+  return done;
+}
+
+export const rankUp = m => settled(raiseRank(game, m));
+export const rankUpEveryone = () => settled(rankUpAll(game, 0));
 
 export function moveRoom(from, to) {
   return settled(move(game, from, to));
@@ -1282,16 +1299,16 @@ export function buildNeededRooms() {
 
 function autoRooms() {
   if (digBarred(game)) return;
-  if (population(game) + game.eggs.length >= populationCap(game) * 0.9) build(game, "gallery");
+  if (population(game) + game.eggs.length >= populationCap(game) * 0.9) putUp("gallery");
   // in the hills every storey uses up rock, so what the rest become is the
   // player's to say; only a full nest is dealt with for them
   if (onLand(game, "hills")) return;
-  if (game.eggs.length >= broodCapacity(game)) build(game, "brood");
+  if (game.eggs.length >= broodCapacity(game)) putUp("brood");
   // the queen is the limit when her eggs run out with room still free
-  if (queenBound()) build(game, "royal");
-  if (roomOpen(game, "workings") && diggers(game) > minePlaces(game)) build(game, "workings");
+  if (queenBound()) putUp("royal");
+  if (roomOpen(game, "workings") && diggers(game) > minePlaces(game)) putUp("workings");
   const easy = foodPerSecond(game) * EASY;
-  for (const kind of ["garden", "guard"]) if (roomOpen(game, kind) && roomCost(game, kind) < easy) build(game, kind);
+  for (const kind of ["garden", "guard"]) if (roomOpen(game, kind) && roomCost(game, kind) < easy) putUp(kind);
 }
 
 // She has laid all she has and the nest still has room for more.
@@ -1706,12 +1723,6 @@ function recountAchievements() {
   game.achievementLevel = game.peakAchievementLevel;
 }
 
-function rollBigForager() {
-  const threshold = bigForagerThreshold(game);
-  if (game.foragersSinceBig + 1 >= threshold) return true;
-  return Math.random() < (game.foragersSinceBig + 1) / threshold;
-}
-
 // `background` is set when this is a nest being run while the player is looking
 // at another one. It stops the network ticking itself recursively, and it is the
 // only difference between the two paths -- everything else a background nest
@@ -1783,6 +1794,8 @@ export function tick(dt, background) {
   runAutomation();
   sampleBottleneck(dt);
   digTick(game, dt);
+  mutantTick(game, dt, { forager: game.rallyTime > 0, nurse: game.eggs.length >= broodCapacity(game),
+    scout: marchesOut(game).length > 0 });
   if (landTick(game, dt, { closed: entranceClosed(game), population: population(game),
     eggProtein: EGG_PROTEIN_COST, fighters: FIGHTER_IDS,
     workers: ["forager", "digger", "nurse", "excavator"] }).length) {
@@ -1796,7 +1809,7 @@ export function tick(dt, background) {
   const tended = broodCapacity(game);
   // What one larva eats across the whole of its larval stage. Camponotus
   // recycles nitrogen so it costs less; Atta's Gongylidia pays it outright.
-  const proteinPerEgg = EGG_PROTEIN_COST * speciesProteinCostMult(game);
+  const proteinPerEgg = EGG_PROTEIN_COST * speciesProteinCostMult(game) / mutantMult(game, "larva");
   const feedOn = game.settings.feedBrood !== false;
   // only the tended slots develop, so only they are walked -- scanning a
   // 187,000-egg queue every tick to skip all but the first 1,600 was wasted work
@@ -1854,21 +1867,11 @@ export function tick(dt, background) {
     if (egg.progress >= EGG_TIME) {
       const caste = allFounders || game.emerged < generation
         ? "nanitic" : egg.caste;
-      if (caste === "forager" && rollBigForager()) {
-        game.ants.bigforager++;
-        // Her name is derived from her birth time, so two sisters emerging in
-        // the same tick would be the same ant as far as the roster is
-        // concerned. A microsecond apart is enough to tell them apart and is
-        // far below anything her age is measured in.
-        let bornAt = game.stats.playtime;
-        while (game.bigForagers.indexOf(bornAt) >= 0) bornAt += 1e-6;
-        game.bigForagers.push(bornAt);
-        // the roster's name, which numbers a repeat ("Quick-Shanks II")
-        chronicle("big", bigForagerRoster(game).find(ant => ant.bornAt === bornAt).name);
-        game.foragersSinceBig = 0;
+      const born = hatchMutant(game, caste);
+      if (born) {
+        chronicle(isHero(born) ? "hero" : "big", mutantName(game, born), born.t.length ? TRAITS[born.t[0]].name : "");
       } else {
         game.ants[caste]++;
-        if (caste === "forager") game.foragersSinceBig++;
       }
       game.emerged++;
       game.stats.eggsHatched++;

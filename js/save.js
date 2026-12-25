@@ -2,6 +2,7 @@ import { RAID_INTERVAL } from "./raids.js";
 import { cleanLanding } from "./landing.js";
 import { cleanAlates } from "./alates.js";
 import { cleanRooms } from "./humid.js";
+import { settleMutants } from "./mutants.js";
 
 export const SAVE_KEY = "ants_save_v9";
 export const LEGACY_SAVE_KEYS = ["ants_save_v8", "ants_save_v7", "ants_save_v6", "ants_save_v5", "ants_save_v4", "ants_save_v3", "ants_save_v2", "ants_save_v1"];
@@ -231,7 +232,6 @@ export function applySave(game, fresh, data) {
   const sp = data.prestige || {};
   game.stats.flightsEver = Math.max(game.stats.flightsEver || 0, sp.flightsTaken || 0);
   game.stats.jellyEver = Math.max(game.stats.jellyEver || 0, sp.royalJellyTotal || 0);
-  game.bigForagers = Array.isArray(data.bigForagers) ? data.bigForagers : [];
   game.eggs = Array.isArray(data.eggs) ? data.eggs : [];
   // an array here is a save that predates lines; migrate() has already turned
   // it into a level map, so anything still array-shaped is corrupt and drops
@@ -240,7 +240,6 @@ export function applySave(game, fresh, data) {
   game.achievements = Array.isArray(data.achievements) ? data.achievements : [];
   game.protein = data.protein || 0;
   game.raidTimer = typeof data.raidTimer === "number" ? data.raidTimer : RAID_INTERVAL;
-  game.foragersSinceBig = data.foragersSinceBig || 0;
   game.rallyTime = data.rallyTime || 0;
   game.rallyCooldown = data.rallyCooldown || 0;
   game.monster = data.monster || null;
@@ -323,6 +322,9 @@ export function applySave(game, fresh, data) {
     flightsTaken: savedPrestige.flightsTaken || 0,
     upgrades: Array.isArray(savedPrestige.upgrades) ? savedPrestige.upgrades : []
   };
+  // mutants, and the Big Foragers of a save from before them; each nest its own
+  settleMutants(game);
+  if (Array.isArray(game.nests)) for (const n of game.nests) if (n && typeof n === "object") settleMutants(game, n);
   game.version = SAVE_VERSION;
   return game;
 }

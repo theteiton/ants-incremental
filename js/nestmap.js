@@ -217,7 +217,7 @@ function drawAnts(ctx, game, L, shaftW, now, closed, w, k) {
     dot(ctx, L.cx + p * L.faceW * 0.4, L.bottom + (jitter(i, 2) - 0.5) * shaftW, r, ANT.digger);
   }
   // foragers: up the shaft and out across the grass while the entrance is open
-  const workers = (a.forager || 0) + (a.nanitic || 0) + (a.bigforager || 0);
+  const workers = (a.forager || 0) + (a.nanitic || 0) + (a.mutant || 0);
   const galleries = placesOf(game, L, "gallery");
   if (!closed) {
     const n = dotsFor(workers);
