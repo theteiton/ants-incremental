@@ -1477,9 +1477,14 @@ body.map-open { overflow: hidden; }
 /* --------------------------------------------------------------- the plans */
 #tab-plans h3 { font-size: 14px; margin: 18px 0 4px; }
 #tab-plans .hunt-controls button { min-width: 36px; }
-#planWays button.dim { opacity: 0.6; }
+#tab-plans button.quiet { background: transparent; color: var(--text); border: 1px solid var(--line); padding: 7px 12px; font-size: 13px; }
+#tab-plans button.quiet:hover:not(:disabled) { background: var(--panel2); border-color: var(--accent); }
+#tab-plans button.used { color: var(--dim); }
+#planSteps .room-row span { flex: 1 1 220px; }
+#planSteps .room-row { gap: 6px; }
+#planCount, #planWaysText { margin: 10px 0 0; }
 .plan-picks { display: grid; gap: 8px; }
-.plan-picks .field.inline { flex-wrap: wrap; }
+.plan-picks .field.inline { flex-wrap: wrap; max-width: none; }
 .plan-picks select { max-width: 100%; }
 #planRainRow { margin-top: 8px; }
 .study { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }

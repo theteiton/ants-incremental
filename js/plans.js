@@ -48,11 +48,14 @@ export function cleanPlan(data) {
   const shut = d.shut && (d.shut.why === "fight" || d.shut.why === "water") ? { why: d.shut.why, time: d.shut.time > 0 ? d.shut.time : 0 } : null;
   return { on: d.on !== false, share: from(SHARES, d.share, 0.25), steps, ways,
     way: Number.isInteger(d.way) && d.way > 0 ? Math.min(d.way, ways.length) : 0,
+    next: studyById(d.next) ? d.next : null,
     saved: d.saved > 0 && isFinite(d.saved) ? d.saved : 0,
     nest: from(NEST_ORDERS, d.nest, "ask"), war: from(WAR_ORDERS, d.war, "ask"), cavern: from(CAVERN_ORDERS, d.cavern, 0),
     door: from(DOOR_ORDERS, d.door, "ground"), reopen: from(REOPEN, d.reopen, 10), rain: d.rain !== false, shut, did };
 }
 
+// `next` is a study picked on its own: it goes before every line of the list,
+// and needs no plan to be known.
 // { k: "room", r: kind, to: how many there should be, at: where, if a room has a place }
 // { k: "study", id, to: the level to reach }
 function cleanStep(s) {
@@ -151,6 +154,8 @@ export function planSteps(game) {
 // The line the store is filling for: the first that is not done and can go
 // ahead, or with Going round, once every room on the list stands, the cheapest.
 export function planTarget(game) {
+  const wish = game.plan.next && { k: "study", id: game.plan.next, to: studied(game, game.plan.next) + 1 };
+  if (wish && !stepBlocked(game, wish)) return wish;
   if (!active(game)) return null;
   const steps = planSteps(game);
   const next = steps.find(s => !stepDone(game, s) && !stepBlocked(game, s));
@@ -240,13 +245,24 @@ export function restartWays(game) {
   game.plan.way = 0;
 }
 
-export function study(game, id) {
+// Begun at once if it can be, or else the next thing the store is filled for;
+// asked for a second time, it is not.
+export function wantStudy(game, id) {
+  if (study(game, id)) return true;
+  const s = studyById(id);
+  if (!s || studyFull(game, s) || studyLocked(game, s)) return false;
+  game.plan.next = game.plan.next === id ? null : id;
+  return true;
+}
+
+function study(game, id) {
   const s = studyById(id);
   if (!s || currentStudy(game) || studyFull(game, s) || studyLocked(game, s)) return false;
   const cost = costOfStudy(game, s);
   if (game.food < cost) return false;
   game.food -= cost;
   beginStudy(game, s);
+  if (game.plan.next === id) game.plan.next = null;
   return true;
 }
 
@@ -364,15 +380,16 @@ export function planTick(game, dt, earned, background) {
   const p = game.plan;
   if (!background && studyTick(game, dt)) p.did.studies++;
   doorTick(game, p, dt);
-  if (!active(game)) { releaseSaved(game); return; }
-  placesTick(game, p);
-  waysTick(game, p);
+  if (active(game)) {
+    placesTick(game, p);
+    waysTick(game, p);
+  }
   stepsTick(game, p, earned);
 }
 
-// what waits on the Plans tab: a fork list that has run out, or nothing under study
+// what waits on the Plans tab: nothing under study, nothing to follow, and something to learn
 export function plansWaiting(game) {
-  if (!plansOpen(game) || currentStudy(game)) return 0;
-  const rate = openFood(game);
-  return STUDIES.some(s => !studyFull(game, s) && !studyLocked(game, s) && game.food >= studyCost(game, s, rate)) ? 1 : 0;
+  if (!plansOpen(game) || currentStudy(game) || game.plan.next) return 0;
+  if (active(game) && planSteps(game).some(s => s.k === "study" && !stepDone(game, s) && !studyLocked(game, studyById(s.id)))) return 0;
+  return STUDIES.some(s => !studyFull(game, s) && !studyLocked(game, s)) ? 1 : 0;
 }

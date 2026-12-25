@@ -1255,7 +1255,7 @@ export const settleNest = (index, moveIn) => settled(forks.settleNest(game, inde
 export const takeCavern = index => settled(forks.takeCavern(game, index));
 export const setWar = (index, on) => settled(forks.setWar(game, index, on));
 // the orders on the Plans tab (plans.js)
-export const beginStudy = id => settled(plans.study(game, id));
+export const beginStudy = id => settled(plans.wantStudy(game, id));
 export const setPlan = (key, value) => { plans.setPlan(game, key, value); save(); };
 export const addPlanStep = step => settled(plans.addStep(game, step));
 export const changePlanStep = (index, to) => settled(plans.changeStep(game, index, to));

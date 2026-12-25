@@ -25,7 +25,7 @@ export const STUDY_GROUPS = [
 export const STUDIES = [
   { id: "trails", group: "orders", name: "Trail marks", minutes: [5, 20, 45], cost: [60, 120, 240],
     text: "The colony follows a plan you leave.",
-    gives: n => PLAN_ROOM[n].steps + " rooms or studies and the next " + PLAN_ROOM[n].ways + " forks" },
+    gives: n => "the plan holds " + PLAN_ROOM[n].steps + " rooms or studies and the next " + PLAN_ROOM[n].ways + " forks" },
   { id: "rounds", group: "orders", name: "Going round", minutes: [40], cost: [240], depth: 20, after: ["trails", 2],
     text: "A plan that is through begins again: the forks from the top of the list, and one more of whichever room on it is cheapest." },
   { id: "settlers", group: "orders", name: "House hunting", minutes: [15], cost: [90], depth: 20, after: ["trails", 1],

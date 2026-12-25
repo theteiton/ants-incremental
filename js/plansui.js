@@ -36,6 +36,7 @@ function button(parent, text, act, label) {
   const b = document.createElement("button");
   b.textContent = text;
   if (label) { b.title = label; b.setAttribute("aria-label", label); }
+  b.className = "quiet";
   b.onclick = () => { act(); redraw(); };
   parent.appendChild(b);
   return b;
@@ -117,7 +118,8 @@ function buildStudy(s) {
   const acts = document.createElement("div");
   acts.className = "study-acts";
   box.appendChild(acts);
-  row.begin = button(acts, "Study", () => beginStudy(s.id), "Study " + s.name);
+  row.begin = button(acts, "Study", () => beginStudy(s.id));
+  row.begin.className = "";
   row.plan = button(acts, "Add to the plan", () => addPlanStep({ k: "study", id: s.id, to: studied(game, s.id) + 1 }), "Add " + s.name + " to the plan");
   node("studyList").appendChild(box);
   studyRows[s.id] = row;
@@ -189,7 +191,7 @@ function renderSteps(room) {
     off(roomButtons[kind], full);
   }
   put(node("planCount"), steps.length + " of " + room.steps + " lines" +
-    (steps.length ? "" : ". Add a room here, or a study from the list below.") +
+    (steps.length ? "." : ". Add a room here, or a study from the list below.") +
     (studied(game, "rounds") ? " When every room on it stands, the cheapest is built again." : ""));
 }
 
@@ -205,7 +207,7 @@ function renderWays(room) {
     p.ways.forEach((w, i) => {
       const gone = i < p.way;
       const b = button(node("planWays"), (gone ? "✓ " : (i + 1) + ". ") + wayName(w) + " ✕", () => dropPlanWay(i), "Take " + wayName(w).toLowerCase() + " off the list");
-      if (gone || i >= room.ways) b.className = "dim";
+      if (gone || i >= room.ways) b.className = "quiet used";
     });
   }
   const full = p.ways.length >= room.ways;
@@ -258,7 +260,7 @@ function renderStudies() {
     const bar = node("studyDone");
     if (bar.__w !== width) { bar.__w = width; bar.style.width = width; }
   } else {
-    put(node("studyNow"), "Nothing is being studied. One study at a time; it is paid for at the start and goes on while you are away.");
+    put(node("studyNow"), "Nothing is being studied. One study at a time: it is paid for at the start and goes on while you are away.");
   }
   const rate = openFood(game);
   const planning = studied(game, "trails") > 0;
@@ -271,12 +273,14 @@ function renderStudies() {
     const cost = done ? 0 : studyCost(game, s, rate);
     const busy = !!now && now.id === s.id;
     put(row.name, studyName(s) + (done ? ", known" : ""));
-    const next = s.gives && !done ? (n ? "Now " + s.gives(n) + "; next " : "Gives ") + s.gives(n + 1) + ". "
-      : s.gives ? "Now " + s.gives(n) + "." : "";
+    const next = s.gives && !done ? (n ? "Now: " + s.gives(n) + ". " : "") + "Next: " + s.gives(n + 1) + ". "
+      : s.gives ? "Now: " + s.gives(n) + "." : "";
     put(row.cost, next + (done ? "" : locked || fmt(cost) + " food and " + fmtTime(studySeconds(game, s)) + "."));
     hide(row.begin, done || !!locked || busy);
-    off(row.begin, !!now || game.food < cost);
-    hide(row.plan, done || busy || !planning || game.plan.steps.some(x => x.id === s.id));
+    const wanted = game.plan.next === s.id;
+    put(row.begin, wanted ? "Never mind" : now ? "Study next" : game.food < cost ? "Save up for it" : "Study");
+    if (wanted) put(row.cost, (now ? "Next in line" : "Saving " + fmt(game.plan.saved) + " of " + fmt(cost) + " food") + ". " + next);
+    hide(row.plan, done || busy || wanted || !planning || game.plan.steps.some(x => x.id === s.id));
     off(row.plan, full);
   }
 }
