@@ -1,7 +1,8 @@
+import { added, boost } from "./boosts.js";
 import { effectTotal, housedGuards, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
   SOLDIER_RANKS, FIGHTER_IDS, rankOf, specialistOf, SPECIALISTS, soldierCount } from "./ants.js";
 import { territoryHuntMult } from "./territory.js";
-import { heroBodies, heroesFought, loseMutants, mortalMutants, mutantMult } from "./mutants.js";
+import { heroBodies, heroesFought, loseMutants, mortalMutants } from "./mutants.js";
 import { digCombatMult } from "./dig.js";
 import { eventAttackMult } from "./events.js";
 import { prestigeSoldierMult } from "./prestige.js";
@@ -60,7 +61,7 @@ export const SOLDIER_COMBAT = 25;
 export const MUTANT_COMBAT = 3;
 // What every caste fights at before any Combat adaptation; the adaptations add
 // to it. A soldier is SOLDIER_COMBAT, so a worker is about a hundredth of one.
-export const BASE_COMBAT = { nanitic: 0.25, forager: 0.25, digger: 0.25, excavator: 2.5, nurse: 0.5, scout: 5 };
+export const BASE_COMBAT = { nanitic: 0.25, forager: 0.25, digger: 0.25, excavator: 2.5, nurse: 0.5, scout: 5, herder: 0.25, gardener: 0.25 };
 export const HUNT_PROTEIN_PER_SOLDIER = 0.01;
 export const RAID_RAMP = [0.25, 0.5, 0.75];
 
@@ -73,7 +74,7 @@ const COMBAT_EFFECT = {
 // Lowest rank first, so the ants you spent protein on are the last to fall,
 // and every soldier grade still dies before the castes that feed the colony.
 export const DEATH_ORDER = ["soldier", "patroller", "raider", "sprayer",
-  "major", "supermajor", "guard", "scout", "forager", "mutant", "nanitic", "digger", "nurse", "excavator"];
+  "major", "supermajor", "guard", "scout", "forager", "mutant", "nanitic", "digger", "herder", "gardener", "nurse", "excavator"];
 
 // A won raid is not free. Losses scale with how close it was, so an army that
 // barely holds is chewed down and one that overmatches walks away almost whole
@@ -115,7 +116,7 @@ export function combatPerCaste(game, caste) {
 // copies of it would drift the first time a source was added.
 export function combatMultiplier(game) {
   return passiveCombat(game) * instinctCombat(game) *
-    trophyStrength(game) * territoryStrength(game) * digCombatMult(game) * traitCombat(game) * mutantMult(game, "army");
+    trophyStrength(game) * territoryStrength(game) * digCombatMult(game) * traitCombat(game) * boost(game, "army");
 }
 
 export function combatPower(game) {
@@ -154,7 +155,7 @@ export function housedStrength(game) {
 export function homeDefence(game) {
   const posted = garrisonedGuards(game) * combatPerRank(game, "guard");
   return Math.max(0, combatPower(game) + (housedStrength(game) * HOUSED_BONUS - posted) * combatMultiplier(game)) *
-    (1 - marchShare(game));
+    (1 - marchShare(game)) * boost(game, "gate");
 }
 
 export function raidsSeen(game) {
@@ -205,7 +206,7 @@ export function huntRate(game) {
   return (1 - away) * huntingSoldiers(game) * HUNT_PROTEIN_PER_SOLDIER *
     (1 + effectTotal(game, "proteinYield")) *
     passiveHunt(game) * speciesHuntMult(game) * instinctProtein(game) *
-    trophySpeed(game) * trophyHunt(game) * territoryHuntMult(game) * mutantMult(game, "protein");
+    trophySpeed(game) * trophyHunt(game) * territoryHuntMult(game) * boost(game, "protein");
 }
 
 
@@ -437,12 +438,12 @@ export function raidSpoils(game) {
 }
 
 export function raidRewards(game, power) {
-  const spoils = raidSpoils(game) * mutantMult(game, "spoils");
+  const spoils = raidSpoils(game) * boost(game, "spoils");
   return {
     protein: Math.max(1, Math.round(power * PROTEIN_PER_POWER *
       (1 + effectTotal(game, "proteinYield")) * passiveProtein(game) *
       instinctProtein(game) * trophyProtein(game) *
-      territoryProtein(game) * mutantMult(game, "protein") * spoils)),
+      territoryProtein(game) * boost(game, "protein") * spoils)),
     food: power * FOOD_PER_POWER * globalFoodMultiplier(game) * spoils
   };
 }
@@ -524,7 +525,7 @@ function killSoldiers(game, toll) {
 export function winToll(game, defence, power) {
   if (!(defence > 0)) return 0;
   const closeness = Math.min(1, power / defence);
-  return Math.floor(soldierCount(game) * WIN_LOSS_SHARE * Math.pow(closeness, 3) / mutantMult(game, "shield"));
+  return Math.floor(soldierCount(game) * WIN_LOSS_SHARE * Math.pow(closeness, 3) / boost(game, "shield"));
 }
 
 // Surviving a raid makes veterans. Walked from the top down so an ant promoted
@@ -596,6 +597,15 @@ function captureBrood(game) {
   return diggers + rest;
 }
 
+// the Captives' Quarter: a beaten nest's brood wakes up as this colony's workers
+function takeCaptives(game) {
+  const share = added(game, "captives");
+  if (!(share > 0) || nomadic(game)) return 0;
+  const n = Math.min(Math.floor(population(game) * share + Math.random()), Math.max(0, Math.floor(populationCap(game) - population(game))));
+  if (n > 0) game.ants.forager += n;
+  return Math.max(0, n);
+}
+
 export function resolveRaid(game, cell, attacking) {
   // A cell fights with its own creature and its own strength; the timer's raid
   // uses whatever is currently rolled. Either way the modifier is what decides
@@ -626,7 +636,7 @@ export function resolveRaid(game, cell, attacking) {
   const garrison = region ? cellDefence(game, cell) +
     workers * combatPerCaste(game, "forager") * combatMultiplier(game) : 0;
   const defence = attacking
-    ? combatPower(game) * marchShare(game) * mutantMult(game, "field")
+    ? combatPower(game) * marchShare(game) * boost(game, "field")
     : (region ? garrison : homeDefence(game));
   const won = defence >= power;
   const boss = !!(cell && cell.boss);
@@ -663,7 +673,7 @@ export function resolveRaid(game, cell, attacking) {
     const fallen = region ? regionToll(game, cell, winToll(game, defence, power))
       : killSoldiers(game, winToll(game, defence, power));
     const promoted = promoteVeterans(game);
-    const captured = captureBrood(game);
+    const captured = captureBrood(game) + (region ? 0 : takeCaptives(game));
     game.lastRaid = { won: true, power, defence, protein: reward.protein, food: reward.food,
       dead: fallen, promoted, captured, monster: which, mod: mod.id, trophy: taken,
       name, boss, heroes };

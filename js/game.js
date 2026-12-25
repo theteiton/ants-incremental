@@ -1,3 +1,7 @@
+import { boost } from "./boosts.js";
+import { HALLS, HALL_IDS, hallBuilt, hallOpen, partLevel, partTop } from "./halls.js";
+import { gardenBeds, tended as bedsTended } from "./humid.js";
+import { ROOM_KINDS, aphidPlaces, buildHall, hallPrice } from "./dig.js";
 import {
   achievementJellyBonus,
   CASTES,
@@ -140,7 +144,7 @@ export { GENERIC_NAME, PASSIVE_KINDS } from "./species.js";
 import { speciesRatios } from "./species.js";
 import { broodStage, broodFedShare, LARVA_SPAN, BROOD_STAGES,
 } from "./ants.js";
-import { BUILD_EXP, TRAITS, hatchMutant, mutantMult, mutantName, mutantTick, isHero, rankUp as raiseRank, rankUpAll, takeMutants, teach,
+import { BUILD_EXP, TRAITS, hatchMutant, mutantName, mutantTick, isHero, rankUp as raiseRank, rankUpAll, takeMutants, teach,
   touchMutants } from "./mutants.js";
 import { monsterById } from "./bestiary.js";
 import { digTick, entranceClosed, researchClose as research, setEntrance as entrance,
@@ -226,7 +230,7 @@ function blankGame() {
     alates: cleanAlates(null),
     trophies: {},
     trophyKills: {},
-    ants: { nanitic: 0, forager: 0, mutant: 0, excavator: 0, digger: 0, nurse: 0, soldier: 0, scout: 0,
+    ants: { nanitic: 0, forager: 0, mutant: 0, herder: 0, gardener: 0, excavator: 0, digger: 0, nurse: 0, soldier: 0, scout: 0,
       major: 0, supermajor: 0, guard: 0, patroller: 0, raider: 0, sprayer: 0 },
     mutants: [],
     mutantWait: {},
@@ -276,7 +280,7 @@ function blankGame() {
       stickyInspector: false, awayReport: true, tutorial: true,
       broodScope: "waiting", broodDirection: "back", layAmount: 10,
       notation: "suffix", raidDifficulty: "sheltered",
-      ratios: { forager: 0, excavator: 3, nurse: 5, soldier: 8 } },
+      ratios: { forager: 0, excavator: 3, nurse: 5, soldier: 8, herder: 3, gardener: 2 } },
     seen: { upgrades: 0, tracks: null, library: 0, updates: "" },
     library: {},
     // what achievement tiers have been spent on. Spending never lowers the
@@ -632,6 +636,9 @@ export function managedCaste() {
   for (const id of layableCastes(game)) {
     // where nothing can be built an excavator has no work
     if (id === "excavator" && digBarred(game)) continue;
+    // and one more than there are places to work at would only stand about
+    if (id === "herder" && casteStock(game, id) >= aphidPlaces(game)) continue;
+    if (id === "gardener" && casteStock(game, id) >= gardenBeds(game)) continue;
     const target = (ratios[id] || 0) / 100;
     if (target <= 0 || !isUnlocked(game, id) || beyondFoodCap(id)) continue;
     const deficit = target - casteStock(game, id) / Math.max(1, pop);
@@ -1165,7 +1172,7 @@ export function exile(casteId, count) {
 
 // The Blight's one lever: every ant that shows it goes, whatever she does. The
 // diggers' chambers and the founders are left, so the nest keeps its room.
-const CARRIED_OUT = ["forager", "nurse", "digger", "soldier", "scout"];
+const CARRIED_OUT = ["forager", "nurse", "digger", "herder", "gardener", "soldier", "scout"];
 
 export function sickAnts() {
   return blightShare(game) > BLIGHT_SEED ? Math.floor(blightShare(game) * population(game)) : 0;
@@ -1261,6 +1268,13 @@ export function buildRoom(kind, spot) {
   return settled(putUp(kind, spot));
 }
 
+export const raiseUnique = (id, part) => settled(putUpHall(id, part));
+function putUpHall(id, part) {
+  const done = buildHall(game, id, part);
+  if (done) teach(game, "excavator", BUILD_EXP);
+  return done;
+}
+
 // raising anything teaches the excavator mutants, whoever ordered it
 function putUp(kind, spot) {
   const done = build(game, kind, spot);
@@ -1308,7 +1322,12 @@ function autoRooms() {
   if (queenBound()) putUp("royal");
   if (roomOpen(game, "workings") && diggers(game) > minePlaces(game)) putUp("workings");
   const easy = foodPerSecond(game) * EASY;
-  for (const kind of ["garden", "guard"]) if (roomOpen(game, kind) && roomCost(game, kind) < easy) putUp(kind);
+  for (const kind of ROOM_KINDS.slice(4)) if (roomOpen(game, kind) && roomCost(game, kind) < easy) putUp(kind);
+  for (const id of HALL_IDS) {
+    if (!hallOpen(game, id)) continue;
+    if (!hallBuilt(game, id)) { if (hallPrice(game, id) < easy) putUpHall(id); continue; }
+    for (const part in HALLS[id].parts) if (partLevel(game, id, part) < partTop(game, id) && hallPrice(game, id, part) < easy) putUpHall(id, part);
+  }
 }
 
 // She has laid all she has and the nest still has room for more.
@@ -1795,10 +1814,11 @@ export function tick(dt, background) {
   sampleBottleneck(dt);
   digTick(game, dt);
   mutantTick(game, dt, { forager: game.rallyTime > 0, nurse: game.eggs.length >= broodCapacity(game),
-    scout: marchesOut(game).length > 0 });
+    scout: marchesOut(game).length > 0, gardener: bedsTended(game) >= 1,
+    herder: aphidPlaces(game) > 0 && game.ants.herder >= aphidPlaces(game) });
   if (landTick(game, dt, { closed: entranceClosed(game), population: population(game),
     eggProtein: EGG_PROTEIN_COST, fighters: FIGHTER_IDS,
-    workers: ["forager", "digger", "nurse", "excavator"] }).length) {
+    workers: ["forager", "digger", "herder", "gardener", "nurse", "excavator"] }).length) {
     touchBrood();
     clampGarrisons(game);
   }
@@ -1809,7 +1829,7 @@ export function tick(dt, background) {
   const tended = broodCapacity(game);
   // What one larva eats across the whole of its larval stage. Camponotus
   // recycles nitrogen so it costs less; Atta's Gongylidia pays it outright.
-  const proteinPerEgg = EGG_PROTEIN_COST * speciesProteinCostMult(game) / mutantMult(game, "larva");
+  const proteinPerEgg = EGG_PROTEIN_COST * speciesProteinCostMult(game) / boost(game, "larva");
   const feedOn = game.settings.feedBrood !== false;
   // only the tended slots develop, so only they are walked -- scanning a
   // 187,000-egg queue every tick to skip all but the first 1,600 was wasted work

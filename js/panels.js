@@ -36,7 +36,8 @@ import {
   setSetting
 } from "./game.js";
 import { spriteFor } from "./sprites.js";
-import { builderMult, digMining, miningDiggers, minePlaces } from "./dig.js";
+import { TENDED_GAIN, gardenBeds, tended } from "./humid.js";
+import { aphidFood, aphidPlaces, herdersAtWork, builderMult, digMining, miningDiggers, minePlaces } from "./dig.js";
 import { scoutReach } from "./hunt.js";
 
 // Runs to 10^63. The ladder used to stop at Qi and fall back to exponential
@@ -321,6 +322,14 @@ function casteEffectText(id) {
     const face = miningDiggers(game);
     return "mining " + fmt(digMining(game)) + "/s total · " + fmt(face) + " of " + fmt(held) +
       " at a face (" + fmt(minePlaces(game)) + " places)" + armed;
+  }
+  if (id === "herder") {
+    if (held <= 0) return "";
+    return fmt(herdersAtWork(game)) + " of " + fmt(held) + " at an aphid (" + fmt(aphidPlaces(game)) + " places) · honeydew " + fmt(aphidFood(game)) + "/s in all" + armed;
+  }
+  if (id === "gardener") {
+    if (held <= 0) return "";
+    return fmt(Math.min(held, gardenBeds(game))) + " of " + fmt(gardenBeds(game)) + " beds tended · the garden pays " + Math.round(100 * TENDED_GAIN * tended(game)) + "% more" + armed;
   }
   if (id === "nanitic") {
     if (held <= 0) return "";

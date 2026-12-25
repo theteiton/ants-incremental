@@ -18,6 +18,8 @@
   "./js/buildings.js": "./js/buildings.js?v=20261225x",
   "./js/buildui.js": "./js/buildui.js?v=20261225x",
   "./js/mutants.js": "./js/mutants.js?v=20261225x",
+  "./js/halls.js": "./js/halls.js?v=20261225x",
+  "./js/boosts.js": "./js/boosts.js?v=20261225x",
   "./js/mutantui.js": "./js/mutantui.js?v=20261225x",
   "./js/challenges.js": "./js/challenges.js?v=20261225x",
   "./js/dev.js": "./js/dev.js?v=20261225x",
@@ -233,6 +235,11 @@
     <p class="dim">There is one of each, and it grows by levels. Every level costs twice the last. The one marked as holding the colony back is the one it is waiting for. A new building needs a spot on the map: the blue in a spot stands as high as the spot is damp.</p>
     <p id="roomSpaces" hidden></p>
     <div id="roomList" class="build-list"></div>
+    <div id="hallBox" hidden>
+      <h2>Unique buildings</h2>
+      <p class="dim">Each opens by clearing its trial once. It stands outside the map and has parts of its own, and every level of the trial you clear lets them go three levels higher.</p>
+      <div id="hallList" class="build-list"></div>
+    </div>
     <h2>The shaft</h2>
     <p id="digCrew"></p>
     <span class="bar dig-bar"><i id="digProgress"></i></span>

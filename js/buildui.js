@@ -5,12 +5,13 @@
 
 import { fmt, watch } from "./panels.js";
 import { broodCapacity, population, populationCap } from "./ants.js";
-import { buildRoom, queenBound } from "./game.js";
-import { ROOMS, ROOM_KINDS, builderMult, digBarred, diggers, guardPosts, layRate, minePlaces, roomCost,
+import { buildRoom, queenBound, raiseUnique } from "./game.js";
+import { ROOMS, ROOM_KINDS, aphidFood, aphidPlaces, builderMult, hallPrice, digBarred, diggers, guardPosts, layRate, minePlaces, roomCost,
   roomFits, roomOpen, roomPayable, byInstalments } from "./dig.js";
 import { buildingName } from "./buildings.js";
 import { AIR, levelOf, rooms, roomPays } from "./humid.js";
 import { startPlacing } from "./humidui.js";
+import { HALLS, HALL_IDS, LEVELS_PER_CLEAR, anyHallOpen, hallBuilt, hallOpen, partLevel, partTop } from "./halls.js";
 
 const points = x => (Math.round(x * 1000 + 1e-6) / 10) + "%";
 
@@ -36,14 +37,21 @@ const DOES = {
   royal: { read: g => layRate(g) * 60, say: x => fmt(x) + " eggs a minute" },
   workings: { read: g => minePlaces(g), say: x => fmt(x) + " places to mine" },
   garden: { read: g => pays(g, "garden"), say: x => "all food +" + points(x) },
-  guard: { read: g => pays(g, "guard"), say: (x, g) => "strength +" + points(x) + ", " + fmt(guardPosts(g)) + " posts" }
+  guard: { read: g => pays(g, "guard"), say: (x, g) => "strength +" + points(x) + ", " + fmt(guardPosts(g)) + " posts" },
+  scent: { read: g => pays(g, "scent"), say: x => "rallied foragers bring " + points(x) + " more" },
+  aphids: { read: g => aphidPlaces(g), say: (x, g) => fmt(x) + " places for herders, " + fmt(aphidFood(g)) + " food a second with those here now" },
+  larder: { read: g => pays(g, "larder"), say: x => "protein +" + points(x) },
+  granary: { read: g => pays(g, "granary"), say: x => fmt(Math.round(x * 60)) + " more minutes of work while you are away" },
+  midden: { read: g => pays(g, "midden"), say: x => "what buildings get from their ground +" + points(x) },
+  yard: { read: g => pays(g, "yard"), say: x => "mutants and heroes learn " + points(x) + " faster" },
+  masons: { read: g => pays(g, "masons"), say: x => "buildings cost " + points(1 - 1 / (1 + x)) + " less" }
 };
 
 export function doesNow(game, kind) { return DOES[kind].say(DOES[kind].read(game), game); }
 
 // what the air adds on top, for buildings whose work is something else
 const AIRED = { food: x => "food +" + points(x) + " from its stores", hatch: x => "eggs develop " + points(x) + " faster",
-  egg: x => "eggs cost " + points(x) + " less" };
+  egg: x => "eggs cost " + points(x) + " less", aphid: x => "honeydew +" + points(x) };
 export function airNow(game, kind) {
   if (!AIR[kind] || AIR[kind].base > 0) return "";
   const x = pays(game, kind);
@@ -124,5 +132,74 @@ export function renderBuildings(game) {
     // the first level can be placed on the map before it can be paid for
     const wait = n || !AIR[kind] ? off : false;
     if (c.button.disabled !== wait) c.button.disabled = wait;
+  }
+}
+
+// ------------------------------------------------------- the unique buildings
+
+const halls = {};
+export function buildHalls(list, render) {
+  for (const id of HALL_IDS) {
+    const h = HALLS[id];
+    const card = document.createElement("section");
+    card.className = "build-card hall-card";
+    const head = document.createElement("div");
+    head.className = "build-head";
+    const name = document.createElement("b"), level = document.createElement("span");
+    level.className = "build-level";
+    head.append(name, level);
+    const text = document.createElement("p");
+    const up = document.createElement("button");
+    up.onclick = () => { raiseUnique(id); render(); };
+    const parts = document.createElement("div");
+    parts.className = "hall-parts";
+    card.append(head, text, parts, up);
+    const rows = {};
+    for (const part in h.parts) {
+      const row = document.createElement("div");
+      const line = document.createElement("p"), button = document.createElement("button");
+      button.onclick = () => { raiseUnique(id, part); render(); };
+      row.append(line, button);
+      parts.appendChild(row);
+      rows[part] = { line, button };
+    }
+    list.appendChild(card);
+    halls[id] = { card, name, level, text, up, parts, rows };
+  }
+}
+
+export function renderHalls(game, box) {
+  // the block shows with the first trial open to the colony, so what they are
+  // for can be seen before one is cleared
+  const show = !digBarred(game) && (anyHallOpen(game) || (game.stats.flightsEver || 0) > 0);
+  hide(box, !show);
+  if (!show) return;
+  for (const id of HALL_IDS) {
+    const h = HALLS[id], c = halls[id];
+    if (!c) continue;
+    const open = hallOpen(game, id), built = hallBuilt(game, id);
+    put(c.name, h.name);
+    put(c.level, !open ? "locked" : built ? "parts to level " + partTop(game, id) : "not built");
+    put(c.text, open ? h.text : "Clear the trial " + h.of + " once to build it. " +
+      Object.values(h.parts).map(p => p.name).join(", ") + ".");
+    if (c.locked !== !open) { c.locked = !open; c.card.classList.toggle("locked", !open); }
+    hide(c.up, !open || built);
+    if (open && !built) {
+      const cost = hallPrice(game, id);
+      put(c.up, "Build it · " + fmt(cost) + " food");
+      if (c.up.disabled !== game.food < cost) c.up.disabled = game.food < cost;
+    }
+    hide(c.parts, !built);
+    if (!built) continue;
+    for (const part in c.rows) {
+      const p = h.parts[part], row = c.rows[part], n = partLevel(game, id, part), top = n >= partTop(game, id);
+      put(row.line, p.name + ", level " + n + (n ? ": " + p.say(p.each * n) : "") + ". " +
+        (top ? "Clear " + h.of + " at its next level for " + LEVELS_PER_CLEAR + " more." : "Next: " + p.say(p.each * (n + 1)) + "."));
+      hide(row.button, top);
+      if (top) continue;
+      const cost = hallPrice(game, id, part);
+      put(row.button, "Raise it · " + fmt(cost) + " food");
+      if (row.button.disabled !== game.food < cost) row.button.disabled = game.food < cost;
+    }
   }
 }

@@ -9,13 +9,14 @@
 // sit below everything else: ants.js needs the
 // territory figure and raids.js needs the board, so this has to sit below both.
 
+import { boost } from "./boosts.js";
 import { monsterChoices, monsterById, modifierById, topGradeFor, monsterFullName,
   MODIFIERS, modifierPower, runRoster } from "./bestiary.js";
 import { newLandSeed, surveyCells, placeAreas } from "./terrain.js";
 import { doorstepRegions } from "./regions.js";
 import { startRegion } from "./worldmap.js";
 import { creatureName } from "./names.js";
-import { mutantMult } from "./mutants.js";
+import { } from "./mutants.js";
 import { bareField, groundRng, landGroundMult, landSeed } from "./landing.js";
 
 export const SECTORS = 6;
@@ -710,7 +711,7 @@ export function marchReady(game, max) {
 }
 
 export function travelTime(cell, game) {
-  return TRAVEL_SECONDS * cell.ring / (game ? mutantMult(game, "march") : 1);
+  return TRAVEL_SECONDS * cell.ring / (game ? boost(game, "march") : 1);
 }
 
 export function sendMarch(game, index, share, max) {

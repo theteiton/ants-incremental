@@ -11,6 +11,7 @@
 // A leaf: it reads game state and changes game.mutants, and knows nothing of the
 // page. The sums (mutantSum) are read by ants.js, dig.js, raids.js and hunt.js.
 
+import { boost } from "./boosts.js";
 import { barrenActive, sealedActive, callowActive, bestTrialLevel } from "./challenges.js";
 
 export const RANKS = [
@@ -40,6 +41,8 @@ export const KINDS = {
   excavator: { name: "Excavator", first: 5, step: 6, need: 60, harder: 4, works: "and a good deal from every building raised" },
   digger: { name: "Digger", first: 6, step: 6, need: 60, harder: 4, works: "and a good deal from every 10 cm dug" },
   scout: { name: "Scout", first: 6, step: 6, need: 60, harder: 4, works: "faster while a column is out" },
+  herder: { name: "Herder", first: 6, step: 6, need: 60, harder: 4, works: "faster while every place in the barn is worked" },
+  gardener: { name: "Gardener", first: 6, step: 6, need: 60, harder: 4, works: "faster while every bed is tended" },
   soldier: { name: "Soldier", first: 30, step: 8, need: 40, harder: 3, hero: true, works: "only from battles, by her part in them" }
 };
 export const KIND_IDS = Object.keys(KINDS);
@@ -72,6 +75,8 @@ export const TRAITS = {
     when: g => stat(g, "deepestDig") >= 100, how: "Dig 1 m down." },
   claw: { kind: "digger", name: "Quick Claw", pays: "dig", each: 0.02, say: x => "the shaft goes down " + pct(x) + " faster",
     when: g => stat(g, "deepestDig") >= 200, how: "Dig 2 m down." },
+  honey: { kind: "herder", name: "Honey Thumb", pays: "aphid", each: 0.03, say: x => "honeydew +" + pct(x) },
+  spores: { kind: "gardener", name: "Spore Keeper", pays: "tend", each: 0.05, say: x => "tended beds pay " + pct(x) + " more" },
   legs: { kind: "scout", name: "Long-legged Scout", pays: "march", each: 0.05, say: x => "columns march " + pct(x) + " faster" },
   path: { kind: "scout", name: "Pathfinder", pays: "field", each: 0.02, say: x => "columns away from the nest fight " + pct(x) + " harder",
     when: g => stat(g, "circlesEver") > 0, how: "Take a whole circle of the map." },
@@ -164,7 +169,7 @@ export function threshold(game, kind) {
   const k = KINDS[kind];
   let n = 0;
   for (const m of mutantsOf(game)) if (m.k === kind) n++;
-  return Math.round(k.first * Math.pow(k.step, n));
+  return Math.max(1, Math.round(k.first * Math.pow(k.step, n) / boost(game, "birth")));
 }
 
 function waits(game) {
@@ -278,10 +283,11 @@ export function mutantTick(game, dt, busy) {
   const list = mutantsOf(game);
   if (!list.length) return;
   const at = now(game);
+  const quick = boost(game, "learn");
   for (const m of list) {
     if (m.w && m.w <= at) { m.w = 0; touchMutants(game); }
     if (isHero(m) || m.l >= TOP_LEVEL && m.x >= expNeed(m)) continue;
-    gainExp(game, m, dt * (busy && busy[m.k] ? 2 : 1));
+    gainExp(game, m, dt * quick * (busy && busy[m.k] ? 2 : 1));
   }
   const trickle = sums(game).trickle;
   if (trickle > 0) {
@@ -293,7 +299,7 @@ export function mutantTick(game, dt, busy) {
 
 // work done at a stroke: a building raised, a layer dug
 export function teach(game, kind, x) {
-  for (const m of mutantsOf(game)) if (m.k === kind) gainExp(game, m, x);
+  for (const m of mutantsOf(game)) if (m.k === kind) gainExp(game, m, x * boost(game, "learn"));
 }
 
 // ------------------------------------------------------------------ the heroes
@@ -313,11 +319,11 @@ export function heroesFought(game, fight) {
     const arm = HERO_BODY * worthOf(m) * soldier;
     const lent = m.t.indexOf("banner") >= 0 ? traitWorth(game, m, "banner") / mutantMult(game, "army") : 0;
     const part = Math.min(1, (army > 0 ? arm / army : 1) + lent);
-    const exp = BATTLE_EXP * hard * (1 + 4 * part) * (boss ? 3 : 1) * (won ? 1 : 0.5);
+    const exp = BATTLE_EXP * hard * (1 + 4 * part) * (boss ? 3 : 1) * (won ? 1 : 0.5) * boost(game, "learn");
     m.part = Math.round(1000 * part) / 1000;
     if (won) m.won = (m.won || 0) + 1;
     const up = gainExp(game, m, exp);
-    if (!won) { m.w = now(game) + WOUND_SECONDS; }
+    if (!won) { m.w = now(game) + WOUND_SECONDS / boost(game, "heal"); }
     out.push({ name: mutantName(game, m), part, exp, level: up ? m.l : 0 });
   }
   if (!won) touchMutants(game);

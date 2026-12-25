@@ -15,7 +15,7 @@ import { buildRoom, moveRoom } from "./game.js";
 import { costLine, doesNow, raised } from "./buildui.js";
 import { LAYER_CM, ROOMS, digBarred, moveCost, roomCost, roomFits, roomOpen, roomPayable } from "./dig.js";
 import { buildingName } from "./buildings.js";
-import { AIR, COLS, PLACED, airChange, airEgg, airFood, airHatch, airStrength, begun, bestSpot, dampAt, fitOf,
+import { AIR, COLS, PLACED, airChange, airEgg, airFood, airHatch, airStrength, begun, bestSpot, dampAt, suits,
   groundOf, levelOf, levelPays, openRows, outerRooms, roomAt, roomPays, rooms, rowOpensAt, spotOpen, withMove, withRoom } from "./humid.js";
 import { nestShape } from "./nestmap.js";
 
@@ -56,14 +56,28 @@ const LIKES = {
   brood: "Likes it damp, " + AIR.brood.want.join(" to ") + "%: eggs develop up to " + top("brood") + " faster a level.",
   royal: "Likes it in between, " + AIR.royal.want.join(" to ") + "%: eggs cost up to " + top("royal") + " less a level.",
   garden: "Likes it wet, " + AIR.garden.want[0] + "% or more: " + top("garden") + " more food a level there, " + points(AIR.garden.base) + " in dry ground. It makes the spots next to it damper.",
-  guard: "Best near the entrance, at any damp: " + top("guard") + " more strength a level there, " + points(AIR.guard.base) + " far below."
+  guard: "Best near the entrance, at any damp: " + top("guard") + " more strength a level there, " + points(AIR.guard.base) + " far below.",
+  scent: "Best near the entrance: rallies bring " + top("scent") + " more a level there, " + points(AIR.scent.base) + " far below.",
+  aphids: "Best near the surface, where the roots are green: up to " + top("aphids") + " more honeydew a level.",
+  larder: "Likes it fairly dry, " + AIR.larder.want.join(" to ") + "%: " + top("larder") + " more protein a level, " + points(AIR.larder.base) + " elsewhere.",
+  granary: "Likes it dry, " + AIR.granary.want[1] + "% or less: 21 more minutes a level, 6 elsewhere.",
+  midden: "Put it next to the garden: what every building gets from its ground rises " + top("midden") + " a level, " + points(AIR.midden.base) + " elsewhere.",
+  yard: "Put it next to the guard chamber: mutants and heroes learn " + top("yard") + " faster a level, " + points(AIR.yard.base) + " elsewhere.",
+  masons: "Put it next to stone: buildings " + top("masons") + " cheaper a level, " + points(AIR.masons.base) + " elsewhere."
 };
 
 const EFFECT = {
   food: x => "food " + signed(x),
   hatch: x => "eggs develop " + points(x) + (x < 0 ? " slower" : " faster"),
   egg: x => "eggs cost " + points(x) + (x < 0 ? " more" : " less"),
-  strength: x => "strength " + signed(x)
+  strength: x => "strength " + signed(x),
+  aphid: x => "honeydew " + signed(x),
+  protein: x => "protein " + signed(x),
+  shape: x => "every building's ground " + signed(x),
+  build: x => "buildings " + points(x) + (x < 0 ? " dearer" : " cheaper"),
+  rally: x => "rallies " + signed(x),
+  learn: x => "mutants and heroes learn " + points(x) + (x < 0 ? " slower" : " faster"),
+  offline: x => (x < 0 ? "-" : "+") + Math.round(Math.abs(x) * 60) + " minutes of work while you are away"
 };
 
 function changeText(change) {
@@ -100,8 +114,8 @@ function markSpots(game) {
     const there = roomAt(game, spot);
     if (building && there) { mark.quiet = true; return mark; }
     const change = airChange(then, building ? withRoom(game, kind, spot) : withMove(game, view.from, spot))[pays];
-    mark.text = signed(change);
-    const fit = fitOf(kind, spot, dampAt(game, spot));
+    mark.text = pays === "offline" ? Math.round(change * 60) + " min" : signed(change);
+    const fit = suits(game, kind, spot);
     mark.tone = moving ? (change > 0.0005 ? "good" : change < -0.0005 ? "poor" : "fair") : fit >= 0.8 || spot === best ? "good" : fit >= 1 / 3 ? "fair" : "poor";
     return mark;
   };

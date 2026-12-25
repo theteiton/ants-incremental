@@ -1503,6 +1503,10 @@ body.map-open { overflow: hidden; }
 .build-level { font-size: 12px; color: var(--dim); }
 .build-card.wanted .build-level { color: var(--accent); }
 .build-card button { margin-top: auto; min-height: 40px; }
+.hall-card.locked { opacity: .75; }
+.hall-parts { display: flex; flex-direction: column; gap: 10px; }
+.hall-parts[hidden] { display: none; }
+.hall-parts button { width: 100%; margin-top: 4px; }
 /* the mutants' window on the Ants tab */
 #mutantBox { margin-top: 18px; }
 #rankAll { display: block; margin: 10px 0; }

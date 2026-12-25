@@ -1,4 +1,4 @@
-import { casteFoodPerSecond, effectTotal, foodCap, foodPerSecond, isUnlocked,
+import { casteFoodPerSecond, runPeakCount, effectTotal, foodCap, foodPerSecond, isUnlocked,
   population, populationCap } from "./ants.js";
 import { EGG_PROTEIN_COST, homeDefence, monsterPower, raidsUnlocked } from "./raids.js";
 import { rosterFor } from "./hunt.js";
@@ -14,7 +14,9 @@ import { deepStrength, deepTick, forkWaits, gardenPoints, layerDone, legFinds, n
 import { grown, levelFromCount, needsSpace, PRICE_STEP } from "./buildings.js";
 import { eventLayMult } from "./events.js";
 import { foundingQueens } from "./alates.js";
-import { LAYER_EXP, mutantMult, teach } from "./mutants.js";
+import { LAYER_EXP, teach } from "./mutants.js";
+import { boost } from "./boosts.js";
+import { hallBase, raiseHall } from "./halls.js";
 
 // The shaft. Diggers, a caste of their own, dig straight down and mine, and whatever the ground holds turns up as they go: seeds, roots,
 // grubs, water, fungus, a chamber nobody is using, now and then something very
@@ -84,7 +86,37 @@ export const ROOMS = {
   guard: { name: "Guard chamber", base: 5, cost: 40000,
     names: ["Guard chamber", "Guard hall", "Gatehouse", "Bastion", "Citadel"],
     unlock: game => raidsUnlocked(game),
-    text: "Posts for soldiers. Those who live here take no room in the galleries and fight half as hard again at the gate. Each level adds posts and 3% fighting strength, up to 9% close to the entrance." }
+    text: "Posts for soldiers. Those who live here take no room in the galleries and fight half as hard again at the gate. Each level adds posts and 3% fighting strength, up to 9% close to the entrance." },
+  // What follows is not needed to grow, and each asks for another kind of spot:
+  // the colony that wants everything runs out of food, and of good places.
+  scent: { name: "Scent hall", cost: 20000,
+    names: ["Scent hall", "Scent gallery", "Great scent hall"],
+    unlock: game => runPeakCount(game, "population") >= 100,
+    text: "The way to the food is painted on its walls. Each level makes a rally bring 1.5% more, and up to 4.5% close to the entrance." },
+  aphids: { name: "Aphid barn", base: 5, cost: 25000,
+    names: ["Aphid barn", "Aphid byre", "Aphid halls", "Aphid quarter"],
+    unlock: game => runPeakCount(game, "population") >= 150,
+    text: "Aphids on living roots, milked for honeydew whether the entrance is open or not. Three levels double the places. A place with a herder at it brings four times as much. Best close to the surface." },
+  larder: { name: "Larder", cost: 60000,
+    names: ["Larder", "Cold larder", "Great larder"],
+    unlock: game => raidsUnlocked(game),
+    text: "Meat keeps here. Each level brings 3% more protein from hunting and battles, and up to 8% where it is fairly dry." },
+  granary: { name: "Granary", cost: 60000,
+    names: ["Granary", "Deep granary", "Great granary"],
+    unlock: game => runPeakCount(game, "population") >= 400,
+    text: "Seeds bitten so they cannot sprout. Each level lets the colony work 6 minutes longer while you are away, and up to 21 in dry ground." },
+  midden: { name: "Midden", cost: 80000,
+    names: ["Midden", "Deep midden", "Great midden"],
+    unlock: game => ((game.dig && game.dig.garden) || 0) >= 3,
+    text: "A heap that warms and feeds the ground around it. Each level makes what every other building gets from its spot worth 1% more, and 4% when the heap lies next to the garden." },
+  yard: { name: "Training yard", cost: 120000,
+    names: ["Training yard", "Training hall", "Great training hall"],
+    unlock: game => (game.raidsWon || 0) >= 5,
+    text: "Old fighters bite young ones until they bite back. Each level makes mutants and heroes learn 3% faster, and 8% next to the guard chamber." },
+  masons: { name: "Masons' yard", cost: 150000,
+    names: ["Masons' yard", "Masons' hall", "Great masons' hall"],
+    unlock: game => ((game.dig && game.dig.gallery) || 0) >= 12,
+    text: "Pebbles sorted by size, ready to be laid. Each level makes buildings 1.5% cheaper, and 4% next to stone." }
 };
 export const ROOM_KINDS = Object.keys(ROOMS);
 const GRANTED = ["gallery", "brood", "royal", "workings"];
@@ -141,7 +173,8 @@ const BURROWERS = ["rove", "antlion", "centipede", "scorpion", "shrew", "echidna
 function blankDig() {
   return { depth: 0, work: 0, fungus: 0, spring: 0, chambers: 0, chamberCount: 0,
     relics: [], blocked: 0, log: [], finds: 0, research: false, closed: false,
-    gallery: 0, brood: 0, royal: 0, workings: 0, garden: 0, guard: 0, lv: 1, queen: LAY_STORE_MIN };
+    gallery: 0, brood: 0, royal: 0, workings: 0, garden: 0, guard: 0, scent: 0, aphids: 0, larder: 0, granary: 0, midden: 0,
+    yard: 0, masons: 0, halls: {}, lv: 1, queen: LAY_STORE_MIN };
 }
 
 export function digState(game) {
@@ -207,7 +240,7 @@ function crew(game) {
 // what the workings bring up every second, whatever the entrance is doing
 export function digMining(game) {
   const n = crew(game);
-  return n > 0 ? n * casteFoodPerSecond(game, "forager") * mineMult(game) * mutantMult(game, "mine") : 0;
+  return n > 0 ? n * casteFoodPerSecond(game, "forager") * mineMult(game) * boost(game, "mine") : 0;
 }
 
 // ------------------------------------------------------------------- the queen
@@ -304,7 +337,35 @@ export function guardPosts(game) {
 // number, so four times as many save twice as much.
 export const TUNE = { saves: 0.11 };
 export function builderMult(game) {
-  return 1 / (1 + TUNE.saves * Math.sqrt((game.ants && game.ants.excavator) || 0)) / mutantMult(game, "build");
+  return 1 / (1 + TUNE.saves * Math.sqrt((game.ants && game.ants.excavator) || 0)) / boost(game, "build");
+}
+
+// ---------------------------------------------------------------- the aphids
+
+const HERDED = 4;
+export function aphidPlaces(game) {
+  const n = (game.dig && game.dig.aphids) || 0;
+  return n > 0 && !digBarred(game) ? places(game, "aphids", n - 1) : 0;
+}
+export function herdersAtWork(game) { return Math.min(aphidPlaces(game), (game.ants && game.ants.herder) || 0); }
+// honeydew a second: as a forager brings, once for every place and four times
+// where a herder stands. It comes from inside, so a closed entrance is no matter.
+export function aphidFood(game) {
+  const n = aphidPlaces(game);
+  return n > 0 ? (n + (HERDED - 1) * herdersAtWork(game)) * casteFoodPerSecond(game, "forager") * boost(game, "aphid") : 0;
+}
+
+// -------------------------------------------------------- the unique buildings
+
+export function hallPrice(game, id, part) { return hallBase(game, id, part) * landRoomCostMult(game) * builderMult(game); }
+export function buildHall(game, id, part) {
+  if (digBarred(game)) return false;
+  const cost = hallPrice(game, id, part);
+  if (!(game.food >= cost)) return false;
+  digState(game);
+  if (!raiseHall(game, id, part)) return false;
+  game.food -= cost;
+  return true;
 }
 
 export function roomFoodMult(game) {
@@ -430,7 +491,7 @@ export function digSpeed(game) {
   if (digBarred(game)) return 0;
   const n = crew(game) + landExtraCrew(game);
   if (n <= 0) return 0;
-  return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game) * mutantMult(game, "dig");
+  return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game) * boost(game, "dig");
 }
 
 export function stratumAt(depth) {
@@ -542,7 +603,7 @@ function openLayer(game, d, depth) {
   for (const k in weights) weights[k] *= landFindMult(game, k);
   const kind = pick(weights);
   const fps = foodPerSecond(game);
-  const T = findSeconds(depth) * mutantMult(game, "finds");
+  const T = findSeconds(depth) * boost(game, "finds");
   const cm = (depth + 1) * LAYER_CM;
   d.finds = (d.finds || 0) + 1;
   if (kind === "seeds" || kind === "tuber" || kind === "midden") {
@@ -554,7 +615,7 @@ function openLayer(game, d, depth) {
       : "An old midden, rotted down to something a larva can eat";
     note(d, cm, what + ": +{n} food.", amount);
   } else if (kind === "grubs" || kind === "cicada") {
-    const eggs = eggsWorth(game, kind === "grubs" ? 0.03 : 0.06, depth) * mutantMult(game, "finds");
+    const eggs = eggsWorth(game, kind === "grubs" ? 0.03 : 0.06, depth) * boost(game, "finds");
     const got = giveProtein(game, eggs);
     if (kind === "cicada") giveFood(game, fps * T);
     if (kind === "grubs") note(d, cm, "A nest of beetle grubs: +{n} protein.", got);

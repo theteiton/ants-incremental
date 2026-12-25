@@ -1,8 +1,9 @@
+import { added, boost } from "./boosts.js";
 import { traitFood, traitCap, traitBrood, traitEgg } from "./supercolony.js";
 import { landHatchMult } from "./landing.js";
 import { eventFoodMult, eventHatchMult } from "./events.js";
 import { foundingQueens, queenBroodMult } from "./alates.js";
-import { digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
+import { aphidFood, digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
   roomPopCap, roomBroodCap, roomEggMult, guardPosts } from "./dig.js";
 import { rootFood } from "./forks.js";
 import {
@@ -29,7 +30,7 @@ import {
   prestigeBroodSlots,
   prestigeNaniticMult
 } from "./prestige.js";
-import { bigBodies, bigMouths, mutantMult } from "./mutants.js";
+import { bigBodies, bigMouths } from "./mutants.js";
 
 export const CASTES = {
   nanitic: {
@@ -61,6 +62,20 @@ export const CASTES = {
     unlockAt: 64,
     layable: true,
     role: "Tends the brood, so every egg develops faster."
+  },
+  herder: {
+    name: "Herder",
+    unlockAt: 150,
+    needs: "aphids",
+    layable: true,
+    role: "Milks the aphids in the barn. One at each place brings honeydew without ever going outside; the rest wait for a place."
+  },
+  gardener: {
+    name: "Gardener",
+    unlockAt: 200,
+    needs: "garden",
+    layable: true,
+    role: "Weeds the fungus beds. With every bed tended the garden pays half as much again; more of them than beds do nothing."
   },
   mutant: {
     name: "Mutant",
@@ -332,6 +347,8 @@ const FOOD_PER_SECOND = {
   nanitic: 6,
   forager: 1,
   mutant: 0,
+  herder: 0,
+  gardener: 0,
   excavator: 0,
   nurse: 0,
   soldier: 0,
@@ -349,7 +366,9 @@ export const CASTE_COSTS = {
   digger: { base: 6, exponent: 1.65 },
   scout: { base: 400, exponent: 1.7 },
   nurse: { base: 40, exponent: 1.6 },
-  soldier: { base: 200, exponent: 1.7 }
+  soldier: { base: 200, exponent: 1.7 },
+  herder: { base: 15, exponent: 1.65 },
+  gardener: { base: 60, exponent: 1.65 }
 };
 
 
@@ -726,7 +745,9 @@ export function upgradeUnlocked(game, upgrade) {
 export function nextLevelCost(game, line) {
   const next = upgradeLevel(game, line) + 1;
   if (next > upgradeMaxLevel(game, line)) return null;
-  return levelCost(line, next);
+  const cost = levelCost(line, next);
+  const less = boost(game, "upgrades");
+  return less > 1 ? { food: cost.food / less, protein: cost.protein } : cost;
 }
 
 export function upgradeCurrency(upgrade) {
@@ -896,7 +917,7 @@ export function rallyActive(game) {
 }
 
 export function rallyMultiplier(game, casteId) {
-  return casteId === "forager" && rallyActive(game) ? RALLY_MULT * mutantMult(game, "rally") : 1;
+  return casteId === "forager" && rallyActive(game) ? RALLY_MULT * boost(game, "rally") : 1;
 }
 
 export function casteFoodPerSecond(game, casteId) {
@@ -931,7 +952,7 @@ export function globalFoodMultiplier(game) {
   const nestOwn = traitFood(game);
   return nestOwn * (productEffect(game, "globalFood") * achievementFoodBonus(game) *
     prestigeFoodMultiplier(game) * challengeReward(game) * masteryFood(game) *
-    huntTerritory(game) * trophyFood(game) * digFoodMult(game) * eventFoodMult(game) * mutantMult(game, "food"));
+    huntTerritory(game) * trophyFood(game) * digFoodMult(game) * eventFoodMult(game) * boost(game, "food"));
 }
 
 // Held ground, and the trophies that make holding it pay more. Bounded on
@@ -1009,7 +1030,7 @@ export function foodCap(game) {
 // hang its food from the ceiling keeps working longer while nobody is watching.
 export function offlineCapSeconds(game) {
   return (8 + passiveOfflineHours(game) + instinctOfflineHours(game)) *
-    masteryOffline(game) * 3600;
+    masteryOffline(game) * 3600 + added(game, "offline") * 3600;
 }
 
 export function foodPerSecond(game) {
@@ -1017,7 +1038,7 @@ export function foodPerSecond(game) {
   for (const id in game.ants) rate += game.ants[id] * casteFoodPerSecond(game, id);
   // what comes from outside is cut while the entrance is closed; what the
   // diggers mine under the nest is not (dig.js)
-  return (rate + bigBodies(game) * casteFoodPerSecond(game, "forager") + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game);
+  return (rate + bigBodies(game) * casteFoodPerSecond(game, "forager") + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game) + aphidFood(game);
 }
 
 // What one excavator adds to the cap. Sealed Nest sets it to nothing -- the soil
@@ -1033,7 +1054,7 @@ export function maxMarches(game) {
 // How much more the galleries hold than their level says: the Excavation line,
 // the lineage's wider tunnels and a species that cuts instead of digging.
 export function galleryMult(game) {
-  return (1 + sumEffect(game, "galleryRoom") + prestigeRoom(game)) * speciesExcavatorCapMult(game) * mutantMult(game, "gallery");
+  return (1 + sumEffect(game, "galleryRoom") + prestigeRoom(game)) * speciesExcavatorCapMult(game) * boost(game, "gallery");
 }
 
 // everything that multiplies room for ants, wherever the room comes from
@@ -1074,7 +1095,7 @@ export function nurseThrift(game) {
 
 export function hatchRate(game) {
   return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game) *
-    landHatchMult(game) * eventHatchMult(game) * nurseSpeed(game) * mutantMult(game, "hatch");
+    landHatchMult(game) * eventHatchMult(game) * nurseSpeed(game) * boost(game, "hatch");
 }
 
 export function slotsPerNanitic(game) {
@@ -1089,7 +1110,7 @@ export function foundersBrood(game) {
 export function broodOf(game, places) {
   return traitBrood(game) + Math.max(1, Math.floor(
     (places + sumEffect(game, "broodSlots") + speciesBroodAdd(game) + instinctBrood(game)) *
-    masteryBrood(game) * territoryBrood(game) * trophyBrood(game) * digBroodMult(game) * mutantMult(game, "brood")));
+    masteryBrood(game) * territoryBrood(game) * trophyBrood(game) * digBroodMult(game) * boost(game, "brood")));
 }
 
 export function broodCapacity(game) {
@@ -1258,6 +1279,9 @@ export function casteUnlockAt(game, casteId) {
 }
 
 export function isUnlocked(game, casteId) {
+  // a kind that works in one building waits until it stands
+  const needs = CASTES[casteId].needs;
+  if (needs && !((game.dig && game.dig[needs]) > 0)) return false;
   return runPeakCount(game, "population") >= casteUnlockAt(game, casteId);
 }
 

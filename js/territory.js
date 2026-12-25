@@ -15,10 +15,11 @@
 // The strength of a sector follows the nest's own attacker (monsterPower), so
 // the Territory stays a fight as the colony grows, as the raids do.
 
+import { boost } from "./boosts.js";
 import { combatPerSoldier, combatMultiplier, homeDefence, monsterPower } from "./raids.js";
 import { SOLDIER_RANKS, SPECIALISTS, population, populationCap } from "./ants.js";
 import { WORLD_SECTORS, WORLD_RINGS } from "./worldmap.js";
-import { heroesFought, mutantMult } from "./mutants.js";
+import { heroesFought } from "./mutants.js";
 import { foeHold, foeLostGround, stance, foe, foeSpeciesName } from "./rival.js";
 
 export const SORTIE_SECONDS = 150;       // how often the colony pushes outward, at first
@@ -134,7 +135,7 @@ export function sortieForce(game) {
 }
 
 export function offence(game) {
-  return sortieForce(game).units * combatPerSoldier(game) * combatMultiplier(game) * mutantMult(game, "field");
+  return sortieForce(game).units * combatPerSoldier(game) * combatMultiplier(game) * boost(game, "field");
 }
 
 export function sprayCut(game) {

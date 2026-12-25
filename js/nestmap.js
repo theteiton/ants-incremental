@@ -29,7 +29,9 @@ const ANT = { forager: "#c9473a", digger: "#e2b27a", nurse: "#f0a49a", soldier: 
 
 // what fits on a spot 65 px wide, and the colour of each kind's walls
 const ON_MAP = { gallery: ["Gallery", "#d3aa74"], brood: ["Brood", "#f0a49a"], royal: ["Queen", "#ffd36b"],
-  garden: ["Garden", "#9ccf74"], guard: ["Guard", "#e0705f"] };
+  garden: ["Garden", "#9ccf74"], guard: ["Guard", "#e0705f"], scent: ["Scent", "#d9a0d0"],
+  aphids: ["Aphids", "#d6d36a"], larder: ["Larder", "#c98a6a"], granary: ["Granary", "#e0c088"], midden: ["Midden", "#a08a5a"],
+  yard: ["Training", "#d08a7a"], masons: ["Masons", "#b9b4aa"] };
 const WATER = "#2f6788";
 const STONE = "#8d8880";
 const TONES = { good: "#a9e07f", fair: "#f0cf72", poor: "#ef9a86" };

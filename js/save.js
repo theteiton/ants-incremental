@@ -3,6 +3,7 @@ import { cleanLanding } from "./landing.js";
 import { cleanAlates } from "./alates.js";
 import { cleanRooms } from "./humid.js";
 import { settleMutants } from "./mutants.js";
+import { cleanHalls } from "./halls.js";
 
 export const SAVE_KEY = "ants_save_v9";
 export const LEGACY_SAVE_KEYS = ["ants_save_v8", "ants_save_v7", "ants_save_v6", "ants_save_v5", "ants_save_v4", "ants_save_v3", "ants_save_v2", "ants_save_v1"];
@@ -266,6 +267,7 @@ export function applySave(game, fresh, data) {
   // when load() settles its rooms (humid.js)
   for (const n of [game].concat(Array.isArray(game.nests) ? game.nests : [])) {
     if (n && n.dig && "rooms" in n.dig) n.dig.rooms = cleanRooms(n.dig.rooms);
+    if (n && n.dig) n.dig.halls = cleanHalls(n.dig.halls);
   }
   if (Array.isArray(game.nests)) {
     for (const n of game.nests) if (n && typeof n === "object" && !n.dig) n.dig = surface();

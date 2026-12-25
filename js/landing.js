@@ -199,7 +199,7 @@ function riverTick(game, L, dt, env, events) {
 
 // ------------------------------------------------------------- the hills
 
-const ROOM_KEYS = ["gallery", "brood", "royal", "workings", "garden", "guard"];
+const ROOM_KEYS = ["gallery", "brood", "royal", "workings", "garden", "guard", "scent", "aphids", "larder", "granary", "midden", "yard", "masons"];
 
 // How many storeys the rock has space for, and how many are cut: a building
 // takes one more with every third level (buildings.js). Infinity everywhere else.

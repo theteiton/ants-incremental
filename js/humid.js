@@ -28,7 +28,9 @@
 
 import { landRng } from "./terrain.js";
 import { habitatOf, landSeed } from "./landing.js";
-import { mutantMult } from "./mutants.js";
+import { mutantSum } from "./mutants.js";
+import { hallSum } from "./halls.js";
+import { boostOffMap } from "./boosts.js";
 
 export const COLS = 4;
 export const ROWS = 12;
@@ -43,7 +45,15 @@ export const AIR = {
   brood: { want: [55, 75], fade: 18, pays: "hatch", base: 0, gain: 0.02 },
   royal: { want: [40, 56], fade: 16, pays: "egg", base: 0, gain: 0.007 },
   garden: { want: [78, 100], fade: 28, pays: "food", base: 0.02, gain: 0.05 },
-  guard: { rows: [1, 7], pays: "strength", base: 0.03, gain: 0.06 }
+  guard: { rows: [1, 7], pays: "strength", base: 0.03, gain: 0.06 },
+  // the third stage: each wants something else of its spot
+  aphids: { rows: [0, 5], pays: "aphid", base: 0, gain: 0.08 },
+  larder: { want: [18, 42], fade: 20, pays: "protein", base: 0.03, gain: 0.05 },
+  midden: { beside: "garden", pays: "shape", base: 0.01, gain: 0.03 },
+  masons: { stone: true, pays: "build", base: 0.015, gain: 0.025 },
+  scent: { rows: [0, 6], pays: "rally", base: 0.015, gain: 0.03 },
+  yard: { beside: "guard", pays: "learn", base: 0.03, gain: 0.05 },
+  granary: { want: [0, 20], fade: 20, pays: "offline", base: 0.1, gain: 0.25 }
 };
 export const PLACED = Object.keys(AIR);
 export const BREATH = { garden: 12, gallery: -8 };
@@ -54,7 +64,7 @@ const OLD_PAY = 0.05;
 // the least a spot must suit a room for the colony to take it by itself
 const FAIR = 1 / 3;
 // how much each kind of gain counts when the colony picks a spot by itself
-const WORTH = { food: 1, egg: 1, hatch: 0.35, strength: 0.4 };
+const WORTH = { food: 1, egg: 1, hatch: 0.35, strength: 0.4, aphid: 0.3, protein: 0.3, shape: 0.5, build: 1, rally: 0.3, learn: 0.2, offline: 0.1 };
 
 // ------------------------------------------------------------- the ground
 
@@ -157,19 +167,45 @@ export function dampAt(game, spot, list) {
   return clamp(damp, 0, 100);
 }
 
-// how well a spot suits a kind of room, 0 to 1
+// how well a spot suits a kind of room, 0 to 1, by its damp or its depth
 export function fitOf(kind, spot, damp) {
   const air = AIR[kind];
-  if (!air || spot < 0) return 0;
+  if (!air || spot < 0 || !(air.rows || air.want)) return 0;
   if (air.rows) return clamp((air.rows[1] - Math.floor(spot / COLS)) / (air.rows[1] - air.rows[0]), 0, 1);
   const off = Math.max(air.want[0] - damp, damp - air.want[1], 0);
   return clamp(1 - off / air.fade, 0, 1);
 }
 
+// ...and by what stands next to it, for the kinds that care about that
+export function suits(game, kind, spot, list) {
+  const air = AIR[kind];
+  if (!air || spot < 0) return 0;
+  if (air.beside) return besides[spot].some(s => (list || rooms(game)).some(r => r.s === s && r.k === air.beside)) ? 1 : 0;
+  if (air.stone) return besides[spot].some(s => groundOf(game)[s] === null) ? 1 : 0;
+  return fitOf(kind, spot, air.rows ? 0 : dampAt(game, spot, list));
+}
+
+// the midden feeds the ground of all the others, never its own
+function shapeOf(game, list) {
+  const heap = list.find(r => r.k === "midden");
+  const own = heap ? (AIR.midden.base + AIR.midden.gain * suits(game, "midden", heap.s, list)) * levelOf(game, "midden") : 0;
+  return boostOffMap(game, "shape") * (1 + own);
+}
+
+// Gardeners at the beds make the garden pay up to half as much again.
+export function gardenBeds(game) { return Math.round(4 * Math.pow(2, Math.max(0, levelOf(game, "garden") - 1) / 3)); }
+export function tended(game) {
+  if (!levelOf(game, "garden")) return 0;
+  return Math.min(1, ((game.ants && game.ants.gardener) || 0) / gardenBeds(game));
+}
+export const TENDED_GAIN = 0.5;
+function tendMult(game) { return 1 + TENDED_GAIN * tended(game) * boostOffMap(game, "tend"); }
+
 function payOf(game, r, list) {
   const air = AIR[r.k];
-  const fit = r.s < 0 ? 0 : fitOf(r.k, r.s, air.rows ? 0 : dampAt(game, r.s, list));
-  return Math.max(air.base + air.gain * fit * mutantMult(game, "shape"), r.o && air.base > 0 ? OLD_PAY : 0) * levelOf(game, r.k);
+  const shape = r.k === "midden" ? 1 : shapeOf(game, list);
+  const each = Math.max(air.base + air.gain * suits(game, r.k, r.s, list) * shape, r.o && air.base > 0 ? OLD_PAY : 0);
+  return each * levelOf(game, r.k) * (r.k === "garden" ? tendMult(game) : 1);
 }
 
 export function levelOf(game, kind) {
@@ -186,18 +222,21 @@ export function levelPays(game, r) {
 export function roomPays(game, r) { return payOf(game, r, rooms(game)); }
 
 function tally(game, list) {
-  const out = { food: 0, hatch: 0, egg: 0, strength: 0 };
+  const out = {};
+  for (const k of PLACED) out[AIR[k].pays] = 0;
   for (const r of list) if (AIR[r.k]) out[AIR[r.k].pays] += payOf(game, r, list);
   return out;
 }
 
-const NONE = { food: 0, hatch: 0, egg: 0, strength: 0 };
+const NONE = tallyOfNothing();
+function tallyOfNothing() { const out = {}; for (const k in AIR) out[AIR[k].pays] = 0; return out; }
 const sums = new WeakMap();
 
 function air(game) {
   const list = rooms(game);
   if (!list.length) return NONE;
-  const levels = PLACED.reduce((n, k) => n * 101 + levelOf(game, k), 0);
+  const levels = PLACED.map(k => levelOf(game, k)).join() + "|" + ((game.ants && game.ants.gardener) || 0) + "|" +
+    mutantSum(game, "shape") + "|" + mutantSum(game, "tend") + "|" + hallSum(game, "shape");
   let kept = sums.get(list);
   if (!kept || kept.levels !== levels) sums.set(list, kept = { levels, sum: tally(game, list) });
   return kept.sum;
@@ -210,6 +249,10 @@ function unlisted(game, kind) {
 }
 
 export function airFood(game) { return air(game).food + unlisted(game, "garden"); }
+// what the map gives to anything else: "protein", "build", "learn"... (boosts.js)
+export function airSum(game, pays) {
+  return air(game)[pays] || 0;
+}
 export function airStrength(game) { return air(game).strength + unlisted(game, "guard"); }
 export function airHatch(game) { return 1 + air(game).hatch; }
 export function airEgg(game) { return Math.max(EGG_LEAST, 1 - air(game).egg); }
@@ -266,14 +309,14 @@ export function bestSpot(game, kind) {
 // something for a player who looks.
 export function ownSpot(game, kind) {
   const list = rooms(game);
-  for (const s of freeSpots(game)) if (fitOf(kind, s, dampAt(game, s, list)) >= FAIR) return s;
+  for (const s of freeSpots(game)) if (suits(game, kind, s, list) >= FAIR) return s;
   return bestSpot(game, kind);
 }
 
 // Every room gets a line, and one that has no place gets one from the colony.
 // Called at load, when a row opens and when a room is built, so a save from
 // before the map, a room found another way and a full nest all end up here.
-const SETTLE_ORDER = ["garden", "royal", "brood", "gallery", "guard"];
+const SETTLE_ORDER = ["garden", "royal", "brood", "gallery", "guard"].concat(PLACED.slice(5));
 
 export function settleRooms(game) {
   const d = game.dig;

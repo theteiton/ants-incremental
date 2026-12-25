@@ -13,7 +13,7 @@ import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
 import { MONSTERS, BANDS } from "./bestiary.js";
 import { digUnlocked, closeResearchReady } from "./dig.js";
 import { QUEENS, foundingQueens, queensFrom, queensGrowing, queensReady } from "./alates.js";
-import { AIR, dampAt, fitOf } from "./humid.js";
+import { AIR, suits } from "./humid.js";
 import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
 import { foe } from "./rival.js";
 import { isHero, mutantsOf } from "./mutants.js";
@@ -452,7 +452,7 @@ export const LIBRARY = [
   { id: "damp", group: "dig", term: "Damp ground",
     known: game => digUnlocked(game),
     short: "Every spot in the ground has its own damp, and every building likes a different one.",
-    done: game => (game.dig.rooms || []).some(r => r.s >= 0 && fitOf(r.k, r.s, dampAt(game, r.s)) >= 1),
+    done: game => (game.dig.rooms || []).some(r => r.s >= 0 && suits(game, r.k, r.s) >= 1),
     full: "A building does its work wherever it stands; the right spot adds to it, once for every level. The gallery likes it dry, where its stores keep: up to " + pct(AIR.gallery.gain) + " more food a level. The brood room likes it damp, 55 to 75%: eggs develop up to " + pct(AIR.brood.gain) + " faster. The queen likes it in between, 40 to 56%: every egg costs up to " + pct(AIR.royal.gain) + " less. The fungus garden likes it wet, 78% or more: " + pct(AIR.garden.base + AIR.garden.gain) + " more food there against " + pct(AIR.garden.base) + " in dry ground. The guard chamber only wants to be near the entrance. A garden makes the spots beside, above and below it damper, a gallery drier. The ground is new for every colony: damper with depth as a rule, but with wet veins, dry pockets and stone. A new row opens every 20 cm, down to 2 m, and the next one can always be read before it is reached. A building can be moved, or change places with another, for 20 seconds of the colony's food; its level goes with it." },
 
   { id: "nestmap", group: "dig", term: "The nest map",

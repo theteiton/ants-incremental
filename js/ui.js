@@ -197,7 +197,7 @@ import { buildEvents, closeEvent, eventsWaiting, renderEvents } from "./eventsui
 import { drawNest, nestShape } from "./nestmap.js";
 import { buildNest, nestMarks, renderNest } from "./humidui.js";
 import { buildMutants, renderMutants } from "./mutantui.js";
-import { buildBuildings, renderBuildings, buildingsWaiting } from "./buildui.js";
+import { buildBuildings, buildHalls, renderBuildings, renderHalls, buildingsWaiting } from "./buildui.js";
 import { offerLands, pickedLand, renderLand } from "./landingui.js";
 import { buildQueens, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
 import { foundingQueens, queensFrom, queensReady } from "./alates.js";
@@ -2681,6 +2681,7 @@ function fillList(node, lines) {
 
 function buildDig() {
   buildBuildings(el("roomList"), render);
+buildHalls(el("hallList"), render);
   el("entranceResearch").onclick = () => { researchClose(); render(); };
   el("entranceToggle").onclick = () => { setEntrance(!entranceClosed(game)); render(); };
 }
@@ -2758,6 +2759,7 @@ function renderDig() {
   renderForks(game);
   renderRock(barred);
   renderBuildings(game);
+  renderHalls(game, el("hallBox"));
   const closed = entranceClosed(game);
   let entrance;
   if (!d.research) {
