@@ -58,6 +58,7 @@ arithmetic on the palette rather than a matter of taste.
 | `instincts` | spending that lowers the achievement level, or an overspent pool |
 | `library` | an entry that never becomes discoverable |
 | `buildings` | a level that costs or gives the wrong amount, an old nest losing room |
+| `halls` | a later or unique building that opens wrongly, or a part that moves nothing |
 | `mutants` | a mutant given a locked trait, a hero lost, old Big Foragers dropped |
 | `badges` | a tab dot that counts wrong |
 | `assistant` / `assistant-steps` | the assistant offering something irreversible |

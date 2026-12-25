@@ -10,7 +10,7 @@ import {
   CHALLENGES, CHALLENGE_MAX_LEVEL, CHALLENGE_REWARD_STEP,
   bestTrialLevel, trialLevelsEver, trialsWithMastery
 } from "./challenges.js";
-import { FLIGHT_MULT, flightMult } from "./mutants.js";
+import { FLIGHT_MULT, TUNE, flightMult } from "./mutants.js";
 import { populationCap,
   broodCapacity, hatchRate } from "./ants.js";
 import { combatPower } from "./raids.js";
@@ -603,7 +603,7 @@ const UNLOCK_BOXES = [
     value: game => flightMult(game) > 1
       ? FLIGHT_MULT + "× every mutant trait" : "Locked",
     note: game => flightMult(game) > 1
-      ? "The trait of every mutant is worth " + FLIGHT_MULT + " times what it was."
+      ? "The trait of every mutant is worth " + FLIGHT_MULT + " times what it was, and a Big Forager's own body gathers " + TUNE.flightBody + " times as much. The line has also seen a nest built: buildings cost a quarter."
       : "Locked until your first nuptial flight." },
   { id: "autoshed", name: "Instinct to shed",
     desc: "She has landed before. She sheds her wings on touching down, and strips them for food without being told.",

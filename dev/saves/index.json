@@ -133,5 +133,10 @@
   "file": "51-mutants.json",
   "name": "51. Mutants and a hero",
   "about": "CRAFTED: save 50 played on for more than an hour, 25K protein, the eldest hero ready for the next rank, a raid in 45 seconds."
+ },
+ {
+  "file": "52-unique-buildings.json",
+  "name": "52. Unique buildings",
+  "about": "CRAFTED: finished lineage, five trials cleared, played to 6,000 ants. Two unique buildings stand, three wait, four are locked. Automatic buying is off."
  }
 ]

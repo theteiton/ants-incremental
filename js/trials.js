@@ -15,29 +15,29 @@
 // attempt and 25 to 45 for the last.
 const GROWTH = ["food", "cap", "brood"];
 export const TRIAL_FIGURES = {
-  drought: { goals: [150, 170, 190, 190, 190], learns: GROWTH, power: [0.27, 0.18] },
-  blight: { goals: [350, 650, 950, 1150, 1350], learns: GROWTH, power: [0.09, 0.13] },
-  dulosis: { goals: [150, 230, 330, 550, 700], learns: GROWTH, power: [0.4, 0.41] },
-  repletes: { goals: [150000, 200000, 300000, 600000, 1200000], learns: GROWTH, power: [0.25, 0.43] },
-  sealed: { goals: [600000, 900000, 1400000, 2000000, 2100000], learns: ["food", "cap", "nanitic"], power: [0.92, 0.8] },
-  barren: { goals: [400, 500, 600, 600, 420], learns: GROWTH, power: [0.14, 0.34] },
+  drought: { goals: [170, 190, 210, 220, 240], learns: GROWTH, power: [0.27, 0.18] },
+  blight: { goals: [350, 650, 1100, 1350, 1400], learns: GROWTH, power: [0.09, 0.13] },
+  dulosis: { goals: [170, 240, 400, 650, 1000], learns: GROWTH, power: [0.4, 0.41] },
+  repletes: { goals: [150000, 250000, 600000, 1200000, 2500000], learns: GROWTH, power: [0.25, 0.43] },
+  sealed: { goals: [700000, 1300000, 2000000, 3000000, 3000000], learns: ["food", "cap", "nanitic"], power: [0.92, 0.8] },
+  barren: { goals: [400, 650, 650, 700, 700], learns: GROWTH, power: [0.14, 0.34] },
   siege: { goals: [15, 15, 15, 15, 15] },
-  sterile: { goals: [400, 400, 400, 400, 400], learns: GROWTH, power: [0, 0.12] },
+  sterile: { goals: [450, 480, 480, 480, 500], learns: GROWTH, power: [0, 0.12] },
   // the generation burns out sooner each time, so what it can gather shrinks.
   // Laying without a stop reaches 269K, 114K and 38K on attempts one, three and
   // five; stopping at the right crowd reaches two to three times that. From the
   // third attempt on the goal needs the stop, which is what the trial is about.
   callow: { goals: [300000, 250000, 170000, 100000, 60000], learns: ["food", "nanitic"], power: [1, 1] },
-  sp_atta: { goals: [200, 280, 350, 400, 450], learns: GROWTH, power: [0.3, 0.3],
+  sp_atta: { goals: [150, 300, 480, 600, 620], learns: GROWTH, power: [0.3, 0.3],
     scale: [0.5, 0.25, 0.117, 0.056, 0.027] },
-  sp_solenopsis: { goals: [90000, 350000, 700000, 1000000, 1200000], learns: GROWTH, power: [0.5, 0.47],
+  sp_solenopsis: { goals: [80000, 450000, 850000, 1000000, 1500000], learns: GROWTH, power: [0.5, 0.47],
     scale: [1, 0.85, 0.72, 0.6, 0.5] },
-  sp_camponotus: { goals: [450, 800, 1500, 2200, 3000], learns: GROWTH, power: [0.18, 0.25],
+  sp_camponotus: { goals: [450, 1000, 2000, 2800, 4000], learns: GROWTH, power: [0.18, 0.25],
     scale: [0.4, 0.3, 0.22, 0.16, 0.12] },
   sp_eciton: { goals: [6, 7, 8, 9, 10], scale: [0.4, 0.24, 0.144, 0.086, 0.052] },
-  sp_myrmecocystus: { goals: [60000, 100000, 200000, 600000, 2000000], learns: GROWTH, power: [0.47, 0.47],
+  sp_myrmecocystus: { goals: [80000, 160000, 800000, 2000000, 4000000], learns: GROWTH, power: [0.47, 0.47],
     scale: [0.25, 0.155, 0.096, 0.06, 0.037] },
-  sp_polyergus: { goals: [130, 180, 240, 300, 350], learns: GROWTH, power: [0.35, 0.4],
+  sp_polyergus: { goals: [160, 220, 300, 400, 500], learns: GROWTH, power: [0.35, 0.4],
     scale: [0.5, 0.42, 0.35, 0.3, 0.25] }
 };
 

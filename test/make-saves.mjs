@@ -291,6 +291,26 @@ game.moments.list = [];
 snap("51-mutants.json", "51. Mutants and a hero", "CRAFTED: save 50 played on for more than an hour, 25K protein, the eldest hero ready for the next rank, a raid in 45 seconds.",
   () => MU.kindMutants(game, "soldier").length >= 2 && MU.mutantsOf(game).some(m => !MU.rankWaits(m)));
 
+// ---- the unique buildings: a finished lineage whose line has cleared some
+//      trials, half an hour in, with two put up and the food to go on
+reset();
+seed(52);
+grantAllLineage();
+Object.assign(game.prestige, { flightsTaken: 4 });
+game.stats.flightsEver = 4;
+game.stats.bestTrial = { generic: { drought: 2, siege: 1, barren: 1, sealed: 1, callow: 1 } };
+game.challenges = { generic: { drought: 2, siege: 1, barren: 1, sealed: 1, callow: 1 } };
+game.settings.ratios = { forager: 0, excavator: 3, digger: 15, nurse: 5, soldier: 8, herder: 3, gardener: 2 };
+until("half an hour", () => pop() >= 6000, 2 * 3600);
+game.food = Math.max(game.food, 5e9);
+for (const id of ["cistern", "bastion"]) G.raiseUnique(id);
+G.raiseUnique("cistern", "well");
+game.settings.autoBuy = false;
+game.food = Math.max(game.food, 2e8);
+game.moments.list = [];
+snap("52-unique-buildings.json", "52. Unique buildings", "CRAFTED: finished lineage, five trials cleared, played to 6,000 ants. Two unique buildings stand, three wait, four are locked. Automatic buying is off.",
+  () => game.dig.halls.cistern && game.dig.halls.cistern.well >= 1 && !!game.dig.halls.bastion);
+
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 
 // read each one back through the game's own load path

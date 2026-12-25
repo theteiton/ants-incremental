@@ -11,7 +11,8 @@ import { huntUnlocked, heldCells, HOME_GROUND, AREAS, CELLS, RINGS, TIER_YIELD,
   territoryYield, garrisonedGuards } from "./hunt.js";
 import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
 import { MONSTERS, BANDS } from "./bestiary.js";
-import { digUnlocked, closeResearchReady } from "./dig.js";
+import { digUnlocked, closeResearchReady, roomOpen } from "./dig.js";
+import { HALL_IDS, anyHallOpen, hallBuilt } from "./halls.js";
 import { QUEENS, foundingQueens, queensFrom, queensGrowing, queensReady } from "./alates.js";
 import { AIR, suits } from "./humid.js";
 import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
@@ -129,7 +130,7 @@ export const LIBRARY = [
     known: game => held(game, "mutant"),
     short: "A rare ant born with a trait of her own. Any egg can hatch one, and she is not counted with her kind.",
     done: game => peakCasteCount(game, "mutant") >= 2,
-    full: "Every hatch without a mutant makes the next one likelier until it is certain, and each mutant makes the one after her rarer. Worker mutants earn a point of experience for every second they live, twice as much while their kind is hard at work, and a good deal at once when a building is raised or a layer dug. A newborn's bonus grows by a quarter of itself with every level. At level ten she can be raised a rank for protein: her bonus keeps all it had and goes on from there, and she learns one more trait. The first nuptial flight makes every trait worth three times as much, and the body of a Big Forager gathers ten times as much, which carries a young colony. When a raid is lost the least grown of them fall first." },
+    full: "Every hatch without a mutant makes the next one likelier until it is certain, and each mutant makes the one after her rarer. Worker mutants earn a point of experience for every second they live, twice as much while their kind is hard at work, and a good deal at once when a building is raised or a layer dug. A newborn's bonus grows by a quarter of itself with every level. At level ten she can be raised a rank for protein: her bonus keeps all it had and goes on from there, and she learns one more trait. The first nuptial flight makes every trait worth three times as much, and the body of a Big Forager gathers fifteen times as much, which carries a young colony. When a raid is lost the least grown of them fall first." },
 
   { id: "traitpool", group: "castes", term: "Trait pool",
     known: game => held(game, "mutant"),
@@ -441,7 +442,19 @@ export const LIBRARY = [
     known: game => digUnlocked(game),
     short: "There is one of each building, and it grows by levels. The Dig tab marks the one holding the colony back.",
     done: game => { const d = game.dig || {}; return ["gallery", "brood", "royal", "workings", "garden", "guard"].some(k => (d[k] || 0) > 0); },
-    full: "Every level costs twice the last. A building that gives places holds a quarter more with each level, so three levels double it, and it gets a new name: the gallery holds the ants, the brood room the eggs that develop at once, the royal chamber the queen's laying, the working faces the miners. A building that gives a percentage adds the same amount each level: the fungus garden, from 50 cm down, " + pct(AIR.garden.base) + " to " + pct(AIR.garden.base + AIR.garden.gain) + " of all food, and the guard chamber, once attacks begin, " + pct(AIR.guard.base) + " to " + pct(AIR.guard.base + AIR.guard.gain) + " of fighting strength. The guard chamber also has posts: soldiers who live there take no room in the gallery and fight half as hard again at the gate, the strongest first. Excavators make every building cheaper. All but the working faces stand on a spot of the nest map, and you choose which. Nest Memory raises what is holding the colony back, and the garden and the guards when they are cheap. Where nothing can be dug — Sealed Nest, a column on the march — there are no buildings." },
+    full: "Every level costs twice the last. A building that gives places holds a quarter more with each level, so three levels double it, and it gets a new name: the gallery holds the ants, the brood room the eggs that develop at once, the royal chamber the queen's laying, the working faces the miners. A building that gives a percentage adds the same amount each level: the fungus garden, from 50 cm down, " + pct(AIR.garden.base) + " to " + pct(AIR.garden.base + AIR.garden.gain) + " of all food, and the guard chamber, once attacks begin, " + pct(AIR.guard.base) + " to " + pct(AIR.guard.base + AIR.guard.gain) + " of fighting strength. The guard chamber also has posts: soldiers who live there take no room in the gallery and fight half as hard again at the gate, the strongest first. Excavators make every building cheaper, and a line that has flown once pays a quarter of every price. All but the working faces stand on a spot of the nest map, and you choose which. Nest Memory raises what is holding the colony back, and the garden and the guards when they are cheap. Where nothing can be dug — Sealed Nest, a column on the march — there are no buildings." },
+
+  { id: "wantspots", group: "dig", term: "The later buildings",
+    known: game => ["scent", "aphids", "larder", "granary", "midden", "yard", "masons"].some(k => roomOpen(game, k)),
+    short: "Seven buildings the colony can live without. Each does one thing well, and each asks for another kind of spot.",
+    done: game => ["scent", "aphids", "larder", "granary", "midden", "yard", "masons"].some(k => ((game.dig && game.dig[k]) || 0) > 0),
+    full: "The scent hall makes a rally bring more and wants to be near the entrance. The aphid barn gives honeydew, best close to the surface. The larder brings more protein and likes it fairly dry, the granary lets the colony work longer while you are away and likes it dry. The midden makes the ground of every other building worth more, most of all next to the garden. The training yard makes mutants and heroes learn faster next to the guard chamber, and the masons' yard makes building cheaper next to stone. All of them at once cost more than a young colony has, so the choice is which comes first." },
+
+  { id: "uniquehalls", group: "dig", term: "Unique building",
+    known: game => anyHallOpen(game) || (game.stats.flightsEver || 0) > 0,
+    short: "Nine buildings that no digging finds. Each is opened by clearing its trial once.",
+    done: game => HALL_IDS.some(id => hallBuilt(game, id)),
+    full: "A unique building stands outside the map and takes no spot. It is put up once in every colony, and then its two or three parts are raised by themselves, each level at twice the price of the last. A part can go three levels for every level of its trial the line has cleared, so the fifth clear of a trial still opens something. Where nothing can be dug they give nothing." },
 
   { id: "laying", group: "dig", term: "The queen's laying",
     known: game => !!game.wingsShed,
@@ -551,6 +564,7 @@ export const UPDATES = [
       "Nine unique buildings, one for each trial of the colony. Clearing the trial once opens it. It has two or three parts of its own to raise, and every further level of the trial lets them go three levels higher.",
       "Two new kinds of ant. Herders milk the aphids in the barn, open entrance or not. Gardeners weed the beds, and a garden fully tended pays half as much again.",
       "What buildings give to their surroundings was made smaller for each level, because there are more of them.",
+      "A line that has flown once builds at a quarter of the price, so a second colony does not wait for room as long as the first did.",
       "The goals of the trials were set again for all of this.",
       "A colony that keeps its food in its own bodies no longer empties its jars into every building by itself."
     ] },
@@ -560,7 +574,7 @@ export const UPDATES = [
       "A mutant is born with a trait out of a pool, and only from what the colony has unlocked: food, hatching, building, mining, marches, battle. Playing unlocks more of it, and three trials do.",
       "They grow by levels, and at level ten protein raises them a rank: Rare, Unique, Legendary, Mythic. Each rank teaches one more trait.",
       "Soldier mutants are heroes. They start at Unique, learn only from battles and by their part in them, and are wounded rather than lost.",
-      "Your Big Foragers kept their names, and their years became levels. After a nuptial flight every mutant's trait is worth three times as much. A Big Forager's own gathering grows ten times then; it used to be twenty-five."
+      "Your Big Foragers kept their names, and their years became levels. After a nuptial flight every mutant's trait is worth three times as much. A Big Forager's own gathering grows fifteen times then; it used to be twenty-five."
     ] },
   { version: "0.4.4.0", name: "One of each",
     changes: [

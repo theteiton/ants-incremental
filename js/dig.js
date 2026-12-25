@@ -335,9 +335,13 @@ export function guardPosts(game) {
 
 // How much cheaper excavators make every building: by the square root of their
 // number, so four times as many save twice as much.
-export const TUNE = { saves: 0.11 };
+// `flown`: what is left of every price once the line has flown. Its daughters
+// have seen a nest built, and a second colony should not wait for room as long
+// as the first one did.
+export const TUNE = { saves: 0.11, flown: 0.25 };
 export function builderMult(game) {
-  return 1 / (1 + TUNE.saves * Math.sqrt((game.ants && game.ants.excavator) || 0)) / boost(game, "build");
+  return 1 / (1 + TUNE.saves * Math.sqrt((game.ants && game.ants.excavator) || 0)) / boost(game, "build") *
+    ((game.prestige && game.prestige.flightsTaken) > 0 ? TUNE.flown : 1);
 }
 
 // ---------------------------------------------------------------- the aphids

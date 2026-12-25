@@ -28,7 +28,7 @@ export const LEVEL_GAIN = 0.25;
 export const FLIGHT_MULT = 3;
 // ...and by how much the body of a Big Forager grows then, on top of her trait.
 // It carries a young colony and is nothing in a large one.
-export const TUNE = { flightBody: 10 };
+export const TUNE = { flightBody: 15 };
 // how many foragers a Big Forager gathers like, before her levels
 export const BIG_BODY = 5;
 // how many soldiers a hero fights like, before her levels
