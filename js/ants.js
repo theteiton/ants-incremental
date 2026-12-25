@@ -1176,9 +1176,19 @@ export function eggCurve(game, casteId) {
 // the same curve in closed form, so both read this rather than curve.base --
 // they would otherwise disagree the moment a species cheapened the brood, which
 // is exactly how the cost and the "lay max" preview drifted apart before.
+//
+// `from`: past this many ants food has to be carried further to every larva, so
+// each egg costs more again. Room used to hold a large nest back; since the
+// galleries have levels it is this. A higher `to` makes 25,000 ants take too
+// long; without any, a line with its trials cleared had 100,000 in 23 minutes.
+export const CROWD = { from: 2000, to: 4500 };
+export function crowdMult(game) {
+  const n = population(game);
+  return n > CROWD.from ? Math.min(n, CROWD.to) / CROWD.from : 1;
+}
 function eggBase(game, curve) {
   if (!game) return curve.base;
-  return curve.base * eggCostMultiplier(game) * instinctEggCost(game) *
+  return curve.base * crowdMult(game) * eggCostMultiplier(game) * instinctEggCost(game) *
     passiveEggCost(game) * nurseThrift(game) * territoryEgg(game) * trophyEgg(game) * roomEggMult(game);
 }
 

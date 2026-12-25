@@ -31,6 +31,20 @@ ok(game.dig.gallery === before + 1 && A.populationCap(game) > cap, "raising the 
 ok(Math.abs(1e7 - game.food - price) < 1, "raising it did not cost its price");
 console.log("  gallery " + before + " -> " + game.dig.gallery + ", room " + cap + " -> " + A.populationCap(game));
 
+// Whatever the length of a tick, a colony left to itself has to notice that the
+// queen is what holds it back: once, in ticks of a second, it never did.
+console.log("=== LEFT TO ITSELF ===");
+for (const step of [0.1, 1]) {
+  H.reset(); H.seed(52); H.grantAllLineage();
+  game.challenges = { generic: { drought: 2, siege: 1, barren: 1, sealed: 1, callow: 1 } };
+  game.stats.bestTrial = { generic: { ...game.challenges.generic } };
+  game.settings.ratios = { forager: 0, excavator: 3, digger: 15, nurse: 5, soldier: 8, herder: 3, gardener: 2 };
+  H.play(420, { hand: true, step });
+  ok(game.dig.royal > 5, "in ticks of " + step + " s the royal chamber stayed at level " + game.dig.royal);
+}
+H.reset(); game.ants.forager = 4000; const dear = A.crowdMult(game); game.ants.forager = 100;
+ok(dear > 1.9 && A.crowdMult(game) === 1, "eggs should cost more only in a large nest");
+
 console.log("=== A SAVE FROM BEFORE LEVELS ===");
 const dir = new URL("../dev/saves/", import.meta.url);
 for (const f of readdirSync(dir).filter(f => /^\d+-/.test(f))) {

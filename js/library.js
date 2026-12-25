@@ -460,7 +460,7 @@ export const LIBRARY = [
     known: game => !!game.wingsShed,
     short: "The queen lays only so many eggs a minute — 30 at first. She banks up to a minute's worth while nobody lays.",
     done: game => ((game.dig && game.dig.royal) || 0) > 0 || upgradeLevel(game, "queen_laying") > 0,
-    full: "This is a real limit in a real nest: a queen's body can only make so many eggs. Three levels of the royal chamber double it, and the adaptation line The queen raises it by half, then double, then triple. The Brood panel says how many she has ready. When she has none and the nest still has room, she is what is holding the colony back. Where nothing can be dug the limit does not apply." },
+    full: "This is a real limit in a real nest: a queen's body can only make so many eggs. Three levels of the royal chamber double it, and the adaptation line The queen raises it by half, then double, then triple. The Brood panel says how many she has ready. When she has none and the nest still has room, she is what is holding the colony back. Where nothing can be dug the limit does not apply. Eggs also cost more in a large nest: from 2,000 ants up their price rises with the number of ants, because the food has to be carried further, until it is a little over twice the plain price at 4,500." },
 
   { id: "entrance", group: "dig", term: "Closing the entrance",
     known: game => !!(game.dig && game.dig.research) || closeResearchReady(game),
@@ -564,6 +564,7 @@ export const UPDATES = [
       "Nine unique buildings, one for each trial of the colony. Clearing the trial once opens it. It has two or three parts of its own to raise, and every further level of the trial lets them go three levels higher.",
       "Two new kinds of ant. Herders milk the aphids in the barn, open entrance or not. Gardeners weed the beds, and a garden fully tended pays half as much again.",
       "What buildings give to their surroundings was made smaller for each level, because there are more of them.",
+      "Eggs cost more in a nest of over 2,000 ants. Room held large nests back before; with levels it no longer does.",
       "A line that has flown once builds at a quarter of the price, so a second colony does not wait for room as long as the first did.",
       "The goals of the trials were set again for all of this.",
       "A colony that keeps its food in its own bodies no longer empties its jars into every building by itself."
