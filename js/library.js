@@ -58,7 +58,7 @@ export const LIBRARY = [
     known: game => huntUnlocked(game),
     short: "The ground around the nest, thirty cells of it. Ground the colony holds feeds it — and held ground counts as the nest, so anything walking into it starts a battle where it stands.",
     done: game => heldCells(game).length > 0,
-    full: "This is what makes the army worth its food. The colony spends about four fifths of everything it gathers on foragers and a sixth on soldiers, and until there was ground to hold, the soldiers bought nothing the colony grows on. Every held cell pays what that ground is good for, and the deeper cells pay more because they cost more to take." },
+    full: "This is what makes the army worth its food. The colony spends about four fifths of everything it gathers on foragers and a sixth on soldiers, and until there was ground to hold, the soldiers bought nothing the colony grows on. Every held cell pays what that ground is good for, and the deeper cells pay more because they cost more to take. The army takes the twelve regions round the nest by itself, one column at a time, and starts out into the Territory once each of them has been taken. Nothing appears on ground the colony holds: what wants it has to walk in." },
 
   { id: "area", group: "hunt", term: "Terrain",
     known: game => huntUnlocked(game),
@@ -68,15 +68,15 @@ export const LIBRARY = [
 
   { id: "march", group: "hunt", term: "The march",
     known: game => huntUnlocked(game),
-    short: "Sending part of the army out to clear a cell. One march at a time, and the soldiers sent cannot defend the nest while they are gone.",
+    short: "Sending part of the army out to clear a cell. A colony that is left alone sends its own, and the soldiers sent cannot defend the nest while they are gone.",
     done: game => !!(game.hunt && game.hunt.march),
     full: "That is the decision the board exists to create: push out to grow, or hold back to survive. A detachment fights with what was sent and travels for a time set by how far out the cell is, so a deep push is a long window with a thin nest behind it. They keep hunting while they are away, but at half the rate — they are marching and fighting rather than working a trail." },
 
   { id: "garrison", group: "hunt", term: "Garrison",
     known: game => huntUnlocked(game),
-    short: "Phragmotic Guards posted on a cell you hold. A garrisoned cell defends itself; an ungarrisoned one pulls the whole army out to the frontier.",
+    short: "Phragmotic Guards posted on a cell you hold. She stands beside the workers there, and half the army at home and every Patroller come to help.",
     done: game => garrisonedGuards(game) > 0,
-    full: "Held ground is the nest, so something walking into it starts a defence battle either way — the only question is who fights it. This is the one job that is a Guard's alone: she is a living door, she never hunts, and posting her costs the nest nothing in protein and everything in flexibility. Measured, a colony that posts its Guards holds about five times the ground of one that does not, and ends larger than a colony that never played the board at all — because the nest is no longer dragged across the map every time the frontier is touched." },
+    full: "Whatever walks onto held ground is fought where it stands, by the Guards and workers posted there, by half the army at home and by the Patrollers. If they lose, everyone posted there dies and the ground is gone, but half the army at home and the Patrollers go for lost ground every minute and take it back once they are strong enough to win it and keep it. A Patroller is worth six soldiers at this. A posted Guard is worth twenty-five, but only where she stands. While the entrance is closed nobody comes to help, and nothing is taken back." },
 
   { id: "circle", group: "hunt", term: "Circles and tiers",
     known: game => huntUnlocked(game),
@@ -518,6 +518,8 @@ export const UPDATES = [
       "Something at the entrance. From 64 ants on, about every eleven minutes something turns up at the nest and the colony picks one of two answers. Fourteen kinds, no timers: up to three wait until you answer, and the chronicle remembers what you did.",
       "From 2 m down the shaft forks. You pick one of two ways, and each ends at a place the colony keeps: a stream, a root hall, an old nest, old workings, a cavern or a termite war.",
       "The Territory has a neighbour. One named colony lives in a region of its own out there. Once your ground reaches it, it grows, takes ground, gathers columns where you can see them and remembers being robbed.",
+      "The Territory map opens with combat. The army takes the regions round the nest by itself first and then goes further out. One box on the map turns that off.",
+      "Nothing appears on ground you hold any more. Creatures still walk in, and half the army at home and your Patrollers now fight them. They also take back ground that fell.",
       "The Supercolony has a tab of its own. You choose the ground a daughter lives on and the three traits she carries, and both now count.",
       "Empty ground on the Hunt map can be walked onto, and the top bar shows the next attacker at its full strength."
     ] },

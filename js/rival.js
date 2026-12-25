@@ -381,6 +381,7 @@ export function foeRaid(game) {
       game.protein -= event.stolen;
     } else {
       cell.held = false;
+      cell.lost = true;     // the next push may take it back, pressed or not
       cell.foe = true;
     }
     // she has had what she came for

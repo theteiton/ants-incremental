@@ -109,7 +109,7 @@ export const CASTES = {
     name: "Patroller",
     unlockAt: 256,
     layable: false,
-    role: "Walks the edge of the territory and meets the neighbours first. Holds the ground the colony has taken."
+    role: "Walks the edge of everything the colony holds. Fights whatever walks in, and takes back ground that fell."
   },
   raider: {
     name: "Raider",

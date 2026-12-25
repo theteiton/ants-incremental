@@ -473,6 +473,35 @@ export function heldCells(game) {
   return h.cells.filter(c => c.held && !c.monster);
 }
 
+// The colony's own regions: the first HOME.rings rings round the nest. They
+// come before anything further out. A region counts once it has been held this
+// run, even if it falls again, and ground a living boss guards is the boss's
+// until it dies. With all of them taken, or a whole circle, the way into the
+// Territory is open for the run.
+export const HOME = { rings: 2 };
+
+export function homeRegion(cell) {
+  return !!cell && cell.ring <= HOME.rings;
+}
+
+export function homeHeld(game) {
+  const h = game.hunt;
+  const own = h && h.cells ? h.cells.filter(homeRegion) : [];
+  for (const c of own) if (c.held && !c.monster) c.once = true;
+  return { held: own.filter(c => c.once).length, of: own.filter(c => c.once || !guardOf(game, c)).length };
+}
+
+export function groundWon(game) {
+  const h = game.hunt;
+  if (!h || !h.cells) return false;
+  if (h.won) return true;
+  const own = homeHeld(game);
+  // ground already taken in the Territory, by a save from before this rule
+  const beyond = h.world && h.world.territory && h.world.territory.cells;
+  if ((own.of > 0 && own.held >= own.of) || (beyond && beyond.some(c => c.held))) h.won = true;
+  return !!h.won;
+}
+
 export function boardClear(game) {
   const h = game.hunt;
   if (!h || !h.cells) return false;
@@ -591,10 +620,14 @@ export function cellWorth(cell) {
 // the colony has already taken.
 // A boss is BOSS_POWER stronger, and anything a boss guards BOSS_GUARD stronger.
 export function cellPower(game, cell, basePower) {
-  const tier = (game.hunt && game.hunt.tier) || 0;
   const boss = cell.boss ? BOSS_POWER : (guardOf(game, cell) ? 1 + BOSS_GUARD : 1);
-  return basePower * DOORSTEP_BASE * Math.pow(RING_SCALE, cell.ring - 1) *
-    Math.pow(TIER_SCALE, tier) * modifierPower(monsterById(cell.monster), cell.mod) * boss;
+  return plainPower(game, cell, basePower) * modifierPower(monsterById(cell.monster), cell.mod) * boss;
+}
+
+// a plain creature on this ground, with no boss near
+export function plainPower(game, cell, basePower) {
+  const tier = (game.hunt && game.hunt.tier) || 0;
+  return basePower * DOORSTEP_BASE * Math.pow(RING_SCALE, cell.ring - 1) * Math.pow(TIER_SCALE, tier);
 }
 
 // "Great Monitor Lizard", or with a name "Krazhik, Great Monitor Lizard"
@@ -608,15 +641,15 @@ function spawn(game, basePower, rng) {
   const h = game.hunt;
   // the ground can only hold so many at once
   if (h.cells.filter(c => c.monster).length >= MAX_ON_BOARD) return null;
-  // the rim only, and only where there is room
-  const rim = h.cells.filter(c => c.ring === RINGS && !c.monster);
+  // the rim only, only where there is room, and never on ground the colony
+  // holds: what wants that has to walk in and fight for it
+  const rim = h.cells.filter(c => c.ring === RINGS && !c.monster && !c.held);
   if (!rim.length) return null;
   const cell = rim[Math.floor(rng() * rim.length)];
   const choices = monsterChoices(basePower * Math.pow(TIER_SCALE, h.tier || 0), rosterFor(game));
   const picked = residentFor(choices, cell.ring, rng);
   cell.monster = picked.monster;
   cell.mod = picked.mod;
-  cell.held = false;
   nameCreature(game, cell, false);
   return cell;
 }
@@ -757,6 +790,7 @@ export function mergeTier(game) {
   const h = game.hunt;
   if (!h || !boardClear(game)) return false;
   h.tier = (h.tier || 0) + 1;
+  h.won = true;
   // The circle became the nest, so every door those Guards were holding is
   // interior now and they walk back in. Rolling the new board drops the
   // postings, which is the whole of bringing them home -- the ants themselves
@@ -788,9 +822,9 @@ export function marchTick(game, dt, fight) {
       const cell = cellAt(game, m.cell);
       // it may have walked off while the army was on the road, which is its own
       // small lesson about sending an army a long way
-      if (cell && cell.monster) result = fight(cell) || result;
+      if (cell && cell.monster) result = fight(cell, m) || result;
       // ...and empty ground is simply walked onto, with nobody to fight
-      else if (cell && !cell.held && canOccupyCell(game, cell)) cell.held = true;
+      else if (cell && !cell.held && canOccupyCell(game, cell)) { cell.held = true; cell.lost = false; }
       m.home = travelTime(cell || { ring: 1 });
       continue;
     }

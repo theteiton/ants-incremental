@@ -1,7 +1,7 @@
 import { capPerExcavator, effectTotal, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
   SOLDIER_RANKS, FIGHTER_IDS, rankOf, specialistOf, SPECIALISTS, soldierCount } from "./ants.js";
-import { territoryHuntMult } from "./territory.js";
-import { digCombatMult } from "./dig.js";
+import { territoryHuntMult, PATROL_LOSS, PATROL_BREAK_LOSS } from "./territory.js";
+import { digCombatMult, entranceClosed } from "./dig.js";
 import { eventAttackMult } from "./events.js";
 import { prestigeSoldierMult } from "./prestige.js";
 import { instinctCombat, instinctProtein } from "./instincts.js";
@@ -128,6 +128,44 @@ export function combatPower(game) {
 export function cellDefence(game, cell) {
   if (!cell || !cell.guard) return 0;
   return cell.guard * combatPerRank(game, "guard") * combatMultiplier(game);
+}
+
+// The Patrollers, wherever they are needed: they walk the edge of everything
+// the colony holds, on the Doorstep and in the Territory, and nothing at the
+// nest is counted with them. None are out while the entrance is closed.
+export function patrolLegion(game) {
+  if (entranceClosed(game)) return 0;
+  let units = 0;
+  for (const job of SPECIALISTS) units += (game.ants[job.id] || 0) * (job.patrol || 0);
+  return units * combatPerSoldier(game) * combatMultiplier(game);
+}
+
+// The defence legion: this share of whatever is at the gate goes out to a held
+// region when something walks into it. The rest never leaves the nest's door.
+export const LEGION_SHARE = 0.5;
+
+export function defenceLegion(game) {
+  return entranceClosed(game) ? 0 : homeDefence(game) * LEGION_SHARE;
+}
+
+// Everyone who stands up for a held region: its own Guards, the workers posted
+// there, the defence legion and the Patrollers.
+export function regionDefence(game, cell) {
+  return cellDefence(game, cell) +
+    postedWorkers(game) * combatPerCaste(game, "forager") * combatMultiplier(game) +
+    defenceLegion(game) + patrolLegion(game);
+}
+
+// What a fight costs the Patrollers, by how close it was, or by how far short
+// they fell.
+function patrolToll(game, defence, power, won) {
+  const out = game.ants.patroller || 0;
+  const share = won ? PATROL_LOSS * Math.pow(Math.min(1, power / defence), 3)
+    : PATROL_BREAK_LOSS * Math.min(1, (power - defence) / power);
+  const fell = Math.min(out, Math.floor(out * share));
+  if (!(fell > 0)) return {};
+  game.ants.patroller = out - fell;
+  return { patroller: fell };
 }
 
 // What stands at the gate. Guards posted on the frontier are not at the gate,
@@ -601,19 +639,22 @@ export function resolveRaid(game, cell, attacking) {
   // is depends entirely on where the battle is:
   //
   //   attacking   the detachment, fighting with what was SENT
-  //   held ground that cell's own Guards and the workers posted there, alone;
-  //               the nest never stirs, and a loss takes all of them with it
+  //   held ground that cell's own Guards and the workers posted there, with the
+  //               defence legion and the Patrollers come to help; a loss takes
+  //               everyone posted there and some of those who came
+  //   "retake"    the legion and the Patrollers, taking back ground that fell
   //   otherwise   the home army, less anything posted or away
   //
   // The march used to read `1 - share`, so a detachment fought with whatever
   // stayed behind and committing the whole army fought at zero.
   const region = !attacking && !!cell;
   const workers = region ? postedWorkers(game) : 0;
-  const garrison = region ? cellDefence(game, cell) +
-    workers * combatPerCaste(game, "forager") * combatMultiplier(game) : 0;
-  const defence = attacking
+  const retaking = attacking === "retake";
+  const patrols = retaking || region ? patrolLegion(game) : 0;
+  const legion = retaking || region ? defenceLegion(game) : 0;
+  const defence = retaking ? legion + patrols : attacking
     ? combatPower(game) * marchShare(game)
-    : (region ? garrison : homeDefence(game));
+    : (region ? regionDefence(game, cell) : homeDefence(game));
   const won = defence >= power;
   const boss = !!(cell && cell.boss);
   const name = cell ? cell.name || null : game.monsterName || null;
@@ -635,6 +676,7 @@ export function resolveRaid(game, cell, attacking) {
       cell.boss = false;
       delete cell.name;
       cell.held = true;
+      cell.lost = false;
     }
     game.protein += reward.protein;
     game.stats.proteinEarned = (game.stats.proteinEarned || 0) + reward.protein;
@@ -643,9 +685,12 @@ export function resolveRaid(game, cell, attacking) {
     game.raidsWon++;
     if (!region) game.lossStreak = 0;
     game.stats.raidsWonTotal = (game.stats.raidsWonTotal || 0) + 1;
-    // a region's win costs its own Guards, never the nest's soldiers
-    const fallen = region ? regionToll(game, cell, winToll(game, defence, power))
-      : killSoldiers(game, winToll(game, defence, power));
+    // a region's win costs its own Guards, and a few of those who came to help
+    const toll = winToll(game, defence, power);
+    const fallen = region || retaking ? sumDead(region ? regionToll(game, cell, toll) : {},
+        legion > 0 ? killSoldiers(game, toll * LEGION_SHARE) : {},
+        patrols > 0 ? patrolToll(game, defence, power, true) : {})
+      : killSoldiers(game, toll);
     const promoted = promoteVeterans(game);
     const captured = captureBrood(game);
     game.lastRaid = { won: true, power, defence, protein: reward.protein, food: reward.food,
@@ -667,6 +712,9 @@ export function resolveRaid(game, cell, attacking) {
     const fell = Math.min(workers, game.ants.forager || 0);
     game.ants.forager = Math.max(0, (game.ants.forager || 0) - fell);
     if (fell > 0) dead.forager = fell;
+    if (legion > 0) dead = sumDead(dead, killSoldiers(game, soldierCount(game) * LEGION_SHARE * WIN_LOSS_SHARE * shortfall));
+    if (patrols > 0) dead = sumDead(dead, patrolToll(game, defence, power, false));
+    cell.lost = true;      // the Patrollers will want it back (homeground.js)
   } else {
     const cap = siegeActive(game) ? SIEGE_LOSS_CAP : LOSS_CAP;
     const toll = Math.max(1, Math.floor(population(game) * cap * shortfall *
@@ -686,6 +734,12 @@ export function resolveRaid(game, cell, attacking) {
     monster: which, mod: mod.id, trophy: null, name, boss };
   if (!cell) rollMonster(game);
   return game.lastRaid;
+}
+
+function sumDead(...lists) {
+  const all = {};
+  for (const list of lists) for (const id in list) all[id] = (all[id] || 0) + list[id];
+  return all;
 }
 
 // Guards posted on a region die there, up to `count`, and no one else does.

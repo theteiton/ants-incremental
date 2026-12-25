@@ -41,6 +41,7 @@ reset(); seed(9); grantAllLineage();
 play(45 * 60, { hand: true });
 game.hunt.open = true;
 H.initHunt(game);
+H.recallMarch(game); game.hunt.marches = [];   // the colony's own column stays home
 const cell = game.hunt.cells[H.CELLS - 1];
 cell.monster = "aardvark"; cell.mod = "plain";
 const home = R.combatPower(game);
@@ -375,6 +376,8 @@ if ("march" in G.game.hunt) bad.push("the old march field survived the migration
   else {
     cell.held = true; cell.guard = 0;
     cell.monster = "antlion"; cell.mod = "plain";
+    // nobody at home to send: with an army the defence legion would hold it
+    for (const id of A.FIGHTER_IDS) game.ants[id] = 0;
     game.lossStreak = 2;
     const lost0 = game.raidsLost;
     const r = R.resolveRaid(game, cell, false);
