@@ -26,6 +26,9 @@ export const HERO_RANK = 1;
 export const LEVEL_GAIN = 0.25;
 // what the first nuptial flight teaches the line about raising them
 export const FLIGHT_MULT = 3;
+// ...and by how much the body of a Big Forager grows then, on top of her trait.
+// It carries a young colony and is nothing in a large one.
+export const TUNE = { flightBody: 10 };
 // how many foragers a Big Forager gathers like, before her levels
 export const BIG_BODY = 5;
 // how many soldiers a hero fights like, before her levels
@@ -144,7 +147,7 @@ function sums(game) {
       const x = traitWorth(game, m, id);
       out[t.pays] = (out[t.pays] || 0) + x;
       if (id === "big") out.mouths += BIG_BODY;
-      if (id === "big") out.bodies += BIG_BODY * worthOf(m) * flightMult(game);
+      if (id === "big") out.bodies += BIG_BODY * worthOf(m) * (flightMult(game) > 1 ? TUNE.flightBody : 1);
       if (t.trickle) out.trickle += t.trickle * worthOf(m) * flightMult(game);
     }
     if (isHero(m)) out.heroes += HERO_BODY * worthOf(m);

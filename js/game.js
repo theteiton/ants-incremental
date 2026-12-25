@@ -1,7 +1,7 @@
 import { boost } from "./boosts.js";
 import { HALLS, HALL_IDS, hallBuilt, hallOpen, partLevel, partTop } from "./halls.js";
 import { gardenBeds, tended as bedsTended } from "./humid.js";
-import { ROOM_KINDS, aphidPlaces, buildHall, hallPrice } from "./dig.js";
+import { ROOM_KINDS, byInstalments, aphidPlaces, buildHall, hallPrice } from "./dig.js";
 import {
   achievementJellyBonus,
   CASTES,
@@ -1311,18 +1311,27 @@ export function buildNeededRooms() {
   autoRooms();
 }
 
+// A colony that pays in parts would have every drop taken as it came in, and its
+// jars never fill (the Repletes are asked to fill them). So the ants pay a part
+// only from full jars; a player may pay whenever they like.
+function autoRaise(kind) {
+  if (byInstalments(game, kind) && game.food < foodCap(game) * 0.9) return false;
+  return putUp(kind);
+}
+
 function autoRooms() {
   if (digBarred(game)) return;
-  if (population(game) + game.eggs.length >= populationCap(game) * 0.9) putUp("gallery");
+  if (population(game) + game.eggs.length >= populationCap(game) * 0.9) autoRaise("gallery");
   // in the hills every storey uses up rock, so what the rest become is the
   // player's to say; only a full nest is dealt with for them
   if (onLand(game, "hills")) return;
-  if (game.eggs.length >= broodCapacity(game)) putUp("brood");
+  if (game.eggs.length >= broodCapacity(game)) autoRaise("brood");
   // the queen is the limit when her eggs run out with room still free
-  if (queenBound()) putUp("royal");
-  if (roomOpen(game, "workings") && diggers(game) > minePlaces(game)) putUp("workings");
+  if (queenBound()) autoRaise("royal");
+  if (roomOpen(game, "workings") && diggers(game) > minePlaces(game)) autoRaise("workings");
   const easy = foodPerSecond(game) * EASY;
-  for (const kind of ROOM_KINDS.slice(4)) if (roomOpen(game, kind) && roomCost(game, kind) < easy) putUp(kind);
+  // never in parts: that would eat the store the eggs are laid from
+  for (const kind of ROOM_KINDS.slice(4)) if (roomOpen(game, kind) && roomCost(game, kind) < easy && !byInstalments(game, kind)) putUp(kind);
   for (const id of HALL_IDS) {
     if (!hallOpen(game, id)) continue;
     if (!hallBuilt(game, id)) { if (hallPrice(game, id) < easy) putUpHall(id); continue; }

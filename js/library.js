@@ -129,7 +129,7 @@ export const LIBRARY = [
     known: game => held(game, "mutant"),
     short: "A rare ant born with a trait of her own. Any egg can hatch one, and she is not counted with her kind.",
     done: game => peakCasteCount(game, "mutant") >= 2,
-    full: "Every hatch without a mutant makes the next one likelier until it is certain, and each mutant makes the one after her rarer. Worker mutants earn a point of experience for every second they live, twice as much while their kind is hard at work, and a good deal at once when a building is raised or a layer dug. A newborn's bonus grows by a quarter of itself with every level. At level ten she can be raised a rank for protein: her bonus keeps all it had and goes on from there, and she learns one more trait. The first nuptial flight makes every trait worth three times as much. When a raid is lost the least grown of them fall first." },
+    full: "Every hatch without a mutant makes the next one likelier until it is certain, and each mutant makes the one after her rarer. Worker mutants earn a point of experience for every second they live, twice as much while their kind is hard at work, and a good deal at once when a building is raised or a layer dug. A newborn's bonus grows by a quarter of itself with every level. At level ten she can be raised a rank for protein: her bonus keeps all it had and goes on from there, and she learns one more trait. The first nuptial flight makes every trait worth three times as much, and the body of a Big Forager gathers ten times as much, which carries a young colony. When a raid is lost the least grown of them fall first." },
 
   { id: "traitpool", group: "castes", term: "Trait pool",
     known: game => held(game, "mutant"),
@@ -142,6 +142,18 @@ export const LIBRARY = [
     short: "A soldier mutant. She leads the army, starts at the Unique rank and learns only from battles.",
     done: game => mutantsOf(game).some(m => isHero(m) && m.l > 1),
     full: "A hero earns experience in every battle of the nest, of a column away from it or of a push into new ground. A battle that was close teaches more than an easy one, a boss three times as much, and so does a larger part in it: her own arm, and what her banner lends to the rest. She needs level ten and a number of battles won before she can be raised to the next rank. If the battle is lost she is carried home wounded, stands again after five minutes, and learns half as much from it. She never dies." },
+
+  { id: "herder", group: "castes", term: "Herder",
+    known: game => isUnlocked(game, "herder"),
+    short: "Works in the aphid barn and never goes outside.",
+    done: game => held(game, "herder"),
+    full: "The aphids in the barn give some honeydew by themselves, one place as much as a forager brings. With a herder standing at it the same place gives four times that. Herders past the number of places add nothing, so raise the barn first. Honeydew comes in whether the entrance is open or closed." },
+
+  { id: "gardener", group: "castes", term: "Gardener",
+    known: game => isUnlocked(game, "gardener"),
+    short: "Weeds the beds of the fungus garden.",
+    done: game => held(game, "gardener"),
+    full: "The garden has four beds at its first level and twice as many every three levels. With a gardener at each of them it pays half as much again, and with fewer it pays that share of it. More gardeners than beds add nothing." },
 
   { id: "excavator", group: "castes", term: "Excavator",
     known: game => isUnlocked(game, "excavator"),
@@ -533,13 +545,22 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.4.6.0", name: "A nest of many rooms",
+    changes: [
+      "Seven more buildings: a scent hall, an aphid barn, a larder, a granary, a midden, a training yard and a masons' yard. Each asks for another kind of spot. The midden wants the garden beside it, the training yard the guard chamber, and the masons a piece of stone.",
+      "Nine unique buildings, one for each trial of the colony. Clearing the trial once opens it. It has two or three parts of its own to raise, and every further level of the trial lets them go three levels higher.",
+      "Two new kinds of ant. Herders milk the aphids in the barn, open entrance or not. Gardeners weed the beds, and a garden fully tended pays half as much again.",
+      "What buildings give to their surroundings was made smaller for each level, because there are more of them.",
+      "The goals of the trials were set again for all of this.",
+      "A colony that keeps its food in its own bodies no longer empties its jars into every building by itself."
+    ] },
   { version: "0.4.5.0", name: "Born different",
     changes: [
       "Every kind of ant can hatch mutants now, not only foragers. They have a window of their own on the Ants tab and are not counted with their kind.",
       "A mutant is born with a trait out of a pool, and only from what the colony has unlocked: food, hatching, building, mining, marches, battle. Playing unlocks more of it, and three trials do.",
       "They grow by levels, and at level ten protein raises them a rank: Rare, Unique, Legendary, Mythic. Each rank teaches one more trait.",
       "Soldier mutants are heroes. They start at Unique, learn only from battles and by their part in them, and are wounded rather than lost.",
-      "Your Big Foragers kept their names, and their years became levels. After a nuptial flight every mutant's trait is worth three times as much; Big Foragers alone used to gather twenty-five times as much."
+      "Your Big Foragers kept their names, and their years became levels. After a nuptial flight every mutant's trait is worth three times as much. A Big Forager's own gathering grows ten times then; it used to be twenty-five."
     ] },
   { version: "0.4.4.0", name: "One of each",
     changes: [
