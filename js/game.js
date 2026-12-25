@@ -126,7 +126,7 @@ import {
 export { claimSave, holdsSave, SAVE_KEY, SAVE_VERSION, LEGACY_SAVE_KEYS, LOCK_KEY } from "./save.js";
 export { GENERIC, SPECIES, SPECIES_TARGET, currentSpecies, playingSpecies, speciesById,
   speciesName, speciesFinished, speciesPoints, speciesComplete, speciesTrialLevels,
-  speciesFlights, speciesBranch, speciesBranchOwned,
+  speciesFlights, speciesFlightPoints, speciesBranch, speciesBranchOwned,
   MATRILINE_UPGRADES, matrilineUpgradeById, matrilineUpgradeOwned, matrilineUpgradesIn,
   matrilineReady, matrilineVisible, matrilineCount, matrilineJellyNeeded,
   matrilineFlights, matrilineTrialLevels, haplotype, haplotypeEarned, jellyBanked,
@@ -158,7 +158,7 @@ import { cleanLanding, habitatOf, LAND_WORDS, landAt, landTick, landingOffers as
   onLand } from "./landing.js";
 import { territoryTick, territoryOpen, heldCount as sectorsHeld } from "./territory.js";
 import { rivalTick, rivalStory } from "./rival.js";
-import { alatesTick, cleanAlates, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
+import { alatesTick, cleanAlates, extraQueens, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
@@ -279,7 +279,7 @@ function blankGame() {
     peakUpgrades: { all: 0, colony: 0, combat: 0, deepest: 0 },
     stats: { foodEarned: 0, eggsHatched: 0, playtime: 0, exiled: 0, proteinEarned: 0,
       raidsWonTotal: 0, eggsCancelled: 0, challengeLevels: 0, bestTrial: {},
-      trained: 0, trainingDeaths: 0, speciesFlights: {}, awayReturns: 0,
+      trained: 0, trainingDeaths: 0, speciesFlights: {}, speciesQueens: {}, awayReturns: 0,
       flightsEver: 0, jellyEver: 0, peakHeld: 0, circlesEver: 0, deepestDig: 0 },
     chronicle: [],
     nests: [],
@@ -1432,6 +1432,9 @@ export function doFlight(offer) {
   const line = currentSpecies(game);
   flown[line] = (flown[line] || 0) + 1;
   game.stats.speciesFlights = flown;
+  const extra = Object.assign({}, game.stats.speciesQueens || {});
+  extra[line] = (extra[line] || 0) + extraQueens(game);
+  game.stats.speciesQueens = extra;
 
   const together = queensAt(game, offer);
   refoundColony(null, true, offer);

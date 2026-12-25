@@ -74,6 +74,7 @@ import {
   speciesPoints,
   speciesTrialLevels,
   speciesFlights,
+  speciesFlightPoints,
   speciesBranch,
   speciesBranchOwned,
   matrilineUpgradeOwned,
@@ -439,7 +440,7 @@ function milestoneText() {
   if (points < SPECIES_TARGET) {
     return "This line is " + speciesName(line) + " — " + points + " of " + SPECIES_TARGET +
       " points towards finishing her, and " + done + " of " + SPECIES.length +
-      " species finished. A trial level as her is worth two, a flight one.";
+      " species finished. A trial level as her is worth two, a flight one and one more for every winged queen past the third.";
   }
   if (done < SPECIES.length) {
     const sc = superProgress();
@@ -752,6 +753,7 @@ function buildMapLevels() {
   const bar = el("mapLevels");
   if (!bar || bar.children.length) return;
   LEVELS.forEach((level, i) => {
+    if (level.closed) return;
     const button = document.createElement("button");
     button.dataset.level = String(i);
     button.onclick = () => { mapLevel = i; render(); };
@@ -3073,7 +3075,7 @@ function buildMatriline() {
       note: () => "WHILE YOU ARE PLAYING IT\n  · " + s.activeText +
         "\n\nONCE IT IS FINISHED, FOR GOOD\n  · " + s.passiveName + " — " + s.passiveText +
         "\n\nFINISHING IT\n  · " + SPECIES_TARGET + " points. A trial level as this species is worth " +
-        "2, a nuptial flight as it is worth 1, and each of its two adaptations is worth 4 — " +
+        "2, a nuptial flight as it is worth 1 and one more for every winged queen past the third, and each of its two adaptations is worth 4 — " +
         "so the trials are the fast road and the flights are the patient one, and neither is forced.",
       warn: false });
   }
@@ -3198,7 +3200,7 @@ function renderMatriline() {
       ? "Banked for good, at full strength, whichever species the line becomes next."
       : points + " of " + SPECIES_TARGET + " points — " +
         speciesTrialLevels(game, s.id) + " trial levels, " +
-        speciesFlights(game, s.id) + " flights, " +
+        speciesFlights(game, s.id) + " flights worth " + speciesFlightPoints(game, s.id) + ", " +
         speciesBranchOwned(game, s.id) + " of " + speciesBranch(s.id).length + " adaptations.");
     if (ui.pick) {
       ui.pick.classList.toggle("active", matPick === s.id);
@@ -3975,7 +3977,7 @@ function warmRegions() {
     for (const t of [tier, tier + 1]) {
       if (!regionsReady(h.land + "|doorstep|" + t)) { doorstepRegions(h.land, t, RINGS, SECTORS); return; }
     }
-    const next = LEVELS.findIndex((level, i) => i > 0 && !levelCells(game, i));
+    const next = LEVELS.findIndex((level, i) => i > 0 && !level.closed && !levelCells(game, i));
     if (next > 0 && !regionsReady(h.land + "|" + LEVELS[next].id)) { shownCells(next); return; }
   }
 }
