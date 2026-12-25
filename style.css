@@ -584,7 +584,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 }
 .challenge.locked { opacity: 0.5; border-left-color: var(--line); }
 .challenge.mastered { border-left-color: var(--good); opacity: 0.8; }
-.challenge.running { border-color: var(--good); border-left-color: var(--good); }
+.challenge.running { border-color: var(--good); border-left-color: var(--good); order: -1; }
 .challenge-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .challenge-head b { font-size: 14px; }
 .challenge-level { font-size: 11px; color: var(--dim); white-space: nowrap; }
