@@ -1505,6 +1505,9 @@ body.map-open { overflow: hidden; }
 .build-card button { margin-top: auto; min-height: 40px; }
 /* the mutants' window on the Ants tab */
 #mutantBox { margin-top: 18px; }
+#rankAll { display: block; margin: 10px 0; }
+#rankAll[hidden], #autoRankRow[hidden] { display: none; }
+#autoRankRow { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin: 10px 0; }
 .mutant-kind, #traitPoolBox { border-top: 1px solid var(--line); padding: 10px 0; }
 .mutant-kind summary, #traitPoolBox summary { cursor: pointer; min-height: 28px; line-height: 28px; }
 .mutant-kind summary b { margin-right: 10px; }

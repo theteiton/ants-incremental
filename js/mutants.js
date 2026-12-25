@@ -310,10 +310,11 @@ export function heroesFought(game, fight) {
   const hard = Math.max(0.15, Math.min(1.5, defence > 0 ? power / defence : 1.5));
   const out = [];
   for (const m of there) {
-    const arm = HERO_BODY * worthOf(m) * soldier * mutantMult(game, "army");
+    const arm = HERO_BODY * worthOf(m) * soldier;
     const lent = m.t.indexOf("banner") >= 0 ? traitWorth(game, m, "banner") / mutantMult(game, "army") : 0;
     const part = Math.min(1, (army > 0 ? arm / army : 1) + lent);
     const exp = BATTLE_EXP * hard * (1 + 4 * part) * (boss ? 3 : 1) * (won ? 1 : 0.5);
+    m.part = Math.round(1000 * part) / 1000;
     if (won) m.won = (m.won || 0) + 1;
     const up = gainExp(game, m, exp);
     if (!won) { m.w = now(game) + WOUND_SECONDS; }
@@ -388,7 +389,7 @@ export function settleMutants(game, nest) {
     k: m.k, b: +m.b, l: Math.max(1, Math.min(TOP_LEVEL, Math.floor(m.l) || 1)), x: Math.max(0, +m.x || 0),
     r: Math.max(0, Math.min(RANKS.length - 1, Math.floor(m.r) || 0)),
     t: (Array.isArray(m.t) ? m.t : []).filter(id => TRAITS[id] && TRAITS[id].kind === m.k),
-    ...(KINDS[m.k].hero ? { won: Math.max(0, Math.floor(m.won) || 0), w: +m.w || 0 } : {})
+    ...(KINDS[m.k].hero ? { won: Math.max(0, Math.floor(m.won) || 0), w: +m.w || 0, part: +m.part || 0 } : {})
   }));
   if (!n.mutantWait || typeof n.mutantWait !== "object" || Array.isArray(n.mutantWait)) n.mutantWait = {};
   if (Array.isArray(n.bigForagers)) {

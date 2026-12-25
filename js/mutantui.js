@@ -7,7 +7,7 @@ import { fmt, fmtTime } from "./panels.js";
 import { isUnlocked } from "./ants.js";
 import { rankUp, rankUpEveryone } from "./game.js";
 import { spriteFor } from "./sprites.js";
-import { KINDS, KIND_IDS, RANKS, TOP_LEVEL, TRAITS, TRAIT_IDS, ageOf, expNeed, flightMult, isHero, kindMutants,
+import { HERO_BODY, KINDS, KIND_IDS, RANKS, TOP_LEVEL, TRAITS, TRAIT_IDS, ageOf, expNeed, flightMult, isHero, kindMutants,
   mutantName, mutantsOf, mutantSum, rankCost, rankWaits, rankWins, threshold, traitOpen, traitWorth, waited,
   wounded, worthOf } from "./mutants.js";
 
@@ -61,12 +61,13 @@ function card(kind) {
 }
 
 export function traitLine(game, m) {
-  return m.t.map(id => TRAITS[id].name + ": " + TRAITS[id].say(traitWorth(game, m, id)) + ".").join(" ");
+  const arm = isHero(m) ? "Fights like " + fmt(HERO_BODY * worthOf(m)) + " soldiers. " : "";
+  return arm + m.t.map(id => TRAITS[id].name + ": " + TRAITS[id].say(traitWorth(game, m, id)) + ".").join(" ");
 }
 
 function stands(game, m) {
   if (wounded(game, m)) return "Wounded. On her feet again in " + fmtTime(m.w - game.stats.playtime) + ".";
-  const wins = isHero(m) ? fmt(m.won || 0) + (m.won === 1 ? " battle won" : " battles won") : fmtTime(ageOf(game, m)) + " old";
+  const wins = isHero(m) ? fmt(m.won || 0) + (m.won === 1 ? " battle won" : " battles won") + (m.part ? ", " + Math.round(100 * m.part) + "% of the last" : "") : fmtTime(ageOf(game, m)) + " old";
   const waits = rankWaits(m);
   if (waits === "top" && m.l >= TOP_LEVEL) return "Fully grown · " + wins;
   if (waits === "wins") return "Needs " + fmt(rankWins(m)) + " battles won for the next rank, " + fmt(m.won || 0) + " so far";
