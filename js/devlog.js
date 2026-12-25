@@ -51,7 +51,7 @@ function gates(game) {
   g.raids = raidsUnlocked(game);
   g.hunt = huntUnlocked(game);
   const reach = runPeakCount(game, "population");
-  LEVELS.forEach((l, i) => { g["map:" + l.id] = levelOpen(game, i, reach); });
+  LEVELS.forEach((l, i) => { if (!l.closed) g["map:" + l.id] = levelOpen(game, i, reach); });
   g.trials = challengesUnlocked(game);
   g.matrilineReady = matrilineReady(game);
   return g;
