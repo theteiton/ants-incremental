@@ -76,6 +76,7 @@ import {
   challengeActive,
   challengeById,
   challengeMastered,
+  challengeAvailable,
   challengesUnlocked,
   challengeFailed,
   challengeTarget,
@@ -94,6 +95,7 @@ import {
   unfedLarvaSpeed,
   masteryLosses,
 } from "./challenges.js";
+import { announce, momentsTick } from "./moments.js";
 import {
   GENERIC, SPECIES, currentSpecies, speciesById, checkSpeciesFinished,
   matrilineReady, matrilineJellyNeeded, matrilineVisible, matrilineCount, speciesFlightGate,
@@ -259,6 +261,8 @@ function blankGame() {
     challenge: null,
     // what the running trial keeps: the goal met, the share that is sick
     trial: {},
+    // messages still standing, and what they have already told (moments.js)
+    moments: {},
     // per species now: challenges[speciesId][trialId]. Everything cleared
     // before layer 2 existed belongs to the generic line, which migrate() does.
     challenges: {},
@@ -363,6 +367,10 @@ export function chronicle(kind, a, b) {
 // that cost real ants. Everything else is routine and would bury the rest.
 function noteRaid(result) {
   if (!result) return result;
+  if (result.won && result.boss) {
+    announce(game, "boss", result.monster, { name: result.name ? result.name + " is dead" : "",
+      food: Math.round(result.food), protein: Math.round(result.protein) });
+  }
   if (result.trophy && result.trophy.first) {
     const monster = monsterById(result.monster);
     chronicle("kill", monster ? monster.name : "something", result.trophy.name);
@@ -1501,7 +1509,8 @@ function refoundColony(extra, keepFood, offer) {
     // Trophies are a lifetime collection, like achievements: what the line has
     // ever beaten, it has beaten. Nothing a reset does can take one back.
     trophies: game.trophies,
-    trophyKills: game.trophyKills
+    trophyKills: game.trophyKills,
+    moments: game.moments
   };
   const keptFood = keepFood ? (game.food || 0) * instinctKeptFood(game) : 0;
   Object.assign(game, blankGame());
@@ -1524,7 +1533,8 @@ function refoundColony(extra, keepFood, offer) {
 export function enterChallenge(id) {
   if (!challengesUnlocked(game) || game.challenge) return false;
   const challenge = challengeById(id);
-  if (!challenge || !challenge.open || challengeMastered(game, id)) return false;
+  if (!challenge || !challenge.open || challengeMastered(game, id) ||
+      !challengeAvailable(game, challenge)) return false;
   refoundColony({ challenge: id });
   return true;
 }
@@ -1908,7 +1918,10 @@ export function tick(dt, background) {
     const breach = huntTick(game, dt, monsterPower(game), undefined, spawnRate(game) * landSpawnMult(game));
     for (const cell of breach.breached) {
       // a breach is a raid, resolved by whatever is not away with the march
-      noteRaid(resolveRaidFor(game, cell));
+      const met = noteRaid(resolveRaidFor(game, cell));
+      if (!background && met && !met.won) {
+        announce(game, "groundLost", Object.values(met.dead || {}).reduce((n, x) => n + x, 0));
+      }
     }
     // and the army in the field, which fights with only what was sent
     marchTick(game, dt, cell => noteRaid(resolveRaidFor(game, cell, true)));
@@ -2001,6 +2014,7 @@ export function tick(dt, background) {
   checkAchievements();
   checkSpeciesFinished(game);
   discoverLibrary(game);
+  if (!background) momentsTick(game, { superReady: superReady() });
 
   // ...and every other nest in the network runs too. Only the focused nest
   // drives this, or the network would tick itself once per nest per nest.
