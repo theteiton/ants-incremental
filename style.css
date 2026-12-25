@@ -1488,4 +1488,6 @@ body.map-open { overflow: hidden; }
 .plan-picks select { max-width: 100%; }
 #planRainRow { margin-top: 8px; }
 .study { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+#awayRows .away-label { white-space: nowrap; }
+#awayRows .away-value { text-align: right; }
 .study-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }

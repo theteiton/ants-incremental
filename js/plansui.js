@@ -146,7 +146,7 @@ function stepText(step, i, target, room) {
   if (i >= room.steps) state = "past what the plan can hold";
   else if (step === target) state = (stepDone(game, step) ? "going round, " : "") + "saving " + fmt(p.saved) + " of " + fmt(stepCost(game, step)) + " food" + waitText(step);
   else if (stepDone(game, step)) state = "done";
-  else state = (p.on && stepBlocked(game, step)) || "after the lines above";
+  else state = (p.on && stepBlocked(game, step)) || "waits its turn";
   return (i + 1) + ". " + name + " · " + state;
 }
 
