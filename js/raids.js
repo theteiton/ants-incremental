@@ -642,17 +642,17 @@ export function resolveRaid(game, cell, attacking) {
   //   held ground that cell's own Guards and the workers posted there, with the
   //               defence legion and the Patrollers come to help; a loss takes
   //               everyone posted there and some of those who came
-  //   "patrol"    the Patrollers alone, taking back ground that fell
+  //   "retake"    the legion and the Patrollers, taking back ground that fell
   //   otherwise   the home army, less anything posted or away
   //
   // The march used to read `1 - share`, so a detachment fought with whatever
   // stayed behind and committing the whole army fought at zero.
   const region = !attacking && !!cell;
   const workers = region ? postedWorkers(game) : 0;
-  const patrol = attacking === "patrol";
-  const patrols = patrol || region ? patrolLegion(game) : 0;
-  const legion = region ? defenceLegion(game) : 0;
-  const defence = patrol ? patrols : attacking
+  const retaking = attacking === "retake";
+  const patrols = retaking || region ? patrolLegion(game) : 0;
+  const legion = retaking || region ? defenceLegion(game) : 0;
+  const defence = retaking ? legion + patrols : attacking
     ? combatPower(game) * marchShare(game)
     : (region ? regionDefence(game, cell) : homeDefence(game));
   const won = defence >= power;
@@ -687,10 +687,10 @@ export function resolveRaid(game, cell, attacking) {
     game.stats.raidsWonTotal = (game.stats.raidsWonTotal || 0) + 1;
     // a region's win costs its own Guards, and a few of those who came to help
     const toll = winToll(game, defence, power);
-    const fallen = region ? sumDead(regionToll(game, cell, toll),
+    const fallen = region || retaking ? sumDead(region ? regionToll(game, cell, toll) : {},
         legion > 0 ? killSoldiers(game, toll * LEGION_SHARE) : {},
         patrols > 0 ? patrolToll(game, defence, power, true) : {})
-      : patrol ? patrolToll(game, defence, power, true) : killSoldiers(game, toll);
+      : killSoldiers(game, toll);
     const promoted = promoteVeterans(game);
     const captured = captureBrood(game);
     game.lastRaid = { won: true, power, defence, protein: reward.protein, food: reward.food,

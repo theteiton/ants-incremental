@@ -71,8 +71,8 @@ snap("07-first-flight.json", "7. Just flown once", "First flight taken, jelly un
 grantAutomation();
 until("256 again", () => pop() >= 256, 4 * 3600);
 snap("08-automation.json", "8. Second run with automation", "CRAFTED: the automation adaptations granted. 256 ants.");
-until("territory", () => levelIs("territory"), 6 * 3600);
-snap("09-territory-2500.json", "9. 2,500 ants: Territory map level", "Gate: the Territory level, its fights and the specialist castes.", () => levelIs("territory"));
+until("territory", () => pop() >= 2500, 6 * 3600);
+snap("09-territory-2500.json", "9. 2,500 ants, own ground being taken", "The army takes the regions round the nest by itself; the Territory follows.", () => levelIs("territory"));
 
 // ---- every adaptation owned (crafted): trials, then the bigger map levels
 grantAllLineage();
@@ -233,6 +233,25 @@ grantAllLineage();
   if (r.problems.length) throw new Error("region: " + r.problems[0]);
 }
 snap("23-before-the-neighbour.json", "23. One push from the neighbour's region", "CRAFTED lineage, then played. The next push, within a minute, takes ground beside a region nobody has seen yet.", () => V.foeStands(game) && !V.foeMet(game));
+
+// ---- a region round the nest has fallen, and the legions go for it within
+//      the minute
+const HG = await import("../js/homeground.js");
+reset();
+seed(12);
+grantAllLineage();
+{
+  const fallen = () => {
+    const h = game.hunt;
+    const down = h && h.cells && h.cells.filter(c => c.lost && !c.held && c.monster && HG.couldHold(game, c) &&
+      H.cellPower(game, c, R.monsterPower(game)) * 1.2 < HG.retakeForce(game));
+    return !!down && down.length > 0 && h.patrolTimer > 25;
+  };
+  const r = play(6 * 3600, { hand: true, stop: () => { train(); return fallen(); } });
+  if (!fallen()) throw new Error("no region ever fell that the colony could take back");
+  if (r.problems.length) throw new Error("fallen: " + r.problems[0]);
+}
+snap("24-ground-to-retake.json", "24. A region has fallen, the army is coming", "CRAFTED lineage, then played. Something stands on ground the colony held. Half the army and the Patrollers go for it within the minute.", () => game.hunt.cells.some(c => c.lost && !c.held && c.monster));
 
 // ---- winged queens: save 6 with three ready, two of them bound for one place
 reset();

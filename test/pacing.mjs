@@ -19,9 +19,12 @@ const TOLERANCE = 0.08;
 // Means across those five seeds, measured 31 August 2026. The older figures in
 // CLAUDE.md were single-seed and sat near the bottom of the range rather than
 // at the middle of it.
+// Moved 25 December 2026: the army takes the regions round the nest by itself,
+// and held ground feeds the colony, so an untouched colony grows faster from
+// about 500 ants on (1,000 ants idle: 63.8 -> 49.7 min, rallying 47.2 -> 41.0).
 const CANON = {
-  idle:     { 20: 1.2, 50: 3.1, 100: 7.1, 250: 22.5, 500: 40.6, 1000: 63.8, 2000: 92.0 },
-  rallying: { 20: 1.2, 50: 2.6, 100: 5.7, 250: 16.4, 500: 29.1, 1000: 47.2, 2000: 66.2 }
+  idle:     { 20: 1.2, 50: 3.1, 100: 7.1, 250: 22.5, 500: 36.3, 1000: 49.7, 2000: 70.0 },
+  rallying: { 20: 1.2, 50: 2.6, 100: 5.7, 250: 16.4, 500: 27.7, 1000: 41.0, 2000: 55.4 }
 };
 const MARKS = [20, 50, 100, 250, 500, 1000, 2000];
 

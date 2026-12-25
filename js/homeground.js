@@ -6,12 +6,12 @@
 // onto what is empty, and only when its own ground is won (hunt.js groundWon)
 // does it push into the Territory (territory.js). Nothing appears on ground the
 // colony holds. What walks in from outside meets the Guards posted there, the
-// workers, and the Patrollers of the whole colony (raids.js), and ground that
-// falls is taken back by the Patrollers on their own clock.
+// workers, half the army at home and every Patroller (raids.js), and the same
+// two legions take back ground that falls, on their own clock.
 //
 // Every number here is a first pick, not a settled one.
 
-import { combatPower, monsterPower, patrolLegion, regionDefence, resolveRaid } from "./raids.js";
+import { combatPower, defenceLegion, monsterPower, patrolLegion, regionDefence, resolveRaid } from "./raids.js";
 import { population, maxMarches } from "./ants.js";
 import { heightEdge } from "./terrain.js";
 import { cellPower, guardOf, canOccupyCell, groundWon, holdPressure, homeRegion, plainPower, marchesOut, marchReady,
@@ -22,7 +22,7 @@ export const PUSH_MARGIN = 1.25;       // it marches at a fight it wins with thi
 export const PUSH_SHARE = 0.5;         // at least this much of the army goes to a fight
 export const PUSH_MAX = 0.9;           // and never all of it
 export const PUSH_HOME_BY = 10;        // back this long before the next raid, seconds
-export const PATROL_SECONDS = 60;      // how often the Patrollers go for lost ground
+export const PATROL_SECONDS = 60;      // how often the legions go for lost ground
 
 export function lostRegions(game) {
   const h = game.hunt;
@@ -70,7 +70,8 @@ export function nextRegion(game) {
 }
 
 function push(game) {
-  if (marchesOut(game).length || !marchReady(game, maxMarches(game)) || !(population(game) > 0)) return null;
+  // a colony gone to ground sends nobody out on its own
+  if (game.hiding || marchesOut(game).length || !marchReady(game, maxMarches(game)) || !(population(game) > 0)) return null;
   const next = nextRegion(game);
   if (!next) return null;
   // home again before the next raid reaches the gate
@@ -88,19 +89,25 @@ export function settleColumn(game, cell, march, fight) {
   return fight;
 }
 
-// The Patrollers go for one lost region at a time, the weakest first, and only
-// at a fight they win. Ground nothing stands on is simply walked back onto.
+// What goes for lost ground: the defence legion and the Patrollers together.
+export function retakeForce(game) {
+  return defenceLegion(game) + patrolLegion(game);
+}
+
+// They go for one lost region at a time, the weakest first, and only at a fight
+// they win and ground they could keep. Ground nothing stands on is simply walked back onto.
 export function retake(game) {
-  const strength = patrolLegion(game);
+  const strength = retakeForce(game);
   if (!(strength > 0)) return null;
   let best = null;
   for (const cell of lostRegions(game)) {
     if (guardOf(game, cell) && !cell.monster) continue;      // a boss still shuts it
+    if (!couldHold(game, cell)) continue;
     const power = cell.monster ? strengthAt(game, cell) : 0;
     if (power < strength && (!best || power < best.power)) best = { cell, power };
   }
   if (!best) return null;
-  if (best.cell.monster) return resolveRaid(game, best.cell, "patrol");
+  if (best.cell.monster) return resolveRaid(game, best.cell, "retake");
   best.cell.held = true;
   best.cell.lost = false;
   return null;

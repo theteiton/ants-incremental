@@ -41,8 +41,8 @@
  },
  {
   "file": "09-territory-2500.json",
-  "name": "9. 2,500 ants: Territory map level",
-  "about": "Gate: the Territory level, its fights and the specialist castes."
+  "name": "9. 2,500 ants, own ground being taken",
+  "about": "The army takes the regions round the nest by itself; the Territory follows."
  },
  {
   "file": "10-trials-open.json",
@@ -108,6 +108,11 @@
   "file": "23-before-the-neighbour.json",
   "name": "23. One push from the neighbour's region",
   "about": "CRAFTED lineage, then played. The next push, within a minute, takes ground beside a region nobody has seen yet."
+ },
+ {
+  "file": "24-ground-to-retake.json",
+  "name": "24. A region has fallen, the army is coming",
+  "about": "CRAFTED lineage, then played. Something stands on ground the colony held. Half the army and the Patrollers go for it within the minute."
  },
  {
   "file": "22-winged-queens.json",

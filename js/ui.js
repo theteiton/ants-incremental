@@ -32,7 +32,7 @@ import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
 import { nests as nestList } from "./supercolony.js";
 import { buildSuper, renderSuper } from "./superpanel.js";
 import { combatPerCaste, combatPower, hunting, huntRate, inHiding, HIDING_LOSS_STREAK,
-  attackerPower, monsterPower, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
+  attackerPower, monsterPower, regionDefence, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
   currentMonster, monsterById, RAID_DIFFICULTIES, raidDifficulty,
   raidDifficultyUnlocked } from "./raids.js";
@@ -231,9 +231,10 @@ import { territoryOpen, territory, reachable, targetPower, offence, patrolDefenc
   territoryHuntMult, sprayCut, sortieWait, RIVAL_RAID_SECONDS, neighbours, touchesHome,
   BATTLE_SHOWN } from "./territory.js";
 import { foeMet } from "./rival.js";
+import { retakeForce } from "./homeground.js";
 import { renderRival, mountRival, foeLine, foeCellText, foeMapKey, foeAim } from "./rivalui.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower, guardOf, bossesLeft,
-  marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
+  marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS, groundWon, homeHeld,
   setGarrison, garrisonAvailable, garrisonedGuards, postedWorkers, marchShare, areaById, travelTime,
   canOccupyCell, dangerOf, DANGER, UNKNOWN, scouted, scoutReach, scoutsForRing } from "./hunt.js";
 import { heightEdge, heightWord, NEST_FRACTION } from "./terrain.js";
@@ -1286,7 +1287,10 @@ function renderTerritory(cells) {
   let hint;
   if (!cell) {
     const next = t.auto !== false ? nextTarget(game) : -1;
-    hint = t.auto === false
+    const own = homeHeld(game);
+    hint = !groundWon(game)
+      ? "The colony takes its own ground first. " + own.held + " of the " + own.of + " regions round the nest have been taken on the Doorstep; when all of them have, the army starts out here."
+      : t.auto === false
       ? "The colony is holding what it has. Tick the box to let it push outward again."
       : next < 0
         ? cells.some((c, i) => c.foe && reachable(game, i))
@@ -1310,6 +1314,7 @@ function renderTerritory(cells) {
         ? " Taking it needs " + fmt(targetPower(game, cell)) + (cut > 0 ? " after the Sprayers" : "") +
           "; the column has " + fmt(strength) + "."
         : " Out of reach: take a sector next to it first.";
+      if (!groundWon(game)) hint += " Nothing marches out here until the regions round the nest are taken.";
     }
   }
   setText(el("huntHint"), hint);
@@ -1348,6 +1353,14 @@ function renderHunt() {
   drawHuntMap();
   setHidden(el("dangerKey"), mapLevel !== 0);
   if (mapLevel > 0) { renderWorldInfo(); return; }
+  // the same switch as on the Territory: the army takes its own ground by itself
+  setHidden(el("territoryControls"), !territoryOpen(game));
+  setHidden(el("territoryPick"), true);
+  setHidden(el("territoryLog"), true);
+  const own = homeHeld(game);
+  setText(el("territoryTarget"), groundWon(game) ? ""
+    : own.held + " of the " + own.of + " regions round the nest have been taken. Next is the Territory.");
+  el("territoryAuto").checked = !territoryOpen(game) || territory(game).auto !== false;
   setHidden(el("huntHint"), false);
 
   const cell = huntPick >= 0 ? cellAt(game, huntPick) : null;
@@ -1369,21 +1382,22 @@ function renderHunt() {
       guardText(cell));
   }
   // Posting a Guard is the other half of the board. A held region answers its
-  // own door with the Guards and workers posted there, and if it falls they
-  // fall with it; the nest never stirs.
+  // own door with the Guards and workers posted there, half the army at home and
+  // every Patroller; if it falls, those posted there fall with it.
   const canGarrison = cell && cell.held && !cell.monster;
   const free = garrisonAvailable(game);
   setHidden(el("huntGarrison"), !canGarrison);
   if (canGarrison) {
+    const help = " Half the army at home and every Patroller come to help: " + fmt(regionDefence(game, cell)) + " in all.";
     const workers = postedWorkers(game);
     const crew = fmt(workers) + (workers === 1 ? " worker" : " workers") + " posted here";
     setText(el("huntGarrisonState"), cell.guard > 0
       ? cell.guard + (cell.guard === 1 ? " Guard" : " Guards") + " and " + crew +
-        " hold this region. If it falls, they all die with it."
+        " hold this region. If it falls, they all die with it." + help
       : free > 0
         ? "Only " + crew + ". If something takes it, they die with it. " + free + " Guard" +
-          (free === 1 ? "" : "s") + " free to post here."
-        : "Only " + crew + ". If something takes it, they die with it. No Guard is free: train one in Units.");
+          (free === 1 ? "" : "s") + " free to post here." + help
+        : "Only " + crew + ". If something takes it, they die with it. No Guard is free: train one in Units." + help);
     setHidden(el("huntPost"), free <= 0);
     setHidden(el("huntUnpost"), !cell.guard);
   }
@@ -1393,7 +1407,9 @@ function renderHunt() {
         ? (cell.nest ? "Held. Nest " + cell.nest + " lives here." : "Held. Nothing to fight here.")
         : guardOf(game, cell)
           ? "Empty ground, but " + (guardOf(game, cell).name || "the " + cellName(guardOf(game, cell))) + " guards it: it cannot be taken while the boss lives."
-          : "Empty ground — nothing holds it.")).trim()
+          : "Empty ground — nothing holds it.") +
+        (cell.lost && !cell.held ? " It was the colony's until it fell. Half the army at home and the Patrollers take it back once they are strong enough: together they are worth " +
+          fmt(retakeForce(game)) + "." : "")).trim()
     : (entranceClosed(game)
       ? "The entrance is closed, so nothing marches out. Open it in the Dig tab to send the army. "
       : "Point at a cell to choose where to send the army. ") + dangerSummary());
@@ -1781,8 +1797,8 @@ function renderSpecialists() {
   el("specialistBody").hidden = !open;
   if (!open) return false;
   el("specialistIntro").textContent =
-    "Territory jobs, trained from plain soldiers. Raiders and Sprayers lead each push and Raiders " +
-    "bring rival brood home; Patrollers hold taken ground. Too many Raiders leave the nest's own door weak.";
+    "Field jobs, trained from plain soldiers. Raiders and Sprayers lead each push and Raiders " +
+    "bring rival brood home; Patrollers hold taken ground on both maps and take back what falls. Too many Raiders leave the nest's own door weak.";
   const n = specialistAmount();
   for (const job of SPECIALISTS) {
     const ui = specialistRows[job.id];
@@ -1810,8 +1826,8 @@ function renderUnits() {
   if (!open) {
     el("unitsLocked").textContent =
       "Locked. Clear one level of Endless Siege on the Trials tab to open soldier grades." +
-      (jobs ? " The specialists below are another matter: they opened with the Territory."
-        : " The specialists open sooner, with the Territory on the map.");
+      (jobs ? " The specialists below are another matter: they opened with combat."
+        : " The specialists open sooner, with combat.");
     return;
   }
   el("unitsIntro").textContent =

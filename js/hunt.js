@@ -474,8 +474,10 @@ export function heldCells(game) {
 }
 
 // The colony's own regions: the first HOME.rings rings round the nest. They
-// come before anything further out, and once they have all been held, or a whole
-// circle has been taken, the way into the Territory is open for the run.
+// come before anything further out. A region counts once it has been held this
+// run, even if it falls again, and ground a living boss guards is the boss's
+// until it dies. With all of them taken, or a whole circle, the way into the
+// Territory is open for the run.
 export const HOME = { rings: 2 };
 
 export function homeRegion(cell) {
@@ -485,7 +487,8 @@ export function homeRegion(cell) {
 export function homeHeld(game) {
   const h = game.hunt;
   const own = h && h.cells ? h.cells.filter(homeRegion) : [];
-  return { held: own.filter(c => c.held && !c.monster).length, of: own.length };
+  for (const c of own) if (c.held && !c.monster) c.once = true;
+  return { held: own.filter(c => c.once).length, of: own.filter(c => c.once || !guardOf(game, c)).length };
 }
 
 export function groundWon(game) {
