@@ -707,6 +707,8 @@ function runAutomation() {
   const budget = Math.max(0, game.food - reserve);
   const n = affordableBatch(caste, casteStock(game, caste), budget, want, game);
   if (n > 0) layEggs(n, caste);
+  pressed.brood = game.eggs.length >= broodCapacity(game);
+  pressed.royal = queenBound();
 }
 
 export function setNextCaste(casteId) {
@@ -1307,6 +1309,12 @@ export const setWar = (index, on) => settled(forks.setWar(game, index, on));
 // costs less than EASY seconds of food.
 const EASY = 20;
 
+// What laying ran into on the tick before. Asked for only before laying, the
+// answer hung on how long a tick is: in one second the queen has new eggs ready
+// and some of the brood has hatched, so neither ever looked like the limit, and
+// a colony left to itself never got its royal chamber.
+const pressed = { brood: false, royal: false };
+
 export function buildNeededRooms() {
   autoRooms();
 }
@@ -1325,9 +1333,10 @@ function autoRooms() {
   // in the hills every storey uses up rock, so what the rest become is the
   // player's to say; only a full nest is dealt with for them
   if (onLand(game, "hills")) return;
-  if (game.eggs.length >= broodCapacity(game)) autoRaise("brood");
+  if (pressed.brood || game.eggs.length >= broodCapacity(game)) autoRaise("brood");
   // the queen is the limit when her eggs run out with room still free
-  if (queenBound()) autoRaise("royal");
+  if (pressed.royal || queenBound()) autoRaise("royal");
+  pressed.brood = pressed.royal = false;
   if (roomOpen(game, "workings") && diggers(game) > minePlaces(game)) autoRaise("workings");
   const easy = foodPerSecond(game) * EASY;
   // never in parts: that would eat the store the eggs are laid from

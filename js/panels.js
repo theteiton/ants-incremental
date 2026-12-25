@@ -37,7 +37,7 @@ import {
 } from "./game.js";
 import { spriteFor } from "./sprites.js";
 import { TENDED_GAIN, gardenBeds, tended } from "./humid.js";
-import { aphidFood, aphidPlaces, herdersAtWork, builderMult, digMining, miningDiggers, minePlaces } from "./dig.js";
+import { aphidFood, aphidPlaces, herdersAtWork, excavatorMult, digMining, miningDiggers, minePlaces } from "./dig.js";
 import { scoutReach } from "./hunt.js";
 
 // Runs to 10^63. The ladder used to stop at Qi and fall back to exponential
@@ -311,7 +311,7 @@ function casteEffectText(id) {
   const fight = combatPerCaste(game, id);
   const armed = held > 0 && fight > 0 ? " · " + fmt(held * fight) + " fighting strength" : "";
   if (id === "excavator") {
-    return held > 0 ? "buildings cost " + Math.round(100 * (1 - builderMult(game))) + "% less" + armed : "";
+    return held > 0 ? "they make buildings " + Math.round(100 * (1 - excavatorMult(game))) + "% cheaper" + armed : "";
   }
   if (id === "scout") {
     if (held <= 0) return "";

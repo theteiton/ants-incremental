@@ -6,7 +6,7 @@
 import { fmt, watch } from "./panels.js";
 import { broodCapacity, population, populationCap } from "./ants.js";
 import { buildRoom, queenBound, raiseUnique } from "./game.js";
-import { ROOMS, ROOM_KINDS, aphidFood, aphidPlaces, builderMult, hallPrice, digBarred, diggers, guardPosts, layRate, minePlaces, roomCost,
+import { ROOMS, ROOM_KINDS, aphidFood, aphidPlaces, excavatorMult, hallPrice, digBarred, diggers, guardPosts, layRate, minePlaces, roomCost,
   roomFits, roomOpen, roomPayable, byInstalments } from "./dig.js";
 import { buildingName } from "./buildings.js";
 import { AIR, levelOf, rooms, roomPays } from "./humid.js";
@@ -96,7 +96,7 @@ export function buildBuildings(list, render) {
     };
     watch(card, { title: ROOMS[kind].name, body: ROOMS[kind].text,
       note: () => "Every level costs twice the last one. Excavators make all buildings cheaper: they save " +
-        points(1 - builderMult(c.game || { ants: {} })) + " now.", warn: false });
+        points(1 - excavatorMult(c.game || { ants: {} })) + " now.", warn: false });
     list.appendChild(card);
     cards[kind] = c;
   }
@@ -194,7 +194,7 @@ export function renderHalls(game, box) {
     for (const part in c.rows) {
       const p = h.parts[part], row = c.rows[part], n = partLevel(game, id, part), top = n >= partTop(game, id);
       put(row.line, p.name + ", level " + n + (n ? ": " + p.say(p.each * n) : "") + ". " +
-        (top ? "Clear " + h.of + " at its next level for " + LEVELS_PER_CLEAR + " more." : "Next: " + p.say(p.each * (n + 1)) + "."));
+        (top ? "Clear " + h.of + " again for " + LEVELS_PER_CLEAR + " more levels." : "Next: " + p.say(p.each * (n + 1)) + "."));
       hide(row.button, top);
       if (top) continue;
       const cost = hallPrice(game, id, part);

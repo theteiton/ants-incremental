@@ -302,6 +302,8 @@ game.stats.bestTrial = { generic: { drought: 2, siege: 1, barren: 1, sealed: 1, 
 game.challenges = { generic: { drought: 2, siege: 1, barren: 1, sealed: 1, callow: 1 } };
 game.settings.ratios = { forager: 0, excavator: 3, digger: 15, nurse: 5, soldier: 8, herder: 3, gardener: 2 };
 until("half an hour", () => pop() >= 6000, 2 * 3600);
+// the automatic buying has put up all it could; this save is for doing it by hand
+game.dig.halls = {};
 game.food = Math.max(game.food, 5e9);
 for (const id of ["cistern", "bastion"]) G.raiseUnique(id);
 G.raiseUnique("cistern", "well");
