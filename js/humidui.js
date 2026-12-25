@@ -50,12 +50,13 @@ function dampWord(damp) {
   return damp + "% damp" + (damp <= 35 ? ", dry" : damp >= 78 ? ", wet" : "");
 }
 
+const top = kind => points(AIR[kind].base + AIR[kind].gain);
 const LIKES = {
-  gallery: "Dry spots keep the stores: up to " + points(AIR.gallery.gain) + " more food for each gallery.",
-  brood: "Brood likes it damp, " + AIR.brood.want.join(" to ") + "%: eggs develop up to " + points(AIR.brood.gain) + " faster for each room.",
-  royal: "The queen likes the middle, " + AIR.royal.want.join(" to ") + "%: every egg costs up to " + points(AIR.royal.gain) + " less for each chamber.",
-  garden: "Fungus likes it wet, " + AIR.garden.want[0] + "% and more: " + points(AIR.garden.base) + " to " + points(AIR.garden.base + AIR.garden.gain) + " more food for each garden. It makes the spots next to it damper.",
-  guard: "Damp does not matter to soldiers. The nearer the entrance, the better: " + points(AIR.guard.base) + " to " + points(AIR.guard.base + AIR.guard.gain) + " more strength."
+  gallery: "Likes it dry, " + AIR.gallery.want[1] + "% or less: up to " + top("gallery") + " more food from its stores.",
+  brood: "Likes it damp, " + AIR.brood.want.join(" to ") + "%: eggs develop up to " + top("brood") + " faster.",
+  royal: "Likes it in between, " + AIR.royal.want.join(" to ") + "%: eggs cost up to " + top("royal") + " less.",
+  garden: "Likes it wet, " + AIR.garden.want[0] + "% or more: " + top("garden") + " more food there, " + points(AIR.garden.base) + " in dry ground. It makes the spots next to it damper.",
+  guard: "Best near the entrance, at any damp: " + top("guard") + " more strength there, " + points(AIR.guard.base) + " far below."
 };
 
 const EFFECT = {
@@ -86,7 +87,7 @@ export function roomGain(game, kind) {
   }
   if (kind === "royal") {
     const rate = fmt(layRate(with1) * 60) + " eggs a minute, now " + fmt(layRate(game) * 60);
-    return queenBound() ? { more: true, text: rate } : { more: false, text: rate + ", but she is not what holds the colony back" };
+    return queenBound() ? { more: true, text: rate } : { more: false, text: "nothing the nest needs yet, because she still has eggs ready" };
   }
   return { more: true, text: "" };
 }
@@ -99,12 +100,26 @@ export function kindAir(game, kind) {
 
 // ------------------------------------------------------------- on the map
 
-// What is written on a spot, and how good it is: nestmap.js draws it.
+// What is written on a spot, and how good it is: nestmap.js draws it. Worked
+// out again only when the rooms, the rows or the choice change.
+let kept = { list: null, key: "", marks: [] };
+
 export function nestMarks(game) {
+  const list = rooms(game);
+  const key = [view.doing, view.kind, view.from, view.spot, openRows(game), digBarred(game) ? "-" : groundOf(game).join()].join("|");
+  if (kept.list !== list || kept.key !== key) {
+    const mark = markSpots(game);
+    kept = { list, key, marks: digBarred(game) ? [] : groundOf(game).map((x, spot) => mark(spot)) };
+  }
+  return spot => kept.marks[spot] || {};
+}
+
+function markSpots(game) {
   const building = view.doing === "build";
   const moving = view.doing === "move";
   const kind = moving ? (roomAt(game, view.from) || {}).k : view.kind;
   const pays = kind && AIR[kind].pays;
+  const best = building ? bestSpot(game, kind) : -1;
   return spot => {
     const mark = { chosen: spot === view.spot, from: moving && spot === view.from };
     if (!pays || !spotOpen(game, spot) || mark.from) return mark;
@@ -113,7 +128,7 @@ export function nestMarks(game) {
     const change = airChange(game, building ? withRoom(game, kind, spot) : withMove(game, view.from, spot))[pays];
     mark.text = signed(change);
     const fit = fitOf(kind, spot, dampAt(game, spot));
-    mark.tone = moving ? (change > 0.0005 ? "good" : change < -0.0005 ? "poor" : "fair") : fit >= 0.8 ? "good" : fit >= 1 / 3 ? "fair" : "poor";
+    mark.tone = moving ? (change > 0.0005 ? "good" : change < -0.0005 ? "poor" : "fair") : fit >= 0.8 || spot === best ? "good" : fit >= 1 / 3 ? "fair" : "poor";
     return mark;
   };
 }
@@ -186,7 +201,7 @@ function held(game) {
 }
 
 function buildAct(game, kind, spot, label) {
-  return { label: label + " · " + price(roomCost(game, kind)), off: game.food < roomCost(game, kind) || spacesFree(game) < 1,
+  return { label, off: game.food < roomCost(game, kind) || spacesFree(game) < 1,
     act: () => { if (buildRoom(kind, spot)) show(null, null, -1, -1); } };
 }
 
@@ -216,13 +231,12 @@ function card(game) {
       const best = bestSpot(game, kind);
       return { title: "Where should the " + name + " stand?",
         text: LIKES[kind] + " " + (best < 0 ? "Every spot is taken, so it would go into the outer nest and give the least."
-          : "Tap a free spot on the map. The best one now gives " +
-            changeText(airChange(game, withRoom(game, kind, best))) + ".") + held(game),
+          : "Tap a spot. Best now: " + where(best).toLowerCase() + ".") + " It costs " + price(roomCost(game, kind)) + "." + held(game),
         acts: [buildAct(game, kind, -1, free.length ? "Let the ants choose" : "Build it anyway"), CANCEL] };
     }
     return { title: ROOMS[kind].name + ", " + where(spot).toLowerCase() + ", " + dampWord(dampAt(game, spot)),
       text: "This gives " + changeText(airChange(game, withRoom(game, kind, spot))) + "." +
-        (gain.text ? " For the nest: " + gain.text + "." : "") + held(game),
+        (gain.text ? " For the nest: " + gain.text + "." : "") + " It costs " + price(roomCost(game, kind)) + "." + held(game),
       acts: [buildAct(game, kind, spot, "Build it here"), CANCEL] };
   }
   if (doing === "move") {
@@ -234,8 +248,8 @@ function card(game) {
     }
     const cost = moveCost(game, spot);
     return { title: (there ? "Change places with the " + lower(there.k) : "Move the " + lower(room.k) + " here") + "? " + where(spot) + ", " + dampWord(dampAt(game, spot)),
-      text: "Then: " + changeText(airChange(game, withMove(game, from, spot))) + ".",
-      acts: [{ label: (there ? "Swap them" : "Move it here") + " · " + price(cost), off: game.food < cost,
+      text: "Then: " + changeText(airChange(game, withMove(game, from, spot))) + ". It costs " + price(cost) + ".",
+      acts: [{ label: there ? "Swap them" : "Move it here", off: game.food < cost,
         act: () => { if (moveRoom(from, spot)) show(null, null, -1, spot); } }, CANCEL] };
   }
   if (spot < 0) return { title: "", text: summary(game), acts: [] };
@@ -253,8 +267,8 @@ function card(game) {
       metres(rowOpensAt(Math.floor(spot / COLS)) * LAYER_CM) + ".", acts: [{ label: "Close", act: () => show() }] };
   }
   return { title: where(spot) + ", " + dampWord(damp), text: "Free. Press a room to build it here." + held(game),
-    acts: PLACED.filter(k => roomOpen(game, k)).map(k => Object.assign(
-      buildAct(game, k, spot, ROOMS[k].name + ": " + changeText(airChange(game, withRoom(game, k, spot)))), { key: k })).concat([{ label: "Close", act: () => show() }]) };
+    acts: PLACED.filter(k => roomOpen(game, k)).map(k =>
+      buildAct(game, k, spot, ROOMS[k].name + ": " + changeText(airChange(game, withRoom(game, k, spot))) + " · " + price(roomCost(game, k)))).concat([{ label: "Close", act: () => show() }]) };
 }
 
 let acts = [];

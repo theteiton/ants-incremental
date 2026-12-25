@@ -1489,7 +1489,7 @@ body.map-open { overflow: hidden; }
 :root[data-screen="compact"] .nest-card.busy { bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
 .nest-card [hidden] { display: none; }
 .nest-acts { display: flex; flex-wrap: wrap; gap: 8px; }
-.nest-acts button { min-height: 40px; }
+.nest-acts button { min-height: 40px; padding: 8px 12px; font-size: 13px; text-align: left; }
 .fork-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .fork-way { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
 .fork-way button { margin-top: auto; align-self: flex-start; }

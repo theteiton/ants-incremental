@@ -13,6 +13,7 @@ import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
 import { MONSTERS, BANDS } from "./bestiary.js";
 import { digUnlocked, closeResearchReady } from "./dig.js";
 import { QUEENS, foundingQueens, queensFrom, queensGrowing, queensReady } from "./alates.js";
+import { dampAt, fitOf } from "./humid.js";
 import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
 import { foe } from "./rival.js";
 
@@ -413,7 +414,7 @@ export const LIBRARY = [
     known: game => digUnlocked(game),
     short: "The colony's buildings. Each room answers one need, and the Dig tab marks the one holding the colony back.",
     done: game => { const d = game.dig || {}; return ["gallery", "brood", "royal", "workings", "garden", "guard"].some(k => (d[k] || 0) > 0); },
-    full: "Gallery: how many ants the nest holds, doubled by each one. Brood room: how many eggs develop at once, doubled by each one. Royal chamber: how fast the queen lays, doubled by each one. Working face: how many can mine at once. Fungus garden, from 50 cm down: +10% to all food each. Guard chamber, once attacks begin: +10% fighting strength each. Each room costs more than the last of its kind. Nest Memory builds the ones that are holding the colony back. Where nothing can be dug — Sealed Nest, a column on the march — no room limits apply." },
+    full: "Gallery: how many ants the nest holds, doubled by each one. Brood room: how many eggs develop at once, doubled by each one. Royal chamber: how fast the queen lays, doubled by each one. Working face: how many can mine at once. Fungus garden, from 50 cm down: +6 to 18% to all food each. Guard chamber, once attacks begin: +6 to 18% fighting strength each. Each room costs more than the last of its kind. All but the working faces stand on a spot of the nest map, and you choose which. Nest Memory builds the ones that are holding the colony back, on the first spot from the top that suits them at all. Where nothing can be dug — Sealed Nest, a column on the march — no room limits apply." },
 
   { id: "laying", group: "dig", term: "The queen's laying",
     known: game => !!game.wingsShed,
@@ -433,11 +434,17 @@ export const LIBRARY = [
     done: game => !!(game.dig && game.dig.deep && (game.dig.deep.places || []).length),
     full: "The two ways are always of different kinds. The wet way ends at an underground stream, where ants with no place fish for protein and every fungus garden pays more, or at a root hall, where foragers tend aphids whether the entrance is open or closed. The old way ends at an abandoned nest, to move into or strip, or at old workings with places to mine. The dark way ends at a cavern held by something that never comes up, or at termite galleries, a war that turns soldiers into Majors and costs some of them. Enough scouts tell which place waits at the end. A fork waits as long as it has to: the diggers go on mining and loosen rock meanwhile, up to half of the way." },
 
+  { id: "damp", group: "dig", term: "Damp ground",
+    known: game => digUnlocked(game),
+    short: "Every spot in the ground has its own damp, and every kind of room likes a different one.",
+    done: game => (game.dig.rooms || []).some(r => r.s >= 0 && fitOf(r.k, r.s, dampAt(game, r.s)) >= 1),
+    full: "A room does its work wherever it stands; the right spot adds to it. Galleries like it dry, where their stores keep: up to 4% more food each. Brood rooms like it damp, 55 to 75%: eggs develop up to 8% faster. The queen likes it in between, 40 to 56%: every egg costs up to 3% less. Fungus gardens like it wet, 78% or more: 18% more food there against 6% in dry ground. Guard chambers only want to be near the entrance. A garden makes the spots beside, above and below it damper, a gallery drier. The ground is new for every colony: damper with depth as a rule, but with wet veins, dry pockets and stone. A new row opens every 20 cm, down to 2 m, and the next one can always be read before it is reached. A room can be moved, or change places with another, for 20 seconds of the colony's food." },
+
   { id: "nestmap", group: "dig", term: "The nest map",
     known: game => digUnlocked(game),
     short: "The picture at the top of the Dig tab: the nest from the side, with the shaft, the rooms built and ants at work.",
     done: game => ((game.dig && game.dig.depth) || 0) > 0,
-    full: "The dots are a picture of the colony, not a count. Diggers shuffle along the working faces at the bottom; foragers walk up the shaft and out over the grass while the entrance is open, and stay in the galleries or mine while it is closed; nurses stay with the brood, the queen in her chamber, soldiers by the door. The shaft grows as it is dug, and each room appears once one is built. Below 2 m it shows the last ways dug, the places they ended at, and a short stub for each way left alone." },
+    full: "The dots are a picture of the colony, not a count. Diggers shuffle along the working faces at the bottom; foragers walk up the shaft and out over the grass while the entrance is open, and stay in the galleries or mine while it is closed; nurses stay with the brood, the queen in her chamber, soldiers by the door. The blue in each spot stands as high as the spot is damp. Tap a spot to build there or to move what stands on it. Below 2 m it shows the last ways dug, the places they ended at, and a short stub for each way left alone." },
 
   { id: "tier", group: "trials", term: "Tier and level",
     known: () => true,

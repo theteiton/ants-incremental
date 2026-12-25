@@ -302,7 +302,7 @@ function overallFoodFormula(game) {
     ]),
     prestigeFoodMultiplier(game) > 1 &&
       row("lineage", "×" + f(prestigeFoodMultiplier(game)), lineageFoodRows(game)),
-    digFoodMult(game) > 1 && row("fungus, wild and in gardens", "×" + f(digFoodMult(game))),
+    digFoodMult(game) > 1 && row("fungus, gardens and dry stores", "×" + f(digFoodMult(game))),
     eventFoodMult(game) !== 1 && row("what came to the entrance", "×" + f(eventFoodMult(game))),
     hidingPenalty(game) < 1 && row("hiding", "×" + f(hidingPenalty(game))),
     challengeDebuff(game) < 1 &&
