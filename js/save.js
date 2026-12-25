@@ -259,6 +259,7 @@ export function applySave(game, fresh, data) {
     const d = JSON.parse(JSON.stringify(fresh.dig));
     delete d.gallery;
     delete d.brood;
+    delete d.lv;
     return d;
   };
   game.dig = data.dig && typeof data.dig === "object" ? data.dig : surface();

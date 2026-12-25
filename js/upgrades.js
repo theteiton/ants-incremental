@@ -1,15 +1,15 @@
 import {
   achievementFoodBonus,
   ACHIEVEMENT_FOOD_RATE,
-  BASE_BROOD_SLOTS,
   bigForagerOutput,
-  BASE_POPULATION_CAP,
   baseFood,
   NANITIC_BROOD_SLOTS,
   NANITIC_HALFLIFE,
   broodCapacity,
   naniticLifespan,
-  CAP_PER_EXCAVATOR,
+  galleryMult,
+  housedGuards,
+  hatchRate,
   CASTES,
   casteFlatBonus,
   casteFoodPerSecond,
@@ -28,7 +28,7 @@ import {
   populationCap,
   rallyActive,
   RALLY_MULT,
-  slotsPerNurse,
+  nurseSpeed,
   UPGRADES,
   wingYield,
   WING_FOOD,
@@ -72,7 +72,6 @@ import {
   prestigeUpgradeOwned,
   prestigeBaseCap,
   prestigeBroodSlots,
-  prestigeExcavatorCap,
   prestigeFoodMultiplier,
   prestigeNaniticMult,
   prestigeSoldierMult
@@ -83,7 +82,7 @@ import { fmt, setText, fmtFactor, watch } from "./panels.js";
 import { renderInstincts } from "./achievements.js";
 import { rootFood, rootWorkers } from "./forks.js";
 import { queenBroodMult } from "./alates.js";
-import { diggers, digMining, digFoodMult, entranceClosed, surfaceMult } from "./dig.js";
+import { roomBroodCap, roomPopCap, diggers, digMining, digFoodMult, entranceClosed, surfaceMult } from "./dig.js";
 import { eventFoodMult } from "./events.js";
 
 function setHidden(node, hide) { if (node && node.hidden !== !!hide) node.hidden = !!hide; }
@@ -326,21 +325,19 @@ function foodFormula(game, caste) {
 }
 
 function capFormula(game) {
-  const base = BASE_POPULATION_CAP + prestigeBaseCap(game);
-  const per = CAP_PER_EXCAVATOR + effectTotal(game, "excavatorCap") + prestigeExcavatorCap(game);
   return formula(fmt(populationCap(game)), [
-    row("base", fmt(base)),
-    row("+ per excavator", f(per)),
-    row("× excavators", fmt(game.ants.excavator))
+    row("gallery, level " + fmt((game.dig && game.dig.gallery) || 0), fmt(roomPopCap(game))),
+    galleryMult(game) !== 1 && row("× wider tunnels", "×" + f(galleryMult(game))),
+    prestigeBaseCap(game) > 0 && row("+ lineage", fmt(prestigeBaseCap(game))),
+    housedGuards(game) > 0 && row("+ housed soldiers", fmt(housedGuards(game)))
   ]);
 }
 
 function broodFormula(game) {
-  const base = BASE_BROOD_SLOTS + effectTotal(game, "broodSlots") + prestigeBroodSlots(game);
+  const more = effectTotal(game, "broodSlots") + prestigeBroodSlots(game);
   return formula(fmt(broodCapacity(game)), [
-    row("base", fmt(base)),
-    row("+ per nurse", f(slotsPerNurse(game))),
-    row("× nurses", fmt(game.ants.nurse)),
+    row("brood room, level " + fmt((game.dig && game.dig.brood) || 0), fmt(roomBroodCap(game))),
+    more > 0 && row("+ upgrades and lineage", fmt(more)),
     game.ants.nanitic > 0 && row("+ founders", fmt(game.ants.nanitic) +
       " × " + f(slotsPerNanitic(game))),
     queenBroodMult(game) < 1 && row("× winged queens growing", "×" + f(queenBroodMult(game)))
@@ -453,12 +450,10 @@ function formulaLines(upgrade, probe) {
         " → " + f(globalUpgradeMultiplier(probe))
     ];
   }
-  if (type === "excavatorCap") {
+  if (type === "galleryRoom") {
     return [
       formulaText(capFormula(game)),
-      "adds " + f(step.add) + " to per excavator — " +
-        f(CAP_PER_EXCAVATOR + effectTotal(game, "excavatorCap")) + " → " +
-        f(CAP_PER_EXCAVATOR + effectTotal(probe, "excavatorCap"))
+      "widens the galleries by " + f(100 * step.add) + "% — ×" + f(galleryMult(game)) + " → ×" + f(galleryMult(probe))
     ];
   }
   if (type === "naniticSlots") {
@@ -468,19 +463,16 @@ function formulaLines(upgrade, probe) {
         f(slotsPerNanitic(game)) + " → " + f(slotsPerNanitic(probe))
     ];
   }
-  if (type === "nurseSlots") {
+  if (type === "nurseSpeed") {
     return [
-      formulaText(broodFormula(game)),
-      "adds " + f(step.add) + " to per nurse — " + f(slotsPerNurse(game)) +
-        " → " + f(slotsPerNurse(probe))
+      "nurses hurry the brood by ×" + f(nurseSpeed(game)) + " → ×" + f(nurseSpeed(probe))
     ];
   }
   if (type === "broodSlots") {
     return [
       formulaText(broodFormula(game)),
       "adds " + f(step.add) + " to the base — " +
-        (BASE_BROOD_SLOTS + effectTotal(game, "broodSlots")) + " → " +
-        (BASE_BROOD_SLOTS + effectTotal(probe, "broodSlots"))
+        effectTotal(game, "broodSlots") + " → " + effectTotal(probe, "broodSlots")
     ];
   }
   if (type === "soldierPower") {
@@ -595,7 +587,8 @@ function ownedEffect(upgrade) {
   const without = withoutLine(upgrade);
   const type = upgrade.effect.type;
   const f = (a, b) => fmt(b) + " against " + fmt(a) + " without it";
-  if (type === "excavatorCap") {
+  if (type === "nurseSpeed") return "Eggs develop at ×" + f(hatchRate(without), hatchRate(game));
+  if (type === "galleryRoom") {
     return "Cap " + f(populationCap(without), populationCap(game));
   }
   if (type === "soldierPower" || type === "combatForager" ||
@@ -606,7 +599,7 @@ function ownedEffect(upgrade) {
     const power = monsterPower(game);
     return "Raid protein " + f(raidRewards(without, power).protein, raidRewards(game, power).protein);
   }
-  if (type === "broodSlots" || type === "nurseSlots" || type === "naniticSlots") {
+  if (type === "broodSlots" || type === "naniticSlots") {
     return "Brood " + f(broodCapacity(without), broodCapacity(game)) + " eggs at once";
   }
   const now = foodPerSecond(game);
@@ -621,7 +614,11 @@ function ownedEffect(upgrade) {
 function previewUpgrade(upgrade) {
   const probe = probeWith(upgrade);
   const type = upgrade.effect.type;
-  if (type === "excavatorCap") {
+  if (type === "nurseSpeed") {
+    return game.ants.nurse === 0 ? "Needs nurses to matter"
+      : "Every egg " + fmtFactor(hatchRate(probe) / hatchRate(game)) + " times as fast";
+  }
+  if (type === "galleryRoom") {
     return "Cap " + fmt(populationCap(game)) + " to " + fmt(populationCap(probe));
   }
   if (type === "soldierPower" || type === "combatForager" ||
@@ -639,8 +636,7 @@ function previewUpgrade(upgrade) {
     return "Brood " + broodCapacity(game) + " to " + broodCapacity(probe) + " eggs at once" +
       (isFinite(left) ? " — for the " + fmtTimeShort(left) + " the founders have left" : "");
   }
-  if (type === "broodSlots" || type === "nurseSlots") {
-    if (type === "nurseSlots" && game.ants.nurse === 0) return "Needs nurses to matter";
+  if (type === "broodSlots") {
     return "Brood " + broodCapacity(game) + " to " + broodCapacity(probe) + " eggs at once";
   }
   if (type === "casteFood" || type === "casteFlat" || type === "casteMult") {

@@ -328,7 +328,7 @@ export const CHALLENGES = [
     open: true,
     kind: "sealed",
     flavour: "The soil sets like stone. However many diggers she raises, the chambers do not widen.",
-    debuff: "Excavators raise no population cap at all, and the base nest is smaller with every attempt.",
+    debuff: "Nothing can be built, and the bare nest is smaller with every attempt.",
     // it denies you room, so it gives room back
     target: { kind: "runFood" },
     mastery: { type: "cap", step: 2, name: "Hollowed Earth",
@@ -341,7 +341,7 @@ export const CHALLENGES = [
     open: true,
     kind: "barren",
     flavour: "The chambers stay cold. Nurses tend them and nothing develops any faster for it.",
-    debuff: "Nurses add no brood slots at all, and every egg develops more slowly with each attempt.",
+    debuff: "Nurses hurry nothing, and every egg develops more slowly with each attempt.",
     // it denies you throughput, so it gives throughput back
     mastery: { type: "brood", step: 2, name: "Warm Chambers",
       desc: "What the colony learned from the cold. Every level of it doubles the brood, for good." },
@@ -427,7 +427,7 @@ export const CHALLENGES = [
     id: "sp_eciton", name: "The Halted Column", open: true, kind: "species",
     species: "eciton", matriline: true,
     flavour: "The column cannot move. A colony that is its own nest and has stopped walking is a colony with no nest at all.",
-    debuff: "The column holds a fraction of what it should, and less with every attempt. Excavators still dig nothing, and what hunts it comes as often as ever.",
+    debuff: "The column holds a fraction of what it should, and less with every attempt. Nothing can be built, and what hunts it comes as often as ever.",
     // it cannot grow, so it is asked to do what an army does
     target: { kind: "raids" },
     mastery: { type: "column", step: 1.5, name: "Statary Phase",

@@ -16,7 +16,7 @@
 import { population } from "./ants.js";
 import { deepHeight, deepShown, drawDeep } from "./forksui.js";
 import { LAYER_CM, digBarred, entranceClosed, miningDiggers, miningWorkers } from "./dig.js";
-import { COLS, ROWS, dampAt, groundOf, openRows, roomAt, spotOpen } from "./humid.js";
+import { COLS, ROWS, dampAt, groundOf, levelOf, openRows, roomAt, spotOpen } from "./humid.js";
 
 const SKY = "#cfe0e6";
 const GRASS = "#6f9a4a";
@@ -139,7 +139,7 @@ function drawSpots(ctx, game, L, k, marks, layer) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const mid = b.x + b.w / 2;
-    const top = room ? ON_MAP[room.k][0] : mark.text ? mark.text : "";
+    const top = room ? ON_MAP[room.k][0] + " " + levelOf(game, room.k) : mark.text ? mark.text : "";
     const low = room && mark.text ? mark.text : damp + "%";
     ctx.font = (top ? "600 " : "") + text + "px sans-serif";
     ctx.fillStyle = !room && mark.tone ? TONES[mark.tone] : LABEL;
@@ -156,7 +156,7 @@ function drawSpots(ctx, game, L, k, marks, layer) {
 export function drawNest(ctx, game, w, h, now, k, marks) {
   const S = nestShape(game, w / k);
   const L = { top: S.sky * k, cx: Math.round(w / 2), bottom: S.bottom * k, rows: digBarred(game) ? 0 : S.rows,
-    faceW: Math.min(w * 0.36, w * (0.1 + 0.03 * Math.min(8, (game.dig && game.dig.workings) || 0))),
+    faceW: Math.min(w * 0.36, w * (0.1 + 0.012 * Math.min(20, (game.dig && game.dig.workings) || 0))),
     rect(s) { const r = S.rect(s); return { x: r.x * k, y: r.y * k, w: r.w * k, h: r.h * k }; } };
   const closed = entranceClosed(game);
   const shaftW = Math.max(6, Math.round(9 * k + w * 0.008));

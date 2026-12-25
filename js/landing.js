@@ -26,13 +26,14 @@
 // A leaf: it imports only terrain.js and worldmap.js, because ants.js, dig.js
 // and hunt.js all read it. What it needs from them is handed to landTick.
 
+import { spacesTaken } from "./buildings.js";
 import { landRng, newLandSeed } from "./terrain.js";
 import { startRegion } from "./worldmap.js";
 
 // exported so the balance sims can try other values
 export const RIVER = { first: 240, calm: 420, rising: 90, flood: 45, silt: 165,
   hatch: 1.3, bank: 2, brood: 0.25, ants: 0.06, wet: 180, haul: 0.1 };
-export const HILLS = { spaces: 3, layersPerSpace: 1, work: 5, cost: 0.5, mine: 2.5,
+export const HILLS = { spaces: 5, layersPerSpace: 1, work: 5, cost: 0.5, mine: 2.5,
   finds: 2, excavator: 0.2 };
 export const FARM = { every: 1200, warn: 120, ground: 2, spawn: 0.4, column: 1 / 3 };
 
@@ -200,8 +201,8 @@ function riverTick(game, L, dt, env, events) {
 
 const ROOM_KEYS = ["gallery", "brood", "royal", "workings", "garden", "guard"];
 
-// How many rooms the rock has space for, and how many are cut. Infinity
-// everywhere else.
+// How many storeys the rock has space for, and how many are cut: a building
+// takes one more with every third level (buildings.js). Infinity everywhere else.
 export function roomSpaces(game) {
   if (!onLand(game, "hills")) return Infinity;
   const depth = (game.dig && game.dig.depth) || 0;
@@ -210,7 +211,7 @@ export function roomSpaces(game) {
 
 export function roomsCut(game) {
   const d = game.dig || {};
-  return ROOM_KEYS.reduce((n, k) => n + (d[k] || 0), 0);
+  return ROOM_KEYS.reduce((n, k) => n + spacesTaken(d[k] || 0), 0);
 }
 
 export function spacesFree(game) {

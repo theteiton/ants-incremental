@@ -10,14 +10,15 @@
 //   gallery  dry        its stores keep: a little more food
 //   brood    damp       eggs develop faster
 //   royal    in between every egg costs less food
-//   garden   wet        5% more food in the wrong air, 15% in the right one
-//   guard    by the door, whatever the damp: 5% strength far below, 15% at the top
+//   garden   wet        2% more food a level in the wrong air, 7% in the right one
+//   guard    by the door, whatever the damp: 3% strength a level far below, 9% at the top
 // Humidity is only ever a property of a place. Nothing is stored or spent.
 //
 // Rooms change the air next to them: a garden makes the spots beside, above and
 // below it damper, a gallery drier.
 //
-// A room is { k: kind, s: spot }, in game.dig.rooms, per run and per nest; s is
+// There is one of each building and game.dig[kind] is its level. Where it stands
+// is { k: kind, s: spot }, in game.dig.rooms, per run and per nest; s is
 // -1 for one with no place (every open spot was taken), which stands in the
 // outer nest, works as before and gains nothing from the air. `o` marks a room
 // a save had before the map: it never pays less than it did then. The array is
@@ -35,18 +36,20 @@ const FIRST_ROWS = 2;
 
 // `want` is the damp a room likes, `fade` how far outside it the gain is gone.
 // exported so the balance sims can try other values
+// `base` and `gain` are for ONE level of the building; every level adds the same.
 export const AIR = {
-  gallery: { want: [0, 35], fade: 22, pays: "food", base: 0, gain: 0.025 },
-  brood: { want: [55, 75], fade: 18, pays: "hatch", base: 0, gain: 0.06 },
-  royal: { want: [40, 56], fade: 16, pays: "egg", base: 0, gain: 0.02 },
-  garden: { want: [78, 100], fade: 28, pays: "food", base: 0.05, gain: 0.1 },
-  guard: { rows: [1, 7], pays: "strength", base: 0.05, gain: 0.1 }
+  gallery: { want: [0, 35], fade: 22, pays: "food", base: 0, gain: 0.008 },
+  brood: { want: [55, 75], fade: 18, pays: "hatch", base: 0, gain: 0.02 },
+  royal: { want: [40, 56], fade: 16, pays: "egg", base: 0, gain: 0.007 },
+  garden: { want: [78, 100], fade: 28, pays: "food", base: 0.02, gain: 0.05 },
+  guard: { rows: [1, 7], pays: "strength", base: 0.03, gain: 0.06 }
 };
 export const PLACED = Object.keys(AIR);
 export const BREATH = { garden: 12, gallery: -8 };
 const EGG_LEAST = 0.6;
-// what every garden and guard chamber paid before rooms had a place
-const OLD_PAY = 0.1;
+// what a garden or guard chamber from before the map paid, for each of the two
+// levels it became
+const OLD_PAY = 0.05;
 // the least a spot must suit a room for the colony to take it by itself
 const FAIR = 1 / 3;
 // how much each kind of gain counts when the colony picks a spot by itself
@@ -165,7 +168,17 @@ export function fitOf(kind, spot, damp) {
 function payOf(game, r, list) {
   const air = AIR[r.k];
   const fit = r.s < 0 ? 0 : fitOf(r.k, r.s, air.rows ? 0 : dampAt(game, r.s, list));
-  return Math.max(air.base + air.gain * fit, r.o && air.base > 0 ? OLD_PAY : 0);
+  return Math.max(air.base + air.gain * fit, r.o && air.base > 0 ? OLD_PAY : 0) * levelOf(game, r.k);
+}
+
+export function levelOf(game, kind) {
+  return Math.floor((game.dig && game.dig[kind]) || 0);
+}
+
+// what one more level of a building adds where it stands
+export function levelPays(game, r) {
+  const n = levelOf(game, r.k);
+  return n > 0 ? payOf(game, r, rooms(game)) / n : 0;
 }
 
 // what one standing room gives from where it stands
@@ -183,18 +196,16 @@ const sums = new WeakMap();
 function air(game) {
   const list = rooms(game);
   if (!list.length) return NONE;
+  const levels = PLACED.reduce((n, k) => n * 101 + levelOf(game, k), 0);
   let kept = sums.get(list);
-  if (!kept) sums.set(list, kept = tally(game, list));
-  return kept;
+  if (!kept || kept.levels !== levels) sums.set(list, kept = { levels, sum: tally(game, list) });
+  return kept.sum;
 }
 
-// rooms that were counted but never given a line in the list pay the least
+// a building that never got a line in the list pays the least
 function unlisted(game, kind) {
-  const n = (game.dig && game.dig[kind]) || 0;
-  if (!n) return 0;
-  let listed = 0;
-  for (const r of rooms(game)) if (r.k === kind) listed++;
-  return Math.max(0, n - listed) * AIR[kind].base;
+  const n = levelOf(game, kind);
+  return !n || rooms(game).some(r => r.k === kind) ? 0 : n * AIR[kind].base;
 }
 
 export function airFood(game) { return air(game).food + unlisted(game, "garden"); }
@@ -212,6 +223,11 @@ export function airChange(game, list) {
   const out = {};
   for (const key in now) out[key] = then[key] - now[key];
   return out;
+}
+
+// a building not begun yet is counted at its first level
+export function begun(game, kind) {
+  return levelOf(game, kind) > 0 ? game : Object.assign({}, game, { dig: Object.assign({}, game.dig, { [kind]: 1 }) });
 }
 
 export function withRoom(game, kind, spot) {
@@ -235,8 +251,9 @@ function worthOf(change) {
 export function bestSpot(game, kind) {
   let best = -1;
   let most = -Infinity;
+  const then = begun(game, kind);
   for (const s of freeSpots(game)) {
-    const worth = worthOf(airChange(game, withRoom(game, kind, s)));
+    const worth = worthOf(airChange(then, withRoom(game, kind, s)));
     if (worth > most + 1e-9) { best = s; most = worth; }
   }
   return best;
@@ -264,12 +281,14 @@ export function settleRooms(game) {
   if (old) d.rooms = [];
   for (const kind of SETTLE_ORDER) {
     const have = rooms(game).filter(r => r.k === kind).length;
-    const want = Math.floor(d[kind] || 0);
+    const want = levelOf(game, kind) > 0 ? 1 : 0;
     if (have > want) {
-      let over = have - want;
-      d.rooms = rooms(game).slice().reverse().filter(r => r.k !== kind || over-- <= 0).reverse();
+      // copies from before levels: the one with the best ground stays
+      let keep = null;
+      if (want) for (const r of rooms(game)) if (r.k === kind && (!keep || payOf(game, r, rooms(game)) > payOf(game, keep, rooms(game)))) keep = r;
+      d.rooms = rooms(game).filter(r => r.k !== kind || r === keep);
     }
-    for (let n = have; n < Math.min(want, 200); n++) d.rooms = rooms(game).concat([old ? { k: kind, s: -1, o: 1 } : { k: kind, s: -1 }]);
+    for (let n = have; n < want; n++) d.rooms = rooms(game).concat([old ? { k: kind, s: -1, o: 1 } : { k: kind, s: -1 }]);
     let guard = 0;
     while (guard++ < 200) {
       const at = rooms(game).findIndex(r => r.k === kind && r.s < 0);

@@ -1,7 +1,6 @@
 import {
   bigForagerOutput,
   upgradeCurrency,
-  broodCapacity,
   CASTES,
   casteCount,
   casteFoodPerSecond,
@@ -13,10 +12,10 @@ import {
   layableCastes,
   naniticLifespan,
   slotsPerNanitic,
-  slotsPerNurse,
+  nurseSpeed,
+  nurseThrift,
   NANITIC_BROOD_SLOTS,
   population,
-  populationCap,
   UPGRADES,
   upgradeOwned,
   upgradeUnlocked, bigForagerRoster} from "./ants.js";
@@ -38,7 +37,7 @@ import {
   setSetting
 } from "./game.js";
 import { spriteFor } from "./sprites.js";
-import { digMining, miningDiggers, minePlaces } from "./dig.js";
+import { builderMult, digMining, miningDiggers, minePlaces } from "./dig.js";
 import { scoutReach } from "./hunt.js";
 
 // Runs to 10^63. The ladder used to stop at Qi and fall back to exponential
@@ -312,8 +311,7 @@ function casteEffectText(id) {
   const fight = combatPerCaste(game, id);
   const armed = held > 0 && fight > 0 ? " · " + fmt(held * fight) + " fighting strength" : "";
   if (id === "excavator") {
-    const per = held > 0 ? (populationCap(game) - 30) / held : 0;
-    return held > 0 ? "+" + fmt(per * held) + " cap (" + fmt(per) + " each)" + armed : "";
+    return held > 0 ? "buildings cost " + Math.round(100 * (1 - builderMult(game))) + "% less" + armed : "";
   }
   if (id === "scout") {
     if (held <= 0) return "";
@@ -332,12 +330,9 @@ function casteEffectText(id) {
       fmt(held * slotsPerNanitic(game)) + " brood slots";
   }
   if (id === "nurse") {
-    // only what the nurses themselves add -- the base, the upgrades, the
-    // lineage and the founders all feed broodCapacity too, and reading the
-    // total here credited nurses with the nanitics' slots
     return held > 0
-      ? "+" + fmt(slotsPerNurse(game) * held) + " brood slots (" +
-        broodCapacity(game) + " tended at once)" + armed
+      ? "eggs develop " + Math.round(100 * (nurseSpeed(game) - 1)) + "% faster and cost " +
+        Math.round(100 * (1 - nurseThrift(game))) + "% less" + armed
       : "";
   }
   if (rankOf(id)) {
@@ -464,13 +459,8 @@ function updateExileDialog() {
   input.value = String(amount);
 
   el("exileTitle").textContent = "Exile " + CASTES[exileCaste].name;
-  const capNow = populationCap(game);
-  const capAfter = exileCaste === "excavator" && game.ants.excavator > 0
-    ? capNow - amount * ((capNow - 30) / game.ants.excavator)
-    : capNow;
   el("exileDetail").textContent =
     "Send " + fmt(amount) + " of " + fmt(game.ants[exileCaste]) + " away. They leave for good and refund nothing." +
-    (capAfter !== capNow ? " Population cap " + fmt(capNow) + " to " + fmt(capAfter) + "." : "") +
     " The next " + CASTES[exileCaste].name.toLowerCase() + " egg gets cheaper.";
   el("exileConfirm").disabled = amount <= 0;
 }

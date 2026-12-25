@@ -11,12 +11,12 @@
 // stand; the only writes go through game.js.
 
 import { fmt } from "./panels.js";
-import { broodCapacity, populationCap } from "./ants.js";
-import { buildRoom, moveRoom, queenBound } from "./game.js";
-import { LAYER_CM, ROOMS, digBarred, layRate, moveCost, roomCost, roomOpen } from "./dig.js";
-import { spacesFree } from "./landing.js";
-import { AIR, COLS, PLACED, airChange, airEgg, airFood, airHatch, airStrength, bestSpot, dampAt, fitOf,
-  groundOf, openRows, outerRooms, roomAt, roomPays, rooms, rowOpensAt, spotOpen, withMove, withRoom } from "./humid.js";
+import { buildRoom, moveRoom } from "./game.js";
+import { costLine, doesNow, raised } from "./buildui.js";
+import { LAYER_CM, ROOMS, digBarred, moveCost, roomCost, roomFits, roomOpen, roomPayable } from "./dig.js";
+import { buildingName } from "./buildings.js";
+import { AIR, COLS, PLACED, airChange, airEgg, airFood, airHatch, airStrength, begun, bestSpot, dampAt, fitOf,
+  groundOf, levelOf, levelPays, openRows, outerRooms, roomAt, roomPays, rooms, rowOpensAt, spotOpen, withMove, withRoom } from "./humid.js";
 import { nestShape } from "./nestmap.js";
 
 const node = id => document.getElementById(id);
@@ -52,11 +52,11 @@ function dampWord(damp) {
 
 const top = kind => points(AIR[kind].base + AIR[kind].gain);
 const LIKES = {
-  gallery: "Likes it dry, " + AIR.gallery.want[1] + "% or less: up to " + top("gallery") + " more food from its stores.",
-  brood: "Likes it damp, " + AIR.brood.want.join(" to ") + "%: eggs develop up to " + top("brood") + " faster.",
-  royal: "Likes it in between, " + AIR.royal.want.join(" to ") + "%: eggs cost up to " + top("royal") + " less.",
-  garden: "Likes it wet, " + AIR.garden.want[0] + "% or more: " + top("garden") + " more food there, " + points(AIR.garden.base) + " in dry ground. It makes the spots next to it damper.",
-  guard: "Best near the entrance, at any damp: " + top("guard") + " more strength there, " + points(AIR.guard.base) + " far below."
+  gallery: "Likes it dry, " + AIR.gallery.want[1] + "% or less: up to " + top("gallery") + " more food a level from its stores.",
+  brood: "Likes it damp, " + AIR.brood.want.join(" to ") + "%: eggs develop up to " + top("brood") + " faster a level.",
+  royal: "Likes it in between, " + AIR.royal.want.join(" to ") + "%: eggs cost up to " + top("royal") + " less a level.",
+  garden: "Likes it wet, " + AIR.garden.want[0] + "% or more: " + top("garden") + " more food a level there, " + points(AIR.garden.base) + " in dry ground. It makes the spots next to it damper.",
+  guard: "Best near the entrance, at any damp: " + top("guard") + " more strength a level there, " + points(AIR.guard.base) + " far below."
 };
 
 const EFFECT = {
@@ -69,33 +69,6 @@ const EFFECT = {
 function changeText(change) {
   const parts = Object.keys(EFFECT).filter(k => Math.abs(change[k]) >= 0.0005).map(k => EFFECT[k](change[k]));
   return parts.length ? parts.join(", ") : "nothing from the air";
-}
-
-// What one more of a kind does to its own limit right now, whatever the spot.
-// `more` false means another room lifts nothing until something else moves.
-export function roomGain(game, kind) {
-  const with1 = Object.assign({}, game, { dig: Object.assign({}, game.dig, { [kind]: (game.dig[kind] || 0) + 1 }) });
-  if (kind === "gallery") {
-    const now = populationCap(game), then = populationCap(with1);
-    return then > now ? { more: true, text: "room for " + fmt(then) + " ants, now " + fmt(now) }
-      : { more: false, text: "no room for more ants yet, because the excavators hold the nest at " + fmt(now) };
-  }
-  if (kind === "brood") {
-    const now = broodCapacity(game), then = broodCapacity(with1);
-    return then > now ? { more: true, text: fmt(then) + " eggs at once, now " + fmt(now) }
-      : { more: false, text: "no more eggs at once yet, because the nurses can tend only " + fmt(now) };
-  }
-  if (kind === "royal") {
-    const rate = fmt(layRate(with1) * 60) + " eggs a minute, now " + fmt(layRate(game) * 60);
-    return queenBound() ? { more: true, text: rate } : { more: false, text: "nothing the nest needs yet, because she still has eggs ready" };
-  }
-  return { more: true, text: "" };
-}
-
-// what all rooms of a kind draw from where they stand, for the list
-export function kindAir(game, kind) {
-  const sum = rooms(game).reduce((n, r) => n + (r.k === kind ? roomPays(game, r) : 0), 0);
-  return sum >= 0.0005 ? EFFECT[AIR[kind].pays](sum) : "";
 }
 
 // ------------------------------------------------------------- on the map
@@ -120,12 +93,13 @@ function markSpots(game) {
   const kind = moving ? (roomAt(game, view.from) || {}).k : view.kind;
   const pays = kind && AIR[kind].pays;
   const best = building ? bestSpot(game, kind) : -1;
+  const then = building ? begun(game, kind) : game;
   return spot => {
     const mark = { chosen: spot === view.spot, from: moving && spot === view.from };
     if (!pays || !spotOpen(game, spot) || mark.from) return mark;
     const there = roomAt(game, spot);
     if (building && there) { mark.quiet = true; return mark; }
-    const change = airChange(game, building ? withRoom(game, kind, spot) : withMove(game, view.from, spot))[pays];
+    const change = airChange(then, building ? withRoom(game, kind, spot) : withMove(game, view.from, spot))[pays];
     mark.text = signed(change);
     const fit = fitOf(kind, spot, dampAt(game, spot));
     mark.tone = moving ? (change > 0.0005 ? "good" : change < -0.0005 ? "poor" : "fair") : fit >= 0.8 || spot === best ? "good" : fit >= 1 / 3 ? "fair" : "poor";
@@ -195,29 +169,29 @@ function labelSpots(game) {
 
 const price = n => fmt(n) + " food";
 
-// why nothing can be built at all just now, or ""
-function held(game) {
-  return spacesFree(game) < 1 ? " The rock has no free space, so nothing can be built until the shaft is deeper." : "";
+// why this cannot be built just now, or ""
+function held(game, kind) {
+  return roomFits(game, kind) ? "" : " The rock has no free space, so it has to wait until the shaft is deeper.";
 }
 
 function buildAct(game, kind, spot, label) {
-  return { label, off: game.food < roomCost(game, kind) || spacesFree(game) < 1,
-    act: () => { if (buildRoom(kind, spot)) show(null, null, -1, -1); } };
+  return { label, off: !roomPayable(game, kind) || !roomFits(game, kind),
+    act: () => { if (buildRoom(kind, spot) && levelOf(game, kind)) show(null, null, -1, -1); } };
 }
 
 const CANCEL = { label: "Cancel", act: () => show() };
 
 function summary(game) {
   const n = rooms(game).length;
-  if (!n) return "Every spot has its own damp, and every kind of room likes a different one. Tap a spot, or press a room in the list below.";
+  if (!n) return "Every spot has its own damp, and every building likes a different one. Tap a spot, or press a building in the list below.";
   const all = [];
   if (airFood(game) >= 0.0005) all.push(EFFECT.food(airFood(game)));
   if (airHatch(game) > 1.0005) all.push(EFFECT.hatch(airHatch(game) - 1));
   if (airEgg(game) < 0.9995) all.push(EFFECT.egg(1 - airEgg(game)));
   if (airStrength(game) >= 0.0005) all.push(EFFECT.strength(airStrength(game)));
   const outer = outerRooms(game).length;
-  return (all.length ? "From where the rooms stand: " + all.join(", ") + "." : "No room stands where it likes to.") +
-    (outer ? " " + (outer === 1 ? "One room has" : fmt(outer) + " rooms have") + " no spot and stand" + (outer === 1 ? "s" : "") + " in the outer nest." : "") +
+  return (all.length ? "From where the buildings stand: " + all.join(", ") + "." : "No building stands where it likes to.") +
+    (outer ? " " + (outer === 1 ? "One building has" : fmt(outer) + " buildings have") + " no spot and stand" + (outer === 1 ? "s" : "") + " in the outer nest." : "") +
     " Tap a spot to build there or to move what is there.";
 }
 
@@ -225,20 +199,19 @@ function card(game) {
   const { doing, kind, spot, from } = view;
   if (doing === "build") {
     const name = lower(kind);
-    const gain = roomGain(game, kind);
     if (spot < 0 || !spotOpen(game, spot) || roomAt(game, spot)) {
       const best = bestSpot(game, kind);
       return { title: "Where should the " + name + " stand?",
         text: LIKES[kind] + " " + (best < 0 ? "Every spot is taken, so it would go into the outer nest and give the least."
-          : "Tap a spot.") + " It costs " + price(roomCost(game, kind)) + "." + held(game),
+          : "Tap a spot.") + " It costs " + price(roomCost(game, kind)) + ". Higher levels stay on the same spot." + held(game, kind),
         acts: [best < 0 ? buildAct(game, kind, -1, "Build it anyway") : { label: "Show the best spot", act: () => {
           view.spot = best;
           if (spots[best].button.scrollIntoView) spots[best].button.scrollIntoView({ block: "center" });
         } }, CANCEL] };
     }
     return { title: ROOMS[kind].name + ", " + where(spot).toLowerCase() + ", " + dampWord(dampAt(game, spot)),
-      text: "This gives " + changeText(airChange(game, withRoom(game, kind, spot))) + "." +
-        (gain.text ? " For the nest: " + gain.text + "." : "") + " It costs " + price(roomCost(game, kind)) + "." + held(game),
+      text: "Each level gives " + changeText(airChange(begun(game, kind), withRoom(game, kind, spot))) + " here. For the nest: " +
+        doesNow(raised(game, kind), kind) + ". It costs " + price(roomCost(game, kind)) + "." + held(game, kind),
       acts: [buildAct(game, kind, spot, "Build it here"), CANCEL] };
   }
   if (doing === "move") {
@@ -246,7 +219,7 @@ function card(game) {
     const there = roomAt(game, spot);
     if (spot < 0 || !spotOpen(game, spot)) {
       return { title: "Where should the " + lower(room.k) + " go?",
-        text: LIKES[room.k] + " Each spot shows what would change. A spot with a room in it changes places.", acts: [CANCEL] };
+        text: LIKES[room.k] + " Each spot shows what would change. A spot with a building on it changes places.", acts: [CANCEL] };
     }
     const cost = moveCost(game, spot);
     return { title: (there ? "Change places with the " + lower(there.k) : "Move the " + lower(room.k) + " here") + "? " + where(spot) + ", " + dampWord(dampAt(game, spot)),
@@ -260,17 +233,22 @@ function card(game) {
   if (damp === null) return { title: where(spot) + ": stone", text: "Nothing can be cut here.", acts: [{ label: "Close", act: () => show() }] };
   if (room) {
     const pays = roomPays(game, room);
-    return { title: ROOMS[room.k].name + ", " + where(spot).toLowerCase() + ", " + dampWord(damp),
-      text: "Here it gives " + (pays >= 0.0005 ? EFFECT[AIR[room.k].pays](pays) : "nothing from the air") + ". " + LIKES[room.k],
-      acts: [{ label: "Move it", act: () => show("move", null, spot) }, { label: "Close", act: () => show() }] };
+    const n = levelOf(game, room.k);
+    const more = levelPays(game, room);
+    return { title: buildingName(ROOMS[room.k], n) + ", level " + n + " · " + where(spot).toLowerCase() + ", " + dampWord(damp),
+      text: "Now " + doesNow(game, room.k) + (AIR[room.k].base > 0 ? "" : pays >= 0.0005 ? "; its ground gives " + EFFECT[AIR[room.k].pays](pays) : "; its ground gives nothing") +
+        ". Level " + (n + 1) + ": " + doesNow(raised(game, room.k), room.k) + (AIR[room.k].base > 0 || more < 0.0005 ? "" : ", and " + EFFECT[AIR[room.k].pays](more) + " from its ground") + ". " + LIKES[room.k],
+      acts: [{ label: "Raise it · " + costLine(game, room.k), off: !roomPayable(game, room.k) || !roomFits(game, room.k),
+        act: () => buildRoom(room.k) }, { label: "Move it", act: () => show("move", null, spot) }, { label: "Close", act: () => show() }] };
   }
   if (!spotOpen(game, spot)) {
     return { title: where(spot) + ", " + dampWord(damp), text: "Not dug yet. The shaft opens this row at " +
       metres(rowOpensAt(Math.floor(spot / COLS)) * LAYER_CM) + ".", acts: [{ label: "Close", act: () => show() }] };
   }
-  return { title: where(spot) + ", " + dampWord(damp), text: "Free. Press a room to build it here." + held(game),
-    acts: PLACED.filter(k => roomOpen(game, k)).map(k =>
-      buildAct(game, k, spot, ROOMS[k].name + ": " + changeText(airChange(game, withRoom(game, k, spot))) + " · " + price(roomCost(game, k)))).concat([{ label: "Close", act: () => show() }]) };
+  return { title: where(spot) + ", " + dampWord(damp), text: PLACED.some(k => roomOpen(game, k) && !levelOf(game, k)) ? "Free. Press a building to begin it here."
+      : "Free. Every building you know already stands somewhere. Tap one to move it here.",
+    acts: PLACED.filter(k => roomOpen(game, k) && !levelOf(game, k)).map(k =>
+      buildAct(game, k, spot, ROOMS[k].name + ": " + changeText(airChange(begun(game, k), withRoom(game, k, spot))) + " a level · " + price(roomCost(game, k)))).concat([{ label: "Close", act: () => show() }]) };
 }
 
 let acts = [];
@@ -315,7 +293,7 @@ function renderCard(game) {
 export function renderNest(game, width) {
   // whatever the choice was about may be gone: a flight, a trial, another nest
   if (view.doing === "move" && !roomAt(game, view.from)) show();
-  if (view.doing === "build" && !roomOpen(game, view.kind)) show();
+  if (view.doing === "build" && (!roomOpen(game, view.kind) || levelOf(game, view.kind) > 0)) show();
   if (view.spot >= (openRows(game) + 1) * COLS) view.spot = -1;
   if (digBarred(game)) show();
   layOut(game, width);

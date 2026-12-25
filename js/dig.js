@@ -1,4 +1,4 @@
-import { broodCapacity, casteFoodPerSecond, effectTotal, foodPerSecond, incubationTime, isUnlocked,
+import { casteFoodPerSecond, effectTotal, foodCap, foodPerSecond, isUnlocked,
   population, populationCap } from "./ants.js";
 import { EGG_PROTEIN_COST, homeDefence, monsterPower, raidsUnlocked } from "./raids.js";
 import { rosterFor } from "./hunt.js";
@@ -11,6 +11,7 @@ import { AIR, airEgg, airFood, airHatch, airStrength, outerRooms, ownSpot, roomA
   withMove, withRoom } from "./humid.js";
 import { deepStrength, deepTick, forkWaits, gardenPoints, layerDone, legFinds, nextLayerWork, oldFaces,
   rootWorkers, shutInMult } from "./forks.js";
+import { grown, levelFromCount, needsSpace, PRICE_STEP } from "./buildings.js";
 import { eventLayMult } from "./events.js";
 import { foundingQueens } from "./alates.js";
 
@@ -20,8 +21,8 @@ import { foundingQueens } from "./alates.js";
 // second way to grow, and it needs nothing from the board above it, so a nest
 // boxed in by what roams the surface can still feed its brood.
 //
-// Mining needs a place to stand: the workings hold MINE_PLACES ants, doubled by
-// each Workings room. Diggers take the places first and mine at full rate,
+// Mining needs a place to stand: the workings hold MINE_PLACES ants, and more
+// with each level. Diggers take the places first and mine at full rate,
 // MINE_BASE of a forager's food at the surface rising MINE_PER_LAYER a layer to
 // MINE_MAX. While the entrance is closed the foragers have nothing to gather,
 // so they take whatever places are left and mine at MINE.worker of a digger's
@@ -29,18 +30,19 @@ import { foundingQueens } from "./alates.js";
 // (x LAYER_GROWTH), so the shaft deepens as the crew at the face grows.
 //
 // The queen lays at most LAY_BASE eggs a second, banked for LAY_STORE seconds,
-// doubled by each Royal chamber and raised by the queen's upgrade line.
+// raised by the Royal chamber and by the queen's upgrade line.
 //
 // Two things the shaft opens:
 // - Close the entrance: a research from 1 m down. While closed, no attack finds
 //   the nest and nothing marches or pushes out, but whatever is gathered
 //   outside comes in at CLOSED_SURFACE (nothing: everyone stays below). Held
 //   ground outside still fights for itself under the region rule.
-// - Rooms: every room answers one need. Galleries hold the population, brood
-//   rooms the eggs that develop at once, the royal chamber the laying rate, the
-//   workings the mining places, the fungus garden food, the guard chamber
-//   fighting strength. Each costs `growth` times the last. All but the working
-//   faces stand on a spot of the nest map, and the spot matters (humid.js).
+// - Buildings: one of each, raised in levels, and each answers one need. The
+//   gallery holds the population, the brood room the eggs that develop at once,
+//   the royal chamber the laying rate, the workings the mining places, the fungus
+//   garden food, the guard chamber soldiers and strength. Every level costs twice
+//   the last; excavators make all of them cheaper. All but the working faces
+//   stand on a spot of the nest map, and the spot matters (humid.js).
 // Below 2 m the shaft forks (forks.js).
 // Everything here is per run and per nest.
 
@@ -56,24 +58,32 @@ const LAY_STORE_MIN = 10;
 const GARDEN_DEPTH = 5;
 const MOVE_SECONDS = 20;
 const MOVE_MIN = 50;
-// `unlock` says when the need the room answers first shows up
+// One of each, raised in levels (buildings.js). `unlock` says when the need the
+// building answers first shows up. Prices are tuned so that the level a colony
+// needs next costs it about half a minute of income.
 export const ROOMS = {
-  gallery: { name: "Gallery", base: 300, cost: 500, growth: 4,
-    text: "Room for the colony to live in. Each one doubles how many ants the nest can hold." },
-  brood: { name: "Brood room", base: 12, cost: 300, growth: 4,
-    text: "Room for eggs and larvae. Each one doubles how many develop at once." },
-  royal: { name: "Royal chamber", base: LAY_BASE, cost: 400, growth: 4,
+  gallery: { name: "Gallery", base: 30, cost: 1000,
+    names: ["Gallery", "Vaulted gallery", "Pillared hall", "Great hall", "Buried city"],
+    text: "Room for the colony to live in. Three levels double how many ants the nest holds." },
+  brood: { name: "Brood room", base: 3, cost: 6000,
+    names: ["Brood room", "Nursery", "Warm nursery", "Brood halls", "Brood quarter"],
+    text: "Room for eggs and larvae. Three levels double how many develop at once." },
+  royal: { name: "Royal chamber", base: LAY_BASE, cost: 10000,
+    names: ["Royal chamber", "Royal hall", "Court", "Palace", "Great palace"],
     unlock: game => !singleQueen(game),
-    text: "Where the queen lays. Each one doubles how many eggs she can lay." },
-  workings: { name: "Working faces", one: "a working face", base: MINE_PLACES, step: 2, cost: 500, growth: 8,
+    text: "Where the queen lays. Three levels double how many eggs she can lay." },
+  workings: { name: "Working faces", base: MINE_PLACES, cost: 1500,
+    names: ["Working faces", "Long faces", "Mine", "Deep mine", "Great mine"],
     unlock: game => isUnlocked(game, "digger"),
-    text: "Faces cut into the shaft wall. Each one doubles how many ants can mine at once." },
-  garden: { name: "Fungus garden", cost: 5000, growth: 4,
+    text: "Faces cut into the shaft wall. Three levels double how many ants can mine at once." },
+  garden: { name: "Fungus garden", cost: 40000,
+    names: ["Fungus garden", "Fungus terraces", "Fungus hall", "Fungus forest"],
     unlock: game => ((game.dig && game.dig.depth) || 0) >= GARDEN_DEPTH,
-    text: "A bed of cultivated fungus. Each one adds 5% to all food, and up to 15% where it is wet." },
-  guard: { name: "Guard chamber", cost: 20000, growth: 4,
+    text: "A bed of cultivated fungus. Each level adds 2% to all food, and up to 7% where it is wet." },
+  guard: { name: "Guard chamber", base: 5, cost: 40000,
+    names: ["Guard chamber", "Guard hall", "Gatehouse", "Bastion", "Citadel"],
     unlock: game => raidsUnlocked(game),
-    text: "Soldiers posted below. Each one adds 5% fighting strength, and up to 15% close to the entrance." }
+    text: "Posts for soldiers. Those who live here take no room in the galleries and fight half as hard again at the gate. Each level adds posts and 3% fighting strength, up to 9% close to the entrance." }
 };
 export const ROOM_KINDS = Object.keys(ROOMS);
 const GRANTED = ["gallery", "brood", "royal", "workings"];
@@ -130,7 +140,7 @@ const BURROWERS = ["rove", "antlion", "centipede", "scorpion", "shrew", "echidna
 function blankDig() {
   return { depth: 0, work: 0, fungus: 0, spring: 0, chambers: 0, chamberCount: 0,
     relics: [], blocked: 0, log: [], finds: 0, research: false, closed: false,
-    gallery: 0, brood: 0, royal: 0, workings: 0, garden: 0, guard: 0, queen: LAY_STORE_MIN };
+    gallery: 0, brood: 0, royal: 0, workings: 0, garden: 0, guard: 0, lv: 1, queen: LAY_STORE_MIN };
 }
 
 export function digState(game) {
@@ -167,8 +177,7 @@ export function mineMult(game) {
 
 export function minePlaces(game) {
   if (digBarred(game)) return 0;
-  const w = ROOMS.workings;
-  return Math.floor(w.base * Math.pow(w.step, (game.dig && game.dig.workings) || 0) * oldFaces(game));
+  return Math.round(places(game, "workings") * oldFaces(game));
 }
 
 // diggers at a face; the rest wait for room
@@ -206,7 +215,7 @@ export function layRate(game) {
   if (digBarred(game)) return Infinity;
   const n = singleQueen(game) ? 0 : (game.dig && game.dig.royal) || 0;
   // queens who came down together all lay, until the founding generation is grown
-  return LAY_BASE * Math.pow(2, n) * (1 + effectTotal(game, "layRate")) * foundingQueens(game) * eventLayMult(game) *
+  return grown(LAY_BASE, n) * (1 + effectTotal(game, "layRate")) * foundingQueens(game) * eventLayMult(game) *
     speciesTrialScale(game, "solenopsis");
 }
 
@@ -266,18 +275,35 @@ export function setEntrance(game, closed) {
 
 // ------------------------------------------------------------------- the rooms
 
-// Where nothing can be dug (Sealed Nest, a nomadic column) no room limits apply.
-// Empty chambers found in the shaft count as gallery room too.
+// what a building of places holds at its level
+export function places(game, kind, level) {
+  const n = level === undefined ? (game.dig && game.dig[kind]) || 0 : level;
+  return Math.round(grown(ROOMS[kind].base, n));
+}
+
+// Room for ants and for eggs: the galleries and the brood rooms are the whole
+// of it (ants.js adds what the lineage and the finds give). Where nothing can be
+// dug there is only the bare chamber the queen came down in.
 export function roomPopCap(game) {
-  if (digBarred(game)) return Infinity;
-  const n = (game.dig && game.dig.gallery) || 0;
-  return ROOMS.gallery.base * Math.pow(2, n) + digCapAdd(game);
+  return digBarred(game) ? ROOMS.gallery.base : places(game, "gallery");
 }
 
 export function roomBroodCap(game) {
-  if (digBarred(game)) return Infinity;
-  const n = (game.dig && game.dig.brood) || 0;
-  return ROOMS.brood.base * Math.pow(2, n);
+  return digBarred(game) ? ROOMS.brood.base : places(game, "brood");
+}
+
+// Soldiers of any grade who live in the guard chamber. Posted on held ground
+// they leave their place here to the next one (raids.js guardsPosted).
+export function guardPosts(game) {
+  const n = (game.dig && game.dig.guard) || 0;
+  return n > 0 && !digBarred(game) ? places(game, "guard", n - 1) : 0;
+}
+
+// How much cheaper excavators make every building: by the square root of their
+// number, so four times as many save twice as much.
+export const TUNE = { saves: 0.11 };
+export function builderMult(game) {
+  return 1 / (1 + TUNE.saves * Math.sqrt((game.ants && game.ants.excavator) || 0));
 }
 
 export function roomFoodMult(game) {
@@ -290,38 +316,61 @@ export function roomCombatMult(game) {
   return 1 + airStrength(game);
 }
 
-// A colony saved before rooms existed gets the rooms its nest already is, so
-// nothing it had is taken away by the load: enough galleries to hold its cap,
-// brood rooms for the slots its nurses tend, a royal chamber that lays as fast
-// as that brood develops and workings for every digger it has.
-export function grantRoomsForSave(game, readCap, readBrood) {
+// Nothing a nest had is taken away by the load. A save from before levels held
+// copies of each room (or, older still, none at all): the counts become the
+// level that holds as much, raised further if the nest as it stood, by the rules
+// of its day (oldnest.js), held or tended more. `lv` marks a nest that is done.
+export function grantRoomsForSave(game, read) {
   const d = game.dig;
   if (!d || typeof d !== "object") return;
-  const reads = {
-    gallery: readCap,
-    brood: readBrood,
-    royal: g => readBrood(g) / incubationTime(g),
-    workings: g => g.ants.digger || 0
-  };
-  const steps = { workings: ROOMS.workings.step };
-  for (const kind of GRANTED) {
-    if (typeof d[kind] === "number") continue;
-    d[kind] = 64;
-    const raw = reads[kind](game);
-    const base = ROOMS[kind].base;
-    const step = steps[kind] || 2;
-    d[kind] = isFinite(raw) && raw > base ? Math.ceil(Math.log(raw / base) / Math.log(step)) : 0;
+  if (!d.lv) {
+    const was = {};
+    for (const kind of GRANTED.concat(["garden", "guard"])) was[kind] = d[kind];
+    const old = read.old(game, was);
+    for (const kind in was) {
+      const fresh = kind in old.counts ? old.counts[kind] : was[kind] || 0;
+      d[kind] = levelFromCount(kind, fresh);
+    }
+    d.lv = 1;
+    if (!digBarred(game)) {
+      const rows = [["gallery", read.cap, old.cap], ["brood", read.brood, old.brood]];
+      for (const [kind, now, need] of rows) {
+        let guard = 0;
+        while (now(game) < need && guard++ < 90) d[kind]++;
+      }
+    }
   }
-  if (typeof d.garden !== "number") d.garden = 0;
-  if (typeof d.guard !== "number") d.guard = 0;
+  for (const kind of ROOM_KINDS) if (typeof d[kind] !== "number") d[kind] = 0;
   if (typeof d.queen !== "number") d.queen = layStore(game);
   settleRooms(game);
 }
 
 export function roomCost(game, kind) {
-  const room = ROOMS[kind];
   const n = (game.dig && game.dig[kind]) || 0;
-  return room.cost * Math.pow(room.growth, n) * landRoomCostMult(game);
+  return ROOMS[kind].cost * Math.pow(PRICE_STEP, n) * landRoomCostMult(game) * builderMult(game) * (1 - paidShare(game, kind));
+}
+
+// A colony that keeps its food in its own bodies (Honeypot, the Repletes) can
+// never hold the price of a large building at once, so it pays in instalments:
+// all it holds goes in, and the share already paid is kept.
+function paidShare(game, kind) {
+  const paid = game.dig && game.dig.paid;
+  return paid && paid[kind] > 0 ? Math.min(1, paid[kind]) : 0;
+}
+
+export function byInstalments(game, kind) {
+  const holds = foodCap(game);
+  return holds > 0 && roomCost(game, kind) > holds * 0.5;
+}
+
+// can the next level be paid for now, or a part of it put in?
+export function roomPayable(game, kind) {
+  return game.food >= roomCost(game, kind) || (byInstalments(game, kind) && game.food >= foodCap(game) * 0.1);
+}
+
+// in the hills a building takes one more space in the rock with every storey
+export function roomFits(game, kind) {
+  return !needsSpace((game.dig && game.dig[kind]) || 0) || spacesFree(game) >= 1;
 }
 
 // What laying costs in the royal chambers' air, as a share of the plain price.
@@ -329,22 +378,31 @@ export function roomEggMult(game) {
   return digBarred(game) ? 1 : airEgg(game);
 }
 
-// `spot` is a place on the nest map (humid.js). Without one, or with one that
-// cannot be used, the colony takes one itself; with none free the
-// room goes into the outer nest. Working faces are cut at the shaft's foot and
-// need no spot.
+// The next level of a building. `spot` is a place on the nest map (humid.js) and
+// only the first level takes one. Without one, or with one that cannot be used,
+// the colony takes one itself; with none free it goes into the outer nest.
+// Working faces are cut at the shaft's foot and need no spot.
 export function buildRoom(game, kind, spot) {
-  if (!ROOMS[kind] || digBarred(game) || !roomOpen(game, kind) || spacesFree(game) < 1) return false;
+  if (!ROOMS[kind] || digBarred(game) || !roomOpen(game, kind) || !roomFits(game, kind)) return false;
   const d = digState(game);
   const cost = roomCost(game, kind);
-  if (game.food < cost) return false;
+  if (!roomPayable(game, kind)) return false;
+  if (game.food < cost) {
+    const left = 1 - paidShare(game, kind);
+    d.paid = Object.assign({}, d.paid, { [kind]: 1 - left * (1 - game.food / cost) });
+    game.food = 0;
+    return true;
+  }
   game.food -= cost;
-  if (AIR[kind]) {
+  if (d.paid) d.paid = Object.assign({}, d.paid, { [kind]: 0 });
+  if (AIR[kind] && !(d[kind] > 0)) {
     settleRooms(game);
     const free = spotOpen(game, spot) && !roomAt(game, spot);
     d.rooms = withRoom(game, kind, free ? spot : ownSpot(game, kind));
   }
   d[kind] = (d[kind] || 0) + 1;
+  // the sums kept per list (humid.js) read the levels, so the list is new too
+  if (AIR[kind]) d.rooms = d.rooms.slice();
   return true;
 }
 

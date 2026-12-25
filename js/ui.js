@@ -195,8 +195,8 @@ import {
 import { drawSprite, spriteFor } from "./sprites.js";
 import { buildEvents, closeEvent, eventsWaiting, renderEvents } from "./eventsui.js";
 import { drawNest, nestShape } from "./nestmap.js";
-import { buildNest, kindAir, nestMarks, renderNest, roomGain, startPlacing } from "./humidui.js";
-import { AIR } from "./humid.js";
+import { buildNest, nestMarks, renderNest } from "./humidui.js";
+import { buildBuildings, renderBuildings } from "./buildui.js";
 import { offerLands, pickedLand, renderLand } from "./landingui.js";
 import { buildQueens, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
 import { foundingQueens, queensFrom, queensReady } from "./alates.js";
@@ -210,8 +210,8 @@ import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
 // the static headings showed and none of the live content did.
 import { fmtFactor } from "./panels.js";
 import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, digSpeed,
-  stratumAt, wildFungusMult, digCapAdd, RELICS, LAYER_CM, ROOMS, ROOM_KINDS, roomCost, roomPopCap, roomBroodCap,
-  entranceClosed, closeResearchReady, closeResearchCost, roomOpen, minePlaces, miningDiggers, miningWorkers,
+  stratumAt, wildFungusMult, digCapAdd, RELICS, LAYER_CM, roomCost, roomPayable,
+  entranceClosed, closeResearchReady, closeResearchCost, minePlaces, miningDiggers, miningWorkers,
   shutInRate, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
 import { RAID_UNLOCK } from "./raids.js";
 import { huntTerritory, SPECIALISTS } from "./ants.js";
@@ -368,9 +368,9 @@ function renderQueen() {
 // stayed hidden until you had already met it.
 const MILESTONES = [
   { at: CASTES.excavator.unlockAt,
-    text: "Excavators, who dig new chambers and raise the population cap." },
+    text: "Excavators, who make every building cheaper, and the Dig tab, where the colony builds." },
   { at: CASTES.nurse.unlockAt,
-    text: "Nurses, who tend the brood so more eggs develop at once." },
+    text: "Nurses, who tend the brood so every egg develops faster." },
   { at: CASTES.soldier.unlockAt,
     text: "Soldiers — and the first monster at the gate." },
   { at: queensFrom(PRESTIGE_UNLOCK),
@@ -488,25 +488,18 @@ function renderBrood() {
   const queen = queenEggs(game);
   const queenText = isFinite(queen)
     ? (queen < 1 ? " The queen has laid all she can for now; she lays " + fmt(layRate(game) * 60) + " a minute." +
-        (digUnlocked(game) ? " A royal chamber in the Dig tab raises it." : "")
+        (digUnlocked(game) ? " The royal chamber on the Dig tab raises it." : "")
       : " The queen has " + fmt(Math.floor(queen)) + " ready.")
     : "";
   if (space > 0) {
     const cost = eggCost(game);
     el("eggCost").textContent = "A " + CASTES[emerging].name.toLowerCase() + " egg costs " +
       fmt(cost.amount) + " " + cost.resource + ". Chamber space: " + fmt(space) + "." + queenText;
-  } else if (!digBarred(game) && populationCap(game) >= roomPopCap(game)) {
+  } else if (!digBarred(game) && digUnlocked(game)) {
+    const cost = roomCost(game, "gallery");
     el("eggCost").textContent = "The nest is full at " + fmt(populationCap(game)) +
-      ": the galleries hold no more. Build a gallery in the Dig tab to make room.";
-  } else if (isUnlocked(game, "excavator")) {
-    // at the cap an excavator is the only egg that can be laid, so it is the
-    // excavator's price that matters -- saying only that they are the option
-    // left the player with no idea what it costs or how many would fit
-    const dig = eggCost(game, "excavator");
-    el("eggCost").textContent = "The nest is full at " + fmt(populationCap(game)) +
-      ". Only excavators can be laid now — they dig their own chambers. One costs " +
-      fmt(dig.amount) + " " + dig.resource + ", and " + fmt(broodSlots("excavator")) +
-      " can be dug out at once.";
+      ". The next level of the gallery, on the Dig tab, makes room for " + fmt(cost) + " food" +
+      (roomPayable(game, "gallery") ? "." : ", and the colony has " + fmt(game.food) + ".");
   } else {
     el("eggCost").textContent = "The nest is full at " + fmt(populationCap(game)) +
       ". Nothing more can be laid until there is room.";
@@ -2685,74 +2678,22 @@ function fillList(node, lines) {
   }
 }
 
-const roomRows = {};
-
 function buildDig() {
-  const list = el("roomList");
-  for (const kind of ROOM_KINDS) {
-    const row = document.createElement("div");
-    row.className = "hunt-controls room-row";
-    const text = document.createElement("span");
-    const button = document.createElement("button");
-    const one = ROOMS[kind].one || (/^[aeiou]/i.test(ROOMS[kind].name) ? "an " : "a ") + ROOMS[kind].name.toLowerCase();
-    // a room with a spot on the map is built from there (humidui.js)
-    button.textContent = (AIR[kind] ? "Place " : "Build ") + one;
-    button.onclick = () => { if (AIR[kind]) startPlacing(kind); else buildRoom(kind); render(); };
-    row.appendChild(text);
-    row.appendChild(button);
-    list.appendChild(row);
-    roomRows[kind] = { row, text, button };
-  }
+  buildBuildings(el("roomList"), render);
   el("entranceResearch").onclick = () => { researchClose(); render(); };
   el("entranceToggle").onclick = () => { setEntrance(!entranceClosed(game)); render(); };
 }
 
-// What each room does now, and whether it is the one holding the colony back.
-function roomState(kind) {
-  if (kind === "gallery") {
-    const cap = roomPopCap(game);
-    return { now: "room for " + (isFinite(cap) ? fmt(cap) : "any number of") + " ants",
-      binds: populationCap(game) >= cap && population(game) + game.eggs.length >= cap * 0.98 };
-  }
-  if (kind === "brood") {
-    const cap = roomBroodCap(game);
-    return { now: fmt(cap) + " eggs develop at once",
-      binds: broodCapacity(game) >= cap && game.eggs.length >= cap };
-  }
-  if (kind === "royal") {
-    return { now: "the queen lays " + fmt(layRate(game) * 60) + " a minute", binds: queenBound() };
-  }
-  if (kind === "workings") {
-    return { now: fmt(minePlaces(game)) + " places to mine", binds: diggers(game) > minePlaces(game) };
-  }
-  return { now: "", binds: false };
-}
-
-function renderRooms(d, barred) {
-  // in the hills a room also needs a space in the rock (landing.js)
+// in the hills a building also needs a space in the rock for every storey
+function renderRock(barred) {
   const rock = !barred && isFinite(roomSpaces(game));
-  const full = rock && spacesFree(game) < 1;
   setHidden(el("roomSpaces"), !rock);
-  if (rock) {
-    setText(el("roomSpaces"), "The rock has space for " + roomSpaces(game) + " rooms and " + roomsCut(game) +
-      (roomsCut(game) === 1 ? " is cut" : " are cut") + (full ? ", so nothing more fits" : ". You decide what the free " +
-      (spacesFree(game) === 1 ? "one becomes" : fmt(spacesFree(game)) + " become")) +
-      ". The next space opens at " + fmtDepth(nextSpaceAt(game) * LAYER_CM) + ".");
-  }
-  for (const kind of ROOM_KINDS) {
-    const r = roomRows[kind];
-    if (!r) continue;
-    const open = roomOpen(game, kind);
-    setHidden(r.row, !open);
-    if (!open) continue;
-    const st = roomState(kind);
-    const gain = barred ? null : roomGain(game, kind);
-    setText(r.text, ROOMS[kind].name + ": " + [fmt(d[kind] || 0) + " built", st.now, AIR[kind] && !barred ? kindAir(game, kind) : ""].filter(Boolean).join(", ") +
-      " · next " + fmt(roomCost(game, kind)) + " food" + (full ? " and a free space" : "") +
-      (barred ? "" : st.binds ? " · holding the colony back" : gain.more ? "" : " · another gives " + gain.text));
-    r.text.title = ROOMS[kind].text;
-    r.button.disabled = !!barred || full || game.food < roomCost(game, kind);
-  }
+  if (!rock) return;
+  const free = spacesFree(game);
+  setText(el("roomSpaces"), "The rock has " + roomSpaces(game) + " spaces and " + roomsCut(game) +
+    (roomsCut(game) === 1 ? " is" : " are") + " used" + (free < 1 ? ", so nothing more fits" : ". You decide what the free " +
+    (free === 1 ? "one becomes" : fmt(free) + " become")) +
+    ". A building takes one more with every third level. The next space opens at " + fmtDepth(nextSpaceAt(game) * LAYER_CM) + ".");
 }
 
 // The nest picture moves, so it is redrawn while the Dig tab is open, at
@@ -2814,7 +2755,8 @@ function renderDig() {
   }
   setText(el("digNext"), wayText(game, next));
   renderForks(game);
-  renderRooms(d, barred);
+  renderRock(barred);
+  renderBuildings(game);
   const closed = entranceClosed(game);
   let entrance;
   if (!d.research) {
@@ -3295,15 +3237,22 @@ function broodRange() {
   return to >= from ? { from, to } : null;
 }
 
+// Counted at most four times a second: the queue can be hundreds of thousands
+// long and this runs every frame the window is open.
+let tallied = { key: "", at: 0, text: "" };
 function casteTally(from, to) {
+  const key = from + "|" + to + "|" + game.eggs.length;
+  if (tallied.key === key && Date.now() - tallied.at < 250) return tallied.text;
   const counts = {};
   for (let i = from; i <= to; i++) {
     const caste = emergingCaste(game, game.eggs[i], i);
     counts[caste] = (counts[caste] || 0) + 1;
   }
-  return Object.keys(counts)
+  const text = Object.keys(counts)
     .map(id => fmt(counts[id]) + " " + CASTES[id].name.toLowerCase())
     .join(", ");
+  tallied = { key, at: Date.now(), text };
+  return text;
 }
 
 // Rows are pooled and updated in place rather than rebuilt. A node detached
@@ -3642,7 +3591,7 @@ function buildReadoutHelp() {
     ["valProteinRate", "Protein per second", "Hunting, plus each raid's share.",
       () => "Soldiers hunt between attacks and come home when one is close. Raids pay their protein in a lump, counted here across the six minutes between them."],
     ["valPop", "Population", "Every ant alive, against the room the nest has.",
-      () => "Excavators raise the cap. At the cap only excavators can be laid, so a colony can always dig itself out."],
+      () => "The gallery on the Dig tab is the room. Raise it when the nest is full; excavators make it cheaper."],
     ["valEggs", "Eggs incubating", "Everything laid and not yet hatched.",
       () => "Only the tended ones develop; the rest queue behind them. See details in the brood panel."],
     ["valFighters", "Fighters", "What the colony can field.",
@@ -3676,7 +3625,7 @@ function buildReadoutHelp() {
     title: "The brood", body: "Eggs develop here, a few at a time.",
     note: () => broodCapacity(game) + " tended at once, " +
       fmt(Math.max(0, game.eggs.length - broodCapacity(game))) + " waiting behind them. " +
-      "Nurses widen it, and so does every living founder.",
+      "The brood room on the Dig tab holds more, and every living founder tends some. Nurses make each egg faster.",
     warn: false });
 }
 

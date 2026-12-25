@@ -132,15 +132,15 @@ export const LIBRARY = [
 
   { id: "excavator", group: "castes", term: "Excavator",
     known: game => isUnlocked(game, "excavator"),
-    short: "Digs new chambers, which raises the population cap — up to what the galleries hold, once digging has begun.",
+    short: "Builds. The more excavators there are, the less every building costs.",
     done: game => held(game, "excavator"),
-    full: "When the nest is full, excavators are the only egg that can still be laid — they dig the chamber they will occupy. Without that rule a colony that filled its cap with foragers would be dead for good, unable to lay the excavators that were the only way out." },
+    full: "They hold no room themselves: the gallery does. What they save goes with the square root of their number, so four times as many save twice as much, and a small share of the colony is enough. In the hills they cut a little rock too." },
 
   { id: "nurse", group: "castes", term: "Nurse",
     known: game => isUnlocked(game, "nurse"),
-    short: "Tends the brood, so more eggs develop at once.",
+    short: "Tends the brood, so every egg develops faster and costs less.",
     done: game => held(game, "nurse"),
-    full: "Only a few eggs develop at a time and the rest queue behind them, so nurses widen the throughput rather than speeding any single egg up. That is what makes them worth raising: hatching speed was never the constraint, the number of chambers being tended was." },
+    full: "The brood room says how many eggs develop at once; nurses say how fast. Nothing is wasted where eggs are tended, so eggs cost less too. Both go with the square root of their number: four times the nurses do twice as much. About one ant in twenty is a good share." },
 
   { id: "soldier", group: "castes", term: "Soldier",
     known: game => isUnlocked(game, "soldier"),
@@ -202,7 +202,7 @@ export const LIBRARY = [
     known: () => true,
     short: "A chamber that can develop one egg. Eggs beyond the slots queue behind them and do nothing until a slot opens.",
     done: game => game.stats.eggsHatched >= 10,
-    full: "Three slots to begin with, plus one for each living founder and a quarter for each nurse. This is why nurses matter and why hatching speed alone never did: the brood is a throughput limit, not a speed limit. The queue is strict first-in-first-out, so a batch laid by mistake sits in front of everything behind it." },
+    full: "Three slots to begin with, plus one for each living founder. The brood room holds the rest: three levels of it double them. Nurses add none, but hurry every egg. The queue is strict first-in-first-out, so a batch laid by mistake sits in front of everything behind it." },
 
   { id: "offline", group: "colony", term: "Offline progress",
     known: () => true,
@@ -226,14 +226,14 @@ export const LIBRARY = [
     known: game => held(game, "forager"),
     short: "Sends ants of a caste away for good. Nothing is refunded and they do not come back.",
     done: game => (game.stats.exiled || 0) > 0,
-    full: "It is blocked when it would strand the colony above its own population cap, so excavators cannot be dumped to trap the nest. Caste unlocks read a high-water mark rather than the live count, so exiling can never re-lock something the colony has already earned." },
+    full: "Any caste can be sent away. Caste unlocks read a high-water mark rather than the live count, so exiling can never re-lock something the colony has already earned." },
 
   // ------------------------------------------------------------- combat
   { id: "raid", group: "combat", term: "Raid",
     known: game => raidsUnlocked(game),
     short: "Something finds the nest and attacks it. Win and it is stripped for protein and food; lose and ants die.",
     done: game => raidsSeen(game) > 0,
-    full: "Losses fall in a fixed order — soldiers first, then foragers, big foragers, nanitics, nurses, and excavators last so the population cap survives the fight. A won raid still costs soldiers, scaled by how close it was: overmatch and you walk away nearly whole." },
+    full: "Losses fall in a fixed order — soldiers first, then foragers, big foragers, nanitics, nurses, and excavators last. A won raid still costs soldiers, scaled by how close it was: overmatch and you walk away nearly whole." },
 
   { id: "strength", group: "combat", term: "Fighting strength",
     known: game => raidsUnlocked(game),
@@ -305,9 +305,9 @@ export const LIBRARY = [
 
   { id: "hills", group: "prestige", term: "Hills",
     known: game => habitatOf(game) === "hills",
-    short: "The nest is cut into rock. Every room needs a space, and only a deeper shaft opens more.",
+    short: "The nest is cut into rock. A building needs a space for every three levels, and only a deeper shaft opens more.",
     done: game => habitatOf(game) === "hills" && spacesFree(game) < 1 && (game.dig.depth || 0) > 0,
-    full: "There are " + HILLS.spaces + " spaces at the start and one more for every 10 cm. Digging takes " + HILLS.work + " times the work, so diggers decide how large this nest can be, and working faces, which hold the diggers, use up spaces of their own. Nest Memory only cuts galleries here, when the nest is full; what every other space becomes is yours to choose. Diggers mine " + HILLS.mine + " times as much, rooms cost half, and relics and empty chambers turn up twice as often. Excavators cut a little too." },
+    full: "There are " + HILLS.spaces + " spaces at the start and one more for every 10 cm. Digging takes " + HILLS.work + " times the work, so diggers decide how large this nest can be, and working faces, which hold the diggers, use up spaces of their own. Nest Memory only raises the gallery here, when the nest is full; what every other space becomes is yours to choose. Diggers mine " + HILLS.mine + " times as much, buildings cost half, and relics and empty chambers turn up twice as often. Excavators cut a little too." },
 
   { id: "farmland", group: "prestige", term: "Farmland",
     known: game => habitatOf(game) === "farmland",
@@ -410,19 +410,19 @@ export const LIBRARY = [
     known: game => isUnlocked(game, "digger"),
     short: "Places cut into the shaft wall where ants can mine. Only as many ants mine at once as there are places.",
     done: game => ((game.dig && game.dig.workings) || 0) > 0,
-    full: "The faces start with 10 places, and each Working face room doubles them. Diggers take the places first and mine at their full rate. While the entrance is closed the foragers take whatever places are left and mine at 35% of a digger's rate. A digger with no place waits, so more diggers than places adds nothing until another face is cut." },
+    full: "The faces start with 10 places, and three levels double them. Diggers take the places first and mine at their full rate. While the entrance is closed the foragers take whatever places are left and mine at 35% of a digger's rate. A digger with no place waits, so more diggers than places adds nothing until the faces are raised." },
 
-  { id: "rooms", group: "dig", term: "Rooms",
+  { id: "rooms", group: "dig", term: "Buildings",
     known: game => digUnlocked(game),
-    short: "The colony's buildings. Each room answers one need, and the Dig tab marks the one holding the colony back.",
+    short: "There is one of each building, and it grows by levels. The Dig tab marks the one holding the colony back.",
     done: game => { const d = game.dig || {}; return ["gallery", "brood", "royal", "workings", "garden", "guard"].some(k => (d[k] || 0) > 0); },
-    full: "Gallery: how many ants the nest holds, doubled by each one. Brood room: how many eggs develop at once, doubled by each one. Royal chamber: how fast the queen lays, doubled by each one. Working face: how many can mine at once. Fungus garden, from 50 cm down: +5 to 15% to all food each. Guard chamber, once attacks begin: +5 to 15% fighting strength each. Each room costs more than the last of its kind. All but the working faces stand on a spot of the nest map, and you choose which. Nest Memory builds the ones that are holding the colony back, on the first spot from the top that suits them at all. Where nothing can be dug — Sealed Nest, a column on the march — no room limits apply." },
+    full: "Every level costs twice the last. A building that gives places holds a quarter more with each level, so three levels double it, and it gets a new name: the gallery holds the ants, the brood room the eggs that develop at once, the royal chamber the queen's laying, the working faces the miners. A building that gives a percentage adds the same amount each level: the fungus garden, from 50 cm down, " + pct(AIR.garden.base) + " to " + pct(AIR.garden.base + AIR.garden.gain) + " of all food, and the guard chamber, once attacks begin, " + pct(AIR.guard.base) + " to " + pct(AIR.guard.base + AIR.guard.gain) + " of fighting strength. The guard chamber also has posts: soldiers who live there take no room in the gallery and fight half as hard again at the gate, the strongest first. Excavators make every building cheaper. All but the working faces stand on a spot of the nest map, and you choose which. Nest Memory raises what is holding the colony back, and the garden and the guards when they are cheap. Where nothing can be dug — Sealed Nest, a column on the march — there are no buildings." },
 
   { id: "laying", group: "dig", term: "The queen's laying",
     known: game => !!game.wingsShed,
     short: "The queen lays only so many eggs a minute — 30 at first. She banks up to a minute's worth while nobody lays.",
     done: game => ((game.dig && game.dig.royal) || 0) > 0 || upgradeLevel(game, "queen_laying") > 0,
-    full: "This is a real limit in a real nest: a queen's body can only make so many eggs. Each Royal chamber doubles it, and the adaptation line The queen raises it by half, then double, then triple. The Brood panel says how many she has ready. When she has none and the nest still has room, she is what is holding the colony back. Where nothing can be dug the limit does not apply." },
+    full: "This is a real limit in a real nest: a queen's body can only make so many eggs. Three levels of the royal chamber double it, and the adaptation line The queen raises it by half, then double, then triple. The Brood panel says how many she has ready. When she has none and the nest still has room, she is what is holding the colony back. Where nothing can be dug the limit does not apply." },
 
   { id: "entrance", group: "dig", term: "Closing the entrance",
     known: game => !!(game.dig && game.dig.research) || closeResearchReady(game),
@@ -438,13 +438,13 @@ export const LIBRARY = [
 
   { id: "damp", group: "dig", term: "Damp ground",
     known: game => digUnlocked(game),
-    short: "Every spot in the ground has its own damp, and every kind of room likes a different one.",
+    short: "Every spot in the ground has its own damp, and every building likes a different one.",
     done: game => (game.dig.rooms || []).some(r => r.s >= 0 && fitOf(r.k, r.s, dampAt(game, r.s)) >= 1),
-    full: "A room does its work wherever it stands; the right spot adds to it. Galleries like it dry, where their stores keep: up to " + pct(AIR.gallery.gain) + " more food each. Brood rooms like it damp, 55 to 75%: eggs develop up to " + pct(AIR.brood.gain) + " faster. The queen likes it in between, 40 to 56%: every egg costs up to " + pct(AIR.royal.gain) + " less. Fungus gardens like it wet, 78% or more: " + pct(AIR.garden.base + AIR.garden.gain) + " more food there against " + pct(AIR.garden.base) + " in dry ground. Guard chambers only want to be near the entrance. A garden makes the spots beside, above and below it damper, a gallery drier. The ground is new for every colony: damper with depth as a rule, but with wet veins, dry pockets and stone. A new row opens every 20 cm, down to 2 m, and the next one can always be read before it is reached. A room can be moved, or change places with another, for 20 seconds of the colony's food." },
+    full: "A building does its work wherever it stands; the right spot adds to it, once for every level. The gallery likes it dry, where its stores keep: up to " + pct(AIR.gallery.gain) + " more food a level. The brood room likes it damp, 55 to 75%: eggs develop up to " + pct(AIR.brood.gain) + " faster. The queen likes it in between, 40 to 56%: every egg costs up to " + pct(AIR.royal.gain) + " less. The fungus garden likes it wet, 78% or more: " + pct(AIR.garden.base + AIR.garden.gain) + " more food there against " + pct(AIR.garden.base) + " in dry ground. The guard chamber only wants to be near the entrance. A garden makes the spots beside, above and below it damper, a gallery drier. The ground is new for every colony: damper with depth as a rule, but with wet veins, dry pockets and stone. A new row opens every 20 cm, down to 2 m, and the next one can always be read before it is reached. A building can be moved, or change places with another, for 20 seconds of the colony's food; its level goes with it." },
 
   { id: "nestmap", group: "dig", term: "The nest map",
     known: game => digUnlocked(game),
-    short: "The picture at the top of the Dig tab: the nest from the side, with the shaft, the rooms built and ants at work.",
+    short: "The picture at the top of the Dig tab: the nest from the side, with the shaft, the buildings and their levels, and ants at work.",
     done: game => ((game.dig && game.dig.depth) || 0) > 0,
     full: "The dots are a picture of the colony, not a count. Diggers shuffle along the working faces at the bottom; foragers walk up the shaft and out over the grass while the entrance is open, and stay in the galleries or mine while it is closed; nurses stay with the brood, the queen in her chamber, soldiers by the door. The blue in each spot stands as high as the spot is damp. Tap a spot to build there or to move what stands on it. Below 2 m it shows the last ways dug, the places they ended at, and a short stub for each way left alone." },
 
@@ -520,6 +520,16 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.4.4.0", name: "One of each",
+    changes: [
+      "There is one of each building now, and it grows by levels. Every level costs twice the last. Three levels double the room for ants, eggs, laying or mining, and the building gets a new name.",
+      "Food goes into the nest first: buildings are a real price again and ants are cheaper. Early on, the next level of the gallery is what you save for.",
+      "Excavators make every building cheaper. They no longer hold room themselves, and a full nest no longer lays them by itself.",
+      "Nurses make every egg faster and cheaper. The brood room says how many develop at once.",
+      "The guard chamber has posts. Soldiers who live there take no room in the gallery and fight half as hard again at the gate.",
+      "A colony that keeps its food in its own bodies pays for a large building in parts.",
+      "Nothing you had was taken away: a nest from before gets levels that hold at least as much as its rooms did."
+    ] },
   { version: "0.4.3.0", name: "Trials that mean it",
     changes: [
       "Every trial has a real handicap and its card says it with this attempt's own numbers, and names what decides it. Nine of them used to promise a food cut that was not there.",

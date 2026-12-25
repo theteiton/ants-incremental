@@ -3,12 +3,12 @@ import { landHatchMult } from "./landing.js";
 import { eventFoodMult, eventHatchMult } from "./events.js";
 import { foundingQueens, queenBroodMult } from "./alates.js";
 import { digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
-  roomPopCap, roomBroodCap, roomEggMult } from "./dig.js";
+  roomPopCap, roomBroodCap, roomEggMult, guardPosts } from "./dig.js";
 import { rootFood } from "./forks.js";
 import {
   instinctBaseCap, instinctBrood, instinctHatch, instinctOfflineHours, instinctEggCost
 } from "./instincts.js";
-import { territoryYield, territoryEgg, territoryCap, territoryBrood } from "./hunt.js";
+import { garrisonedGuards, territoryYield, territoryEgg, territoryCap, territoryBrood } from "./hunt.js";
 import { trophyTerritory, trophyFood, trophyEgg, trophyCap,
   trophyBrood, trophySpeed} from "./trophies.js";
 import {
@@ -25,7 +25,7 @@ import { CHALLENGES, bestTrialLevel, challengeDebuff, challengeReward, masteryFo
 import {
   prestigeFoodMultiplier,
   prestigeBaseCap,
-  prestigeExcavatorCap,
+  prestigeRoom,
   prestigeBroodSlots,
   prestigeNaniticMult
 } from "./prestige.js";
@@ -47,7 +47,7 @@ export const CASTES = {
     name: "Excavator",
     unlockAt: 16,
     layable: true,
-    role: "Digs new chambers, raising the population cap."
+    role: "Builds. The more there are, the cheaper every building in the nest."
   },
   digger: {
     name: "Digger",
@@ -59,7 +59,7 @@ export const CASTES = {
     name: "Nurse",
     unlockAt: 64,
     layable: true,
-    role: "Tends the brood, so more eggs develop at once."
+    role: "Tends the brood, so every egg develops faster."
   },
   bigforager: {
     name: "Big Forager",
@@ -223,13 +223,17 @@ export function broodFedShare(egg) {
   return egg.paid !== undefined ? egg.paid : (egg.fed ? 1 : 0);
 }
 export const BASE_POPULATION_CAP = 30;
-export const CAP_PER_EXCAVATOR = 12;
 export const RESERVE_EGG_COST = 20;
-export const EXCAVATOR_OVERFLOW = 3;
 export const BIG_FORAGER_PRESTIGE_MULT = 25;
 export const NANITIC_LIFESPAN = 7200;
 export const BASE_BROOD_SLOTS = 3;
-export const SLOTS_PER_NURSE = 0.25;
+// What one nurse does: every egg develops this much faster, and costs this much
+// less because nothing is wasted. Speed alone was worth nothing measurable once
+// food was the limit, which is most of the time (ant-kinds/IDEAS.md).
+// Both go with the square root of how many there are: four times the nurses do
+// twice as much. Counted one by one they ran away, and a colony of 40,000 paid a
+// thirteenth of the price for an egg.
+export const TUNE = { nurse: 0.14, thrift: 0.028 };
 export const BIG_FORAGER_BASE = 5;
 export const BIG_FORAGER_FIRST = 3;
 export const BIG_FORAGER_GROWTH = 3.5;
@@ -342,14 +346,14 @@ const FOOD_PER_SECOND = {
 };
 
 export const CASTE_COSTS = {
-  forager: { base: 1.5, exponent: 1.65 },
-  // dearer and rarer than they were, and steeper once a colony is past the
-  // prestige gate: at 58 cap each, #17 is where the nest first holds 1,000
-  excavator: { base: 100, exponent: 1.8, breakAt: 17, exponent2: 2.2 },
+  // Workers are cheap and the room for them is dear: food goes into buildings
+  // first (dig.js) and into eggs to fill them after.
+  forager: { base: 1.5, exponent: 1.55 },
+  excavator: { base: 80, exponent: 1.6 },
   // a digger mines 0.6 to 1.6 foragers' worth, so she costs four
-  digger: { base: 6, exponent: 1.65 },
-  scout: { base: 50, exponent: 1.6 },
-  nurse: { base: 60, exponent: 1.7 },
+  digger: { base: 6, exponent: 1.55 },
+  scout: { base: 400, exponent: 1.6 },
+  nurse: { base: 40, exponent: 1.5 },
   soldier: { base: 200, exponent: 1.6 }
 };
 
@@ -427,29 +431,29 @@ export const UPGRADES = [
     ] },
 
   { id: "excavator", name: "Excavation", branch: "colony",
-    effect: { type: "excavatorCap" },
+    effect: { type: "galleryRoom" },
     levels: [
-      { name: "Loose Soil", cost: 1200, req: { caste: "excavator", count: 3 }, add: 4,
-        desc: "Easier digging. Each excavator holds 4 more ants." },
-      { name: "Vaulted Galleries", cost: 9000, req: { caste: "excavator", count: 15 }, add: 6,
-        desc: "Arched roofs stop collapses. +6 cap per excavator." },
-      { name: "Deep Shafts", cost: 90000, req: { caste: "excavator", count: 22 }, add: 12,
-        desc: "The nest reaches the water table. +12 cap per excavator." },
-      { name: "Cathedral Chambers", cost: 500000, req: { caste: "excavator", count: 55 }, add: 24,
-        desc: "Halls big enough to lose a queen in. +24 cap per excavator." }
+      { name: "Loose Soil", cost: 1200, req: { caste: "excavator", count: 3 }, add: 0.1,
+        desc: "Easier digging. The galleries hold 10% more." },
+      { name: "Vaulted Galleries", cost: 9000, req: { caste: "excavator", count: 15 }, add: 0.1,
+        desc: "Arched roofs stop collapses. The galleries hold another 10%." },
+      { name: "Deep Shafts", cost: 90000, req: { caste: "excavator", count: 22 }, add: 0.15,
+        desc: "The nest reaches the water table. The galleries hold another 15%." },
+      { name: "Cathedral Chambers", cost: 500000, req: { caste: "excavator", count: 55 }, add: 0.2,
+        desc: "Halls big enough to lose a queen in. The galleries hold another 20%." }
     ] },
 
   { id: "nurse", name: "Nursing", branch: "colony",
-    effect: { type: "nurseSlots" },
+    effect: { type: "nurseSpeed" },
     levels: [
-      { name: "Warm Brood Pile", cost: 15000, req: { caste: "nurse", count: 3 }, add: 0.05,
-        desc: "Brood is carried up to the sun-warmed chambers near the surface. Each nurse tends more." },
-      { name: "Trophallaxis", cost: 50000, req: { caste: "nurse", count: 12 }, add: 0.08,
-        desc: "Mouth-to-mouth feeding of the brood. Each nurse tends more brood." },
-      { name: "Fungal Bedding", cost: 220000, req: { caste: "nurse", count: 30 }, add: 0.12,
-        desc: "Antibiotic mulch keeps the brood clean. Each nurse tends more brood." },
-      { name: "Brood Nurseries", cost: 1.5e6, req: { caste: "nurse", count: 70 }, add: 0.15,
-        desc: "Dedicated chambers sorted by age. Each nurse tends more brood." }
+      { name: "Warm Brood Pile", cost: 15000, req: { caste: "nurse", count: 3 }, add: 0.03,
+        desc: "Brood is carried up to the sun-warmed chambers near the surface. Nurses hurry it a fifth more." },
+      { name: "Trophallaxis", cost: 50000, req: { caste: "nurse", count: 12 }, add: 0.04,
+        desc: "Mouth-to-mouth feeding of the brood. Nurses hurry it more." },
+      { name: "Fungal Bedding", cost: 220000, req: { caste: "nurse", count: 30 }, add: 0.05,
+        desc: "Antibiotic mulch keeps the brood clean. Nurses hurry it more." },
+      { name: "Brood Nurseries", cost: 1.5e6, req: { caste: "nurse", count: 70 }, add: 0.06,
+        desc: "Dedicated chambers sorted by age. Nurses hurry it more." }
     ] },
 
   { id: "colony", name: "Colony cohesion", branch: "colony",
@@ -1113,61 +1117,74 @@ export function maxMarches(game) {
   return 1 + sumEffect(game, "marchCount");
 }
 
-export function capPerExcavator(game) {
-  if (sealedActive(game)) return 0;
-  // A nomadic column has no nest to widen, so a digger digs nothing -- the same
-  // shape as Sealed Nest, and it reaches the same guard: no cap gain means no
-  // dig-out exemption and no Standing Orders digging.
-  if (nomadic(game)) return 0;
-  return (CAP_PER_EXCAVATOR + sumEffect(game, "excavatorCap") + prestigeExcavatorCap(game)) *
-    speciesExcavatorCapMult(game);
+// How much more the galleries hold than their level says: the Excavation line,
+// the lineage's wider tunnels and a species that cuts instead of digging.
+export function galleryMult(game) {
+  return (1 + sumEffect(game, "galleryRoom") + prestigeRoom(game)) * speciesExcavatorCapMult(game);
 }
 
+// everything that multiplies room for ants, wherever the room comes from
+export function roomMults(game) {
+  return traitCap(game) * masteryCap(game) * speciesCapMult(game) * territoryCap(game) * trophyCap(game);
+}
+
+// The galleries are the room (dig.js). A nomadic column has no nest to build
+// in and holds what it holds; under Sealed Nest nothing can be dug, by instinct
+// or by hand. Soldiers housed in the guard chamber take no gallery room.
 export function populationCap(game) {
-  const nestCapTrait = traitCap(game);
-  const base = nomadic(game)
-    ? nomadCap(game) + instinctBaseCap(game)
-    : (BASE_POPULATION_CAP + prestigeBaseCap(game) +
-      // sealed in, there is no digging deeper by instinct either
-      (sealedActive(game) ? 0 : instinctBaseCap(game))) * sealedCapScale(game);
-  const raw = Math.floor(nestCapTrait * Math.max(1, Math.floor(
-    (base + capPerExcavator(game) * game.ants.excavator + digCapAdd(game)) *
-    masteryCap(game) * speciesCapMult(game) * territoryCap(game) * trophyCap(game))));
-  // ...and never past the galleries the colony has built (dig.js). A nomadic
-  // column has no nest to build in, so it has no such limit.
-  return nomadic(game) ? raw : Math.min(raw, roomPopCap(game));
+  let room;
+  if (nomadic(game)) room = nomadCap(game) + instinctBaseCap(game) + digCapAdd(game);
+  else if (sealedActive(game)) room = (BASE_POPULATION_CAP + prestigeBaseCap(game)) * sealedCapScale(game);
+  else room = roomPopCap(game) * galleryMult(game) + prestigeBaseCap(game) + instinctBaseCap(game) + digCapAdd(game);
+  return Math.max(1, Math.floor(room * roomMults(game))) + housedGuards(game);
+}
+
+// soldiers of any grade living in the guard chamber
+export function housedGuards(game) {
+  return Math.min(guardPosts(game), Math.max(0, soldierCount(game) - garrisonedGuards(game)));
+}
+
+// what the first nurse adds to the speed every egg develops at. Under Barren
+// Brood nothing develops any faster for being tended.
+export function speedPerNurse(game) {
+  return barrenActive(game) ? 0 : TUNE.nurse + sumEffect(game, "nurseSpeed");
+}
+
+export function nurseSpeed(game) {
+  return 1 + speedPerNurse(game) * Math.sqrt(game.ants.nurse || 0);
+}
+
+// what an egg costs with this many nurses, as a share of the plain price
+export function nurseThrift(game) {
+  return barrenActive(game) ? 1 : 1 / (1 + TUNE.thrift * Math.sqrt(game.ants.nurse || 0));
 }
 
 export function hatchRate(game) {
   return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game) *
-    landHatchMult(game) * eventHatchMult(game);
+    landHatchMult(game) * eventHatchMult(game) * nurseSpeed(game);
 }
 
 export function slotsPerNanitic(game) {
   return NANITIC_BROOD_SLOTS + sumEffect(game, "naniticSlots");
 }
 
-export function slotsPerNurse(game) {
-  // the whole point of Barren Brood: tend them all you like, nothing develops
-  // any faster for it
-  if (barrenActive(game)) return 0;
-  return SLOTS_PER_NURSE + sumEffect(game, "nurseSlots");
+export function foundersBrood(game) {
+  return slotsPerNanitic(game) * game.ants.nanitic * masteryNanitic(game);
+}
+
+// places for eggs, with everything that adds to them or multiplies them
+export function broodOf(game, places) {
+  return traitBrood(game) + Math.max(1, Math.floor(
+    (places + sumEffect(game, "broodSlots") + speciesBroodAdd(game) + instinctBrood(game)) *
+    masteryBrood(game) * territoryBrood(game) * trophyBrood(game) * digBroodMult(game)));
 }
 
 export function broodCapacity(game) {
-  const nestBroodTrait = traitBrood(game);
-  const raw = nestBroodTrait + (Math.max(1, Math.floor(
-    // each queen of a shared founding tends her own first brood
-    (BASE_BROOD_SLOTS * foundingQueens(game) + prestigeBroodSlots(game) + sumEffect(game, "broodSlots") +
-      slotsPerNurse(game) * game.ants.nurse +
-      slotsPerNanitic(game) * game.ants.nanitic * masteryNanitic(game) +
-      speciesBroodAdd(game) + instinctBrood(game)) *
-    masteryBrood(game) * territoryBrood(game) * trophyBrood(game) * digBroodMult(game)
-  )));
-  // the brood rooms the colony has built cap how many develop at once (dig.js)
-  const held = nomadic(game) ? raw : Math.min(raw, roomBroodCap(game));
+  // each queen of a shared founding tends her own first brood
+  const raw = broodOf(game, roomBroodCap(game) + BASE_BROOD_SLOTS * (foundingQueens(game) - 1) +
+    prestigeBroodSlots(game) + foundersBrood(game));
   // winged queens take room from the workers' brood while they grow
-  return Math.max(1, Math.floor(held * queenBroodMult(game)));
+  return Math.max(1, Math.floor(raw * queenBroodMult(game)));
 }
 
 export function incubationTime(game) {
@@ -1228,7 +1245,7 @@ export function eggCurve(game, casteId) {
 function eggBase(game, curve) {
   if (!game) return curve.base;
   return curve.base * eggCostMultiplier(game) * instinctEggCost(game) *
-    passiveEggCost(game) * territoryEgg(game) * trophyEgg(game) * roomEggMult(game);
+    passiveEggCost(game) * nurseThrift(game) * territoryEgg(game) * trophyEgg(game) * roomEggMult(game);
 }
 
 export function eggPrice(casteId, n, game) {

@@ -1,4 +1,4 @@
-import { capPerExcavator, effectTotal, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
+import { effectTotal, housedGuards, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
   SOLDIER_RANKS, FIGHTER_IDS, rankOf, specialistOf, SPECIALISTS, soldierCount } from "./ants.js";
 import { territoryHuntMult } from "./territory.js";
 import { digCombatMult } from "./dig.js";
@@ -7,7 +7,7 @@ import { prestigeSoldierMult } from "./prestige.js";
 import { instinctCombat, instinctProtein } from "./instincts.js";
 import {
   passiveCombat, passiveProtein, passiveHunt, passiveSalvage, speciesHuntMult,
-  speciesLossMult, speciesRaidIntervalMult, speciesCapture, speciesCaptureDiggerMult, dulosis
+  speciesLossMult, speciesRaidIntervalMult, speciesCapture, speciesCaptureDiggerMult, dulosis, nomadic
 } from "./matriline.js";
 import { masterySoldier, bestTrialLevel, siegeActive, siegeThreatScale, challengeFailed,
   SIEGE_UNLOCK, SIEGE_INTERVAL, SIEGE_REFERENCE, SIEGE_BASE, SIEGE_LOSS_CAP,
@@ -130,12 +130,30 @@ export function cellDefence(game, cell) {
   return cell.guard * combatPerRank(game, "guard") * combatMultiplier(game);
 }
 
+// Soldiers who live in the guard chamber fight half as hard again at the gate,
+// and the strongest have the places. Guards out on held ground are not here.
+export const HOUSED_BONUS = 0.5;
+export function housedStrength(game) {
+  let left = housedGuards(game);
+  if (left <= 0) return 0;
+  let power = 0;
+  const away = garrisonedGuards(game);
+  for (const id of FIGHTER_IDS.slice().sort((a, b) => combatPerCaste(game, b) - combatPerCaste(game, a))) {
+    const n = Math.min(left, Math.max(0, (game.ants[id] || 0) - (id === "guard" ? away : 0)));
+    power += n * combatPerCaste(game, id);
+    left -= n;
+    if (left <= 0) break;
+  }
+  return power;
+}
+
 // What stands at the gate. Guards posted on the frontier are not at the gate,
 // and neither is anything away with the march -- one is a standing commitment
 // and the other is a temporary one, but the nest feels them the same way.
 export function homeDefence(game) {
-  const posted = garrisonedGuards(game) * combatPerRank(game, "guard") * combatMultiplier(game);
-  return Math.max(0, combatPower(game) - posted) * (1 - marchShare(game));
+  const posted = garrisonedGuards(game) * combatPerRank(game, "guard");
+  return Math.max(0, combatPower(game) + (housedStrength(game) * HOUSED_BONUS - posted) * combatMultiplier(game)) *
+    (1 - marchShare(game));
 }
 
 export function raidsSeen(game) {
@@ -556,31 +574,20 @@ function captureBrood(game) {
   // army fast enough to keep winning them.
   const want = Math.max(CAPTURE_FLOOR,
     Math.floor(population(game) * share * masteryCapture(game) * trophyCapture(game)));
-  // A raided nest is a whole nest, so what comes back includes its diggers --
-  // and it has to. Under dulosis no excavator can ever be laid, so without
-  // captured ones the cap sits at its base for ever: measured, 30 ants in a
-  // nest built for 30, winning every raid and unable to grow by a single ant.
-  // They are exempt from the room check for the same reason a laid excavator
-  // is: she digs the chamber she will occupy. Where digging raises nothing --
-  // a nomadic column -- none are taken and the whole capture is clamped.
-  // Capped flat, and that cap is what keeps this species bounded. A share of
-  // the colony compounds: each captured digger raises the cap, which raises the
-  // next capture, which raises the cap -- measured, 107,233 ants at four hours
-  // against about 6,600 for every other species. Capped, the nest grows by a
-  // fixed amount per raid WON, which is exactly what dulosis should be: she
-  // grows by raiding and by nothing else, so the growth is linear in raids.
-  const diggerCap = CAPTURE_DIGGER_CAP * speciesCaptureDiggerMult(game);
-  let diggers = capPerExcavator(game) > 0
-    ? Math.min(diggerCap, Math.max(1, Math.round(want * CAPTURE_DIGGERS))) : 0;
-  // The Failed Raid: what limits her is the room the diggers make, so it is the
-  // diggers that go missing -- half of one is a raid in two that brings none
-  const found = speciesTrialScale(game, "polyergus");
-  if (found < 1) diggers = Math.floor(diggers * found + Math.random());
-  // and a ceiling on the rest: the column carries what it can carry. Without it
+  // The column carries what the nest has room for and no more: without that
   // Eciton walked its own captures past the nomadic cap -- 859 ants in a column
-  // built for 500 -- which is the cap bypass again in a new coat.
+  // built for 500.
   const room = Math.max(0, Math.floor(populationCap(game) - population(game)));
-  const rest = Math.max(0, Math.min(want - diggers, room));
+  let taken = Math.min(want, room);
+  // The Failed Raid: part of what was taken goes missing on the way home
+  const found = speciesTrialScale(game, "polyergus");
+  if (found < 1) taken = Math.floor(taken * found + Math.random());
+  // A raided nest is a whole nest, so a few of what comes back are its
+  // excavators, and under dulosis no other can ever be had: they are what makes
+  // her buildings cheaper. A column on the march has nothing to build.
+  const diggers = nomadic(game) ? 0
+    : Math.min(taken, CAPTURE_DIGGER_CAP * speciesCaptureDiggerMult(game), Math.max(1, Math.round(taken * CAPTURE_DIGGERS)));
+  const rest = taken - diggers;
   if (diggers <= 0 && rest <= 0) return 0;
   game.ants.excavator += diggers;
   game.ants.forager += rest;

@@ -53,7 +53,7 @@ const RULES = {
   sealed: () => "Nothing can be dug. The nest holds " + fmt(sealedRoom()) + " ants on this attempt and will not widen.",
   barren: L => {
     const speed = Math.pow(BARREN_SCALE, top(L));
-    return "Nurses add no brood slots at all" +
+    return "Nurses hurry no egg at all" +
       (speed < 1 ? ", and every egg develops at × " + pct(speed) + " speed on this attempt." : ".");
   },
   siege: L => "Attacks from " + fmt(SIEGE_UNLOCK) + " ants on, one every " + SIEGE_INTERVAL + " seconds, at ×" +

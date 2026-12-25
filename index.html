@@ -15,6 +15,8 @@
   "./js/ants.js": "./js/ants.js?v=20261225x",
   "./js/atlas.js": "./js/atlas.js?v=20261225x",
   "./js/bestiary.js": "./js/bestiary.js?v=20261225x",
+  "./js/buildings.js": "./js/buildings.js?v=20261225x",
+  "./js/buildui.js": "./js/buildui.js?v=20261225x",
   "./js/challenges.js": "./js/challenges.js?v=20261225x",
   "./js/dev.js": "./js/dev.js?v=20261225x",
   "./js/devlog.js": "./js/devlog.js?v=20261225x",
@@ -36,6 +38,7 @@
   "./js/moments.js": "./js/moments.js?v=20261225x",
   "./js/momentsui.js": "./js/momentsui.js?v=20261225x",
   "./js/names.js": "./js/names.js?v=20261225x",
+  "./js/oldnest.js": "./js/oldnest.js?v=20261225x",
   "./js/panels.js": "./js/panels.js?v=20261225x",
   "./js/prestige.js": "./js/prestige.js?v=20261225x",
   "./js/raids.js": "./js/raids.js?v=20261225x",
@@ -212,15 +215,16 @@
         <div class="nest-acts" id="nestActs"></div>
       </div>
     </div>
+    <h2>Buildings</h2>
+    <p class="dim">There is one of each, and it grows by levels. Every level costs twice the last. The one marked as holding the colony back is the one it is waiting for. A new building needs a spot on the map: the blue in a spot stands as high as the spot is damp.</p>
+    <p id="roomSpaces" hidden></p>
+    <div id="roomList" class="build-list"></div>
+    <h2>The shaft</h2>
     <p id="digCrew"></p>
     <span class="bar dig-bar"><i id="digProgress"></i></span>
     <p id="digNext"></p>
     <h2 id="placesHead" hidden>Places below</h2>
     <div id="placeList"></div>
-    <h2>Rooms</h2>
-    <p class="dim">Each room answers one thing the colony needs. A room marked as holding the colony back is the one to build next. Press one, then choose its spot on the map: the blue in a spot stands as high as the spot is damp.</p>
-    <p id="roomSpaces" hidden></p>
-    <div id="roomList"></div>
     <h2>The entrance</h2>
     <p class="dim" id="entranceText"></p>
     <div class="hunt-controls" id="entranceControls">
@@ -571,8 +575,8 @@
         <div id="automationList"></div>
         <div id="ratioRow" hidden>
           <p class="dim">Share of the colony each caste should hold. Standing Orders lays whichever caste sits furthest below its share, and a caste set to zero is never laid to meet a target.</p>
-        <p class="dim">Two exceptions, both deliberate. <b>Excavators are dug whenever the nest is nearly full</b>, whatever their share says — a colony that cannot grow is the one case a ratio gets wrong, and that is why zero is the right number for them. And once every share is met the surplus goes to <b>foragers</b>, so they are laid whether or not you give them one.</p>
-          <p class="dim ratio-guide">Measured over five hours: <b>80% foragers, 5% nurses, 8% soldiers</b>, and nothing for excavators. Soldiers under 7% win the early raids and lose the late ones, because monsters grow with every win and with the colony; over 10% never loses one and costs you the ants that would have fed it. Foragers below about 85% change nothing at all — they naturally sit near that share, so a target they already meet never wins.</p>
+        <p class="dim">Once every share is met the surplus goes to <b>foragers</b>, so they are laid whether or not you give them one.</p>
+          <p class="dim ratio-guide">A share that works: <b>3% excavators, 5% nurses, 15% diggers, 8% soldiers</b>, and foragers for the rest. Soldiers under 7% win the early raids and lose the late ones, because monsters grow with every win and with the colony; over 10% never loses one and costs you the ants that would have fed it.</p>
           <div class="ratios" id="ratioList"></div>
         </div>
       </section>

@@ -4,14 +4,11 @@ import {
   EGG_TIME,
   eggCost,
   emergingCaste,
-  EXCAVATOR_OVERFLOW,
-  BASE_POPULATION_CAP,
   bigForagerThreshold,
   broodCapacity,
   broodCount,
   touchBrood,
   foundingGeneration,
-  capPerExcavator,
   foodCap,
   offlineCapSeconds,
   gardenBringing,
@@ -146,8 +143,10 @@ import { broodStage, broodFedShare, LARVA_SPAN, BROOD_STAGES,
   bigForagerRoster } from "./ants.js";
 import { monsterById } from "./bestiary.js";
 import { digTick, entranceClosed, researchClose as research, setEntrance as entrance,
-  buildRoom as build, moveRoom as move, roomPopCap, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
-  minePlaces, roomOpen, digBarred } from "./dig.js";
+  buildRoom as build, moveRoom as move, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
+  minePlaces, roomOpen, digBarred, digUnlocked, roomCost, places, ROOMS } from "./dig.js";
+import { grown } from "./buildings.js";
+import { oldNest } from "./oldnest.js";
 import * as forks from "./forks.js";
 import { answerEvent as answer, eventTick, eventTold } from "./events.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
@@ -217,7 +216,7 @@ function blankGame() {
     // the shaft under the nest, and what has come out of it this run (dig.js)
     dig: { depth: 0, work: 0, fungus: 0, spring: 0, chambers: 0, chamberCount: 0,
       relics: [], blocked: 0, log: [], finds: 0, research: false, closed: false,
-      gallery: 0, brood: 0 },
+      gallery: 0, brood: 0, lv: 1 },
     // where she came down, and what that land is doing (landing.js)
     landing: cleanLanding(null),
     // what waits at the entrance, and what an answer left running (events.js)
@@ -276,7 +275,7 @@ function blankGame() {
       stickyInspector: false, awayReport: true, tutorial: true,
       broodScope: "waiting", broodDirection: "back", layAmount: 10,
       notation: "suffix", raidDifficulty: "sheltered",
-      ratios: { forager: 0, excavator: 0, nurse: 5, soldier: 8 } },
+      ratios: { forager: 0, excavator: 3, nurse: 5, soldier: 8 } },
     seen: { upgrades: 0, tracks: null, library: 0, updates: "" },
     library: {},
     // what achievement tiers have been spent on. Spending never lowers the
@@ -474,6 +473,9 @@ export function budNest(cellIndex, traitIds) {
     nest.ants[caste] = (nest.ants[caste] || 0) + move;
     taken += move;
   }
+  // ...and dig themselves in for as many as came, with a brood room to match
+  while (grown(ROOMS.gallery.base, nest.dig.gallery) < taken) nest.dig.gallery++;
+  nest.dig.brood = Math.max(0, ((game.dig && game.dig.brood) || 0) - 3);
   // her queen came with her, so there are no wings to shed and no reserves to
   // live on: this colony is already past its founding
   nest.wingsShed = true;
@@ -616,17 +618,13 @@ function beyondFoodCap(casteId) {
 }
 
 export function managedCaste() {
-  const cap = populationCap(game);
   const pop = population(game);
-  // ...and never where digging cannot help. Under Sealed Nest the nest is
-  // permanently tight, so this was true every tick and Standing Orders spent
-  // the whole trial laying diggers that widened nothing.
-  if (cap - pop < Math.max(8, pop * 0.12) && isUnlocked(game, "excavator") &&
-      capPerExcavator(game) > 0 && cap < roomPopCap(game) && !beyondFoodCap("excavator")) return "excavator";
   const ratios = game.settings.ratios || {};
   let want = null;
   let worst = 0;
   for (const id of layableCastes(game)) {
+    // where nothing can be built an excavator has no work
+    if (id === "excavator" && digBarred(game)) continue;
     const target = (ratios[id] || 0) / 100;
     if (target <= 0 || !isUnlocked(game, id) || beyondFoodCap(id)) continue;
     const deficit = target - casteStock(game, id) / Math.max(1, pop);
@@ -712,27 +710,11 @@ export function broodSpace() {
 // The queen lays only so fast (dig.js), so no more can go in at once than she
 // has ready, whatever the room.
 export function broodSlots(casteId) {
-  return Math.max(0, Math.min(Math.floor(queenEggs(game)), nestSlots(casteId)));
+  return Math.max(0, Math.min(Math.floor(queenEggs(game)), nestSlots()));
 }
 
-function nestSlots(casteId) {
-  const space = broodSpace();
-  if (space > 0) return space;
-  if ((casteId || game.nextCaste) !== "excavator") return 0;
-  // ...and only while a new chamber would raise it. Past the galleries the
-  // colony has built, an excavator widens nothing, and the exemption has to
-  // close or it never would (dig.js rooms).
-  if (populationCap(game) >= roomPopCap(game)) return 0;
-  // She is allowed past the cap only because digging raises it, so the
-  // exemption closes behind itself. Sealed Nest sets that gain to nothing and
-  // it never closed: measured, 1,631 ants against a cap of 30, every one of
-  // them an excavator producing no food in a trial scored on a food rate.
-  if (capPerExcavator(game) <= 0) return 0;
-  let digging = 0;
-  for (const egg of game.eggs) if (egg.caste === "excavator") digging++;
-  // a colony that tended three eggs could only ever dig three chambers out,
-  // however many nurses it had; the brood is the real limit
-  return Math.max(0, Math.max(EXCAVATOR_OVERFLOW, broodCapacity(game)) - digging);
+function nestSlots() {
+  return Math.max(0, broodSpace());
 }
 
 // What the colony is actually short of, in the order the constraints bind. A
@@ -784,13 +766,18 @@ export const TUTORIAL_STEPS = [
     text: "The founders work at six times a forager and fade by half every twenty minutes. The opening is a race to raise real workers before they are spent." },
   { id: "excavator",
     when: () => population(game) >= 8 && !isUnlocked(game, "excavator"),
-    text: "Keep laying. Excavators unlock at 16 ants, and they are what raises the cap you are about to hit." },
+    text: "Keep laying. At 16 ants the Dig tab opens, where the colony builds: a gallery is the room you are about to run out of." },
+  { id: "gallery",
+    when: () => isUnlocked(game, "excavator") && !digBarred(game) && !(game.dig.gallery > 0),
+    text: () => "The nest holds " + populationCap(game) + " ants and not one more. Build a gallery on the Dig tab: it costs " +
+      fmtAmount(roomCost(game, "gallery")) + " food, and every level after it twice the last.",
+    act: () => buildRoom("gallery"), label: "Build a gallery" },
   { id: "upgrades",
     when: () => isUnlocked(game, "excavator") && levelsOwned(game, null) === 0,
     text: "The Upgrades tab has something you can afford. Every one of them shows what it does to your rates right now, so you can see which is worth it." },
   { id: "nurse",
     when: () => population(game) >= 40 && !isUnlocked(game, "nurse"),
-    text: "Only a few eggs develop at once and the rest queue. Nurses widen that, and they unlock at 64 ants." },
+    text: "Only a few eggs develop at once and the rest queue. A brood room holds more, and nurses, from 64 ants, make every egg faster." },
   { id: "soldier",
     when: () => population(game) >= 200 && !isUnlocked(game, "soldier"),
     text: "Something starts attacking at 256 ants. Soldiers unlock there too — lose your last one and the nest goes to ground rather than dying, but it halves your food until an army stands again." }
@@ -822,9 +809,10 @@ export const ASSISTANT_STEPS = [
       return line ? "Buy " + line.name : "Buy it";
     } },
   { id: "dig",
-    when: () => broodSpace() <= 0 && capPerExcavator(game) > 0 && isUnlocked(game, "excavator"),
-    text: () => "The nest is full. Only excavators can be laid now, and each one digs the room for more.",
-    act: () => layEgg("excavator"), label: "Lay an excavator" },
+    when: () => broodSpace() <= 0 && !digBarred(game) && digUnlocked(game),
+    text: () => "The nest is full. The next level of the gallery costs " + fmtAmount(roomCost(game, "gallery")) +
+      " food, on the Dig tab, and holds " + fmtAmount(places(game, "gallery", (game.dig.gallery || 0) + 1)) + " ants.",
+    act: () => buildRoom("gallery"), label: "Raise the gallery" },
   { id: "lay_on",
     when: () => canLay(autoCaste()) && game.eggs.length < broodCapacity(game),
     text: () => "There is room in the brood and food for another egg.",
@@ -910,9 +898,9 @@ export function colonyBottleneck() {
   const space = broodSpace();
   if (space <= 0) {
     const cap = populationCap(game);
-    if (capPerExcavator(game) > 0) {
-      return { key: "cap", text: "The nest is full — " + population(game) + " ants in a cap of " +
-        cap + ". Only excavators can be laid until it is widened." };
+    if (!digBarred(game)) {
+      return { key: "cap", text: "The nest is full — " + population(game) + " ants in room for " +
+        cap + ". The next level of the gallery makes more." };
     }
     return { key: "sealed", text: "The nest is full at " + cap +
       " and nothing here widens it. What the ants you have produce is the whole game." };
@@ -933,7 +921,7 @@ export function colonyBottleneck() {
   const cost = eggCost(game, autoCaste());
   if (full >= 60) {
     return { key: "brood", text: "Brood-bound — the chambers have been full " + full +
-      "% of the last minute. More of them, from nurses or the founders while they last, " +
+      "% of the last minute. A higher brood room, or more nurses to hurry the eggs, " +
       "grows the colony faster than more food does." };
   }
   if (game[cost.resource] < cost.amount) {
@@ -1155,12 +1143,7 @@ export function canExile(casteId) {
 
 export function maxExilable(casteId) {
   if (!canExile(casteId)) return 0;
-  const held = game.ants[casteId];
-  if (casteId !== "excavator") return held;
-  const perExcavator = (populationCap(game) - BASE_POPULATION_CAP) / Math.max(1, game.ants.excavator);
-  const slack = populationCap(game) - population(game) - game.eggs.length;
-  if (perExcavator <= 1) return held;
-  return Math.max(0, Math.min(held, Math.floor(slack / (perExcavator - 1))));
+  return game.ants[casteId];
 }
 
 export function exile(casteId, count) {
@@ -1268,7 +1251,7 @@ export function setEntrance(closed) {
 }
 
 export function buildRoom(kind, spot) {
-  return build(game, kind, spot);
+  return settled(build(game, kind, spot));
 }
 
 export function moveRoom(from, to) {
@@ -1285,34 +1268,30 @@ export const settleNest = (index, moveIn) => settled(forks.settleNest(game, inde
 export const takeCavern = index => settled(forks.takeCavern(game, index));
 export const setWar = (index, on) => settled(forks.setWar(game, index, on));
 
-// Nest Memory builds a room once the colony is pressing on it: a gallery when
-// the galleries are what holds the cap and the nest is nine-tenths full, a
-// brood room when the nurses could tend more than the rooms hold. Rooms come
-// before upgrades, because a colony at its room cap can use nothing else.
-function roomBinds(kind, read) {
-  const d = game.dig;
-  if (!d) return false;
-  const now = read(game);
-  d[kind] = (d[kind] || 0) + 1;
-  const more = read(game);
-  d[kind] -= 1;
-  return more > now;
-}
+// Nest Memory raises a building once the colony is pressing on it: the gallery
+// when the nest is nine-tenths full, the brood room when every place is taken.
+// Buildings come before upgrades, because a full nest can use nothing else.
+// While the nest or the brood is full nothing can be laid, so the food for a
+// dear level gathers by itself; what is not pressing is bought only when it
+// costs less than EASY seconds of food.
+const EASY = 45;
 
 export function buildNeededRooms() {
   autoRooms();
 }
 
 function autoRooms() {
-  if (population(game) + game.eggs.length >= populationCap(game) * 0.9 &&
-      roomBinds("gallery", populationCap)) build(game, "gallery");
-  // in the hills every room uses up rock, so what the rest become is the
+  if (digBarred(game)) return;
+  if (population(game) + game.eggs.length >= populationCap(game) * 0.9) build(game, "gallery");
+  // in the hills every storey uses up rock, so what the rest become is the
   // player's to say; only a full nest is dealt with for them
   if (onLand(game, "hills")) return;
-  if (game.eggs.length >= broodCapacity(game) && roomBinds("brood", broodCapacity)) build(game, "brood");
+  if (game.eggs.length >= broodCapacity(game)) build(game, "brood");
   // the queen is the limit when her eggs run out with room still free
   if (queenBound()) build(game, "royal");
   if (roomOpen(game, "workings") && diggers(game) > minePlaces(game)) build(game, "workings");
+  const easy = foodPerSecond(game) * EASY;
+  for (const kind of ["garden", "guard"]) if (roomOpen(game, kind) && roomCost(game, kind) < easy) build(game, kind);
 }
 
 // She has laid all she has and the nest still has room for more.
@@ -2028,6 +2007,8 @@ export function tick(dt, background) {
 }
 
 
+const NOW = { old: oldNest, cap: populationCap, brood: broodCapacity };
+
 export function load() {
   touchTrials();
   lastAway = null;
@@ -2042,10 +2023,14 @@ export function load() {
   }
   seatOldNests(game);
   touchBrood();
-  grantRoomsForSave(game, populationCap, broodCapacity);
+  // excavators used to be dug whenever the nest was full, whatever their share;
+  // now they are an ordinary caste, and a share of nothing lays none
+  const shares = game.settings.ratios;
+  if (game.dig && !game.dig.lv && shares && !(shares.excavator > 0)) game.settings.ratios = Object.assign({}, shares, { excavator: 3 });
+  grantRoomsForSave(game, NOW);
   for (const nest of nestList(game)) {
     const held = swapIn(nest);
-    try { grantRoomsForSave(game, populationCap, broodCapacity); } finally { swapOut(held, nest); }
+    try { grantRoomsForSave(game, NOW); } finally { swapOut(held, nest); }
   }
   game.peakPopulation = Math.max(data.peakPopulation || 0, population(game));
   game.run.peakPopulation = Math.max(game.run.peakPopulation || 0, population(game));
