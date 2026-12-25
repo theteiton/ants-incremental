@@ -1,6 +1,6 @@
 import { PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
 import { currentSpecies, speciesName } from "./species.js";
-import { RAIDER_INTERVAL, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialScaleAt } from "./trials.js";
+import { RAIDER_INTERVAL, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialPowerAt, trialScaleAt } from "./trials.js";
 
 // A trial founds a colony under conditions that should kill it. Each one takes
 // one thing away, asks for the thing it is about, and pays that same thing back
@@ -93,10 +93,10 @@ export function targetKind(challenge) {
 export function lineStrength(game, id) {
   const own = challengeById(id);
   const level = challengeLevel(game, id);
+  const learns = trialFigures(id).learns || [];
   let total = 1;
   for (const challenge of CHALLENGES) {
-    const type = challenge.mastery && challenge.mastery.type;
-    if (type !== "food" && type !== "cap" && type !== "brood") continue;
+    if (!challenge.mastery || learns.indexOf(challenge.mastery.type) < 0) continue;
     const held = bestTrialLevel(game, challenge.id) - (challenge === own ? level : 0);
     if (held > 0) total *= Math.pow(challenge.mastery.step, held);
   }
@@ -106,7 +106,7 @@ export function lineStrength(game, id) {
 export function challengeTargetAmount(game, challenge) {
   const level = challengeLevel(game, challenge.id);
   return tidyGoal(trialGoalAt(challenge.id, level) *
-    Math.pow(lineStrength(game, challenge.id), trialFigures(challenge.id).power));
+    Math.pow(lineStrength(game, challenge.id), trialPowerAt(challenge.id, level)));
 }
 
 // the debuff for the level being attempted, and the permanent reward held from

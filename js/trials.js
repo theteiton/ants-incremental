@@ -4,32 +4,49 @@
 // without touching either.
 //
 // `goals` is what each of the five attempts asks of a line that has cleared
-// nothing but the attempts before it. `power` is how fast the ask rises with
-// what the line has learned from the other trials (lineStrength in
-// challenges.js), so a mastered line meets a trial and not a formality.
-// Both are measured with the harness player: 10 to 15 minutes for the first
-// attempt, 35 to 50 for the last.
+// nothing but the attempts before it. Where the rule itself gets harsher the ask
+// stays about the same, and where a colony can still grow it rises.
+// `power` is how fast the ask rises with what the line learned in OTHER trials
+// (lineStrength in challenges.js), for the first attempt and the last, and
+// `learns` names the masteries that help here. So a line that has cleared
+// everything else still meets a trial and not a formality.
+// `scale` is what is left of the thing the trial takes, attempt by attempt.
+// Measured with the harness player: about 10 to 15 minutes for the first
+// attempt and 30 to 50 for the last.
+const GROWTH = ["food", "cap", "brood"];
 export const TRIAL_FIGURES = {
-  drought: { goals: [600, 1000, 1665, 2774, 4622], power: 0.2 },
-  blight: { goals: [500, 833, 1388, 2312, 3852], power: 0.2 },
-  dulosis: { goals: [300, 500, 833, 1387, 2311], power: 0.2 },
-  repletes: { goals: [4e5, 6.66e5, 1.11e6, 1.85e6, 3.08e6], power: 0.2 },
-  sealed: { goals: [400, 666, 1110, 1850, 3081], power: 0.2 },
-  barren: { goals: [600, 1000, 1665, 2774, 4622], power: 0.2 },
-  siege: { goals: [15, 15, 15, 15, 15], power: 0 },
-  sterile: { goals: [600, 600, 600, 600, 600], power: 0.2 },
-  callow: { goals: [28000, 28000, 28000, 28000, 28000], power: 0.2 },
-  // `scale` is what is left of the thing the trial takes, attempt by attempt
-  sp_atta: { goals: [500, 833, 1388, 2312, 3852], power: 0.2, scale: [0.3, 0.15, 0.075, 0.037, 0.018] },
-  sp_solenopsis: { goals: [500, 833, 1388, 2312, 3852], power: 0.2, scale: [1, 0.85, 0.72, 0.6, 0.5] },
-  sp_camponotus: { goals: [500, 833, 1388, 2312, 3852], power: 0.2, scale: [0.4, 0.3, 0.22, 0.16, 0.12] },
-  sp_eciton: { goals: [6, 7, 8, 9, 10], power: 0, scale: [0.4, 0.24, 0.144, 0.086, 0.052] },
-  sp_myrmecocystus: { goals: [2e5, 3.3e5, 5.5e5, 9.2e5, 1.54e6], power: 0.2, scale: [0.25, 0.155, 0.096, 0.06, 0.037] },
-  sp_polyergus: { goals: [300, 500, 833, 1387, 2311], power: 0.2, scale: [0.5, 0.42, 0.35, 0.3, 0.25] }
+  drought: { goals: [300, 400, 530, 650, 900], learns: GROWTH, power: [0.27, 0.18] },
+  blight: { goals: [900, 1300, 1600, 1900, 2000], learns: GROWTH, power: [0.09, 0.15] },
+  dulosis: { goals: [150, 210, 290, 420, 600], learns: GROWTH, power: [0.4, 0.41] },
+  repletes: { goals: [6e5, 8e5, 9e5, 9e5, 9e5], learns: GROWTH, power: [0.25, 0.43] },
+  sealed: { goals: [8000, 8000, 8000, 8000, 8000], learns: ["food", "cap", "nanitic"], power: [0.9, 0.75] },
+  barren: { goals: [700, 800, 850, 850, 850], learns: GROWTH, power: [0.14, 0.34] },
+  siege: { goals: [15, 15, 15, 15, 15] },
+  sterile: { goals: [700, 800, 800, 800, 800], learns: GROWTH, power: [0, 0.12] },
+  // the generation burns out sooner each time, so what it can gather shrinks
+  callow: { goals: [90000, 75000, 55000, 40000, 28000], learns: ["food", "nanitic"], power: [1, 1] },
+  sp_atta: { goals: [300, 450, 650, 850, 1000], learns: GROWTH, power: [0.3, 0.3],
+    scale: [0.3, 0.15, 0.075, 0.037, 0.018] },
+  sp_solenopsis: { goals: [1.5e5, 4e5, 9e5, 1.4e6, 2e6], learns: GROWTH, power: [0.5, 0.47],
+    scale: [1, 0.85, 0.72, 0.6, 0.5] },
+  sp_camponotus: { goals: [700, 1000, 1500, 1800, 2200], learns: GROWTH, power: [0.18, 0.25],
+    scale: [0.4, 0.3, 0.22, 0.16, 0.12] },
+  sp_eciton: { goals: [6, 7, 8, 9, 10], scale: [0.4, 0.24, 0.144, 0.086, 0.052] },
+  sp_myrmecocystus: { goals: [1.5e5, 2.5e5, 6e5, 1.2e6, 2e6], learns: GROWTH, power: [0.47, 0.47],
+    scale: [0.25, 0.155, 0.096, 0.06, 0.037] },
+  sp_polyergus: { goals: [100, 110, 120, 125, 125], learns: GROWTH, power: [0.35, 0.4],
+    scale: [0.5, 0.42, 0.35, 0.3, 0.25] }
 };
 
+const LAST = 4;
+
 export function trialFigures(id) {
-  return TRIAL_FIGURES[id] || { goals: [600], power: 0 };
+  return TRIAL_FIGURES[id] || { goals: [600] };
+}
+
+export function trialPowerAt(id, level) {
+  const p = trialFigures(id).power;
+  return p ? p[0] + (p[1] - p[0]) * Math.min(1, level / LAST) : 0;
 }
 
 const at = (list, level) => list[Math.max(0, Math.min(list.length - 1, level))];
