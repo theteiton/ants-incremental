@@ -105,6 +105,11 @@
   "about": "CRAFTED lineage and landing, then played. The river rises within a few minutes, the shaft waits at a fork, visitors wait at the entrance and the neighbour stands in the Territory."
  },
  {
+  "file": "22-winged-queens.json",
+  "name": "22. Winged queens ready",
+  "about": "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown."
+ },
+ {
   "file": "23-before-the-neighbour.json",
   "name": "23. One push from the neighbour's region",
   "about": "CRAFTED lineage, then played. The next push, within a minute, takes ground beside a region nobody has seen yet."
@@ -118,31 +123,6 @@
   "file": "25-one-region-left.json",
   "name": "25. One region left round the nest",
   "about": "CRAFTED lineage, then played. 29 of 30 regions are held and a column is on its way to the last. The Territory opens within a minute."
- },
- {
-  "file": "22-winged-queens.json",
-  "name": "22. Winged queens ready",
-  "about": "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown."
- },
- {
-  "file": "70-plan-for-the-night.json",
-  "name": "70. A plan for the night",
-  "about": "CRAFTED lineage and studies, then played. A plan with rooms, studies, five forks, places below and door ants: skip 8 h as time away and read the report."
- },
- {
-  "file": "60-resets-by-tier.json",
-  "name": "60. Resets by tier: flight, matriline and crossing all ready",
-  "about": "CRAFTED from save 19: 400 Royal Jelly and 40 kin scent in hand, two grown daughter nests, three winged queens ready. Spend on the Nuptial and Supercolony tabs, then take any of the three."
- },
- {
-  "file": "61-automation-kept.json",
-  "name": "61. Trials keep the automation: cross and watch",
-  "about": "CRAFTED: save 60 with six trials cleared once. After a new matriline or a crossing the next colony sheds, builds, buys and lays by itself."
- },
- {
-  "file": "62-builders-for-sale.json",
-  "name": "62. Automatic building for sale",
-  "about": "CRAFTED: the second colony after a first flight, 20 Royal Jelly in hand and nothing bought. Builders' Instinct is on the Nuptial tab."
  },
  {
   "file": "30-rooms-to-place.json",
@@ -173,6 +153,26 @@
   "file": "52-unique-buildings.json",
   "name": "52. Unique buildings",
   "about": "CRAFTED: finished lineage, five trials cleared, played to 6,000 ants. Two unique buildings stand, three wait, four are locked. Automatic buying is off."
+ },
+ {
+  "file": "60-resets-by-tier.json",
+  "name": "60. Resets by tier: flight, matriline and crossing all ready",
+  "about": "CRAFTED from save 19: 400 Royal Jelly and 40 kin scent in hand, two grown daughter nests, three winged queens ready. Spend on the Nuptial and Supercolony tabs, then take any of the three."
+ },
+ {
+  "file": "61-automation-kept.json",
+  "name": "61. Trials keep the automation: cross and watch",
+  "about": "CRAFTED: save 60 with six trials cleared once. After a new matriline or a crossing the next colony sheds, builds, buys and lays by itself."
+ },
+ {
+  "file": "62-builders-for-sale.json",
+  "name": "62. Automatic building for sale",
+  "about": "CRAFTED: the second colony after a first flight, 20 Royal Jelly in hand and nothing bought. Builders' Instinct is on the Nuptial tab."
+ },
+ {
+  "file": "70-plan-for-the-night.json",
+  "name": "70. A plan for the night",
+  "about": "CRAFTED lineage and studies, then played. A plan with rooms, studies, five forks, places below and door ants: skip 8 h as time away and read the report."
  },
  {
   "file": "80-winter-coming.json",

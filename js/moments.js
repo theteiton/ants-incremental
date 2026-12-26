@@ -98,7 +98,8 @@ defineMoment("supercolony", { big: true, tab: "supercolony",
   text: () => "A daughter can walk out and found a second nest that runs beside this one." });
 defineMoment("map", { big: true, tab: "combat",
   title: m => "The " + levelName(m.a) + " is open",
-  text: () => "The nest is big enough to see further out. The new map is on the Hunt page." });
+  text: m => (m.a === 1 ? "All the ground round the nest was held at once, so the army looks further out." :
+    "The nest is big enough to see further out.") + " The new map is on the Hunt page." });
 defineMoment("mapAgain", { tab: "combat",
   title: m => "The " + levelName(m.a) + " is open again",
   text: () => "New land, and it is on the Hunt page." });

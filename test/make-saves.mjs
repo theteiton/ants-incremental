@@ -437,6 +437,7 @@ game.settings.ratios = { forager: 0, excavator: 0, digger: 15, nurse: 5, soldier
 }
 snap("80-winter-coming.json", "80. Winter in two minutes", "CRAFTED lineage, then played. Autumn is nearly over, the winter store is filling, the entrance can be closed and the Hunt is open. Ten minutes of winter follow.", () => WI.isAutumn(game) && game.dig.research);
 
+index.sort((a, b) => parseInt(a.file) - parseInt(b.file));
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 
 // read each one back through the game's own load path
