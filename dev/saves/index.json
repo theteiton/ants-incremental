@@ -125,6 +125,11 @@
   "about": "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown."
  },
  {
+  "file": "70-plan-for-the-night.json",
+  "name": "70. A plan for the night",
+  "about": "CRAFTED lineage and studies, then played. A plan with rooms, studies, five forks, places below and door ants: skip 8 h as time away and read the report."
+ },
+ {
   "file": "60-resets-by-tier.json",
   "name": "60. Resets by tier: flight, matriline and crossing all ready",
   "about": "CRAFTED from save 19: 400 Royal Jelly and 40 kin scent in hand, two grown daughter nests, three winged queens ready. Spend on the Nuptial and Supercolony tabs, then take any of the three."
@@ -168,11 +173,6 @@
   "file": "52-unique-buildings.json",
   "name": "52. Unique buildings",
   "about": "CRAFTED: finished lineage, five trials cleared, played to 6,000 ants. Two unique buildings stand, three wait, four are locked. Automatic buying is off."
-  },
-  {
-  "file": "70-plan-for-the-night.json",
-  "name": "70. A plan for the night",
-  "about": "CRAFTED lineage and studies, then played. A plan with rooms, studies, five forks, places below and door ants: skip 8 h as time away and read the report."
  },
  {
   "file": "80-winter-coming.json",
