@@ -1476,7 +1476,9 @@ body.map-open { overflow: hidden; }
   :root[data-screen="desk"] .readout i { font-size: 10px; letter-spacing: 0.4px; white-space: nowrap; }
   /* "1.08e+4 / 1.10e+4" is half as long again */
   :root[data-screen="desk"][data-notation="scientific"] .readouts .readout b { font-size: 14px; }
-  :root[data-screen="desk"][data-notation="scientific"] #readoutPopulation { flex-basis: 144px; }
+  :root[data-screen="desk"][data-notation="scientific"] .readouts .readout i { letter-spacing: 0; }
+  :root[data-screen="desk"][data-notation="scientific"] #readoutPopulation { flex: 1 0 150px; }
+  :root[data-screen="desk"][data-notation="scientific"] #readoutRaidIn { flex-basis: 100px; }
 }
 
 /* Compact: one column, a small header, the menu along the bottom where a
