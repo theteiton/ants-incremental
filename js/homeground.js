@@ -84,8 +84,14 @@ function push(game) {
 
 // A column the colony sent by itself has won. What it could not keep it leaves
 // empty, rather than post workers there to die; a player's column always stays.
+// Judged with the column home again: it is still standing on the ground now.
 export function settleColumn(game, cell, march, fight) {
-  if (fight && fight.won && march && march.auto && !couldHold(game, cell)) cell.held = false;
+  if (fight && fight.won && march && march.auto) {
+    const out = game.hunt.marches;
+    game.hunt.marches = [];
+    if (!couldHold(game, cell)) cell.held = false;
+    game.hunt.marches = out;
+  }
   return fight;
 }
 

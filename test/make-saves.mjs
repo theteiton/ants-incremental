@@ -232,23 +232,18 @@ grantAllLineage();
 snap("23-before-the-neighbour.json", "23. One push from the neighbour's region", "CRAFTED lineage, then played. The next push, within a minute, takes ground beside a region nobody has seen yet.", () => V.foeStands(game) && !V.foeMet(game));
 
 // ---- a region round the nest has fallen, and the legions go for it within
-//      the minute
+//      the minute. A guarded colony seldom loses one, so the loss is CRAFTED.
 const HG = await import("../js/homeground.js");
 reset();
 seed(12);
 grantAllLineage();
+until("ground", () => { train(); return H.huntUnlocked(game) && H.heldCells(game).length >= 20 && !H.marchesOut(game).length; }, 6 * 3600);
 {
-  const fallen = () => {
-    const h = game.hunt;
-    const down = h && h.cells && h.cells.filter(c => c.lost && !c.held && c.monster && HG.couldHold(game, c) &&
-      H.cellPower(game, c, R.monsterPower(game)) * 1.2 < HG.retakeForce(game));
-    return !!down && down.length > 0 && h.patrolTimer > 25;
-  };
-  const r = play(6 * 3600, { hand: true, stop: () => { train(); return fallen(); } });
-  if (!fallen()) throw new Error("no region ever fell that the colony could take back");
-  if (r.problems.length) throw new Error("fallen: " + r.problems[0]);
+  const cell = game.hunt.cells.filter(c => c.held && !c.monster && c.ring === 2)[0];
+  Object.assign(cell, { held: false, lost: true, monster: "aardvark", mod: "plain" });
+  game.hunt.patrolTimer = 40;
 }
-snap("24-ground-to-retake.json", "24. A region has fallen, the army is coming", "CRAFTED lineage, then played. Something stands on ground the colony held. Half the army and the Patrollers go for it within the minute.", () => game.hunt.cells.some(c => c.lost && !c.held && c.monster));
+snap("24-ground-to-retake.json", "24. A region has fallen, the army is coming", "CRAFTED lineage, then played; the fallen region is CRAFTED too. Something stands on ground the colony held. Half the army and the Patrollers go for it within the minute.", () => game.hunt.cells.some(c => c.lost && !c.held && c.monster));
 
 // ---- twenty-nine of the thirty regions held, and the last column on its way:
 //      the Territory opens within the minute
@@ -258,7 +253,8 @@ snap("24-ground-to-retake.json", "24. A region has fallen, the army is coming", 
     if (!h || !h.cells || H.groundWon(game) || H.heldCells(game).length !== H.CELLS - 1) return false;
     const open = h.cells.findIndex(c => !c.held);
     const m = H.marchesOut(game).find(x => x.cell === open);
-    return !!m && m.out > 8 && !m.walk === !!h.cells[open].monster && Math.min(h.advanceTimer, h.spawnTimer) > m.out + 2;
+    return !!m && m.out > 8 && !m.walk === !!h.cells[open].monster && Math.min(h.advanceTimer, h.spawnTimer) > m.out + 2 &&
+      R.regionDefence(game, h.cells[open]) * 0.6 > H.plainPower(game, h.cells[open], R.monsterPower(game));
   };
   // not every colony takes the last region on its own like this, so a few are tried
   let r;

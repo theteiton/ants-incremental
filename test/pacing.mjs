@@ -21,12 +21,12 @@ const TOLERANCE = 0.08;
 // before); the first hundred come later, because room is what they wait for. The older figures in
 // CLAUDE.md were single-seed and sat near the bottom of the range rather than
 // at the middle of it.
-// Moved 25 December 2026: the army takes the regions round the nest by itself,
-// and held ground feeds the colony, so an untouched colony grows faster from
-// about 500 ants on (1,000 ants idle: 63.8 -> 49.7 min, rallying 47.2 -> 41.0).
+// Moved 26 December 2026: the army takes all the ground round the nest by itself
+// and held ground feeds and houses the colony, so an untouched colony grows
+// faster from about 500 ants on (1,000 ants idle 63.7 -> 55.7, 2,000 102 -> 73).
 const CANON = {
-  idle:     { 20: 1.2, 50: 4.2, 100: 9.8, 250: 25.6, 500: 43.8, 1000: 63.7, 2000: 102.0 },
-  rallying: { 20: 1.2, 50: 3.6, 100: 7.5, 250: 19.7, 500: 34.6, 1000: 50.9, 2000: 78.8 }
+  idle:     { 20: 1.2, 50: 4.2, 100: 9.8, 250: 25.6, 500: 38.8, 1000: 55.7, 2000: 73.1 },
+  rallying: { 20: 1.2, 50: 3.6, 100: 7.5, 250: 19.7, 500: 32.2, 1000: 42.5, 2000: 59.1 }
 };
 const MARKS = [20, 50, 100, 250, 500, 1000, 2000];
 
