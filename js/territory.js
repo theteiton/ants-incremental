@@ -12,12 +12,18 @@
 // Each sector held makes hunting richer, a rival nest taken makes it richer
 // still, and Raiders carry that nest's brood home as new workers.
 //
+// The map opens with combat, but the colony takes its own regions round the
+// nest before it pushes out here (hunt.js groundWon, homeground.js).
+//
 // The strength of a sector follows the nest's own attacker (monsterPower), so
 // the Territory stays a fight as the colony grows, as the raids do.
 
-import { combatPerSoldier, combatMultiplier, homeDefence, monsterPower } from "./raids.js";
+import { boost } from "./boosts.js";
+import { combatPerSoldier, combatMultiplier, homeDefence, monsterPower, patrolLegion } from "./raids.js";
+import { groundWon } from "./hunt.js";
 import { SOLDIER_RANKS, SPECIALISTS, population, populationCap } from "./ants.js";
 import { WORLD_SECTORS, WORLD_RINGS } from "./worldmap.js";
+import { heroesFought } from "./mutants.js";
 import { foeHold, foeLostGround, stance, foe, foeSpeciesName } from "./rival.js";
 
 export const SORTIE_SECONDS = 150;       // how often the colony pushes outward, at first
@@ -133,7 +139,7 @@ export function sortieForce(game) {
 }
 
 export function offence(game) {
-  return sortieForce(game).units * combatPerSoldier(game) * combatMultiplier(game);
+  return sortieForce(game).units * combatPerSoldier(game) * combatMultiplier(game) * boost(game, "field");
 }
 
 export function sprayCut(game) {
@@ -148,10 +154,7 @@ export function targetPower(game, cell) {
 }
 
 export function patrolDefence(game) {
-  let units = 0;
-  for (const job of SPECIALISTS) units += (game.ants[job.id] || 0) * (job.patrol || 0);
-  return units * combatPerSoldier(game) * combatMultiplier(game) +
-    homeDefence(game) * PATROL_HOME_SHARE;
+  return patrolLegion(game) + homeDefence(game) * PATROL_HOME_SHARE;
 }
 
 export function territoryHuntMult(game) {
@@ -175,7 +178,7 @@ export function setTerritoryAuto(game, on) {
 
 // Where the next push goes: the player's pick if it can be reached, otherwise
 // the easiest ground that can. The named neighbour's ground is left alone
-// unless the player has said to press her (rival.js).
+// unless the player has said to press her (rival.js) or she took it from them.
 export function nextTarget(game) {
   const t = territory(game);
   if (!t) return -1;
@@ -183,7 +186,7 @@ export function nextTarget(game) {
   let best = -1, bestPower = Infinity;
   const press = stance(game) === "press";
   for (let i = 0; i < t.cells.length; i++) {
-    if (!reachable(game, i) || (t.cells[i].foe && !press)) continue;
+    if (!reachable(game, i) || (t.cells[i].foe && !press && !t.cells[i].lost)) continue;
     const p = targetPower(game, t.cells[i]);
     if (p < bestPower) { best = i; bestPower = p; }
   }
@@ -248,6 +251,8 @@ export function sortie(game, index) {
     cell.rival = null;
   }
   cell.held = true;
+  cell.lost = false;
+  heroesFought(game, { won: true, power, defence: strength, army: strength, soldier: combatPerSoldier(game) * combatMultiplier(game) });
   if (t.pick === index) t.pick = null;
   const event = { kind: "sortie", won: true, cell: index, power, strength, dead, captured, rival };
   if (from) Object.assign(event, { foe: from.name }, foeLostGround(game, index));
@@ -302,7 +307,9 @@ export function territoryTick(game, dt) {
   t.clock = (Number.isFinite(t.clock) ? t.clock : 0) + dt;
   if (!Number.isFinite(t.sortieTimer)) t.sortieTimer = sortieWait(game);
   if (!Number.isFinite(t.rivalTimer)) t.rivalTimer = RIVAL_RAID_SECONDS;
-  t.sortieTimer -= dt;
+  // its own ground first: nothing pushes out here until the Doorstep regions
+  // round the nest have been won (homeground.js)
+  if (groundWon(game)) t.sortieTimer -= dt;
   if (t.sortieTimer <= 0) {
     t.sortieTimer = sortieWait(game);
     if (t.auto !== false) {

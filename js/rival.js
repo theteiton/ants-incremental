@@ -1,9 +1,13 @@
 // The neighbour: one named rival colony in the Territory that plays back.
 //
 // She has a name in the run's own tongue, one of the six species, a temper, and
-// a size of her own. She takes empty ground on her own clock, gathers a column
-// against the player's ground where she can see it coming, and answers what the
-// player does: robbed or pushed back, she comes sooner and more often.
+// a size of her own. She lives in a region of her own out in the Territory, and
+// stays in it, unseen and doing nothing, until the player has fought through to
+// ground next to hers: that is when they meet, and no count of ants brings it
+// nearer (Teiton's rule, 24 December). From then on she plays: she takes empty
+// ground on her own clock, gathers a column against the player's ground where
+// she can be seen coming, and answers what the player does. Robbed or pushed
+// back, she comes sooner and more often.
 //
 // Two figures make her a peer rather than a number, and both lag. Her SIZE
 // drifts towards a share of the player's own size, and the share is set by the
@@ -55,6 +59,8 @@ export const FOE = {
   spentPushed: 0.1,     // and after losing a sector or being robbed
   spentMax: 0.5,
   spentSeconds: 2000,   // to recover all of it
+  homeRing: 4,          // how far out her region lies: the nest itself,
+  homeSectors: 3,       // and the sectors round it that are hers from the start
   successorSeconds: 2700,
   arriveRetry: 900
 };
@@ -199,25 +205,28 @@ function rollFoe(game, serial) {
   };
 }
 
-// Where she settles: a rival nest already on the map if there is one (she is
-// that nest, and keeps its species), otherwise open ground a few rings out.
-function pickSeat(game, f, first) {
+// the player has reached her: they hold ground next to hers
+export function foeMet(game) {
+  const f = foe(game);
+  return !!f && f.state === "here" && f.met === true;
+}
+
+// Where she settles: as near ring homeRing as there is room, away from ground
+// the player already stands next to, and on a rival nest if one is there (she
+// is that nest, and keeps its species).
+function pickSeat(game, f) {
   const t = territory(game);
   const free = t.cells.map((c, i) => i).filter(i => !t.cells[i].held && !touchesHome(t.cells[i]));
   if (!free.length) return -1;
   const rng = seededRng(((game.hunt && game.hunt.land) || "") + "|seat|" + f.serial);
-  const best = list => list[Math.floor(rng() * list.length)];
-  if (first) {
-    const nests = free.filter(i => t.cells[i].rival && t.cells[i].ring >= 3);
-    if (nests.length) return nests.reduce((a, b) => t.cells[b].ring < t.cells[a].ring ? b : a);
-    const mid = free.filter(i => t.cells[i].ring === 3 || t.cells[i].ring === 4);
-    if (mid.length) return best(mid);
-  }
-  const far = Math.max(...free.map(i => t.cells[i].ring));
-  return best(free.filter(i => t.cells[i].ring === far));
+  const apart = i => !neighbours(t.cells[i]).some(j => t.cells[j] && t.cells[j].held);
+  const cost = i => Math.abs(t.cells[i].ring - FOE.homeRing) * 2 + (apart(i) ? 0 : 5) + (t.cells[i].rival ? 0 : 1);
+  const least = Math.min(...free.map(cost));
+  const best = free.filter(i => cost(i) === least);
+  return best[Math.floor(rng() * best.length)];
 }
 
-function settle(game, f, index, first) {
+function settle(game, f, index) {
   const t = territory(game);
   const cell = t.cells[index];
   if (cell.rival) {
@@ -235,21 +244,23 @@ function settle(game, f, index, first) {
   f.timer = moveWait(game, f);
   f.raidTimer = raidWait(f);
   f.plan = null;
-  // the first one has been here as long as the colony has, and holds the
-  // ground round her nest already
-  if (first) for (let n = 0; n < 2; n++) takeEmpty(game, f);
+  // the ground round the nest, the far side of it first; never ground the
+  // colony can walk to from its own doorstep
+  const round = neighbours(cell).filter(j => t.cells[j] && !t.cells[j].held && !touchesHome(t.cells[j]))
+    .sort((a, b) => t.cells[b].ring - t.cells[a].ring || a - b).slice(0, FOE.homeSectors - 1);
+  for (const j of round) {
+    t.cells[j].foe = true;
+    t.cells[j].rival = null;
+  }
+  f.met = false;
 }
 
 // A later queen has to land somewhere. Where the colony holds everything, she
 // comes over the rim and fights for a sector of it.
 function arrive(game, f) {
   const t = territory(game);
-  const first = f.serial === 0;
-  const seat = pickSeat(game, f, first);
-  if (seat >= 0) {
-    settle(game, f, seat, first);
-    return { kind: "foe-came", foe: f.name, won: true, cell: seat };
-  }
+  const seat = pickSeat(game, f);
+  if (seat >= 0) { settle(game, f, seat); return null; }     // nobody sees it
   const rim = t.cells.map((c, i) => i).filter(i => t.cells[i].held)
     .reduce((a, b) => a < 0 || t.cells[b].ring > t.cells[a].ring ? b : a, -1);
   if (rim < 0) { f.timer = FOE.arriveRetry; return null; }
@@ -258,7 +269,7 @@ function arrive(game, f) {
   const won = defence >= power && defence > 0;
   const dead = patrolToll(game, power, defence, won);
   if (won) f.timer = FOE.arriveRetry;
-  else settle(game, f, rim, false);
+  else settle(game, f, rim);
   return { kind: "foe-rim", foe: f.name, won, cell: rim, power, defence, dead };
 }
 
@@ -370,6 +381,7 @@ export function foeRaid(game) {
       game.protein -= event.stolen;
     } else {
       cell.held = false;
+      cell.lost = true;     // the next push may take it back, pressed or not
       cell.foe = true;
     }
     // she has had what she came for
@@ -471,11 +483,21 @@ export function rivalTick(game, dt, closed, roll) {
   f.timer -= dt;
   if (f.state !== "here") {
     // nothing comes over the rim at a nest that has shut itself in
-    if (f.timer <= 0 && !(closed && pickSeat(game, f, f.serial === 0) < 0)) {
+    if (f.timer <= 0 && !(closed && pickSeat(game, f) < 0)) {
       const event = arrive(game, f);
-      if (event) { remember(t, event); if (f.state === "here") news.push([f.serial ? "next" : "met", f.name]); }
+      if (event) remember(t, event);
     }
-    return news;
+    if (f.state !== "here") return news;
+  }
+  // a save from before she had a region: whoever has fought her has met her
+  if (f.met === undefined) f.met = f.won + f.lost + f.serial > 0;
+  if (!f.met && bordering(t).length) {
+    // reached. She has a full wait before her first column, like any other
+    f.met = true;
+    f.timer = moveWait(game, f);
+    f.raidTimer = raidWait(f);
+    remember(t, { kind: "foe-came", foe: f.name, won: true, cell: seatOf(t) });
+    news.push([f.serial ? "next" : "met", f.name]);
   }
   // she grows into the ground she has, and arms against the army she faces
   const want = sizeOf(game) * foeShareTarget(game);
@@ -486,6 +508,7 @@ export function rivalTick(game, dt, closed, roll) {
   // a grudge fades by a point a minute, half as fast again for a colony that
   // has decided to leave her alone; robbing her at every chance outruns either
   f.grudge = Math.max(foeTemper(f).floor, (f.grudge || 0) - dt / 60 * (f.stance === "leave" ? 1.5 : 1));
+  if (!f.met) return news;     // she stays where she lives
   if (f.timer <= 0) {
     f.timer = moveWait(game, f);
     takeEmpty(game, f);
@@ -514,8 +537,8 @@ export function rivalTick(game, dt, closed, roll) {
 // ------------------------------------------------------------------- her words
 
 export function rivalStory(what, name) {
-  if (what === "met") return "Another colony was here first. The scouts have a name for it: " + name + ".";
-  if (what === "next") return "A new queen has settled in the Territory. The colony calls her nest " + name + ".";
+  if (what === "met") return "The colony's ground has reached another's. The scouts have a name for it: " + name + ".";
+  if (what === "next") return "The colony's ground has reached a new queen's. It calls her nest " + name + ".";
   if (what === "fell") return "The nest of " + name + " fell, and its ground stands empty.";
   if (what === "swept") return name + " drove the colony off the last of its ground in the Territory.";
   return String(name || "");

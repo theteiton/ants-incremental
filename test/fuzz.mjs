@@ -31,8 +31,8 @@ function check(where) {
   }
   const cap = A.populationCap(g);
   const pop = A.population(g);
-  if (pop > cap && A.capPerExcavator(g) > 0 && !C.sealedActive(g)) {
-    // the dig-out rule allows a small overshoot while diggers are in the brood
+  if (pop > cap && !C.sealedActive(g)) {
+    // ground lost or a guard fallen takes room away from ants already grown
     if (pop > cap + A.broodCapacity(g) + 8) bads.push("pop " + pop + " over cap " + cap);
   }
   if (g.eggs.some(e => !Number.isFinite(e.progress) || e.progress < 0)) bads.push("egg progress");

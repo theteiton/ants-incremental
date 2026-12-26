@@ -27,20 +27,32 @@ console.log("  territory: empty x" + empty.toFixed(3) + ", full board x" + full.
 if (full > 2.0) bad.push("a full board is worth x" + full.toFixed(2) + " -- meant to be about x1.72");
 if (deep > 4.85) bad.push("25 tiers reaches x" + deep.toFixed(2) + ", past the x4.85 Amdahl ceiling");
 
-// --- a full board merges into a new circle ----------------------------------
+// --- a full board counts for good, stays held and opens the way on -----------
 game.hunt.tier = 0;
 for (const c of game.hunt.cells) { c.monster = null; c.mod = null; c.held = true; }
-const merged = H.mergeTier(game);
-console.log("  a cleared circle merges: " + merged + " -> tier " + game.hunt.tier +
-  ", fresh board with " + H.heldCells(game).length + " held");
-if (!merged || game.hunt.tier !== 1) bad.push("a cleared board did not merge");
-if (H.heldCells(game).length !== 0) bad.push("the new circle did not start empty");
+game.hunt.won = game.hunt.whole = false;
+game.hunt.cells[29].held = false;
+if (H.circleWhole(game) || H.groundWon(game)) bad.push("29 of 30 regions opened the way on");
+game.hunt.cells[29].held = true;
+const whole = H.circleWhole(game);
+console.log("  a whole circle: " + whole + " -> " + H.circlesTaken(game) + " taken, still " +
+  H.heldCells(game).length + " held, the way on open " + H.groundWon(game));
+if (!whole || H.circlesTaken(game) !== 1) bad.push("a whole circle did not count");
+if (H.circleWhole(game)) bad.push("one circle counted twice");
+if (H.heldCells(game).length !== H.CELLS) bad.push("the circle did not stay held");
+game.hunt.cells[3].held = false;
+if (!H.groundWon(game)) bad.push("losing a region closed the way on again");
+game.hunt.cells[3].held = true;
+const over = H.huntTick(game, H.SPAWN_SECONDS, R.monsterPower(game), Math.random, 1).breached;
+console.log("  with every region held an arrival walks in over the edge: " + over.map(c => "ring " + c.ring).join());
+if (!over.length || over[0].ring !== H.RINGS) bad.push("nothing walked in over the edge of a held circle");
 
 // --- soldiers in the field cannot defend ------------------------------------
 reset(); seed(9); grantAllLineage();
 play(45 * 60, { hand: true });
 game.hunt.open = true;
 H.initHunt(game);
+H.recallMarch(game); game.hunt.marches = [];   // the colony's own column stays home
 const cell = game.hunt.cells[H.CELLS - 1];
 cell.monster = "aardvark"; cell.mod = "plain";
 const home = R.combatPower(game);
@@ -375,6 +387,8 @@ if ("march" in G.game.hunt) bad.push("the old march field survived the migration
   else {
     cell.held = true; cell.guard = 0;
     cell.monster = "antlion"; cell.mod = "plain";
+    // nobody at home to send: with an army the defence legion would hold it
+    for (const id of A.FIGHTER_IDS) game.ants[id] = 0;
     game.lossStreak = 2;
     const lost0 = game.raidsLost;
     const r = R.resolveRaid(game, cell, false);

@@ -9,12 +9,14 @@
 // sit below everything else: ants.js needs the
 // territory figure and raids.js needs the board, so this has to sit below both.
 
+import { boost } from "./boosts.js";
 import { monsterChoices, monsterById, modifierById, topGradeFor, monsterFullName,
   MODIFIERS, modifierPower, runRoster } from "./bestiary.js";
 import { newLandSeed, surveyCells, placeAreas } from "./terrain.js";
 import { doorstepRegions } from "./regions.js";
 import { startRegion } from "./worldmap.js";
 import { creatureName } from "./names.js";
+import { } from "./mutants.js";
 import { bareField, groundRng, landGroundMult, landSeed } from "./landing.js";
 import { homeShare, sisterHomes } from "./kin.js";
 
@@ -49,9 +51,9 @@ export const BASE_MONSTERS_MAX = 10;
 // much of the circle the colony occupies -- gently at first and steeply at the
 // end, so early expansion is free and a nearly-complete circle is defended at
 // real cost. Without it the optimal play is to rush every cell and never fight
-// for any of them.
-export const HOLD_PRESSURE = 4;
-export const HOLD_EXPONENT = 2;
+// for any of them. It was x5 with the circle whole while a whole circle folded
+// away at once; now the ground is held for good (js/homeground.js), so it is less.
+export const HOLD = { pressure: 0.5, exponent: 2 };
 
 // ...and how much of the board anything is allowed to occupy at once. Without
 // it a colony that simply never marched filled 27 of 30 cells in an hour, which
@@ -59,19 +61,23 @@ export const HOLD_EXPONENT = 2;
 // real and the board stays legible.
 export const MAX_ON_BOARD = 10;
 
-// Strength is two-dimensional: distance is the difficulty inside a circle, the
-// tier is the difficulty between them.
+// Strength follows distance, and the nest's own attacker. Circles taken by
+// earlier nests decide WHAT lives on new ground (TIER_SCALE), not how strong it
+// is against this nest: every nest has to win its own metre before it can go on.
 export const RING_SCALE = 1.6;
 // Ring 1 against a nest raid. At 1 a colony with no lineage, whose army runs
 // at about 0.65 of a raid, met nothing on the Doorstep it could beat.
 export const DOORSTEP_BASE = 0.4;
 export const TIER_SCALE = 2.4;
 
-// What a held cell adds to foraging, per ring out. The far cells are worth more
-// because they cost more to take: a full board is 0.008 x 6 x (1+2+3+4+5) =
-// x1.72, which is inside the x4.85 Amdahl ceiling for the forager share with
-// room left for the tier bonus on top.
-export const CELL_YIELD = 0.008;
+// How much more the ground of a ring pays than ring 1. It used to be the ring
+// itself, five times as much at the edge, when a whole circle was rare; now
+// every nest takes one, and a circle that nearly doubled food, room and brood
+// at once made a colony four times as large in two hours.
+export const RING_PAY = 0.15;
+export function ringWorth(ring) {
+  return 1 + RING_PAY * (ring - 1);
+}
 
 // What a MERGED tier pays, for ever. This is the number to watch: tiers do not
 // stop, so a linear bonus here would eventually make the map the whole game.
@@ -413,14 +419,14 @@ export function postedWorkers(game) {
 }
 
 // What holding this much of a circle costs when something comes for it. Mild
-// early, steep at the end: at a fifth of the board it is x1.16, at half x2.00,
-// and with the whole circle held x5.00.
+// early, steeper at the end: at half the board it is x1.13, and with the whole
+// circle held x1.50.
 export function holdPressure(game) {
   const h = game.hunt;
   if (!h || !h.open || !h.cells) return 1;
   let held = 0;
   for (const c of h.cells) if (c.held && !c.monster) held++;
-  return 1 + HOLD_PRESSURE * Math.pow(held / CELLS, HOLD_EXPONENT);
+  return 1 + HOLD.pressure * Math.pow(held / CELLS, HOLD.exponent);
 }
 
 export function initHunt(game) {
@@ -474,6 +480,26 @@ export function heldCells(game) {
   return h.cells.filter(c => c.held && !c.monster);
 }
 
+// The nest's own ground is the whole circle, a metre each way. It comes before
+// anything further out (Teiton's rule, 25 December): all of it has to be held
+// at once, and then the way to the next scale is open for the run, whatever is
+// lost and retaken afterwards.
+export function groundWon(game) {
+  const h = game.hunt;
+  if (!h || !h.cells) return false;
+  if (h.won) return true;
+  // ground already taken in the Territory, by a save from before this rule
+  const beyond = h.world && h.world.territory && h.world.territory.cells;
+  if (boardClear(game) || (beyond && beyond.some(c => c.held))) h.won = true;
+  return !!h.won;
+}
+
+// Circles this line has taken whole, this nest's own included.
+export function circlesTaken(game) {
+  const h = game.hunt;
+  return h ? Math.max(0, h.tier || 0) + (h.whole ? 1 : 0) : 0;
+}
+
 export function boardClear(game) {
   const h = game.hunt;
   if (!h || !h.cells) return false;
@@ -498,10 +524,12 @@ export function territoryOf(game, kind) {
     if (!c.held || c.monster) continue;
     const area = areaById(c.area);
     if (area.kind !== kind) continue;
-    held += area.yield * c.ring;
+    held += area.yield * ringWorth(c.ring);
   }
   held *= landGroundMult(game);
   if (kind === "food") {
+    // this nest's own circle pays by being held; it counts here once the line
+    // has moved on from it
     held += TIER_YIELD * Math.sqrt(Math.max(0, h.tier || 0));
   }
   return 1 + held + kin;
@@ -593,7 +621,7 @@ export function setGarrison(game, index, count) {
 // what a single cell is worth to hold, for the panel to say
 export function cellWorth(cell) {
   const area = areaById(cell.area);
-  return { area, gain: area.yield * cell.ring };
+  return { area, gain: area.yield * ringWorth(cell.ring) };
 }
 
 // ------------------------------------------------------------- what lives there
@@ -602,10 +630,13 @@ export function cellWorth(cell) {
 // the colony has already taken.
 // A boss is BOSS_POWER stronger, and anything a boss guards BOSS_GUARD stronger.
 export function cellPower(game, cell, basePower) {
-  const tier = (game.hunt && game.hunt.tier) || 0;
   const boss = cell.boss ? BOSS_POWER : (guardOf(game, cell) ? 1 + BOSS_GUARD : 1);
-  return basePower * DOORSTEP_BASE * Math.pow(RING_SCALE, cell.ring - 1) *
-    Math.pow(TIER_SCALE, tier) * modifierPower(monsterById(cell.monster), cell.mod) * boss;
+  return plainPower(game, cell, basePower) * modifierPower(monsterById(cell.monster), cell.mod) * boss;
+}
+
+// a plain creature on this ground, with no boss near
+export function plainPower(game, cell, basePower) {
+  return basePower * DOORSTEP_BASE * Math.pow(RING_SCALE, cell.ring - 1);
 }
 
 // "Great Monitor Lizard", or with a name "Krazhik, Great Monitor Lizard"
@@ -619,17 +650,22 @@ function spawn(game, basePower, rng) {
   const h = game.hunt;
   // the ground can only hold so many at once
   if (h.cells.filter(c => c.monster).length >= MAX_ON_BOARD) return null;
-  // the rim only, and only where there is room
-  const rim = h.cells.filter(c => c.ring === RINGS && !c.monster);
-  if (!rim.length) return null;
-  const cell = rim[Math.floor(rng() * rim.length)];
+  // the rim only, only where there is room, and never on ground the colony
+  // holds: what wants that has to walk in and fight for it
+  const rim = h.cells.filter(c => c.ring === RINGS && !c.monster && !c.held);
+  // With the whole rim held, what comes walks in over the edge of the map onto
+  // held ground, and whoever guards it fights it there.
+  const edge = h.cells.filter(c => c.ring === RINGS);
+  const over = !rim.length && edge.every(c => c.held && !c.monster);
+  if (!rim.length && !over) return null;
+  const cell = over ? edge[Math.floor(rng() * edge.length)] : rim[Math.floor(rng() * rim.length)];
   const choices = monsterChoices(basePower * Math.pow(TIER_SCALE, h.tier || 0), rosterFor(game));
   const picked = residentFor(choices, cell.ring, rng);
   cell.monster = picked.monster;
   cell.mod = picked.mod;
-  cell.held = false;
   nameCreature(game, cell, false);
-  return cell;
+  if (over) cell.held = false;
+  return { cell, over };
 }
 
 // Everything that roams may take a step: ROAM_CHANCE each, to a region its own
@@ -683,7 +719,9 @@ export function huntTick(game, dt, basePower, rng, rate) {
 
   h.spawnTimer -= dt;
   while (h.spawnTimer <= 0) {
-    spawned = spawn(game, basePower, roll) || spawned;
+    const came = spawn(game, basePower, roll);
+    if (came) spawned = came.cell;
+    if (came && came.over) breached.push(came.cell);
     h.spawnTimer += SPAWN_SECONDS / Math.max(0.05, rate || 1);
   }
   h.advanceTimer -= dt;
@@ -719,8 +757,8 @@ export function marchReady(game, max) {
   return marchesOut(game).length < Math.max(1, max || 1);
 }
 
-export function travelTime(cell) {
-  return TRAVEL_SECONDS * cell.ring;
+export function travelTime(cell, game) {
+  return TRAVEL_SECONDS * cell.ring / (game ? boost(game, "march") : 1);
 }
 
 export function sendMarch(game, index, share, max) {
@@ -745,7 +783,8 @@ export function sendMarch(game, index, share, max) {
   const room = Math.max(0, 1 - committed);
   if (room <= 0.01) return null;
   const part = Math.max(0.05, Math.min(room, share));
-  const march = { cell: index, share: part, out: travelTime(cell), fighting: false, home: 0 };
+  const march = { cell: index, share: part, out: travelTime(cell, game), fighting: false, home: 0 };
+  if (occupying) march.walk = true;
   if (!Array.isArray(h.marches)) h.marches = [];
   h.marches.push(march);
   return march;
@@ -760,26 +799,15 @@ export function marchShare(game) {
   return Math.min(1, out);
 }
 
-// A circle taken whole collapses inward and becomes the nest. The tier is
-// banked -- it survives a flight, which is what makes finishing a circle worth
-// doing before flying -- and a fresh thirty appear outside it, harder by
-// TIER_SCALE. This is why the board has no edge.
-export function mergeTier(game) {
+// A circle taken whole counts for good, once a nest. It stays where it is, held
+// and guarded, and the next scale opens; what the line keeps of it when it moves
+// on is banked with the flight (game.js refoundColony). Until 26 December it
+// folded into the nest and a harder thirty were rolled in its place.
+export function circleWhole(game) {
   const h = game.hunt;
-  if (!h || !boardClear(game)) return false;
-  h.tier = (h.tier || 0) + 1;
-  // The circle became the nest, so every door those Guards were holding is
-  // interior now and they walk back in. Rolling the new board drops the
-  // postings, which is the whole of bringing them home -- the ants themselves
-  // were never off the roster.
-  // a new circle is rolled fresh, so the ground beyond is never the ground behind
-  // the same country further out: the land seed stays and the tier moves the slice
-  if (!h.land) h.land = newLandSeed();
-  h.cells = newBoard(groundRng(game, h.tier), h.land, h.tier);
-  h.baseLeft = 0;
-  h.baseCount = 0;
-  h.spawnTimer = SPAWN_SECONDS;
-  h.advanceTimer = ADVANCE_SECONDS;
+  if (!h || h.whole || !boardClear(game)) return false;
+  h.whole = true;
+  h.won = true;
   return true;
 }
 
@@ -799,10 +827,12 @@ export function marchTick(game, dt, fight) {
       const cell = cellAt(game, m.cell);
       // it may have walked off while the army was on the road, which is its own
       // small lesson about sending an army a long way
-      if (cell && cell.monster) result = fight(cell) || result;
+      // and one sent to walk onto empty ground turns back from whatever has
+      // stepped there since: it is a handful of ants, and no army came with it
+      if (cell && cell.monster && !m.walk) result = fight(cell, m) || result;
       // ...and empty ground is simply walked onto, with nobody to fight
-      else if (cell && !cell.held && canOccupyCell(game, cell)) cell.held = true;
-      m.home = travelTime(cell || { ring: 1 });
+      else if (cell && !cell.monster && !cell.held && canOccupyCell(game, cell)) { cell.held = true; cell.lost = false; }
+      m.home = travelTime(cell || { ring: 1 }, game);
       continue;
     }
     if (m.home > 0) {
@@ -824,7 +854,7 @@ export function recallMarch(game, index) {
     if (m.home > 0) return;
     m.out = 0;
     m.fighting = false;
-    m.home = travelTime(cellAt(game, m.cell) || { ring: 1 });
+    m.home = travelTime(cellAt(game, m.cell) || { ring: 1 }, game);
     any = true;
   });
   return any;

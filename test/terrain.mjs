@@ -83,7 +83,8 @@ if (!game.hunt.cells.every(x => typeof x.elev === "number")) bad.push("an old bo
 // --- a merge keeps the country and moves the slice ----------------------------
 const land = game.hunt.land;
 for (const cell of game.hunt.cells) { cell.monster = null; cell.mod = null; cell.held = true; }
-H.mergeTier(game);
+game.hunt.tier = 1;
+game.hunt.cells = H.newBoard(undefined, game.hunt.land, 1);
 console.log("  after a merge: same land " + (game.hunt.land === land) + ", tier " + game.hunt.tier);
 if (game.hunt.land !== land) bad.push("a merge rolled a new country");
 

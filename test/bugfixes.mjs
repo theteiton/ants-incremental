@@ -6,27 +6,28 @@ const bad = [];
 console.log("=== PLAYTEST BUGS ===\n");
 
 // --- the Honeypot freeze ------------------------------------------------------
-// Under a food cap a nurse egg passed everything the colony could hold at 7,213
+// Under a food cap a dear egg (a nurse's then, a soldier's now) passed everything the colony could hold at 7,213
 // ants, and Standing Orders kept choosing it: food sat at the cap and nothing
 // was ever laid again.
 reset(); seed(11); grantAllLineage(); grantAutomation();
 game.wingsShed = true;
 if (!G.enterChallenge("repletes")) bad.push("the Repletes could not be entered");
 game.emerged = 5000;
-// enough diggers that the nest has room, so the orders are not just digging
-game.ants.forager = 5313; game.ants.nurse = 900; game.ants.excavator = 1000;
+// a gallery with room to spare
+game.dig.gallery = 30; game.dig.royal = 20; game.dig.brood = 12;
+game.ants.forager = 5313; game.ants.nurse = 100; game.ants.soldier = 900; game.ants.excavator = 1000;
 game.run.peakPopulation = 7213;
-game.settings.ratios = { forager: 40, nurse: 40, excavator: 20 };
+game.settings.ratios = { forager: 40, soldier: 40, excavator: 20 };
 game.settings.autoRatio = true;
 const cap = A.foodCap(game);
-const nurseEgg = A.eggCost(game, "nurse").amount;
+const nurseEgg = A.eggCost(game, "soldier").amount;
 const chosen = G.autoCaste();
 const chosenEgg = A.eggCost(game, chosen).amount;
 console.log("  " + A.population(game) + " ants, room for " + Math.round(A.populationCap(game)) +
-  "; food cap " + Math.round(cap) + ", nurse egg " + Math.round(nurseEgg) +
+  "; food cap " + Math.round(cap) + ", soldier egg " + Math.round(nurseEgg) +
   ", automation lays " + chosen + " at " + Math.round(chosenEgg));
 if (cap <= 0) bad.push("the Repletes set no food cap, so this check proves nothing");
-if (nurseEgg <= cap) bad.push("the nurse egg fits under the cap, so this check proves nothing");
+if (nurseEgg <= cap) bad.push("the soldier egg fits under the cap, so this check proves nothing");
 if (chosenEgg > cap) bad.push("the automation still waits on an egg dearer than the cap");
 game.food = cap;
 const before = game.eggs.length;

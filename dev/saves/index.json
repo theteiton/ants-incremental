@@ -41,8 +41,8 @@
  },
  {
   "file": "09-territory-2500.json",
-  "name": "9. 2,500 ants: Territory map level",
-  "about": "Gate: the Territory level, its fights and the specialist castes."
+  "name": "9. 2,500 ants, own ground being taken",
+  "about": "The army takes the regions round the nest by itself; the Territory opens once all thirty are held."
  },
  {
   "file": "10-trials-open.json",
@@ -87,7 +87,7 @@
  {
   "file": "18-hunt-circle-3.json",
   "name": "18. Hunt circle 3: two bosses",
-  "about": "CRAFTED: two circles marked taken from save 17 and merged by the game; the new circle has two bosses."
+  "about": "CRAFTED: save 17 with two circles banked and new ground rolled by the game; it has two bosses."
  },
  {
   "file": "19-supercolony-two-nests.json",
@@ -105,13 +105,58 @@
   "about": "CRAFTED lineage and landing, then played. The river rises within a few minutes, the shaft waits at a fork, visitors wait at the entrance and the neighbour stands in the Territory."
  },
  {
+  "file": "23-before-the-neighbour.json",
+  "name": "23. One push from the neighbour's region",
+  "about": "CRAFTED lineage, then played. The next push, within a minute, takes ground beside a region nobody has seen yet."
+ },
+ {
+  "file": "24-ground-to-retake.json",
+  "name": "24. A region has fallen, the army is coming",
+  "about": "CRAFTED lineage, then played; the fallen region is CRAFTED too. Something stands on ground the colony held. Half the army and the Patrollers go for it within the minute."
+ },
+ {
+  "file": "25-one-region-left.json",
+  "name": "25. One region left round the nest",
+  "about": "CRAFTED lineage, then played. 29 of 30 regions are held and a column is on its way to the last. The Territory opens within a minute."
+ },
+ {
   "file": "22-winged-queens.json",
   "name": "22. Winged queens ready",
   "about": "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown."
  },
  {
-  "file": "23-what-resets-pay.json",
-  "name": "23. Royal table and kin scent to spend, flight ready",
+  "file": "60-what-resets-pay.json",
+  "name": "60. Royal table and kin scent to spend, flight ready",
   "about": "CRAFTED from save 19: 400 Royal Jelly and 40 kin scent in hand, two grown daughter nests, three winged queens ready. Spend on the Nuptial and Supercolony tabs, then fly."
+ },
+ {
+  "file": "30-rooms-to-place.json",
+  "name": "30. Rooms to place",
+  "about": "CRAFTED: automation granted, 5M food banked, laying switched off. The ants chose every spot; most rooms have a better one."
+ },
+ {
+  "file": "40-trial-nearly-met.json",
+  "name": "40. A trial about to be met",
+  "about": "CRAFTED line, then played. A Leafcutter in the Blighted Garden, 15 ants short. Claiming it finishes her, which opens the Supercolony."
+ },
+ {
+  "file": "41-the-blight.json",
+  "name": "41. The Blight, a third of the colony sick",
+  "about": "CRAFTED line, then played with nobody carried out."
+ },
+ {
+  "file": "50-buildings.json",
+  "name": "50. Buildings to raise",
+  "about": "A first colony after 16 minutes, by hand, with 2M food banked (CRAFTED)."
+ },
+ {
+  "file": "51-mutants.json",
+  "name": "51. Mutants and a hero",
+  "about": "CRAFTED: save 50 played on for more than an hour, 25K protein, the eldest hero ready for the next rank, a raid in 45 seconds."
+ },
+ {
+  "file": "52-unique-buildings.json",
+  "name": "52. Unique buildings",
+  "about": "CRAFTED: finished lineage, five trials cleared, played to 6,000 ants. Two unique buildings stand, three wait, four are locked. Automatic buying is off."
  }
 ]

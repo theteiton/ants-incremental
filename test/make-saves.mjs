@@ -10,6 +10,7 @@
 
 import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+const MU = await import("../js/mutants.js");
 import { A, C, G, P, S, game, seed, reset, grantAutomation, grantAllLineage, play } from "./harness.mjs";
 const W = await import("../js/worldmap.js");
 const M = await import("../js/matriline.js");
@@ -72,8 +73,8 @@ snap("07-first-flight.json", "7. Just flown once", "First flight taken, jelly un
 grantAutomation();
 until("256 again", () => pop() >= 256, 4 * 3600);
 snap("08-automation.json", "8. Second run with automation", "CRAFTED: the automation adaptations granted. 256 ants.");
-until("territory", () => levelIs("territory"), 6 * 3600);
-snap("09-territory-2500.json", "9. 2,500 ants: Territory map level", "Gate: the Territory level, its fights and the specialist castes.", () => levelIs("territory"));
+until("territory", () => pop() >= 2500, 6 * 3600);
+snap("09-territory-2500.json", "9. 2,500 ants, own ground being taken", "The army takes the regions round the nest by itself; the Territory opens once all thirty are held.", () => H.huntUnlocked(game));
 
 // ---- every adaptation owned (crafted): trials, then the bigger map levels
 grantAllLineage();
@@ -139,16 +140,14 @@ const huntUntil = (label, test, limit) => {
 };
 huntUntil("held ground", () => H.heldCells(game).length >= 3, 4 * 3600);
 snap("17-hunt-ground-held.json", "17. Hunt under way: ground held", "CRAFTED lineage, then played with marches. A few Doorstep cells held, the circle's boss still standing.", () => H.heldCells(game).length >= 3);
-// Taking two full circles needs a boss beaten each time; the policy above only
-// picks fights it wins easily, so the circles are CRAFTED: the board is marked
-// taken and the game's own merge rolls the next one, residents and bosses too.
-for (let guard = 0; tier() < 2 && guard < 4; guard++) {
-  for (const c of game.hunt.cells) { c.held = true; c.monster = null; c.boss = false; }
-  game.hunt.marches = [];
-  play(5, { hand: true });
-}
+// A line takes one circle a nest, so ground on its third is two flights away.
+// It is CRAFTED: two circles are banked and the board is dropped, and the game
+// rolls the new one, residents and bosses too.
+Object.assign(game.hunt, { tier: 2, cells: null, marches: [], baseLeft: 0, baseCount: 0, world: {}, won: false, whole: false });
+H.initHunt(game);
+play(5, { hand: true });
 huntUntil("circle 3 settled", () => true, 1);
-snap("18-hunt-circle-3.json", "18. Hunt circle 3: two bosses", "CRAFTED: two circles marked taken from save 17 and merged by the game; the new circle has two bosses.", () => tier() >= 2 && H.bossesLeft(game) >= 2);
+snap("18-hunt-circle-3.json", "18. Hunt circle 3: two bosses", "CRAFTED: save 17 with two circles banked and new ground rolled by the game; it has two bosses.", () => tier() >= 2 && H.bossesLeft(game) >= 2);
 
 // ---- a supercolony with ground to choose from: save 16 with sixteen regions
 //      marked held, one daughter already out and ten minutes played since
@@ -173,7 +172,7 @@ reset();
 seed(77);
 grantAllLineage();
 const train = () => {
-  if (!T.territoryOpen(game)) return;
+  if (!H.huntUnlocked(game)) return;
   const n = A.soldierCount(game);
   for (const [id, share] of [["patroller", 0.12], ["raider", 0.1]]) {
     const miss = Math.floor(n * share - (game.ants[id] || 0));
@@ -181,7 +180,7 @@ const train = () => {
   }
 };
 {
-  const met = () => V.foeStands(game) && !!V.foe(game).plan && T.heldCount(game) >= 4;
+  const met = () => V.foeMet(game) && !!V.foe(game).plan && T.heldCount(game) >= 4;
   const r = play(4 * 3600, { hand: true, stop: () => { train(); return met(); } });
   if (!met()) throw new Error("the neighbour never gathered a column");
   if (r.problems.length) throw new Error("neighbour: " + r.problems[0]);
@@ -201,7 +200,7 @@ game.stats.flightsEver = 1;
 game.settings.ratios = { forager: 0, excavator: 0, digger: 15, nurse: 5, soldier: 8 };
 LA.landAt(game, G.landingOffers().find(o => o.habitat === "river"), true);
 {
-  const ready = () => V.foeStands(game) && FO.currentFork(game) && EV.waitingEvents(game).length >= 2 &&
+  const ready = () => V.foeMet(game) && FO.currentFork(game) && EV.waitingEvents(game).length >= 2 &&
     game.landing.phase === "calm" && game.landing.wet === 0 && game.landing.clock < 200 && game.landing.clock > 120;
   const r = play(4 * 3600, { hand: true, stop: () => {
     train();
@@ -215,6 +214,63 @@ LA.landAt(game, G.landingOffers().find(o => o.habitat === "river"), true);
 }
 snap("21-all-five-ideas.json", "21. River bank, a fork, visitors and the neighbour", "CRAFTED lineage and landing, then played. The river rises within a few minutes, the shaft waits at a fork, visitors wait at the entrance and the neighbour stands in the Territory.", () => LA.habitatOf(game) === "river" && !!FO.currentFork(game) && EV.waitingEvents(game).length >= 2);
 
+// ---- a push away from the neighbour's region: she is still under fog, and the
+//      sector the column takes within the minute stands next to hers
+reset();
+seed(77);
+grantAllLineage();
+{
+  const near = () => {
+    if (!V.foeStands(game) || V.foeMet(game)) return false;
+    const t = T.territory(game), to = T.nextTarget(game);
+    return to >= 0 && t.sortieTimer < 60 && t.sortieTimer > 40 && T.offence(game) > T.targetPower(game, t.cells[to]) * 1.1 &&
+      T.neighbours(t.cells[to]).some(j => t.cells[j].foe);
+  };
+  const r = play(6 * 3600, { hand: true, stop: () => { train(); return near(); } });
+  if (!near()) throw new Error("the neighbour's region was never one push away");
+  if (r.problems.length) throw new Error("region: " + r.problems[0]);
+}
+snap("23-before-the-neighbour.json", "23. One push from the neighbour's region", "CRAFTED lineage, then played. The next push, within a minute, takes ground beside a region nobody has seen yet.", () => V.foeStands(game) && !V.foeMet(game));
+
+// ---- a region round the nest has fallen, and the legions go for it within
+//      the minute. A guarded colony seldom loses one, so the loss is CRAFTED.
+const HG = await import("../js/homeground.js");
+reset();
+seed(12);
+grantAllLineage();
+until("ground", () => { train(); return H.huntUnlocked(game) && H.heldCells(game).length >= 20 && !H.marchesOut(game).length; }, 6 * 3600);
+{
+  const cell = game.hunt.cells.filter(c => c.held && !c.monster && c.ring === 2)[0];
+  Object.assign(cell, { held: false, lost: true, monster: "aardvark", mod: "plain" });
+  game.hunt.patrolTimer = 40;
+}
+snap("24-ground-to-retake.json", "24. A region has fallen, the army is coming", "CRAFTED lineage, then played; the fallen region is CRAFTED too. Something stands on ground the colony held. Half the army and the Patrollers go for it within the minute.", () => game.hunt.cells.some(c => c.lost && !c.held && c.monster));
+
+// ---- twenty-nine of the thirty regions held, and the last column on its way:
+//      the Territory opens within the minute
+{
+  const last = () => {
+    const h = game.hunt;
+    if (!h || !h.cells || H.groundWon(game) || H.heldCells(game).length !== H.CELLS - 1) return false;
+    const open = h.cells.findIndex(c => !c.held);
+    const m = H.marchesOut(game).find(x => x.cell === open);
+    return !!m && m.out > 8 && !m.walk === !!h.cells[open].monster && Math.min(h.advanceTimer, h.spawnTimer) > m.out + 2 &&
+      R.regionDefence(game, h.cells[open]) * 0.6 > H.plainPower(game, h.cells[open], R.monsterPower(game));
+  };
+  // not every colony takes the last region on its own like this, so a few are tried
+  let r;
+  for (let n = 5; n < 25; n++) {
+    reset();
+    seed(n);
+    grantAllLineage();
+    r = play(3 * 3600, { hand: true, stop: () => { train(); return last() || H.groundWon(game); } });
+    if (last()) break;
+  }
+  if (!last()) throw new Error("the circle was never one column short");
+  if (r.problems.length) throw new Error("circle: " + r.problems[0]);
+}
+snap("25-one-region-left.json", "25. One region left round the nest", "CRAFTED lineage, then played. 29 of 30 regions are held and a column is on its way to the last. The Territory opens within a minute.", () => H.heldCells(game).length === H.CELLS - 1 && !H.groundWon(game));
+
 // ---- winged queens: save 6 with three ready, two of them bound for one place
 reset();
 seed(6);
@@ -227,7 +283,7 @@ snap("22-winged-queens.json", "22. Winged queens ready", "CRAFTED from save 6: t
 // ---- what a reset pays: save 19 with jelly and scent in hand, played until two
 //      daughters have raised enough to leave some, and a winged queen ready
 reset();
-seed(23);
+seed(60);
 S.stashSave(JSON.parse(readFileSync(OUT + "19-supercolony-two-nests.json", "utf8")));
 G.load();
 G.budNest(SC.buddableCells(game).filter(x => x.cell.area !== game.nests[0].seat.area).sort((a, b) => b.cell.ring - a.cell.ring)[0].index,
@@ -237,8 +293,96 @@ game.prestige.royalJelly = Math.max(game.prestige.royalJelly, 400);
 game.kin.scent = game.kin.total = 40;
 G.landingOffers();
 game.alates.ready = ["river", "hills", "river"];
-snap("23-what-resets-pay.json", "23. Royal table and kin scent to spend, flight ready", "CRAFTED from save 19: 400 Royal Jelly and 40 kin scent in hand, two grown daughter nests, three winged queens ready. Spend on the Nuptial and Supercolony tabs, then fly.",
+snap("60-what-resets-pay.json", "60. Royal table and kin scent to spend, flight ready", "CRAFTED from save 19: 400 Royal Jelly and 40 kin scent in hand, two grown daughter nests, three winged queens ready. Spend on the Nuptial and Supercolony tabs, then fly.",
   () => G.flightReady() && game.nests.length === 2 && KI.scentEarned(game) > 0);
+// ---- rooms to place: a second colony whose ants chose every spot themselves,
+//      with the shaft at 1.2 m and food in hand for the player to do better
+const HD = await import("../js/humid.js");
+reset();
+seed(30);
+grantAutomation();
+game.settings.ratios = { forager: 0, excavator: 0, digger: 20, nurse: 5, soldier: 8 };
+until("1.2 m", () => game.dig.depth >= 12 && game.dig.garden >= 2, 3 * 3600, { stop: () => {
+  if (game.dig.depth >= 6 && game.dig.garden < 2) G.buildRoom("garden");
+  if (H.huntUnlocked(game) && !game.dig.guard) G.buildRoom("guard");
+  return game.dig.depth >= 12 && game.dig.garden >= 2;
+} });
+game.settings.autoLay = false;
+game.food = Math.max(game.food, 5e6);
+snap("30-rooms-to-place.json", "30. Rooms to place", "CRAFTED: automation granted, 5M food banked, laying switched off. The ants chose every spot; most rooms have a better one.",
+  () => HD.rooms(game).length >= 4 && HD.freeSpots(game).length >= 8);
+
+// ---- two trials under way. The lines are CRAFTED: save 10 as a Leafcutter
+//      two points short of finished with the Fire ant behind her, and as she is.
+const atTrial = (id, line) => {
+  reset();
+  seed(40);
+  S.stashSave(JSON.parse(readFileSync(OUT + "10-trials-open.json", "utf8")));
+  G.load();
+  line();
+  if (!G.enterChallenge(id)) throw new Error(id + " could not be entered");
+};
+atTrial("sp_atta", () => {
+  Object.assign(game.matriline, { species: "atta", resets: 2, finished: ["solenopsis"] });
+  Object.assign(game.settings.ratios, SP.speciesRatios("atta"));
+  game.stats.speciesFlights = { atta: 18 };
+});
+until("the garden nearly met", () => G.challengeCount() >= C.challengeTargetAmount(game, C.activeChallenge(game)) - 15, 3 * 3600);
+game.moments.list = [];
+snap("40-trial-nearly-met.json", "40. A trial about to be met", "CRAFTED line, then played. A Leafcutter in the Blighted Garden, 15 ants short. Claiming it finishes her, which opens the Supercolony.",
+  () => game.challenge === "sp_atta" && !G.challengeMet());
+atTrial("blight", () => { game.challenges = { generic: { blight: 1 } }; game.stats.bestTrial = { generic: { blight: 1 } }; });
+until("a sick colony", () => C.blightShare(game) >= 0.3 && pop() >= 120, 3600, { hand: true });
+game.moments.list = [];
+snap("41-the-blight.json", "41. The Blight, a third of the colony sick", "CRAFTED line, then played with nobody carried out.", () => C.blightShare(game) >= 0.29);
+
+// ---- one of each building, all there to be raised
+reset();
+seed(50);
+game.settings.ratios = { forager: 0, excavator: 3, digger: 15, nurse: 5, soldier: 8 };
+play(16 * 60, { hand: true });
+game.food = Math.max(game.food, 2e6);
+game.moments.list = [];
+snap("50-buildings.json", "50. Buildings to raise", "A first colony after 16 minutes, by hand, with 2M food banked (CRAFTED).",
+  () => game.dig.gallery >= 6 && game.dig.garden > 0);
+
+// ---- the same colony an hour on: mutants of every kind, a hero, some ready
+//      to be raised a rank, and a raid close enough to teach her something
+play(74 * 60, { hand: true });
+until("a second hero", () => MU.kindMutants(game, "soldier").length >= 2, 3600);
+{
+  const hero = MU.kindMutants(game, "soldier")[0];
+  hero.won = Math.max(hero.won, 25);
+  hero.l = MU.TOP_LEVEL;
+  MU.touchMutants(game);
+}
+game.protein = Math.max(game.protein, 25000);
+game.raidTimer = 45;
+game.moments.list = [];
+snap("51-mutants.json", "51. Mutants and a hero", "CRAFTED: save 50 played on for more than an hour, 25K protein, the eldest hero ready for the next rank, a raid in 45 seconds.",
+  () => MU.kindMutants(game, "soldier").length >= 2 && MU.mutantsOf(game).some(m => !MU.rankWaits(m)));
+
+// ---- the unique buildings: a finished lineage whose line has cleared some
+//      trials, half an hour in, with two put up and the food to go on
+reset();
+seed(52);
+grantAllLineage();
+Object.assign(game.prestige, { flightsTaken: 4 });
+game.stats.flightsEver = 4;
+game.stats.bestTrial = { generic: { drought: 2, siege: 1, barren: 1, sealed: 1, callow: 1 } };
+game.challenges = { generic: { drought: 2, siege: 1, barren: 1, sealed: 1, callow: 1 } };
+game.settings.ratios = { forager: 0, excavator: 3, digger: 15, nurse: 5, soldier: 8, herder: 3, gardener: 2 };
+until("half an hour", () => pop() >= 6000, 2 * 3600);
+// the automatic buying has put up all it could; this save is for doing it by hand
+game.dig.halls = {};
+game.food = Math.max(game.food, 5e9);
+for (const id of ["cistern", "bastion"]) G.raiseUnique(id);
+G.raiseUnique("cistern", "well");
+game.settings.autoBuy = false;
+game.food = Math.max(game.food, 2e8);
+game.moments.list = [];
+snap("52-unique-buildings.json", "52. Unique buildings", "CRAFTED: finished lineage, five trials cleared, played to 6,000 ants. Two unique buildings stand, three wait, four are locked. Automatic buying is off.",
+  () => game.dig.halls.cistern && game.dig.halls.cistern.well >= 1 && !!game.dig.halls.bastion);
 
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 
