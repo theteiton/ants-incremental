@@ -15,7 +15,7 @@ import {
 } from "./species.js";
 import { PRESTIGE_UPGRADES } from "./prestige.js";
 import { CHALLENGES, speciesTrialLevel, dulosisTrial, dulosisCapture,
-  speciesTrialScale, masteryGarden, masteryQueens, masterySymbiont,
+  speciesTrialScale, singleQueen, unfedLarvaSpeed, masteryGarden, masteryQueens, masterySymbiont,
   masteryColumn, masteryCrop, masterySabre } from "./challenges.js";
 
 // what the whole Royal Lineage costs, which is the cap on what Retained
@@ -174,13 +174,13 @@ export const MATRILINE_UPGRADES = [
     effect: { type: "active", key: "broodAddNode", add: 4 } },
 
   { id: "mat_cam_1", name: "Deeper Galleries", cost: 4, group: "species", species: "camponotus",
-    desc: "Chambers cut further into the heartwood. Each excavator holds more still.",
+    desc: "Chambers cut further into the heartwood. The galleries hold more still.",
     effect: { type: "active", key: "excavatorCapMultAdd", add: 0.5, also: { key: "eggCostMult", mult: 0.8 } } },
   { id: "mat_cam_2", name: "Nitrogen Loop", cost: 9, group: "species", species: "camponotus",
     desc: "The endosymbiont closes the loop. Feeding the brood costs no protein at all.",
     effect: { type: "active", key: "proteinCostMultScale", mult: 0 } },
   { id: "mat_cam_3", name: "Heartwood", cost: 15, group: "species", species: "camponotus",
-    desc: "Chambers cut into the dead heart of the trunk. Each excavator holds more again.",
+    desc: "Chambers cut into the dead heart of the trunk. The galleries hold more again.",
     effect: { type: "active", key: "excavatorCapMultAdd", add: 0.5, also: { key: "eggCostMult", mult: 0.8 } } },
   { id: "mat_cam_4", name: "Sclerotised", cost: 22, group: "species", species: "camponotus",
     desc: "A cuticle that does not give. The founding generation fades three times more slowly still.",
@@ -372,8 +372,7 @@ export function speciesCapMult(game) {
   if (base === 1) return 1;
   // the trial takes the polygyne BONUS, not the whole cap, or a single-queen
   // colony would hold less than an ordinary one
-  const bonus = (base - 1) * speciesTrialScale(game, "solenopsis") * masteryQueens(game);
-  return 1 + bonus;
+  return singleQueen(game) ? 1 : 1 + (base - 1) * masteryQueens(game);
 }
 
 export function speciesBroodAdd(game) {
@@ -401,7 +400,10 @@ export function speciesProteinCostMult(game) {
   // Aposymbiotic runs the other way: a smaller scale means a DEARER egg, so the
   // debuff divides where every other one multiplies.
   const trial = speciesTrialScale(game, "camponotus") / masterySymbiont(game);
-  return (1 / trial) * activeValue(game, "proteinCostMult", 1) * activeMult(game, "proteinCostMultScale");
+  // ...and a branch that made feeding free does not make it free in her trial
+  const branch = activeMult(game, "proteinCostMultScale");
+  return (1 / trial) * activeValue(game, "proteinCostMult", 1) *
+    (branch > 0 || unfedLarvaSpeed(game) >= 1 ? branch : 1);
 }
 
 export function speciesExcavatorCapMult(game) {
@@ -495,6 +497,14 @@ export function speciesFlights(game, id) {
   return all[id] || 0;
 }
 
+// What the flights as this species were worth. A flight is one point, and every
+// winged queen past the third is one more (game.js doFlight), so a large colony
+// is worth pushing for. A save from before this has only its flights.
+export function speciesFlightPoints(game, id) {
+  const extra = (game.stats && game.stats.speciesQueens) || {};
+  return speciesFlights(game, id) * POINTS_PER_FLIGHT + (extra[id] || 0);
+}
+
 export function speciesTrialLevels(game, id) {
   let total = 0;
   for (const challenge of CHALLENGES) total += speciesTrialLevel(game, challenge.id, id);
@@ -510,7 +520,7 @@ export function speciesPoints(game, id) {
   // be most of the answer -- a species has to be PLAYED
   const branch = Math.min(speciesBranchOwned(game, id), 2);
   return speciesTrialLevels(game, id) * POINTS_PER_TRIAL_LEVEL +
-    speciesFlights(game, id) * POINTS_PER_FLIGHT +
+    speciesFlightPoints(game, id) +
     branch * POINTS_PER_BRANCH_NODE;
 }
 

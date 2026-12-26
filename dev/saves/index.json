@@ -51,18 +51,18 @@
  },
  {
   "file": "11-meadow-25k.json",
-  "name": "11. 25,000 ants: Meadow map level",
-  "about": "CRAFTED lineage, then played. Gate: the Meadow level."
+  "name": "11. 25,000 ants",
+  "about": "CRAFTED lineage, then played to 25,000 ants."
  },
  {
   "file": "12-valley-peak.json",
-  "name": "12. Valley map level (peak raised)",
-  "about": "CRAFTED: Meadow colony with this run's peak set to 250,000, which opens the Valley. Ant count unchanged."
+  "name": "12. Peak raised to 250,000",
+  "about": "CRAFTED: save 11 with this run's peak set to 250,000. Ant count unchanged."
  },
  {
   "file": "13-coast-peak.json",
-  "name": "13. All five map levels (peak raised)",
-  "about": "CRAFTED: peak set to 2.5M, which opens the Coast. Ant count unchanged."
+  "name": "13. Peak raised to 2.5M",
+  "about": "CRAFTED: save 11 with this run's peak set to 2.5 million. Ant count unchanged."
  },
  {
   "file": "14-matriline-ready.json",
@@ -118,5 +118,35 @@
   "file": "22-winged-queens.json",
   "name": "22. Winged queens ready",
   "about": "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown."
+ },
+ {
+  "file": "30-rooms-to-place.json",
+  "name": "30. Rooms to place",
+  "about": "CRAFTED: automation granted, 5M food banked, laying switched off. The ants chose every spot; most rooms have a better one."
+ },
+ {
+  "file": "40-trial-nearly-met.json",
+  "name": "40. A trial about to be met",
+  "about": "CRAFTED line, then played. A Leafcutter in the Blighted Garden, 15 ants short. Claiming it finishes her, which opens the Supercolony."
+ },
+ {
+  "file": "41-the-blight.json",
+  "name": "41. The Blight, a third of the colony sick",
+  "about": "CRAFTED line, then played with nobody carried out."
+ },
+ {
+  "file": "50-buildings.json",
+  "name": "50. Buildings to raise",
+  "about": "A first colony after 16 minutes, by hand, with 2M food banked (CRAFTED)."
+ },
+ {
+  "file": "51-mutants.json",
+  "name": "51. Mutants and a hero",
+  "about": "CRAFTED: save 50 played on for more than an hour, 25K protein, the eldest hero ready for the next rank, a raid in 45 seconds."
+ },
+ {
+  "file": "52-unique-buildings.json",
+  "name": "52. Unique buildings",
+  "about": "CRAFTED: finished lineage, five trials cleared, played to 6,000 ants. Two unique buildings stand, three wait, four are locked. Automatic buying is off."
  }
 ]

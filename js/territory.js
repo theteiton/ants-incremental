@@ -18,10 +18,12 @@
 // The strength of a sector follows the nest's own attacker (monsterPower), so
 // the Territory stays a fight as the colony grows, as the raids do.
 
+import { boost } from "./boosts.js";
 import { combatPerSoldier, combatMultiplier, homeDefence, monsterPower, patrolLegion } from "./raids.js";
 import { groundWon } from "./hunt.js";
 import { SOLDIER_RANKS, SPECIALISTS, population, populationCap } from "./ants.js";
 import { WORLD_SECTORS, WORLD_RINGS } from "./worldmap.js";
+import { heroesFought } from "./mutants.js";
 import { foeHold, foeLostGround, stance, foe, foeSpeciesName } from "./rival.js";
 
 export const SORTIE_SECONDS = 150;       // how often the colony pushes outward, at first
@@ -137,7 +139,7 @@ export function sortieForce(game) {
 }
 
 export function offence(game) {
-  return sortieForce(game).units * combatPerSoldier(game) * combatMultiplier(game);
+  return sortieForce(game).units * combatPerSoldier(game) * combatMultiplier(game) * boost(game, "field");
 }
 
 export function sprayCut(game) {
@@ -250,6 +252,7 @@ export function sortie(game, index) {
   }
   cell.held = true;
   cell.lost = false;
+  heroesFought(game, { won: true, power, defence: strength, army: strength, soldier: combatPerSoldier(game) * combatMultiplier(game) });
   if (t.pick === index) t.pick = null;
   const event = { kind: "sortie", won: true, cell: index, power, strength, dead, captured, rival };
   if (from) Object.assign(event, { foe: from.name }, foeLostGround(game, index));

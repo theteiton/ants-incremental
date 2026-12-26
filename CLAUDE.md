@@ -89,6 +89,10 @@ js/prestige.js      prestige formulas, upgrades, flight reset
 js/upgrades.js      upgrade panel, effect previews, lock text
 js/achievements.js  achievement tracks, tiers, levels, achievement panel
 js/challenges.js    the trials: debuff and reward curves, what each one does
+js/trials.js        the trials' figures: goals, handicaps, how goals rise
+js/trialcards.js    what the trial cards and the strip over every tab say
+js/moments.js       the big moments, and how another file adds one
+js/momentsui.js     the corner they are told in
 js/library.js       the lexicon and the player-facing changelog
 js/bestiary.js      the fifty-three creatures, their bands, pools and this run's roster
 js/hunt.js          the board, the march, held ground and the merged tiers
@@ -99,6 +103,15 @@ js/worldmap.js      the wider map: four levels beyond the board, opened by nest 
 js/territory.js     the Territory fights: auto pushes, rival raids, specialists' jobs
 js/trophies.js      what is kept from what the colony beats
 js/dig.js           the shaft under the nest: diggers, layers, what turns up in them
+js/buildings.js     the rule every building follows: one of each, levels, prices, names by storey
+js/buildui.js       the cards on the Dig tab: the buildings and the unique ones
+js/humid.js         the nest map: damp, spots, what each building gets from where it stands
+js/humidui.js       placing and moving buildings on the map
+js/halls.js         the unique buildings the trials open, and their parts
+js/oldnest.js       what a nest held before levels, read once for an old save
+js/mutants.js       mutants: births, the trait pool, levels, ranks, heroes
+js/mutantui.js      their window on the Ants tab
+js/boosts.js        one question for all of it: boost(game, "mine")
 js/forks.js         below 2 m: the choice of ways, the places at their ends and what they do
 js/forksui.js       the fork cards, the list of places and the lower nest map
 js/landing.js       where she came down: the three lands and their rules
@@ -185,13 +198,23 @@ Last updated 3 September 2026. Published and playable at the Pages URL below.
 
 **23 December 2026, digging round 3 (branch `preview/digging`, not live).** Diggers mine only at a working face: 10 x 2^n places (Working faces room, 500 x 8^n food); diggers past the places wait. With the entrance closed nothing comes from outside (surfaceMult 0) and foragers/nanitics take free places at 35% of a digger. The queen lays at most 0.5 eggs/s, banked 60 s in dig.queen; game.js broodSlots caps every lay by it; Royal chamber (400 x 4^n) doubles it and the upgrade line queen_laying adds +50/+100/+200%. Rooms are a table (dig.js ROOMS: gallery, brood, royal, workings, garden +10% food, guard +10% strength) with unlock rules; the Dig tab builds rows from it and marks the one holding the colony back; Nest Memory builds royal chambers and working faces when they bind. js/nestmap.js draws the nest from the side on a canvas in the Dig tab. Old saves are granted royal chambers and working faces at load. Every number is Claude's, not yet confirmed.
 
+**25 December 2026, trials that mean it (branch `preview/trials`, not live).** Goals, handicaps and how fast a goal rises with other masteries are one table in js/trials.js (`TRIAL_FIGURES`: goals, learns, power, scale); challenges.js holds the rules, js/trialcards.js every word on the cards and the strip that stands over every tab while a trial runs. The old rules this replaces: a x1.666 step a level, `MASTERY_POWER` 0.59 and `colonyScale`; the older notes further down about trial targets and times are history. `speciesTrialScale` reads the trial's own `scale` (it used to return 1, so six trials had no handicap), and a species trial can be entered only by its species. What a running trial keeps is `game.trial` (`met`: a goal once met stays met; `sick`: the Blight's share). Never keep trial state in `game.run`, which applySave rebuilds field by field. The Blight is a share on a logistic curve, cured with `carryOutSick()`. The Single Queen has no royal chambers and asks a food rate; Aposymbiotic slows unfed larvae (`unfedLarvaSpeed`); the Halted Column meets stronger attackers (`trialThreat`) and asks for raids won; Slave-Maker and Failed Raid are attacked every 0.6 of the usual wait. A siege keeps its own 90 s clock for every species and opens at 16 ants. Sealed Nest leaves out the instincts' room and asks for food gathered. Army ants are never asked past 0.6 of their column, and an Amazon's colony trials follow the Slave-Maker's ladder (`RAIDER_ASK`), because she grows by the raid. js/moments.js holds the big moments and says at its top how another file adds one (`defineMoment`, `announce`); js/momentsui.js draws them. selectTab goes to the top of the tab. Every number is Claude's, not yet confirmed.
+
+**25 December 2026, buildings with levels, mutants and unique buildings (branch `preview/ant-kinds`, not live).** Replaces the older notes below on brood slots per nurse, the excavator dig-out rule and the x25 Big Foragers.
+- *Buildings.* One of each; `game.dig[kind]` is its LEVEL, never a count. Every level costs twice the last. Places double every three levels, percentages add the same each level (a percentage that doubles runs away). Galleries are the only room for ants, brood rooms the only places for eggs. Excavators make every building cheaper and nurses make eggs faster and cheaper, both by the square root of their number, because linear versions ran away. An old save is given levels that hold at least what it held (`dig.lv`).
+- *Mutants.* `game.mutants` is the list and `game.ants.mutant` always its length. Eight kinds, nineteen traits, each open or locked (`TRAITS[id].when`). Ten levels a rank, four ranks. Workers learn by living, heroes only in battle, and a hero is wounded and never dies.
+- *Unique buildings.* `HALLS`, one a colony trial; parts go three levels for every trial level cleared. They live in `game.dig.halls`, so each colony puts them up anew.
+- *Everything that multiplies asks `boost(game, key)`*, so a new source is one line in one table.
+- *Large nests.* `CROWD` in ants.js: from 2,000 ants every egg costs more, in step with the number of ants, up to 2.25 times at 4,500 (a higher end made 25,000 ants take 10 hours). Without it a line with its trials cleared reached 100,000 ants in 23 minutes, against 20,000 in 30 in the game before. Measure such lines with `step: 0.1` as well as one second: automatic building used to read a one-second tick as "nothing is full".
+- *Pace.* 1,000 ants at 63.7 minutes idle, 50.9 rallying, five seeds. The first hundred ants take longer than before (9.8 against 7.1 minutes), because room is what the early game waits for.
+
 **24 December 2026, the six ideas together (branch `preview/ideas`, not live).** Merges `preview/landing`, `preview/shaft-forks`, `preview/entrance-events`, `preview/supercolony`, `preview/rival` and `preview/winged-queens`; the entries below and the Supercolony section say what each does. What the merge added so they agree: `landing.js steadyLand(game)` is the colony with the river in its bed, and everything priced or paid once from a rate reads it (`events.js steadyFood`, `forks.js legWork` and `nestStores`), so the flood and the rich bank move no price; nobody works the places below while `nestFlooded`; the root hall pays `FORKS.root - surfaceMult`, so 2.5 times outside whatever outside is worth; the mole cricket's tunnel goes through `forks.js digTunnel`, which stops at a fork. NEST_KEYS holds `landing`, `seat`, `events` and `alates`; `layRate` multiplies founding queens and visitors' gifts; winged queens grow at `hatchRate`, so they stand still while the nest is under water and gain from a warm midden; `dig.deep` and the neighbour (`hunt.world.territory.foe`) travel inside keys that were there. Every number in the six is Claude's, not yet confirmed.
 
 **24 December 2026, choose where she lands (branch `preview/ideas`, not live).** At a nuptial flight the player picks one of three lands (js/landing.js, js/landingui.js): Riverbank, Hills, Farmland. Each offer is a real land seed whose `startRegion` is that habitat, kept in `game.landing.offers` until she flies so a reload never rerolls it. Riverbank floods an open nest every 12 minutes and doubles outside food after; Hills give a room only for a space in the rock, opened by digging; Farmland is ploughed every 20 minutes, which clears the Doorstep except for bosses, and its ground pays double. First colonies, trials, new matrilines, daughters and old saves are on neutral land, where every reader returns 1 or Infinity. `game.landing` is per nest and additive.
 
-**24 December 2026, winged queens (branch `preview/ideas`, not live).** A flight needs its old size and at least one winged queen (js/alates.js, js/alatesui.js), raised on the Nuptial tab, which now opens at half the flight's size: 240 s of brood time, a tenth of the brood room, 20 protein (doubling from the fourth), a quarter of the speed with none. Room for 3, +1 per doubling past the gate. Each picks one of the three landing places, drawn from the land seeds; the first two always differ. Queens at the chosen place found together, each with her own reserves, wings and founding four (`foundingGeneration`), until those are grown; then one is left. Never in a trial. `game.alates` is per nest and additive. A test that calls `doFlight()` calls `giveQueen()` (test/harness.mjs) first, or the flight returns 0.
+**24 December 2026, winged queens (branch `preview/ideas`, not live).** A flight needs its old size and at least one winged queen (js/alates.js, js/alatesui.js), raised on the Nuptial tab, which now opens at half the flight's size: 240 s of brood time, a tenth of the brood room, 20 protein (doubling from the fourth), a quarter of the speed with none. Room for 3, +1 per doubling past the gate. Each picks one of the three landing places, drawn from the land seeds; the first two always differ. Queens at the chosen place found together, each with her own reserves, wings and founding four (`foundingGeneration`), until those are grown; then one is left. Never in a trial. Each winged queen past the third at a flight is one more species point (`stats.speciesQueens`, `speciesFlightPoints`; Teiton chose this), so a flight at 4,000 ants is worth 3. `game.alates` is per nest and additive. A test that calls `doFlight()` calls `giveQueen()` (test/harness.mjs) first, or the flight returns 0.
 
-**24 December 2026, a shaft that forks (branch `preview/ideas`, not live).** At 2 m the crew stops at a fork and the player picks one of two ways (js/forks.js, js/forksui.js), always of different kinds: wet (stream, root hall), old (abandoned nest, old workings), dark (cavern, termite galleries). A way is 30 cm, turns up its own finds, ends at a place kept for the run, and the shaft forks again without end. A fork waits for ever and nothing picks for the player; the crew mines on and banks up to half of the way. A way costs 600,000 x 1.25^n work held between 10 and 25 minutes of the crew that starts it. A place kind not met yet comes first. Scouts (5, doubling, at most 160) name the place in advance. All of it is `game.dig.deep`; an older save gets it at 2 m. Below 5 m burrow hazards stop getting stronger.
+**24 December 2026, a shaft that forks (branch `preview/ideas`, not live).** At 2 m the crew stops at a fork and the player picks one of two ways (js/forks.js, js/forksui.js), always of different kinds: wet (stream, root hall), old (abandoned nest, old workings), dark (cavern, termite galleries). A way is 30 cm, turns up its own finds, ends at a place kept for the run, and the shaft forks again without end. A fork waits for ever and nothing picks for the player; the crew mines on and banks up to half of the way. A way costs 600,000 x 1.25^n work held between 20 and 25 minutes of the crew that starts it (Teiton chose 20 over 10). A place kind not met yet comes first. Scouts (5, doubling, at most 160) name the place in advance. All of it is `game.dig.deep`; an older save gets it at 2 m. Below 5 m burrow hazards stop getting stronger.
 
 **24 December 2026, the neighbour (branch `preview/ideas`, not live).** One named rival colony lives in a region of its own in the Territory, a nest at about ring 4 (`FOE.homeRing`) and two sectors beside it, under fog and doing nothing until the player holds ground next to it (js/rival.js `foeMet`, js/rivalui.js; numbers in FOE, TEMPERS and FOE_SPECIES). That meeting is Teiton's rule (24 December): combat progress, never an ant count. Everything below starts with it. Name, species and temper come from the land seed. Her size drifts towards a share of the player's own and her arms towards (army / raid)^0.9, both slowly, so growing fast gives a window. She takes empty ground, and marches after gathering in plain sight for 90 s if she likes the odds against the Patrollers. The player leaves her alone (default), presses, picks a sector, or robs her. Entrance closed: she never attacks. Her nest taken, she falls, and another queen settles 45 minutes later. The plough and the river do not reach her. She sits in `hunt.world.territory.foe`, with `foe` and `seat` on her cells; a save without her gets her on the next tick.
 
@@ -749,7 +772,9 @@ run's peak population (2,500 / 25,000 / 250,000 / 2.5M — `unlockAt`, untuned)
 and its thirty sectors are generated then and **kept in `hunt.world`**, so the
 ground and the rival colonies stay as first drawn even if the generator
 changes. Locked levels show under fog from the same seed. The Combat tab opens
-on the map. Meadow, Valley and Coast are still view-only.
+on the map. Meadow, Valley and Coast
+are `closed` (Teiton, 24 December 2026): there is nothing to do on them yet, so they never
+open and no screen names them. A save that opened one keeps its ground unseen.
 
 **The Territory is fought over, and nobody plays the fights.** `js/territory.js`
 runs two clocks on the kept Territory sectors: every 150 s the colony pushes
@@ -889,8 +914,9 @@ terrain for the Hunt board did exactly that and read as +12%.
 
 It averages **five seeds** now, which cuts the noise on the mean to about 5.7%,
 against an 8% tolerance. The recorded figures are the five-seed means: idle
-**1.2 / 3.0 / 6.9 / 22.4 / 40.7 / 63.8 / 92.0**, rallying **1.2 / 2.6 / 5.7 /
-16.4 / 29.1 / 47.2 / 66.2**. The old single-seed numbers sat near the bottom of
+**1.2 / 4.2 / 9.8 / 25.6 / 43.8 / 63.7 / 102.0**, rallying **1.2 / 3.6 / 7.5 /
+19.7 / 34.6 / 50.9 / 78.8** (25 December 2026; the ones before were 1.2 / 3.0 /
+6.9 / 22.4 / 40.7 / 63.8 / 92.0 and 1.2 / 2.6 / 5.7 / 16.4 / 29.1 / 47.2 / 66.2). The old single-seed numbers sat near the bottom of
 the range rather than in the middle of it.
 
 **This retracts part of what 0.3.0.0 claimed.** The rallying row was said to have

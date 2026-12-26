@@ -75,7 +75,7 @@ export const SPECIES = [
     // to being worth x1.03. At 15% it is worth x1.66 and she still starts
     // competitive. A default that makes a species tree pointless is no better
     // than one that makes the species pointless.
-    ratios: { forager: 0, excavator: 0, nurse: 15, soldier: 8 }
+    ratios: { forager: 0, excavator: 3, nurse: 15, soldier: 8 }
   },
   {
     id: "solenopsis",
@@ -93,7 +93,7 @@ export const SPECIES = [
     name: "Carpenter ant",
     latin: "Camponotus",
     flavour: "She carries a bacterium in her gut that makes protein out of waste, and she cuts her chambers from wood. Camponotus, in the books.",
-    activeText: "Blochmannia recycles nitrogen, so feeding the brood costs half the protein it did. Chambers are cut rather than dug, so each excavator holds half again as many ants, and the founding generation burns twice as slowly.",
+    activeText: "Blochmannia recycles nitrogen, so feeding the brood costs half the protein it did. Chambers are cut rather than dug, so the galleries hold half again as many ants, and the founding generation burns twice as slowly.",
     passiveName: "Endosymbiont",
     passiveText: "The gut bacterium stays in the line. Every raid renders more protein.",
     passive: { kind: "proteinYield", mult: 1.5 },
@@ -104,7 +104,7 @@ export const SPECIES = [
     name: "Army ant",
     latin: "Eciton",
     flavour: "No nest at all. The colony is the nest, and it moves. Eciton, in the books.",
-    activeText: "Nomadic: excavators dig nothing and the column holds what it holds. Something finds you two and a half times as often — but a raid you win is a raid you took something from, and the column comes home larger.",
+    activeText: "Nomadic: nothing is built and the column holds what it holds. Something finds you two and a half times as often — but a raid you win is a raid you took something from, and the column comes home larger.",
     passiveName: "Column Discipline",
     passiveText: "The line remembers how to move as one. Soldiers hunt far better between raids.",
     passive: { kind: "hunt", mult: 1.6 },

@@ -5,7 +5,7 @@
 
 import { game, flightLands, landingOffers, queenSpace, setEntrance } from "./game.js";
 import { fmt, fmtTime } from "./panels.js";
-import { digBarred, digUnlocked, entranceClosed, roomCost, roomOpen, LAYER_CM, ROOM_KINDS } from "./dig.js";
+import { digBarred, digUnlocked, entranceClosed, roomPayable, roomOpen, LAYER_CM, ROOM_KINDS } from "./dig.js";
 import { AREAS, CELLS, newBoard, bossesLeft, heldCells, huntUnlocked } from "./hunt.js";
 import { POOLS, runRoster } from "./bestiary.js";
 import { NANITIC_GENERATION } from "./ants.js";
@@ -158,12 +158,12 @@ function riverState(L) {
 
 function hillState() {
   if (digBarred(game)) return { text: "A column on the march digs no nest here." };
-  if (!digUnlocked(game)) return { text: "The nest is cut into rock. Each room will need a space." };
+  if (!digUnlocked(game)) return { text: "The nest is cut into rock. A building will need one space for every three levels." };
   const next = " The next opens at " + nextSpaceAt(game) * LAYER_CM + " cm.";
   const free = spacesFree(game);
   if (free > 0) {
     // the colony leaves these to the player, so say it as soon as one can be paid for
-    const due = ROOM_KINDS.some(k => roomOpen(game, k) && game.food >= roomCost(game, k));
+    const due = ROOM_KINDS.some(k => roomOpen(game, k) && roomPayable(game, k));
     return { text: free + " of " + roomSpaces(game) + " spaces in the rock " + (free === 1 ? "is" : "are") +
       " free, and the colony waits for you to say what " + (free === 1 ? "it becomes." : "they become.") + next,
     due, act: due && el("tab-dig") && el("tab-dig").hidden ? "rooms" : null };

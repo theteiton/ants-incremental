@@ -4,10 +4,11 @@
 import { game, flightLands, flightGate, queenSpace, raiseQueens } from "./game.js";
 import { fmt, fmtTime } from "./panels.js";
 import { hatchRate, population } from "./ants.js";
+import { GENERIC, currentSpecies } from "./matriline.js";
 import { challengeActive } from "./challenges.js";
 import { LAND_NAMES } from "./landingui.js";
 import { nestFlooded } from "./landing.js";
-import { QUEENS, nextQueenAt, nextQueenProtein, queenProtein, queenRoom, queensFrom, queensGrowing, queensReady } from "./alates.js";
+import { QUEENS, extraQueens, nextQueenAt, nextQueenProtein, queenProtein, queenRoom, queensFrom, queensGrowing, queensReady } from "./alates.js";
 
 const el = id => document.getElementById(id);
 const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
@@ -99,6 +100,10 @@ export function renderQueens() {
     ? "The next one eats " + fmt(next) + " protein" + (space > 1 ? ", all " + fmt(space) + " eat " + fmt(eats(space)) : "") +
       ". Each takes a tenth of the brood room while she grows, and without protein she grows four times slower."
     : "No room for more until " + fmt(nextQueenAt(pop, gate)) + " ants.");
+  // only a line that has a species to finish hears about points
+  setHidden(el("queensPoints"), currentSpecies(game) === GENERIC);
+  const extra = extraQueens(game);
+  setText(el("queensPoints"), "A flight now is worth " + fmt(1 + extra) + (extra ? " species points" : " species point") + ", and every queen past the third adds one.");
 }
 
 export function buildQueens() {

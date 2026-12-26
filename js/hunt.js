@@ -9,12 +9,14 @@
 // sit below everything else: ants.js needs the
 // territory figure and raids.js needs the board, so this has to sit below both.
 
+import { boost } from "./boosts.js";
 import { monsterChoices, monsterById, modifierById, topGradeFor, monsterFullName,
   MODIFIERS, modifierPower, runRoster } from "./bestiary.js";
 import { newLandSeed, surveyCells, placeAreas } from "./terrain.js";
 import { doorstepRegions } from "./regions.js";
 import { startRegion } from "./worldmap.js";
 import { creatureName } from "./names.js";
+import { } from "./mutants.js";
 import { bareField, groundRng, landGroundMult, landSeed } from "./landing.js";
 
 export const SECTORS = 6;
@@ -741,8 +743,8 @@ export function marchReady(game, max) {
   return marchesOut(game).length < Math.max(1, max || 1);
 }
 
-export function travelTime(cell) {
-  return TRAVEL_SECONDS * cell.ring;
+export function travelTime(cell, game) {
+  return TRAVEL_SECONDS * cell.ring / (game ? boost(game, "march") : 1);
 }
 
 export function sendMarch(game, index, share, max) {
@@ -767,7 +769,7 @@ export function sendMarch(game, index, share, max) {
   const room = Math.max(0, 1 - committed);
   if (room <= 0.01) return null;
   const part = Math.max(0.05, Math.min(room, share));
-  const march = { cell: index, share: part, out: travelTime(cell), fighting: false, home: 0 };
+  const march = { cell: index, share: part, out: travelTime(cell, game), fighting: false, home: 0 };
   if (!Array.isArray(h.marches)) h.marches = [];
   h.marches.push(march);
   return march;
@@ -825,7 +827,7 @@ export function marchTick(game, dt, fight) {
       if (cell && cell.monster) result = fight(cell, m) || result;
       // ...and empty ground is simply walked onto, with nobody to fight
       else if (cell && !cell.held && canOccupyCell(game, cell)) { cell.held = true; cell.lost = false; }
-      m.home = travelTime(cell || { ring: 1 });
+      m.home = travelTime(cell || { ring: 1 }, game);
       continue;
     }
     if (m.home > 0) {
@@ -847,7 +849,7 @@ export function recallMarch(game, index) {
     if (m.home > 0) return;
     m.out = 0;
     m.fighting = false;
-    m.home = travelTime(cellAt(game, m.cell) || { ring: 1 });
+    m.home = travelTime(cellAt(game, m.cell) || { ring: 1 }, game);
     any = true;
   });
   return any;

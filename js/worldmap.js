@@ -31,7 +31,9 @@ const K = (id, name, w, fit, note) => ({ id, name, w, fit, note });
 
 // `across` is how wide a level reads to the player, and is what the scale bar
 // follows; `radius` is only where its ground is sampled from the land field
-// and cannot change without moving every kept sector.
+// and cannot change without moving every kept sector. `closed` levels have
+// nothing to do on them yet: they never open and no screen names them. What a
+// save already keeps of one stays in it, for the day the level opens.
 export const LEVELS = [
   { id: "doorstep", name: "Doorstep", span: "1 m", across: 1, radius: 1, unlockAt: 0,
     note: "The ground the colony can reach in a morning. This is where the Hunt is fought." },
@@ -46,7 +48,7 @@ export const LEVELS = [
       K("puddle", "Puddle", 6, (e, w) => w * 2 + (1 - e), "Water that stays a day after the rain.")
     ],
     rivals: [2, 3] },
-  { id: "meadow", name: "Meadow", span: "1 km", across: 1000, radius: 1000, unlockAt: 25000,
+  { id: "meadow", name: "Meadow", span: "1 km", across: 1000, radius: 1000, unlockAt: 25000, closed: true,
     note: "The field the nest is one point in, with other colonies at every edge.",
     kinds: [
       K("meadow", "Open meadow", 28, (e, w) => 1 - Math.abs(e - 0.5) - Math.abs(w - 0.5), "Grass and flowers as far as an ant can walk in a week."),
@@ -57,7 +59,7 @@ export const LEVELS = [
       K("stream", "Stream", 8, (e, w) => (1 - e) * 1.5 + w, "Running water, and a bank that floods.")
     ],
     rivals: [3, 5] },
-  { id: "valley", name: "Valley", span: "30 km", across: 30000, radius: 30000, unlockAt: 250000,
+  { id: "valley", name: "Valley", span: "30 km", across: 30000, radius: 30000, unlockAt: 250000, closed: true,
     note: "Habitats rather than places: each one decides which ants can live there at all.",
     kinds: [
       K("woodland", "Woodland", 22, (e, w) => w + e * 0.4, "Old trees, deep litter, cool summers."),
@@ -68,7 +70,7 @@ export const LEVELS = [
       K("river", "Riverbank", 12, (e, w) => (1 - e) * 1.5 + w, "Wet ground along the river, rich and often flooded.")
     ],
     rivals: [0, 0] },
-  { id: "coast", name: "Coast", span: "3,000 km", across: 3000000, radius: 1500000, unlockAt: 2500000,
+  { id: "coast", name: "Coast", span: "3,000 km", across: 3000000, radius: 1500000, unlockAt: 2500000, closed: true,
     note: "The scale of the largest colonies ever found: one line of nests along a whole coast.",
     kinds: [
       K("plain", "Coastal plain", 24, (e) => 1 - e, "Flat, warm and easy to cross."),
@@ -92,7 +94,7 @@ export function levelById(id) {
 // December); the levels beyond open by the size the nest has reached this run.
 export function levelOpen(game, index, reach) {
   const level = LEVELS[index];
-  if (!level) return false;
+  if (!level || level.closed) return false;
   if (index === 0) return !!(game.hunt && game.hunt.open);
   return !!(game.hunt && game.hunt.open) && reach >= level.unlockAt;
 }

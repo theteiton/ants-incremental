@@ -1,18 +1,20 @@
-import { capPerExcavator, effectTotal, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
+import { added, boost } from "./boosts.js";
+import { effectTotal, housedGuards, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
   SOLDIER_RANKS, FIGHTER_IDS, rankOf, specialistOf, SPECIALISTS, soldierCount } from "./ants.js";
 import { territoryHuntMult, PATROL_LOSS, PATROL_BREAK_LOSS } from "./territory.js";
 import { digCombatMult, entranceClosed } from "./dig.js";
+import { heroBodies, heroesFought, loseMutants, mortalMutants } from "./mutants.js";
 import { eventAttackMult } from "./events.js";
 import { prestigeSoldierMult } from "./prestige.js";
 import { instinctCombat, instinctProtein } from "./instincts.js";
 import {
   passiveCombat, passiveProtein, passiveHunt, passiveSalvage, speciesHuntMult,
-  speciesLossMult, speciesRaidIntervalMult, speciesCapture, speciesCaptureDiggerMult, dulosis
+  speciesLossMult, speciesRaidIntervalMult, speciesCapture, speciesCaptureDiggerMult, dulosis, nomadic
 } from "./matriline.js";
 import { masterySoldier, bestTrialLevel, siegeActive, siegeThreatScale, challengeFailed,
   SIEGE_UNLOCK, SIEGE_INTERVAL, SIEGE_REFERENCE, SIEGE_BASE, SIEGE_LOSS_CAP,
   masteryLosses, masteryCapture,
-  SIEGE_RAMP } from "./challenges.js";
+  SIEGE_RAMP, speciesTrialScale, trialRaidInterval, trialThreat } from "./challenges.js";
 
 export const RAID_UNLOCK = 256;
 // The gate moved from 400 to 256; the threat curve deliberately did not. Monster
@@ -55,10 +57,11 @@ export const HIDING_FOOD_PENALTY = 0.5;
 export const HIDING_LOSS_STREAK = 3;
 
 export const SOLDIER_COMBAT = 25;
-export const BIG_FORAGER_COMBAT_MULT = 3;
+// a mutant worker fights like this many of the ants she was born among
+export const MUTANT_COMBAT = 3;
 // What every caste fights at before any Combat adaptation; the adaptations add
 // to it. A soldier is SOLDIER_COMBAT, so a worker is about a hundredth of one.
-export const BASE_COMBAT = { nanitic: 0.25, forager: 0.25, digger: 0.25, excavator: 2.5, nurse: 0.5, scout: 5 };
+export const BASE_COMBAT = { nanitic: 0.25, forager: 0.25, digger: 0.25, excavator: 2.5, nurse: 0.5, scout: 5, herder: 0.25, gardener: 0.25 };
 export const HUNT_PROTEIN_PER_SOLDIER = 0.01;
 export const RAID_RAMP = [0.25, 0.5, 0.75];
 
@@ -71,7 +74,7 @@ const COMBAT_EFFECT = {
 // Lowest rank first, so the ants you spent protein on are the last to fall,
 // and every soldier grade still dies before the castes that feed the colony.
 export const DEATH_ORDER = ["soldier", "patroller", "raider", "sprayer",
-  "major", "supermajor", "guard", "scout", "forager", "bigforager", "nanitic", "digger", "nurse", "excavator"];
+  "major", "supermajor", "guard", "scout", "forager", "mutant", "nanitic", "digger", "herder", "gardener", "nurse", "excavator"];
 
 // A won raid is not free. Losses scale with how close it was, so an army that
 // barely holds is chewed down and one that overmatches walks away almost whole
@@ -102,9 +105,7 @@ export function combatPerCaste(game, caste) {
   if (rankOf(caste)) return combatPerRank(game, caste);
   const job = specialistOf(caste);
   if (job) return combatPerSoldier(game) * job.gate;
-  if (caste === "bigforager") {
-    return (BASE_COMBAT.forager + effectTotal(game, COMBAT_EFFECT.forager)) * BIG_FORAGER_COMBAT_MULT;
-  }
+  if (caste === "mutant") return combatPerCaste(game, "forager") * MUTANT_COMBAT;
   const effect = COMBAT_EFFECT[caste];
   return (BASE_COMBAT[caste] || 0) + (effect ? effectTotal(game, effect) : 0);
 }
@@ -115,12 +116,13 @@ export function combatPerCaste(game, caste) {
 // copies of it would drift the first time a source was added.
 export function combatMultiplier(game) {
   return passiveCombat(game) * instinctCombat(game) *
-    trophyStrength(game) * territoryStrength(game) * digCombatMult(game) * traitCombat(game);
+    trophyStrength(game) * territoryStrength(game) * digCombatMult(game) * traitCombat(game) * boost(game, "army");
 }
 
 export function combatPower(game) {
   let power = 0;
   for (const id in game.ants) power += game.ants[id] * combatPerCaste(game, id);
+  power += heroBodies(game) * combatPerSoldier(game);
   return power * combatMultiplier(game);
 }
 
@@ -168,12 +170,30 @@ function patrolToll(game, defence, power, won) {
   return { patroller: fell };
 }
 
+// Soldiers who live in the guard chamber fight half as hard again at the gate,
+// and the strongest have the places. Guards out on held ground are not here.
+export const HOUSED_BONUS = 0.5;
+export function housedStrength(game) {
+  let left = housedGuards(game);
+  if (left <= 0) return 0;
+  let power = 0;
+  const away = garrisonedGuards(game);
+  for (const id of FIGHTER_IDS.slice().sort((a, b) => combatPerCaste(game, b) - combatPerCaste(game, a))) {
+    const n = Math.min(left, Math.max(0, (game.ants[id] || 0) - (id === "guard" ? away : 0)));
+    power += n * combatPerCaste(game, id);
+    left -= n;
+    if (left <= 0) break;
+  }
+  return power;
+}
+
 // What stands at the gate. Guards posted on the frontier are not at the gate,
 // and neither is anything away with the march -- one is a standing commitment
 // and the other is a temporary one, but the nest feels them the same way.
 export function homeDefence(game) {
-  const posted = garrisonedGuards(game) * combatPerRank(game, "guard") * combatMultiplier(game);
-  return Math.max(0, combatPower(game) - posted) * (1 - marchShare(game));
+  const posted = garrisonedGuards(game) * combatPerRank(game, "guard");
+  return Math.max(0, combatPower(game) + (housedStrength(game) * HOUSED_BONUS - posted) * combatMultiplier(game)) *
+    (1 - marchShare(game)) * boost(game, "gate");
 }
 
 export function raidsSeen(game) {
@@ -224,7 +244,7 @@ export function huntRate(game) {
   return (1 - away) * huntingSoldiers(game) * HUNT_PROTEIN_PER_SOLDIER *
     (1 + effectTotal(game, "proteinYield")) *
     passiveHunt(game) * speciesHuntMult(game) * instinctProtein(game) *
-    trophySpeed(game) * trophyHunt(game) * territoryHuntMult(game);
+    trophySpeed(game) * trophyHunt(game) * territoryHuntMult(game) * boost(game, "protein");
 }
 
 
@@ -315,7 +335,7 @@ export function monsterPower(game) {
   const learned = level.seesMastery > 0
     ? Math.pow(masterySoldier(game), level.seesMastery) : 1;
   return monsterBase(game) * Math.pow(reach / reference, level.exponent) *
-    monsterWinGrowth(game) * monsterRamp(game) * learned;
+    monsterWinGrowth(game) * monsterRamp(game) * learned * trialThreat(game);
 }
 
 
@@ -456,12 +476,12 @@ export function raidSpoils(game) {
 }
 
 export function raidRewards(game, power) {
-  const spoils = raidSpoils(game);
+  const spoils = raidSpoils(game) * boost(game, "spoils");
   return {
     protein: Math.max(1, Math.round(power * PROTEIN_PER_POWER *
       (1 + effectTotal(game, "proteinYield")) * passiveProtein(game) *
       instinctProtein(game) * trophyProtein(game) *
-      territoryProtein(game) * spoils)),
+      territoryProtein(game) * boost(game, "protein") * spoils)),
     food: power * FOOD_PER_POWER * globalFoodMultiplier(game) * spoils
   };
 }
@@ -487,8 +507,9 @@ export function raidUnlockAt(game) {
 }
 
 export function raidInterval(game) {
-  const base = siegeActive(game) ? SIEGE_INTERVAL : RAID_INTERVAL;
-  return base * speciesRaidIntervalMult(game);
+  // a siege keeps its own clock whoever it has found
+  if (siegeActive(game)) return SIEGE_INTERVAL;
+  return RAID_INTERVAL * speciesRaidIntervalMult(game) * trialRaidInterval(game);
 }
 
 export function raidsUnlocked(game) {
@@ -542,7 +563,7 @@ function killSoldiers(game, toll) {
 export function winToll(game, defence, power) {
   if (!(defence > 0)) return 0;
   const closeness = Math.min(1, power / defence);
-  return Math.floor(soldierCount(game) * WIN_LOSS_SHARE * Math.pow(closeness, 3));
+  return Math.floor(soldierCount(game) * WIN_LOSS_SHARE * Math.pow(closeness, 3) / boost(game, "shield"));
 }
 
 // Surviving a raid makes veterans. Walked from the top down so an ant promoted
@@ -568,11 +589,12 @@ function killAnts(game, toll) {
   let remaining = toll;
   for (const caste of DEATH_ORDER) {
     if (remaining <= 0) break;
-    const held = game.ants[caste];
+    // the heroes are among the mutants, and they are carried home, not lost
+    const held = caste === "mutant" ? mortalMutants(game) : game.ants[caste];
     if (held <= 0) continue;
     const taken = Math.min(held, remaining);
-    game.ants[caste] -= taken;
-    if (caste === "bigforager") game.bigForagers.splice(0, taken);
+    if (caste === "mutant") loseMutants(game, Math.ceil(taken));
+    else game.ants[caste] -= taken;
     dead[caste] = taken;
     remaining -= taken;
   }
@@ -593,31 +615,33 @@ function captureBrood(game) {
   // army fast enough to keep winning them.
   const want = Math.max(CAPTURE_FLOOR,
     Math.floor(population(game) * share * masteryCapture(game) * trophyCapture(game)));
-  // A raided nest is a whole nest, so what comes back includes its diggers --
-  // and it has to. Under dulosis no excavator can ever be laid, so without
-  // captured ones the cap sits at its base for ever: measured, 30 ants in a
-  // nest built for 30, winning every raid and unable to grow by a single ant.
-  // They are exempt from the room check for the same reason a laid excavator
-  // is: she digs the chamber she will occupy. Where digging raises nothing --
-  // a nomadic column -- none are taken and the whole capture is clamped.
-  // Capped flat, and that cap is what keeps this species bounded. A share of
-  // the colony compounds: each captured digger raises the cap, which raises the
-  // next capture, which raises the cap -- measured, 107,233 ants at four hours
-  // against about 6,600 for every other species. Capped, the nest grows by a
-  // fixed amount per raid WON, which is exactly what dulosis should be: she
-  // grows by raiding and by nothing else, so the growth is linear in raids.
-  const diggerCap = CAPTURE_DIGGER_CAP * speciesCaptureDiggerMult(game);
-  const diggers = capPerExcavator(game) > 0
-    ? Math.min(diggerCap, Math.max(1, Math.round(want * CAPTURE_DIGGERS))) : 0;
-  // and a ceiling on the rest: the column carries what it can carry. Without it
+  // The column carries what the nest has room for and no more: without that
   // Eciton walked its own captures past the nomadic cap -- 859 ants in a column
-  // built for 500 -- which is the cap bypass again in a new coat.
-  const room = Math.max(0, populationCap(game) - population(game));
-  const rest = Math.floor(Math.max(0, Math.min(want - diggers, room)));
+  // built for 500.
+  const room = Math.max(0, Math.floor(populationCap(game) - population(game)));
+  let taken = Math.min(want, room);
+  // The Failed Raid: part of what was taken goes missing on the way home
+  const found = speciesTrialScale(game, "polyergus");
+  if (found < 1) taken = Math.floor(taken * found + Math.random());
+  // A raided nest is a whole nest, so a few of what comes back are its
+  // excavators, and under dulosis no other can ever be had: they are what makes
+  // her buildings cheaper. A column on the march has nothing to build.
+  const diggers = nomadic(game) ? 0
+    : Math.min(taken, CAPTURE_DIGGER_CAP * speciesCaptureDiggerMult(game), Math.max(1, Math.round(taken * CAPTURE_DIGGERS)));
+  const rest = taken - diggers;
   if (diggers <= 0 && rest <= 0) return 0;
   game.ants.excavator += diggers;
   game.ants.forager += rest;
   return diggers + rest;
+}
+
+// the Captives' Quarter: a beaten nest's brood wakes up as this colony's workers
+function takeCaptives(game) {
+  const share = added(game, "captives");
+  if (!(share > 0) || nomadic(game)) return 0;
+  const n = Math.min(Math.floor(population(game) * share + Math.random()), Math.max(0, Math.floor(populationCap(game) - population(game))));
+  if (n > 0) game.ants.forager += n;
+  return Math.max(0, n);
 }
 
 export function resolveRaid(game, cell, attacking) {
@@ -653,10 +677,11 @@ export function resolveRaid(game, cell, attacking) {
   const patrols = retaking || region ? patrolLegion(game) : 0;
   const legion = retaking || region ? defenceLegion(game) : 0;
   const defence = retaking ? legion + patrols : attacking
-    ? combatPower(game) * marchShare(game)
+    ? combatPower(game) * marchShare(game) * boost(game, "field")
     : (region ? regionDefence(game, cell) : homeDefence(game));
   const won = defence >= power;
   const boss = !!(cell && cell.boss);
+  const soldier = combatPerSoldier(game) * combatMultiplier(game);
   const name = cell ? cell.name || null : game.monsterName || null;
   const reward = raidRewards(game, power);
   // a loss salvages from the plain spoils: the boss bonus is for killing it
@@ -684,6 +709,7 @@ export function resolveRaid(game, cell, attacking) {
     game.stats.foodEarned += reward.food;
     game.raidsWon++;
     if (!region) game.lossStreak = 0;
+    const heroes = region ? [] : heroesFought(game, { won, power, defence, boss, soldier, army: defence });
     game.stats.raidsWonTotal = (game.stats.raidsWonTotal || 0) + 1;
     // a region's win costs its own Guards, and a few of those who came to help
     const toll = winToll(game, defence, power);
@@ -692,10 +718,10 @@ export function resolveRaid(game, cell, attacking) {
         patrols > 0 ? patrolToll(game, defence, power, true) : {})
       : killSoldiers(game, toll);
     const promoted = promoteVeterans(game);
-    const captured = captureBrood(game);
+    const captured = captureBrood(game) + (region ? 0 : takeCaptives(game));
     game.lastRaid = { won: true, power, defence, protein: reward.protein, food: reward.food,
       dead: fallen, promoted, captured, monster: which, mod: mod.id, trophy: taken,
-      name, boss };
+      name, boss, heroes };
     if (!cell) rollMonster(game);
     return game.lastRaid;
   }
@@ -729,9 +755,10 @@ export function resolveRaid(game, cell, attacking) {
   // a held region that falls fought alone; the nest's army never met it, so it
   // is no defeat of the nest and does not count towards going to ground
   if (!region) game.lossStreak = (game.lossStreak || 0) + 1;
+  const heroes = region ? [] : heroesFought(game, { won, power, defence, boss, soldier, army: defence });
   // a lost breach leaves the ground to whatever took it
   game.lastRaid = { won: false, power, defence, protein: salvage, food: 0, dead, promoted: {},
-    monster: which, mod: mod.id, trophy: null, name, boss };
+    monster: which, mod: mod.id, trophy: null, name, boss, heroes };
   if (!cell) rollMonster(game);
   return game.lastRaid;
 }

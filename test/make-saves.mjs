@@ -10,6 +10,7 @@
 
 import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+const MU = await import("../js/mutants.js");
 import { A, C, G, P, S, game, seed, reset, grantAutomation, grantAllLineage, play } from "./harness.mjs";
 const W = await import("../js/worldmap.js");
 const M = await import("../js/matriline.js");
@@ -77,20 +78,18 @@ snap("09-territory-2500.json", "9. 2,500 ants, own ground being taken", "The arm
 // ---- every adaptation owned (crafted): trials, then the bigger map levels
 grantAllLineage();
 snap("10-trials-open.json", "10. Full lineage: Trials open", "CRAFTED: every lineage adaptation granted (Trials included). Same colony as 9.", () => C.challengesUnlocked(game));
-until("meadow", () => levelIs("meadow"), 10 * 3600);
-snap("11-meadow-25k.json", "11. 25,000 ants: Meadow map level", "CRAFTED lineage, then played. Gate: the Meadow level.", () => levelIs("meadow"));
-// Past the Meadow a run needs the matriline's bonuses, so the last two levels
+until("25,000", () => reach() >= 25000, 10 * 3600);
+snap("11-meadow-25k.json", "11. 25,000 ants", "CRAFTED lineage, then played to 25,000 ants.", () => reach() >= 25000);
+// Past 25,000 ants a run needs the matriline's bonuses, so the next two saves
 // are CRAFTED by raising the peak this run has reached. The ant count stays.
 function raisePeak(to) {
   game.run.peakPopulation = Math.max(game.run.peakPopulation || 0, to);
   G.tick(1);
 }
 raisePeak(250000);
-if (!levelIs("valley")) throw new Error("valley not open after crafting");
-snap("12-valley-peak.json", "12. Valley map level (peak raised)", "CRAFTED: Meadow colony with this run's peak set to 250,000, which opens the Valley. Ant count unchanged.", () => levelIs("valley"));
+snap("12-valley-peak.json", "12. Peak raised to 250,000", "CRAFTED: save 11 with this run's peak set to 250,000. Ant count unchanged.", () => reach() >= 250000);
 raisePeak(2.5e6);
-if (!levelIs("coast")) throw new Error("coast not open after crafting");
-snap("13-coast-peak.json", "13. All five map levels (peak raised)", "CRAFTED: peak set to 2.5M, which opens the Coast. Ant count unchanged.", () => levelIs("coast"));
+snap("13-coast-peak.json", "13. Peak raised to 2.5M", "CRAFTED: save 11 with this run's peak set to 2.5 million. Ant count unchanged.", () => reach() >= 2.5e6);
 
 // ---- the matriline: jelly banked to the gate (crafted)
 const need = M.matrilineJellyNeeded(game);
@@ -261,6 +260,95 @@ G.load();
 G.landingOffers();
 game.alates.ready = ["river", "hills", "river"];
 snap("22-winged-queens.json", "22. Winged queens ready", "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown.", () => G.flightReady() && G.flightLands().some(p => p.queens === 2));
+
+// ---- rooms to place: a second colony whose ants chose every spot themselves,
+//      with the shaft at 1.2 m and food in hand for the player to do better
+const HD = await import("../js/humid.js");
+reset();
+seed(30);
+grantAutomation();
+game.settings.ratios = { forager: 0, excavator: 0, digger: 20, nurse: 5, soldier: 8 };
+until("1.2 m", () => game.dig.depth >= 12 && game.dig.garden >= 2, 3 * 3600, { stop: () => {
+  if (game.dig.depth >= 6 && game.dig.garden < 2) G.buildRoom("garden");
+  if (H.huntUnlocked(game) && !game.dig.guard) G.buildRoom("guard");
+  return game.dig.depth >= 12 && game.dig.garden >= 2;
+} });
+game.settings.autoLay = false;
+game.food = Math.max(game.food, 5e6);
+snap("30-rooms-to-place.json", "30. Rooms to place", "CRAFTED: automation granted, 5M food banked, laying switched off. The ants chose every spot; most rooms have a better one.",
+  () => HD.rooms(game).length >= 4 && HD.freeSpots(game).length >= 8);
+
+// ---- two trials under way. The lines are CRAFTED: save 10 as a Leafcutter
+//      two points short of finished with the Fire ant behind her, and as she is.
+const atTrial = (id, line) => {
+  reset();
+  seed(40);
+  S.stashSave(JSON.parse(readFileSync(OUT + "10-trials-open.json", "utf8")));
+  G.load();
+  line();
+  if (!G.enterChallenge(id)) throw new Error(id + " could not be entered");
+};
+atTrial("sp_atta", () => {
+  Object.assign(game.matriline, { species: "atta", resets: 2, finished: ["solenopsis"] });
+  Object.assign(game.settings.ratios, SP.speciesRatios("atta"));
+  game.stats.speciesFlights = { atta: 18 };
+});
+until("the garden nearly met", () => G.challengeCount() >= C.challengeTargetAmount(game, C.activeChallenge(game)) - 15, 3 * 3600);
+game.moments.list = [];
+snap("40-trial-nearly-met.json", "40. A trial about to be met", "CRAFTED line, then played. A Leafcutter in the Blighted Garden, 15 ants short. Claiming it finishes her, which opens the Supercolony.",
+  () => game.challenge === "sp_atta" && !G.challengeMet());
+atTrial("blight", () => { game.challenges = { generic: { blight: 1 } }; game.stats.bestTrial = { generic: { blight: 1 } }; });
+until("a sick colony", () => C.blightShare(game) >= 0.3 && pop() >= 120, 3600, { hand: true });
+game.moments.list = [];
+snap("41-the-blight.json", "41. The Blight, a third of the colony sick", "CRAFTED line, then played with nobody carried out.", () => C.blightShare(game) >= 0.29);
+
+// ---- one of each building, all there to be raised
+reset();
+seed(50);
+game.settings.ratios = { forager: 0, excavator: 3, digger: 15, nurse: 5, soldier: 8 };
+play(16 * 60, { hand: true });
+game.food = Math.max(game.food, 2e6);
+game.moments.list = [];
+snap("50-buildings.json", "50. Buildings to raise", "A first colony after 16 minutes, by hand, with 2M food banked (CRAFTED).",
+  () => game.dig.gallery >= 6 && game.dig.garden > 0);
+
+// ---- the same colony an hour on: mutants of every kind, a hero, some ready
+//      to be raised a rank, and a raid close enough to teach her something
+play(74 * 60, { hand: true });
+until("a second hero", () => MU.kindMutants(game, "soldier").length >= 2, 3600);
+{
+  const hero = MU.kindMutants(game, "soldier")[0];
+  hero.won = Math.max(hero.won, 25);
+  hero.l = MU.TOP_LEVEL;
+  MU.touchMutants(game);
+}
+game.protein = Math.max(game.protein, 25000);
+game.raidTimer = 45;
+game.moments.list = [];
+snap("51-mutants.json", "51. Mutants and a hero", "CRAFTED: save 50 played on for more than an hour, 25K protein, the eldest hero ready for the next rank, a raid in 45 seconds.",
+  () => MU.kindMutants(game, "soldier").length >= 2 && MU.mutantsOf(game).some(m => !MU.rankWaits(m)));
+
+// ---- the unique buildings: a finished lineage whose line has cleared some
+//      trials, half an hour in, with two put up and the food to go on
+reset();
+seed(52);
+grantAllLineage();
+Object.assign(game.prestige, { flightsTaken: 4 });
+game.stats.flightsEver = 4;
+game.stats.bestTrial = { generic: { drought: 2, siege: 1, barren: 1, sealed: 1, callow: 1 } };
+game.challenges = { generic: { drought: 2, siege: 1, barren: 1, sealed: 1, callow: 1 } };
+game.settings.ratios = { forager: 0, excavator: 3, digger: 15, nurse: 5, soldier: 8, herder: 3, gardener: 2 };
+until("half an hour", () => pop() >= 6000, 2 * 3600);
+// the automatic buying has put up all it could; this save is for doing it by hand
+game.dig.halls = {};
+game.food = Math.max(game.food, 5e9);
+for (const id of ["cistern", "bastion"]) G.raiseUnique(id);
+G.raiseUnique("cistern", "well");
+game.settings.autoBuy = false;
+game.food = Math.max(game.food, 2e8);
+game.moments.list = [];
+snap("52-unique-buildings.json", "52. Unique buildings", "CRAFTED: finished lineage, five trials cleared, played to 6,000 ants. Two unique buildings stand, three wait, four are locked. Automatic buying is off.",
+  () => game.dig.halls.cistern && game.dig.halls.cistern.well >= 1 && !!game.dig.halls.bastion);
 
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 

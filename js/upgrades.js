@@ -1,15 +1,16 @@
+import { boost } from "./boosts.js";
+import { bigBodies } from "./mutants.js";
 import {
   achievementFoodBonus,
   ACHIEVEMENT_FOOD_RATE,
-  BASE_BROOD_SLOTS,
-  bigForagerOutput,
-  BASE_POPULATION_CAP,
   baseFood,
   NANITIC_BROOD_SLOTS,
   NANITIC_HALFLIFE,
   broodCapacity,
   naniticLifespan,
-  CAP_PER_EXCAVATOR,
+  galleryMult,
+  housedGuards,
+  hatchRate,
   CASTES,
   casteFlatBonus,
   casteFoodPerSecond,
@@ -28,7 +29,7 @@ import {
   populationCap,
   rallyActive,
   RALLY_MULT,
-  slotsPerNurse,
+  nurseSpeed,
   UPGRADES,
   wingYield,
   WING_FOOD,
@@ -72,7 +73,6 @@ import {
   prestigeUpgradeOwned,
   prestigeBaseCap,
   prestigeBroodSlots,
-  prestigeExcavatorCap,
   prestigeFoodMultiplier,
   prestigeNaniticMult,
   prestigeSoldierMult
@@ -83,7 +83,7 @@ import { fmt, setText, fmtFactor, watch } from "./panels.js";
 import { renderInstincts } from "./achievements.js";
 import { rootFood, rootWorkers } from "./forks.js";
 import { queenBroodMult } from "./alates.js";
-import { diggers, digMining, digFoodMult, entranceClosed, surfaceMult } from "./dig.js";
+import { roomBroodCap, aphidFood, roomPopCap, diggers, digMining, digFoodMult, entranceClosed, surfaceMult } from "./dig.js";
 import { eventFoodMult } from "./events.js";
 
 function setHidden(node, hide) { if (node && node.hidden !== !!hide) node.hidden = !!hide; }
@@ -275,12 +275,13 @@ function colonyFoodFormula(game) {
     rows.push(row(fmt(held) + " " + casteName(caste) + (held === 1 ? "" : "s") +
       " at " + fmt(each) + "/s", fmt(held * each) + "/s"));
   }
-  if (game.ants.bigforager > 0) {
-    rows.push(row(fmt(game.ants.bigforager) + " big foragers", fmt(bigForagerOutput(game)) + "/s"));
+  if (bigBodies(game) > 0) {
+    rows.push(row("big foragers, gathering like " + fmt(bigBodies(game)) + " foragers", fmt(bigBodies(game) * casteFoodPerSecond(game, "forager")) + "/s"));
   }
   if (surfaceMult(game) !== 1) rows.push(row((entranceClosed(game) ? "entrance closed" : surfaceMult(game) < 1 ? "river over its bank" : "rich river bank") +
     ": everything from outside", "×" + surfaceMult(game)));
   if (diggers(game) > 0) rows.push(row(fmt(diggers(game)) + " diggers mining", fmt(digMining(game)) + "/s"));
+  if (aphidFood(game) > 0) rows.push(row("honeydew from the aphid barn", fmt(aphidFood(game)) + "/s"));
   if (rootFood(game) > 0) rows.push(row(fmt(rootWorkers(game)) + " foragers in the root hall" + (surfaceMult(game) < 1 ? "" : ", over what they gather outside"), fmt(rootFood(game)) + "/s"));
   if (wingYield(game) > 0) rows.push(row("stripping a wing", fmt(wingYield(game)) + "/s"));
   if (!rows.length) rows.push(row("nothing is gathering yet", "0/s"));
@@ -296,13 +297,14 @@ function overallFoodFormula(game) {
       row("achievements", "×" + f(achievementFoodBonus(game)), [
         row("level " + game.achievementLevel, "×" + f(ACHIEVEMENT_FOOD_RATE) + " each")
       ]),
+    boost(game, "food") > 1 && row("mutants", "×" + f(boost(game, "food"))),
     trials > 1 && row("trials", "×" + f(trials), [
       challengeReward(game) > 1 && row("levels cleared", "×" + f(challengeReward(game))),
       masteryFood(game) > 1 && row("Deep Cisterns", "×" + f(masteryFood(game)))
     ]),
     prestigeFoodMultiplier(game) > 1 &&
       row("lineage", "×" + f(prestigeFoodMultiplier(game)), lineageFoodRows(game)),
-    digFoodMult(game) > 1 && row("fungus, wild and in gardens", "×" + f(digFoodMult(game))),
+    digFoodMult(game) > 1 && row("fungus, gardens and dry stores", "×" + f(digFoodMult(game))),
     eventFoodMult(game) !== 1 && row("what came to the entrance", "×" + f(eventFoodMult(game))),
     hidingPenalty(game) < 1 && row("hiding", "×" + f(hidingPenalty(game))),
     challengeDebuff(game) < 1 &&
@@ -326,21 +328,19 @@ function foodFormula(game, caste) {
 }
 
 function capFormula(game) {
-  const base = BASE_POPULATION_CAP + prestigeBaseCap(game);
-  const per = CAP_PER_EXCAVATOR + effectTotal(game, "excavatorCap") + prestigeExcavatorCap(game);
   return formula(fmt(populationCap(game)), [
-    row("base", fmt(base)),
-    row("+ per excavator", f(per)),
-    row("× excavators", fmt(game.ants.excavator))
+    row("gallery, level " + fmt((game.dig && game.dig.gallery) || 0), fmt(roomPopCap(game))),
+    galleryMult(game) !== 1 && row("× wider tunnels", "×" + f(galleryMult(game))),
+    prestigeBaseCap(game) > 0 && row("+ lineage", fmt(prestigeBaseCap(game))),
+    housedGuards(game) > 0 && row("+ housed soldiers", fmt(housedGuards(game)))
   ]);
 }
 
 function broodFormula(game) {
-  const base = BASE_BROOD_SLOTS + effectTotal(game, "broodSlots") + prestigeBroodSlots(game);
+  const more = effectTotal(game, "broodSlots") + prestigeBroodSlots(game);
   return formula(fmt(broodCapacity(game)), [
-    row("base", fmt(base)),
-    row("+ per nurse", f(slotsPerNurse(game))),
-    row("× nurses", fmt(game.ants.nurse)),
+    row("brood room, level " + fmt((game.dig && game.dig.brood) || 0), fmt(roomBroodCap(game))),
+    more > 0 && row("+ upgrades and lineage", fmt(more)),
     game.ants.nanitic > 0 && row("+ founders", fmt(game.ants.nanitic) +
       " × " + f(slotsPerNanitic(game))),
     queenBroodMult(game) < 1 && row("× winged queens growing", "×" + f(queenBroodMult(game)))
@@ -384,17 +384,6 @@ function monsterFormula(game) {
   ]);
 }
 
-function bigForagerFormula(game) {
-  return formula(fmt(bigForagerOutput(game)) + "/s", [
-    row("a forager", fmt(casteFoodPerSecond(game, "forager")) + "/s"),
-    row("× big forager", "×" + fmt(BIG_FORAGER_BASE_SHOWN)),
-    row("× age", "up to ×3"),
-    row("× count", fmt(game.ants.bigforager))
-  ]);
-}
-
-const BIG_FORAGER_BASE_SHOWN = 5;
-
 // every layer at once, for the Formulas panel in Settings
 export function formulaSummary(game) {
   const rows = [
@@ -405,9 +394,6 @@ export function formulaSummary(game) {
     if (game.ants[caste] > 0) {
       rows.push({ name: CASTES[caste].name + " food", shape: foodFormula(game, caste) });
     }
-  }
-  if (game.ants.bigforager > 0) {
-    rows.push({ name: "Big Forager food", shape: bigForagerFormula(game) });
   }
   if (wingYield(game) > 0) {
     rows.push({ name: "Wing muscle", shape: formula(fmt(wingYield(game)) + "/s", [
@@ -453,12 +439,10 @@ function formulaLines(upgrade, probe) {
         " → " + f(globalUpgradeMultiplier(probe))
     ];
   }
-  if (type === "excavatorCap") {
+  if (type === "galleryRoom") {
     return [
       formulaText(capFormula(game)),
-      "adds " + f(step.add) + " to per excavator — " +
-        f(CAP_PER_EXCAVATOR + effectTotal(game, "excavatorCap")) + " → " +
-        f(CAP_PER_EXCAVATOR + effectTotal(probe, "excavatorCap"))
+      "widens the galleries by " + f(100 * step.add) + "% — ×" + f(galleryMult(game)) + " → ×" + f(galleryMult(probe))
     ];
   }
   if (type === "naniticSlots") {
@@ -468,19 +452,16 @@ function formulaLines(upgrade, probe) {
         f(slotsPerNanitic(game)) + " → " + f(slotsPerNanitic(probe))
     ];
   }
-  if (type === "nurseSlots") {
+  if (type === "nurseSpeed") {
     return [
-      formulaText(broodFormula(game)),
-      "adds " + f(step.add) + " to per nurse — " + f(slotsPerNurse(game)) +
-        " → " + f(slotsPerNurse(probe))
+      "nurses hurry the brood by ×" + f(nurseSpeed(game)) + " → ×" + f(nurseSpeed(probe))
     ];
   }
   if (type === "broodSlots") {
     return [
       formulaText(broodFormula(game)),
       "adds " + f(step.add) + " to the base — " +
-        (BASE_BROOD_SLOTS + effectTotal(game, "broodSlots")) + " → " +
-        (BASE_BROOD_SLOTS + effectTotal(probe, "broodSlots"))
+        effectTotal(game, "broodSlots") + " → " + effectTotal(probe, "broodSlots")
     ];
   }
   if (type === "soldierPower") {
@@ -595,7 +576,8 @@ function ownedEffect(upgrade) {
   const without = withoutLine(upgrade);
   const type = upgrade.effect.type;
   const f = (a, b) => fmt(b) + " against " + fmt(a) + " without it";
-  if (type === "excavatorCap") {
+  if (type === "nurseSpeed") return "Eggs develop at ×" + f(hatchRate(without), hatchRate(game));
+  if (type === "galleryRoom") {
     return "Cap " + f(populationCap(without), populationCap(game));
   }
   if (type === "soldierPower" || type === "combatForager" ||
@@ -606,7 +588,7 @@ function ownedEffect(upgrade) {
     const power = monsterPower(game);
     return "Raid protein " + f(raidRewards(without, power).protein, raidRewards(game, power).protein);
   }
-  if (type === "broodSlots" || type === "nurseSlots" || type === "naniticSlots") {
+  if (type === "broodSlots" || type === "naniticSlots") {
     return "Brood " + f(broodCapacity(without), broodCapacity(game)) + " eggs at once";
   }
   const now = foodPerSecond(game);
@@ -621,7 +603,11 @@ function ownedEffect(upgrade) {
 function previewUpgrade(upgrade) {
   const probe = probeWith(upgrade);
   const type = upgrade.effect.type;
-  if (type === "excavatorCap") {
+  if (type === "nurseSpeed") {
+    return game.ants.nurse === 0 ? "Needs nurses to matter"
+      : "Every egg " + fmtFactor(hatchRate(probe) / hatchRate(game)) + " times as fast";
+  }
+  if (type === "galleryRoom") {
     return "Cap " + fmt(populationCap(game)) + " to " + fmt(populationCap(probe));
   }
   if (type === "soldierPower" || type === "combatForager" ||
@@ -639,8 +625,7 @@ function previewUpgrade(upgrade) {
     return "Brood " + broodCapacity(game) + " to " + broodCapacity(probe) + " eggs at once" +
       (isFinite(left) ? " — for the " + fmtTimeShort(left) + " the founders have left" : "");
   }
-  if (type === "broodSlots" || type === "nurseSlots") {
-    if (type === "nurseSlots" && game.ants.nurse === 0) return "Needs nurses to matter";
+  if (type === "broodSlots") {
     return "Brood " + broodCapacity(game) + " to " + broodCapacity(probe) + " eggs at once";
   }
   if (type === "casteFood" || type === "casteFlat" || type === "casteMult") {

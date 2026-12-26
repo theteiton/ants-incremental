@@ -75,7 +75,7 @@ function push(game) {
   const next = nextRegion(game);
   if (!next) return null;
   // home again before the next raid reaches the gate
-  const away = 2 * travelTime(game.hunt.cells[next.index]) + PUSH_HOME_BY;
+  const away = 2 * travelTime(game.hunt.cells[next.index], game) + PUSH_HOME_BY;
   if (next.share > 0.05 && game.raidTimer < away) return null;
   const march = sendMarch(game, next.index, next.share, maxMarches(game));
   if (march) march.auto = true;

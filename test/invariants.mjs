@@ -70,7 +70,7 @@ G.game.prestige.flightsTaken = 2;
 G.game.settings.ratios = { forager: 80, excavator: 0, nurse: 5, soldier: 12 };
 for (let t = 0; t < 2 * 3600; t++) G.tick(1);
 G.game.settings.autoLay = false; G.game.settings.autoBuy = false;
-G.game.ants.excavator += 40000;
+G.game.dig.gallery = 50; G.game.dig.royal = 60; G.game.dig.queen = 1e12;
 G.game.food = 1e30;
 const castes = ["forager", "excavator", "nurse", "soldier"];
 for (let i = 0; i < 2080; i++) G.layEggs(100, castes[i % castes.length]);
@@ -103,6 +103,7 @@ note(bigRows <= 45, "the window still builds a row per batch");
 // against a queue five hundred times smaller must cost about the same. That is
 // scale-free, so it does not care how loaded the machine is.
 const bigEggs = G.game.eggs.length;
+
 G.destroyEggRange(400, G.game.eggs.length - 1);
 const smallMs = renderCost(5);
 const ratio = bigMs / Math.max(0.2, smallMs);
