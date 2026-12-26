@@ -73,7 +73,7 @@ grantAutomation();
 until("256 again", () => pop() >= 256, 4 * 3600);
 snap("08-automation.json", "8. Second run with automation", "CRAFTED: the automation adaptations granted. 256 ants.");
 until("territory", () => pop() >= 2500, 6 * 3600);
-snap("09-territory-2500.json", "9. 2,500 ants, own ground being taken", "The army takes the regions round the nest by itself; the Territory follows.", () => levelIs("territory"));
+snap("09-territory-2500.json", "9. 2,500 ants, own ground being taken", "The army takes the regions round the nest by itself; the Territory opens once all thirty are held.", () => H.huntUnlocked(game));
 
 // ---- every adaptation owned (crafted): trials, then the bigger map levels
 grantAllLineage();
@@ -139,16 +139,14 @@ const huntUntil = (label, test, limit) => {
 };
 huntUntil("held ground", () => H.heldCells(game).length >= 3, 4 * 3600);
 snap("17-hunt-ground-held.json", "17. Hunt under way: ground held", "CRAFTED lineage, then played with marches. A few Doorstep cells held, the circle's boss still standing.", () => H.heldCells(game).length >= 3);
-// Taking two full circles needs a boss beaten each time; the policy above only
-// picks fights it wins easily, so the circles are CRAFTED: the board is marked
-// taken and the game's own merge rolls the next one, residents and bosses too.
-for (let guard = 0; tier() < 2 && guard < 4; guard++) {
-  for (const c of game.hunt.cells) { c.held = true; c.monster = null; c.boss = false; }
-  game.hunt.marches = [];
-  play(5, { hand: true });
-}
+// A line takes one circle a nest, so ground on its third is two flights away.
+// It is CRAFTED: two circles are banked and the board is dropped, and the game
+// rolls the new one, residents and bosses too.
+Object.assign(game.hunt, { tier: 2, cells: null, marches: [], baseLeft: 0, baseCount: 0, world: {}, won: false, whole: false });
+H.initHunt(game);
+play(5, { hand: true });
 huntUntil("circle 3 settled", () => true, 1);
-snap("18-hunt-circle-3.json", "18. Hunt circle 3: two bosses", "CRAFTED: two circles marked taken from save 17 and merged by the game; the new circle has two bosses.", () => tier() >= 2 && H.bossesLeft(game) >= 2);
+snap("18-hunt-circle-3.json", "18. Hunt circle 3: two bosses", "CRAFTED: save 17 with two circles banked and new ground rolled by the game; it has two bosses.", () => tier() >= 2 && H.bossesLeft(game) >= 2);
 
 // ---- a supercolony with ground to choose from: save 16 with sixteen regions
 //      marked held, one daughter already out and ten minutes played since
@@ -173,7 +171,7 @@ reset();
 seed(77);
 grantAllLineage();
 const train = () => {
-  if (!T.territoryOpen(game)) return;
+  if (!H.huntUnlocked(game)) return;
   const n = A.soldierCount(game);
   for (const [id, share] of [["patroller", 0.12], ["raider", 0.1]]) {
     const miss = Math.floor(n * share - (game.ants[id] || 0));
@@ -251,6 +249,30 @@ grantAllLineage();
   if (r.problems.length) throw new Error("fallen: " + r.problems[0]);
 }
 snap("24-ground-to-retake.json", "24. A region has fallen, the army is coming", "CRAFTED lineage, then played. Something stands on ground the colony held. Half the army and the Patrollers go for it within the minute.", () => game.hunt.cells.some(c => c.lost && !c.held && c.monster));
+
+// ---- twenty-nine of the thirty regions held, and the last column on its way:
+//      the Territory opens within the minute
+{
+  const last = () => {
+    const h = game.hunt;
+    if (!h || !h.cells || H.groundWon(game) || H.heldCells(game).length !== H.CELLS - 1) return false;
+    const open = h.cells.findIndex(c => !c.held);
+    const m = H.marchesOut(game).find(x => x.cell === open);
+    return !!m && m.out > 8 && !m.walk === !!h.cells[open].monster && Math.min(h.advanceTimer, h.spawnTimer) > m.out + 2;
+  };
+  // not every colony takes the last region on its own like this, so a few are tried
+  let r;
+  for (let n = 5; n < 25; n++) {
+    reset();
+    seed(n);
+    grantAllLineage();
+    r = play(3 * 3600, { hand: true, stop: () => { train(); return last() || H.groundWon(game); } });
+    if (last()) break;
+  }
+  if (!last()) throw new Error("the circle was never one column short");
+  if (r.problems.length) throw new Error("circle: " + r.problems[0]);
+}
+snap("25-one-region-left.json", "25. One region left round the nest", "CRAFTED lineage, then played. 29 of 30 regions are held and a column is on its way to the last. The Territory opens within a minute.", () => H.heldCells(game).length === H.CELLS - 1 && !H.groundWon(game));
 
 // ---- winged queens: save 6 with three ready, two of them bound for one place
 reset();

@@ -87,7 +87,7 @@ export const LIBRARY = [
     known: game => huntUnlocked(game),
     short: "All thirty regions round the nest held at once, a metre each way. It opens the Territory, and it counts for this line for good.",
     done: game => circlesTaken(game) > 0,
-    full: "The circle stays on the map, held and guarded, and the army looks further out. Each nest can take one, and every circle this line has ever taken keeps paying food through a nuptial flight. What it pays goes as the square root of how many there are, so the first is worth the most. The next nest starts on fresh ground that is as hard for its size as this was, with stranger creatures on it." },
+    full: "The circle stays on the map, held and guarded, and the army looks further out. Each nest can take one. It pays by the ground itself while you live there, and after a nuptial flight it goes on paying food for good. What it pays goes as the square root of how many there are, so the first is worth the most. The next nest starts on fresh ground that is as hard for its size as this was, with stranger creatures on it." },
 
   { id: "trophy", group: "hunt", term: "Trophies",
     known: game => huntUnlocked(game),

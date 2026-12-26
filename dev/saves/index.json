@@ -42,7 +42,7 @@
  {
   "file": "09-territory-2500.json",
   "name": "9. 2,500 ants, own ground being taken",
-  "about": "The army takes the regions round the nest by itself; the Territory follows."
+  "about": "The army takes the regions round the nest by itself; the Territory opens once all thirty are held."
  },
  {
   "file": "10-trials-open.json",
@@ -87,7 +87,7 @@
  {
   "file": "18-hunt-circle-3.json",
   "name": "18. Hunt circle 3: two bosses",
-  "about": "CRAFTED: two circles marked taken from save 17 and merged by the game; the new circle has two bosses."
+  "about": "CRAFTED: save 17 with two circles banked and new ground rolled by the game; it has two bosses."
  },
  {
   "file": "19-supercolony-two-nests.json",
@@ -113,6 +113,11 @@
   "file": "24-ground-to-retake.json",
   "name": "24. A region has fallen, the army is coming",
   "about": "CRAFTED lineage, then played. Something stands on ground the colony held. Half the army and the Patrollers go for it within the minute."
+ },
+ {
+  "file": "25-one-region-left.json",
+  "name": "25. One region left round the nest",
+  "about": "CRAFTED lineage, then played. 29 of 30 regions are held and a column is on its way to the last. The Territory opens within a minute."
  },
  {
   "file": "22-winged-queens.json",

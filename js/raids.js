@@ -489,6 +489,10 @@ export function raidSpoils(game) {
   return raidDifficulty(game).spoils || 1;
 }
 
+// The share of a raid's spoils that a creature beaten on held ground pays. With
+// a whole circle held one walks in every two minutes or so.
+export const STRAY_SPOILS = 0.25;
+
 export function raidRewards(game, power) {
   const spoils = raidSpoils(game) * boost(game, "spoils");
   return {
@@ -699,6 +703,8 @@ export function resolveRaid(game, cell, attacking) {
   const soldier = combatPerSoldier(game) * combatMultiplier(game);
   const name = cell ? cell.name || null : game.monsterName || null;
   const reward = raidRewards(game, power);
+  // what walks onto held ground is one stray, not a raid worth sacking
+  if (region) { reward.protein = Math.max(1, reward.protein * STRAY_SPOILS); reward.food *= STRAY_SPOILS; }
   // a loss salvages from the plain spoils: the boss bonus is for killing it
   const plainProtein = reward.protein * mod.reward;
   reward.protein = Math.round(reward.protein * mod.reward * (boss ? BOSS_REWARD : 1));

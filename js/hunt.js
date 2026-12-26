@@ -69,11 +69,14 @@ export const RING_SCALE = 1.6;
 export const DOORSTEP_BASE = 0.4;
 export const TIER_SCALE = 2.4;
 
-// What a held cell adds to foraging, per ring out. The far cells are worth more
-// because they cost more to take: a full board is 0.008 x 6 x (1+2+3+4+5) =
-// x1.72, which is inside the x4.85 Amdahl ceiling for the forager share with
-// room left for the tier bonus on top.
-export const CELL_YIELD = 0.008;
+// How much more the ground of a ring pays than ring 1. It used to be the ring
+// itself, five times as much at the edge, when a whole circle was rare; now
+// every nest takes one, and a circle that nearly doubled food, room and brood
+// at once made a colony four times as large in two hours.
+export const RING_PAY = 0.15;
+export function ringWorth(ring) {
+  return 1 + RING_PAY * (ring - 1);
+}
 
 // What a MERGED tier pays, for ever. This is the number to watch: tiers do not
 // stop, so a linear bonus here would eventually make the map the whole game.
@@ -519,11 +522,13 @@ export function territoryOf(game, kind) {
     if (!c.held || c.monster) continue;
     const area = areaById(c.area);
     if (area.kind !== kind) continue;
-    held += area.yield * c.ring;
+    held += area.yield * ringWorth(c.ring);
   }
   held *= landGroundMult(game);
   if (kind === "food") {
-    held += TIER_YIELD * Math.sqrt(circlesTaken(game));
+    // this nest's own circle pays by being held; it counts here once the line
+    // has moved on from it
+    held += TIER_YIELD * Math.sqrt(Math.max(0, h.tier || 0));
   }
   return 1 + held;
 }
@@ -605,7 +610,7 @@ export function setGarrison(game, index, count) {
 // what a single cell is worth to hold, for the panel to say
 export function cellWorth(cell) {
   const area = areaById(cell.area);
-  return { area, gain: area.yield * cell.ring };
+  return { area, gain: area.yield * ringWorth(cell.ring) };
 }
 
 // ------------------------------------------------------------- what lives there
