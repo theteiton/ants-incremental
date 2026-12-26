@@ -256,10 +256,113 @@ const casteButtons = {};
 // picks another sub-tab themselves, which is then respected for the session.
 let combatTabChosen = false;
 
+// -------------------------------------------------------------- steady boxes
+//
+// A line whose numbers grow and shrink pushes everything after it, many times a
+// second when the clock runs fast. So each box of text on the open tab keeps
+// the tallest it has been, and in a row the widest as well. A height nothing
+// has needed for HOLD_MS is given back, a tab starts over when it is
+// left, and everything does when the window changes size.
+const HOLD_MS = 60000;
+// rows that wrap: they hold their height too, though they hold boxes and not text
+const WRAPS = ".land-strip, .panel-head, .upgrade-head, .build-head, .mutant-head, .species-head, " +
+  ".lay-buttons, .hunt-controls, .train-row, .exchange-row, .study-acts, .nest-acts, .subtabs, .tabs, #casteChoice";
+const steady = { boxes: new WeakMap(), list: [], groups: [], count: -1, next: 0, range: null };
+
+// 0 not held, 1 held in height, 2 in width too; null while it cannot be told
+function steadyKind(node) {
+  if (/^(CANVAS|INPUT|SELECT|OPTION|TEXTAREA)$/.test(node.tagName) || node.closest("#inspector")) return 0;
+  const style = getComputedStyle(node);
+  if (style.display === "none" || !node.textContent.trim()) return null;
+  if (style.display.startsWith("inline") || style.display === "contents" ||
+      style.position === "absolute" || style.position === "fixed") return 0;
+  if (node.matches(WRAPS)) return 1;
+  for (const child of node.children) {
+    if (!/^(inline|none)/.test(getComputedStyle(child).display)) return 0;
+  }
+  const row = getComputedStyle(node.parentElement);
+  return /flex/.test(row.display) && row.flexDirection === "row" && style.flexGrow === "0" ? 2 : 1;
+}
+
+function resetSteady(within) {
+  for (const { node } of steady.list) {
+    if (within && !within.contains(node)) continue;
+    node.style.minHeight = node.style.minWidth = "";
+    steady.boxes.delete(node);
+  }
+  steady.count = -1;
+}
+
+function naturalHeight(node) {
+  steady.range.selectNodeContents(node);
+  return steady.range.getBoundingClientRect().height;
+}
+
+function listSteady() {
+  steady.groups = [...document.querySelectorAll("main > :not(.columns), .col.status, nav.tabs, " +
+    "#tab-" + activeTab + ", .modal:not([hidden])")].map(root => ({ root, all: root.getElementsByTagName("*") }));
+  steady.list = [];
+  for (const { root, all } of steady.groups) {
+    for (const node of [root, ...all]) {
+      let box = steady.boxes.get(node);
+      if (!box) {
+        const kind = steadyKind(node);
+        if (kind === null) continue;
+        steady.boxes.set(node, box = { node, kind, w: 0, h: 0, pad: 0, at: 0, held: false });
+      }
+      if (box.kind) steady.list.push(box);
+    }
+  }
+}
+
+function holdSteady() {
+  if (typeof document.createRange !== "function" || typeof getComputedStyle !== "function") return;
+  if (!steady.range) steady.range = document.createRange();
+  const now = performance.now();
+  const count = steady.groups.reduce((n, g) => n + g.all.length, 0);
+  const look = now >= steady.next;
+  if (look || count !== steady.count) {
+    listSteady();
+    steady.count = steady.groups.reduce((n, g) => n + g.all.length, 0);
+  }
+  if (look) steady.next = now + 1000;
+  // every size is read before any is written, so the page is laid out once
+  const writes = [];
+  for (const box of steady.list) {
+    const { node } = box;
+    const { width, height } = node.getBoundingClientRect();
+    if (!width && !height) {
+      if (box.held) writes.push([node, "minHeight", ""], [node, "minWidth", ""]);
+      box.w = box.h = 0;
+      box.held = false;
+      continue;
+    }
+    if (height > box.h) { box.h = height; box.at = now; }
+    else if (height < box.h - 0.5) {
+      if (!box.held) box.pad = height - naturalHeight(node);
+      box.held = true;
+      box.at = now;
+      writes.push([node, "minHeight", box.h + "px"]);
+    } else if (look && box.held) {
+      const needs = naturalHeight(node) + box.pad;
+      if (needs > box.h - 1) box.at = now;
+      else if (now - box.at > HOLD_MS) {
+        box.h = needs;
+        box.held = false;
+        writes.push([node, "minHeight", ""]);
+      }
+    }
+    if (box.kind < 2) continue;
+    if (width > box.w) box.w = width;
+    else if (width < box.w - 0.5) writes.push([node, "minWidth", box.w + "px"]);
+  }
+  for (const [node, side, size] of writes) node.style[side] = size;
+}
+
 function selectTab(name) {
   // a tab opens at its top: the page kept the last one's scroll, and a shorter
   // tab opened as an empty column
-  if (name !== activeTab) scrollToTab();
+  if (name !== activeTab) { scrollToTab(); resetSteady(el("tab-" + activeTab)); }
   activeTab = name;
   momentsSeen(name);
   // the compact style shows the queen and the brood first only on the Ants tab
@@ -338,6 +441,7 @@ function applyLayout() {
   document.documentElement.setAttribute("data-inspector",
     game.settings.stickyInspector === false ? "static" : "sticky");
   document.documentElement.setAttribute("data-screen", screenStyle());
+  resetSteady();
 }
 
 function renderQueen() {
@@ -588,7 +692,8 @@ function renderBrood() {
       (waiting > 0 ? ", " + fmt(waiting) + " waiting for a slot" : "");
   }
   const detailsButton = el("btnBroodDetails");
-  detailsButton.hidden = eggs.length === 0;
+  // stays put when the last egg hatches: at speed it came and went every frame
+  detailsButton.disabled = eggs.length === 0;
   setText(detailsButton, "See details (" + fmt(eggs.length) + " eggs" +
     (waiting > 0 ? ", " + fmt(waiting) + " waiting)" : ")"));
   if (!el("broodModal").hidden) updateBroodDialog();
@@ -3827,6 +3932,7 @@ document.documentElement.setAttribute("data-tab", activeTab);
 if (typeof window !== "undefined" && window.addEventListener) {
   window.addEventListener("resize", () => {
     if ((game.settings.screen || "auto") === "auto") applyLayout();
+    else resetSteady();
   });
 }
 // Working out a board's regions takes about a third of a second, and it used
@@ -3869,6 +3975,7 @@ function frame() {
     devAfterTick(game, dt);
   }
   render();
+  holdSteady();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

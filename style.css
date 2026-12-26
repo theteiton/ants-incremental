@@ -72,12 +72,16 @@
 }
 
 * { box-sizing: border-box; }
+/* the page keeps its width when it grows past the window and a scrollbar comes */
+html { scrollbar-gutter: stable; }
 
 body {
   margin: 0;
   background: radial-gradient(900px 500px at 50% -15%, var(--glow), var(--bg));
   color: var(--text);
   font: 15px/1.5 system-ui, sans-serif;
+  /* every digit as wide as the next, so a running number does not jitter */
+  font-variant-numeric: tabular-nums;
   min-height: 100vh;
 }
 
@@ -327,7 +331,8 @@ button.danger { background: var(--danger); color: #fff; }
 }
 .caste-choice.selected { color: var(--text); border-color: var(--accent); }
 
-.egg-summary { margin: 16px 0 8px; font-size: 14px; }
+/* two lines from the start: it goes between one and two as eggs hatch */
+.egg-summary { margin: 16px 0 8px; font-size: 14px; min-height: 3em; }
 .bar {
   display: block;
   height: 4px;
@@ -341,12 +346,13 @@ button.danger { background: var(--danger); color: #fff; }
 .dig-list .dim { margin-right: 6px; }
 
 #eggSlots { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
-.slot { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: center; }
+/* wide enough for "Excavator · larva ·feeding" on one line */
+.slot { display: grid; grid-template-columns: 172px 1fr; gap: 10px; align-items: center; }
 .slot-caste { font-size: 13px; color: var(--dim); }
 .slot.empty { opacity: 0.35; }
 .slot .bar { height: 10px; }
 
-.raid-scales { display: flex; gap: 32px; margin-bottom: 14px; }
+.raid-scales { display: grid; grid-template-columns: repeat(2, minmax(0, 200px)); gap: 32px; margin-bottom: 14px; }
 .raid-scales div { display: flex; flex-direction: column; gap: 2px; }
 .raid-scales b { font-size: 28px; font-weight: 700; color: var(--good); line-height: 1.1; }
 
@@ -357,7 +363,7 @@ button.danger { background: var(--danger); color: #fff; }
 #combatList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .fighter-row {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr minmax(17ch, auto) minmax(9ch, auto);
   gap: 14px;
   align-items: baseline;
   padding: 6px 8px;
@@ -365,8 +371,8 @@ button.danger { background: var(--danger); color: #fff; }
 }
 .fighter-row:last-child { border-bottom: none; }
 .fighter-row b { font-size: 13px; font-weight: 600; }
-.fighter-row span { font-size: 12px; color: var(--dim); white-space: nowrap; }
-.fighter-row i { font-style: normal; font-size: 13px; color: var(--good); white-space: nowrap; }
+.fighter-row span { font-size: 12px; color: var(--dim); white-space: nowrap; text-align: right; }
+.fighter-row i { font-style: normal; font-size: 13px; color: var(--good); white-space: nowrap; text-align: right; }
 .raid-scales b.losing { color: var(--danger); }
 .raid-report { font-size: 14px; margin: 0; line-height: 1.5; }
 
@@ -558,14 +564,15 @@ ul { list-style: none; margin: 0; padding: 0; }
 .caste-role { display: block; font-size: 12px; color: var(--dim); }
 .caste-effect { display: block; font-size: 12px; color: var(--good); }
 .caste-count {
-  min-width: 78px;
+  min-width: 96px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   line-height: 1.15;
 }
 .caste-held { font-size: 20px; font-weight: 700; }
-.caste-pending { font-size: 11px; font-weight: 500; color: var(--accent-soft); }
+/* its line is kept when nothing is pending */
+.caste-pending { font-size: 11px; font-weight: 500; color: var(--accent-soft); min-height: 1.15em; }
 
 #challengeList {
   display: grid;
@@ -737,7 +744,7 @@ ul { list-style: none; margin: 0; padding: 0; }
   font-size: 12px;
   text-align: right;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  min-width: 9ch;
 }
 
 .track-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -927,6 +934,12 @@ ul { list-style: none; margin: 0; padding: 0; }
 }
 
 [hidden] { display: none !important; }
+
+/* Rows that wrap and keep their tallest height (ui.js, holdSteady): the spare
+   room stays under the lines instead of spreading between them. */
+.land-strip, .panel-head, .upgrade-head, .build-head, .mutant-head, .species-head,
+.lay-buttons, .hunt-controls, .train-row, .exchange-row, .study-acts, .nest-acts,
+.subtabs, .tabs, #casteChoice { align-content: flex-start; }
 
 
 .upgrade-level {
@@ -1241,7 +1254,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 .season-strip { border-left-color: var(--line); color: var(--dim); }
 .season-strip.autumn { border-left-color: #c98a3a; color: var(--text); }
 .season-strip.winter { border-left-color: #6fa3c4; color: var(--text); }
-.season-strip .season-bar { flex: 1 1 100%; height: 6px; }
+/* last, so the switch and the buttons share the line of the text */
+.season-strip .season-bar { flex: 1 1 100%; height: 6px; order: 1; }
 .season-strip.winter .season-bar i { background: #6fa3c4; }
 .season-strip .toggle { flex: 0 1 auto; margin: 0; }
 .season-strip .toggle span { flex: none; }
@@ -1426,11 +1440,19 @@ body.map-open { overflow: hidden; }
 }
 
 @media (min-width: 1360px) {
-  /* the desk header on one line: the readouts give up the room the desktop
-     bar reserves for its widest values and the gaps narrow. Below 1360px
-     eleven readouts cannot fit one row, so they wrap as before. */
-  :root[data-screen="desk"] .readouts { flex-wrap: nowrap; min-width: 0; }
-  :root[data-screen="desk"] .readout-group { gap: 14px; padding: 0 12px; flex-wrap: nowrap; }
+  /* The desk header on one line. Each readout has a share of the bar set here
+     and not by its number: sized by their text, a longer food figure moved
+     every readout after it. Below 1360px eleven readouts cannot fit one row,
+     so they wrap as before. */
+  :root[data-screen="desk"] .readouts { flex: 1; flex-wrap: nowrap; min-width: 0; gap: 0 10px; }
+  :root[data-screen="desk"] .readout-group { display: contents; }
+  :root[data-screen="desk"] .readout { flex: 1 1 72px; min-width: 0; }
+  :root[data-screen="desk"] #readoutRate, :root[data-screen="desk"] #readoutProteinRate,
+  :root[data-screen="desk"] #readoutPopulation { flex: 1 1 100px; }
+  :root[data-screen="desk"] #readoutRaidIn { flex: 1 1 118px; }
+  :root[data-screen="desk"] .readout-group + .readout-group > .readout:not([hidden]):not(:not([hidden]) ~ .readout) {
+    border-left: 1px solid var(--line); padding-left: 10px;
+  }
   :root[data-screen="desk"] .readout b,
   :root[data-screen="desk"] #readoutPopulation b,
   :root[data-screen="desk"] #readoutRaidIn b,
