@@ -158,7 +158,7 @@ import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
   nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED,
   firstSeat, daughterSeat, nextSeatNumber, settleSeat, openSeat, seatOldNests }
   from "./supercolony.js";
-import { initHunt, huntTick, huntUnlocked, marchTick, mergeTier, heldCells,
+import { initHunt, huntTick, huntUnlocked, marchTick, circleWhole, circlesTaken, groundWon, heldCells,
   SPAWN_SECONDS, ADVANCE_SECONDS, setGarrison, garrisonAvailable, marchesOut,
   seedBoard, canOccupy,
   garrisonedGuards, clampGarrisons } from "./hunt.js";
@@ -336,8 +336,8 @@ export const CHRONICLE_EVENTS = {
   founders: e => "The founding generation is spent. " + e.a + " of them worked " +
     "themselves to death on the queen's flight muscle, which is what a founding " +
     "generation is for.",
-  circle: e => "The whole circle was taken. It is nest now, and a wider ring of " +
-    "unfamiliar ground has opened beyond it — circle " + e.a + ".",
+  circle: e => "All the ground round the nest is held, a metre each way, and guarded. " +
+    "The army looks further out now — circle " + e.a + " of this line.",
   flight: e => "A daughter took the nuptial flight and founded a new colony, " +
     "carrying " + e.a + " royal jelly out of a nest of " + e.b + ".",
   kill: e => "First kill: " + e.a + ". The colony kept the " + e.b + ".",
@@ -1239,10 +1239,10 @@ export function trainSoldiers(index, count) {
 }
 
 // A specialist is trained from a plain soldier, for protein, and nobody dies
-// of it: the job is learned, not grown into. They open with the Territory.
+// of it: the job is learned, not grown into. They open with combat.
 export function specialistTrainable(id) {
   const job = specialistOf(id);
-  if (!job || !territoryOpen(game)) return 0;
+  if (!job || !huntUnlocked(game)) return 0;
   return Math.max(0, Math.min(game.ants.soldier || 0, Math.floor(game.protein / job.cost)));
 }
 
@@ -1522,7 +1522,7 @@ export function doFlight(offer) {
 // founds a colony that genuinely starts from nothing, which is what a trial and
 // a matriline reset are FOR.
 function refoundColony(extra, keepFood, offer) {
-  const bankedTier = (game.hunt && game.hunt.tier) || 0;
+  const bankedTier = circlesTaken(game);
   const surviving = {
     prestige: game.prestige,
     achievements: game.achievements,
@@ -1958,8 +1958,9 @@ export function tick(dt, background) {
     let holding = 0;
     for (const c of game.hunt.cells) if (c.held && !c.monster) holding++;
     if (holding > (game.stats.peakHeld || 0)) game.stats.peakHeld = holding;
-    // a circle taken whole becomes the nest, and a new one opens outside it
-    if (mergeTier(game)) {
+    // the nest's whole circle held: it counts for good, and the next scale opens
+    groundWon(game);
+    if (circleWhole(game)) {
       game.stats.circlesEver = (game.stats.circlesEver || 0) + 1;
       chronicle("circle", game.stats.circlesEver);
     }
@@ -1969,8 +1970,7 @@ export function tick(dt, background) {
     // nothing pushes out, or is pushed back, while the entrance is closed
     // the Doorstep comes first: columns at its own ground, Patrollers at what fell
     if (!entranceClosed(game)) {
-      const world = territory(game);
-      for (const fight of homeGroundTick(game, dt, !world || world.auto !== false)) noteRaid(fight);
+      for (const fight of homeGroundTick(game, dt)) noteRaid(fight);
       territoryTick(game, dt);
     }
     // the named neighbour lives on her own clock, closed entrance or not (rival.js)
@@ -2100,7 +2100,7 @@ export function load() {
     // watching -- an absence is when territory is most likely to be lost
     held: huntUnlocked(game) ? heldCells(game).length : 0,
     sectors: sectorsHeld(game),
-    tier: (game.hunt && game.hunt.tier) || 0,
+    tier: circlesTaken(game),
     trophies: trophyCount(game) };
   const step = Math.max(1, elapsed / 600);
   for (let done = 0; done < elapsed; done += step) {
@@ -2120,7 +2120,7 @@ export function load() {
       // trophies picked up on the way
       heldBefore: before.held, heldAfter: huntUnlocked(game) ? heldCells(game).length : 0,
       sectorsBefore: before.sectors, sectorsAfter: sectorsHeld(game),
-      tiers: ((game.hunt && game.hunt.tier) || 0) - before.tier,
+      tiers: circlesTaken(game) - before.tier,
       trophies: trophyCount(game) - before.trophies,
       onMap: huntUnlocked(game),
       hiding: !!game.hiding, seen: false };

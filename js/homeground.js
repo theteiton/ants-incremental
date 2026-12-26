@@ -1,20 +1,23 @@
-// The colony's own ground: the Doorstep, conquered before anything further out.
+// The colony's own ground: the Doorstep, all of it, before anything further out.
 //
-// The army works outward (Teiton's rules, 24 December). The map opens with
-// combat, and the colony's own regions come first: with "push outward on its
-// own" ticked it sends a column at the weakest thing it can beat, then walks
-// onto what is empty, and only when its own ground is won (hunt.js groundWon)
-// does it push into the Territory (territory.js). Nothing appears on ground the
-// colony holds. What walks in from outside meets the Guards posted there, the
-// workers, half the army at home and every Patroller (raids.js), and the same
-// two legions take back ground that falls, on their own clock.
+// The army works outward (Teiton's rules, 24 and 25 December). The Hunt opens
+// with combat, and the ground a metre each way round the nest comes first: with
+// "push outward on its own" ticked the army sends a column at the weakest thing
+// it can beat, then walks onto what is empty, until every region is held. Then
+// the next scale opens (hunt.js groundWon, worldmap.js levelOpen) and the pushes
+// go there (territory.js). Nothing appears on ground the colony holds. What
+// walks in meets the guard chamber's soldiers, the Guards and workers posted
+// there, half the rest of the army at home and every Patroller (raids.js), and
+// the legion and the Patrollers take back ground that falls, on their own clock.
 //
 // Every number here is a first pick, not a settled one.
 
 import { combatPower, defenceLegion, monsterPower, patrolLegion, regionDefence, resolveRaid } from "./raids.js";
+import { boost } from "./boosts.js";
 import { population, maxMarches } from "./ants.js";
 import { heightEdge } from "./terrain.js";
-import { cellPower, guardOf, canOccupyCell, groundWon, holdPressure, homeRegion, plainPower, marchesOut, marchReady,
+import { territory, setTerritoryAuto } from "./territory.js";
+import { cellPower, guardOf, canOccupyCell, groundWon, holdPressure, plainPower, marchesOut, marchReady,
   sendMarch, travelTime } from "./hunt.js";
 
 export const PUSH_SECONDS = 60;        // how often the colony looks for its next column
@@ -40,14 +43,14 @@ export function couldHold(game, cell) {
   return regionDefence(game, cell) >= plainPower(game, cell, monsterPower(game)) * holdPressure(game) * heightEdge(cell, false);
 }
 
-// Where the next column goes and how much of the army with it: empty ground of
-// its own first, because that costs nothing, then the weakest creature the army
-// beats. Residents keep the ground shut wherever they stand, so while any live
-// the whole circle counts; after that only the colony's own regions do, and
-// once those are won only the ones that have fallen since.
+// Where the next column goes and how much of the army with it: empty ground
+// first, because that costs nothing, the nearest before the furthest, then the
+// weakest creature the army beats. Residents and bosses keep ground shut, so
+// they are fought wherever they stand; anything else only on ground the colony
+// could keep. Once all of it has been held, only what has fallen since.
 export function nextRegion(game) {
   const h = game.hunt;
-  const army = combatPower(game);
+  const army = combatPower(game) * boost(game, "field");
   if (!h || !h.cells || !(army > 0)) return null;
   const won = groundWon(game);
   const taken = new Set(marchesOut(game).map(m => m.cell));
@@ -55,14 +58,11 @@ export function nextRegion(game) {
   h.cells.forEach((cell, index) => {
     if (cell.held && !cell.monster || taken.has(index)) return;
     if (won && !cell.lost) return;
-    const home = homeRegion(cell);
     if (!cell.monster) {
-      if (home && canOccupyCell(game, cell) && couldHold(game, cell) && (!empty || cell.ring < h.cells[empty.index].ring)) empty = { index, share: 0.05 };
+      if (canOccupyCell(game, cell) && couldHold(game, cell) && (!empty || cell.ring < h.cells[empty.index].ring)) empty = { index, share: 0.05 };
       return;
     }
-    // a boss is in the way only where it guards ground the colony wants
-    const wanted = home || cell.base || (cell.boss && h.cells.some(c => homeRegion(c) && guardOf(game, c) === cell));
-    if (!wanted || !couldHold(game, home ? cell : h.cells[0])) return;
+    if (!cell.base && !cell.boss && !couldHold(game, cell)) return;
     const need = strengthAt(game, cell) * PUSH_MARGIN / army;
     if (need <= PUSH_MAX && (!fight || need < fight.need)) fight = { index, need, share: Math.max(PUSH_SHARE, need) };
   });
@@ -113,10 +113,22 @@ export function retake(game) {
   return null;
 }
 
-// Called once a tick by game.js. `auto` is the player's one switch for pushing
-// on its own, on both maps. Returns the fights, for the chronicle.
-export function homeGroundTick(game, dt, auto) {
+// The player's one switch for pushing on its own, on both maps. The Territory
+// keeps it once it is open, as it always has.
+export function pushAuto(game) {
+  const t = territory(game);
+  return t ? t.auto !== false : game.hunt.auto !== false;
+}
+
+export function setPushAuto(game, on) {
+  game.hunt.auto = !!on;
+  setTerritoryAuto(game, on);
+}
+
+// Called once a tick by game.js. Returns the fights, for the chronicle.
+export function homeGroundTick(game, dt) {
   const h = game.hunt;
+  const auto = pushAuto(game);
   const fights = [];
   if (!Number.isFinite(h.patrolTimer)) h.patrolTimer = PATROL_SECONDS;
   h.patrolTimer -= dt;

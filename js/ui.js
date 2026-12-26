@@ -34,7 +34,7 @@ import { buildTrialStrip, renderTrialStrip, trialAsking, trialButtonText, trialC
   trialGoalText, trialListed, trialPays, trialRule, trialRunning } from "./trialcards.js";
 import { buildSuper, renderSuper } from "./superpanel.js";
 import { combatPerCaste, combatPower, hunting, huntRate, inHiding, HIDING_LOSS_STREAK,
-  attackerPower, monsterPower, regionDefence, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
+  attackerPower, monsterPower, regionDefence, guardsPerRegion, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
   currentMonster, monsterById, RAID_DIFFICULTIES, raidDifficulty,
   raidDifficultyUnlocked } from "./raids.js";
@@ -215,21 +215,21 @@ import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSeco
   entranceClosed, closeResearchReady, closeResearchCost, minePlaces, miningDiggers, miningWorkers,
   shutInRate, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
 import { RAID_UNLOCK } from "./raids.js";
-import { huntTerritory, SPECIALISTS } from "./ants.js";
+import { housedGuards, huntTerritory, SPECIALISTS } from "./ants.js";
 import { territoryOpen, territory, reachable, targetPower, offence, patrolDefence,
-  heldCount, nestsTaken, nextTarget, setTerritoryPick, setTerritoryAuto,
+  heldCount, nestsTaken, nextTarget, setTerritoryPick,
   territoryHuntMult, sprayCut, sortieWait, RIVAL_RAID_SECONDS, neighbours, touchesHome,
   BATTLE_SHOWN } from "./territory.js";
 import { foeMet } from "./rival.js";
-import { retakeForce } from "./homeground.js";
+import { retakeForce, pushAuto, setPushAuto } from "./homeground.js";
 import { renderRival, mountRival, foeLine, foeCellText, foeMapKey, foeAim } from "./rivalui.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower, guardOf, bossesLeft,
-  marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS, groundWon, homeHeld,
+  marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS, groundWon, circlesTaken,
   setGarrison, garrisonAvailable, garrisonedGuards, postedWorkers, marchShare, areaById, travelTime,
   canOccupyCell, dangerOf, DANGER, UNKNOWN, scouted, scoutReach, scoutsForRing } from "./hunt.js";
 import { heightEdge, heightWord, NEST_FRACTION } from "./terrain.js";
 import { LEVELS, levelOpen, levelCells, generateLevel, levelGeometry,
-  kindOf, startRegion } from "./worldmap.js";
+  kindOf, startRegion, innerShare } from "./worldmap.js";
 import { doorstepRegions, regionsReady, regionAt, REGION_VIEW } from "./regions.js";
 import { paintAtlas, composeAtlas, scaleWord, ATLAS_INK, DANGER_INK } from "./atlas.js";
 import { BANDS, MONSTERS, topGradeFor, bandById, trophyKindAt,
@@ -737,7 +737,7 @@ const WORLD_COLOURS = {
 const previewCells = {};
 function shownCells(index) {
   const kept = levelCells(game, index);
-  if (kept) return { cells: kept, open: true };
+  if (kept) return { cells: kept, open: index !== 1 || groundWon(game) };
   const h = game.hunt;
   if (!h || !h.land) return { cells: [], open: false };
   const key = h.land + "|" + index;
@@ -966,11 +966,12 @@ function drawAtlas(ctx, size, index) {
 
   // the nest, or on a wider level the level below it
   ctx.beginPath();
-  ctx.arc(nest.x, nest.y, NEST_FRACTION * 0.9 * scale, 0, Math.PI * 2);
+  const inner = (index === 0 ? NEST_FRACTION * 0.9 : innerShare(index)) * scale;
+  ctx.arc(nest.x, nest.y, inner, 0, Math.PI * 2);
   ctx.strokeStyle = ATLAS_INK.held;
   ctx.lineWidth = Math.max(1.5, size * 0.004);
   ctx.stroke();
-  atlasLabel(ctx, index === 0 ? "nest" : LEVELS[index - 1].name.toLowerCase(), nest.x, nest.y, px,
+  atlasLabel(ctx, index === 0 ? "nest" : LEVELS[index - 1].name.toLowerCase(), nest.x, index === 0 ? nest.y : nest.y + inner + px, px,
     ATLAS_INK.ink, "italic");
 
   // the names of the ground, where there is room to print them
@@ -1108,7 +1109,7 @@ function drawAtlas(ctx, size, index) {
 
   // the scale and north, as on any sheet of an atlas
   // a round length, about a fifth of the way across
-  const across = level.across || level.radius * 2;
+  const across = level.radius * 2;
   const step = Math.pow(10, Math.floor(Math.log10(across / 5)));
   const half = [5, 2, 1].map(k => k * step).find(v => v <= across / 5) || step;
   const bar = (half / across) * 2 * scale;
@@ -1130,7 +1131,7 @@ function drawAtlas(ctx, size, index) {
   atlasLabel(ctx, "N", nx, ny + mark * 1.6, px * 0.8, ATLAS_INK.ink, "bold");
 
   if (!open) {
-    atlasLabel(ctx, level.name + " opens at " + fmt(level.unlockAt) + " ants", size / 2, size * 0.06,
+    atlasLabel(ctx, level.name + (index === 1 ? " opens when all of the Doorstep is held" : " opens at " + fmt(level.unlockAt) + " ants"), size / 2, size * 0.06,
       px * 1.1, ATLAS_INK.ink, "bold");
   }
 }
@@ -1204,13 +1205,15 @@ function renderWorldInfo() {
   renderRival(game, fought);
   if (fought) { renderTerritory(shown.cells); return; }
   if (!shown.open) {
-    setText(el("huntSummary"), level.name + ", " + level.span + " across. " + level.note);
-    setText(el("huntHint"), "It opens when the nest reaches " + fmt(level.unlockAt) +
-      " ants. " + fmt(mapReach()) + " so far.");
+    setText(el("huntSummary"), level.name + ", " + level.span + " each way from the nest. " + level.note);
+    setText(el("huntHint"), mapLevel === 1
+      ? "It opens when the colony holds all the ground round the nest: " + heldCells(game).length + " of the " + CELLS +
+        " regions on the Doorstep so far. The army takes them one at a time."
+      : "It opens when the nest reaches " + fmt(level.unlockAt) + " ants. " + fmt(mapReach()) + " so far.");
     return;
   }
   const rivals = shown.cells.filter(c => c.rival).length;
-  setText(el("huntSummary"), level.name + ", " + level.span + " across. " + level.note +
+  setText(el("huntSummary"), level.name + ", " + level.span + " each way from the nest. " + level.note +
     (rivals ? " " + rivals + (rivals === 1 ? " rival colony" : " rival colonies") + " in sight." : ""));
   const pick = mapPicks[mapLevel] ?? -1;
   const cell = pick >= 0 ? shown.cells[pick] : null;
@@ -1277,7 +1280,7 @@ function renderTerritory(cells) {
   const nests = nestsTaken(game);
   const seen = territorySeen(cells);
   const rivals = cells.filter((c, i) => c.rival && seen[i]).length;
-  setText(el("huntSummary"), "Territory, 30 m across. " + held + " of " + cells.length + " sectors held" +
+  setText(el("huntSummary"), "Territory, 30 m each way from the nest. " + held + " of " + cells.length + " sectors held" +
     (nests ? ", " + nests + (nests === 1 ? " rival nest" : " rival nests") + " taken" : "") +
     (rivals ? ", " + rivals + (rivals === 1 ? " rival nest" : " rival nests") +
       (nests ? " still standing in sight" : " in sight") : "") +
@@ -1289,10 +1292,7 @@ function renderTerritory(cells) {
   let hint;
   if (!cell) {
     const next = t.auto !== false ? nextTarget(game) : -1;
-    const own = homeHeld(game);
-    hint = !groundWon(game)
-      ? "The colony takes its own ground first. " + own.held + " of the " + own.of + " regions round the nest have been taken on the Doorstep; when all of them have, the army starts out here."
-      : t.auto === false
+    hint = t.auto === false
       ? "The colony is holding what it has. Tick the box to let it push outward again."
       : next < 0
         ? cells.some((c, i) => c.foe && reachable(game, i))
@@ -1316,7 +1316,6 @@ function renderTerritory(cells) {
         ? " Taking it needs " + fmt(targetPower(game, cell)) + (cut > 0 ? " after the Sprayers" : "") +
           "; the column has " + fmt(strength) + "."
         : " Out of reach: take a sector next to it first.";
-      if (!groundWon(game)) hint += " Nothing marches out here until the regions round the nest are taken.";
     }
   }
   setText(el("huntHint"), hint);
@@ -1344,10 +1343,11 @@ function renderHunt() {
   const held = heldCells(game).length;
   const there = occupied(game).length;
   const start = startRegion(h.land);
+  const circles = circlesTaken(game);
   setText(el("huntSummary"),
     (start ? "The nest stands in " + start.name.toLowerCase() + ". " : "") +
-    held + " of " + CELLS + " held" +
-    (h.tier > 0 ? ", " + h.tier + (h.tier === 1 ? " circle" : " circles") + " taken for good" : "") +
+    held + " of " + CELLS + " regions held, " + LEVELS[0].span + " each way" +
+    (circles > 0 ? ", " + circles + (circles === 1 ? " circle" : " circles") + " taken for good" : "") +
     " — ground is worth x" + fmtFactor(huntTerritory(game)) + " food. " +
     there + (there === 1 ? " thing is" : " things are") + " out there.");
 
@@ -1356,13 +1356,11 @@ function renderHunt() {
   setHidden(el("dangerKey"), mapLevel !== 0);
   if (mapLevel > 0) { renderWorldInfo(); return; }
   // the same switch as on the Territory: the army takes its own ground by itself
-  setHidden(el("territoryControls"), !territoryOpen(game));
+  setHidden(el("territoryControls"), false);
   setHidden(el("territoryPick"), true);
   setHidden(el("territoryLog"), true);
-  const own = homeHeld(game);
-  setText(el("territoryTarget"), groundWon(game) ? ""
-    : own.held + " of the " + own.of + " regions round the nest have been taken. Next is the Territory.");
-  el("territoryAuto").checked = !territoryOpen(game) || territory(game).auto !== false;
+  setText(el("territoryTarget"), groundWon(game) ? "" : "Hold all " + CELLS + " and the Territory opens.");
+  el("territoryAuto").checked = pushAuto(game);
   setHidden(el("huntHint"), false);
 
   const cell = huntPick >= 0 ? cellAt(game, huntPick) : null;
@@ -1390,7 +1388,10 @@ function renderHunt() {
   const free = garrisonAvailable(game);
   setHidden(el("huntGarrison"), !canGarrison);
   if (canGarrison) {
-    const help = " Half the army at home and every Patroller come to help: " + fmt(regionDefence(game, cell)) + " in all.";
+    const housed = housedGuards(game);
+    const help = (housed > 0 ? " The " + fmt(housed) + " soldiers of the guard chamber keep watch over all held ground, " +
+      String(Math.round(guardsPerRegion(game) * 10) / 10) + " to a region, and come together where something walks in." : " A guard chamber would keep watch over it.") +
+      " With half the rest of the army and every Patroller that is " + fmt(regionDefence(game, cell)) + " in all.";
     const workers = postedWorkers(game);
     const crew = fmt(workers) + (workers === 1 ? " worker" : " workers") + " posted here";
     setText(el("huntGarrisonState"), cell.guard > 0
@@ -1410,7 +1411,7 @@ function renderHunt() {
         : guardOf(game, cell)
           ? "Empty ground, but " + (guardOf(game, cell).name || "the " + cellName(guardOf(game, cell))) + " guards it: it cannot be taken while the boss lives."
           : "Empty ground — nothing holds it.") +
-        (cell.lost && !cell.held ? " It was the colony's until it fell. Half the army at home and the Patrollers take it back once they are strong enough: together they are worth " +
+        (cell.lost && !cell.held ? " It was the colony's until it fell. Half the army at home, less the guards, and the Patrollers take it back once they are strong enough: together they are worth " +
           fmt(retakeForce(game)) + "." : "")).trim()
     : (entranceClosed(game)
       ? "The entrance is closed, so nothing marches out. Open it in the Dig tab to send the army. "
@@ -1795,7 +1796,7 @@ function buildSpecialists() {
 }
 
 function renderSpecialists() {
-  const open = territoryOpen(game);
+  const open = huntUnlocked(game);
   el("specialistBody").hidden = !open;
   if (!open) return false;
   el("specialistIntro").textContent =
@@ -3452,7 +3453,7 @@ el("territoryPick").onclick = () => {
   if (pick >= 0) setTerritoryPick(game, pick);
   render();
 };
-el("territoryAuto").onchange = event => { setTerritoryAuto(game, event.target.checked); render(); };
+el("territoryAuto").onchange = event => { setPushAuto(game, event.target.checked); render(); };
 buildSuper(() => render());
 el("huntPost").onclick = () => {
   const cell = huntPick >= 0 ? cellAt(game, huntPick) : null;
@@ -3767,16 +3768,14 @@ if (typeof window !== "undefined" && window.addEventListener) {
   });
 }
 // Working out a board's regions takes about a third of a second, and it used
-// to happen at the moment it was needed: a level opening, a circle taken. It is
-// done here instead, one board at a time while the browser has nothing else to
-// do: this circle, the next one, and the next level of the map.
+// to happen at the moment it was needed: a level opening. It is done here
+// instead, one board at a time while the browser has nothing else to do: this
+// circle and the next level of the map.
 function warmRegions() {
   const h = game.hunt;
   if (h && h.open && h.land) {
     const tier = h.tier || 0;
-    for (const t of [tier, tier + 1]) {
-      if (!regionsReady(h.land + "|doorstep|" + t)) { doorstepRegions(h.land, t, RINGS, SECTORS); return; }
-    }
+    if (!regionsReady(h.land + "|doorstep|" + tier)) { doorstepRegions(h.land, tier, RINGS, SECTORS); return; }
     const next = LEVELS.findIndex((level, i) => i > 0 && !level.closed && !levelCells(game, i));
     if (next > 0 && !regionsReady(h.land + "|" + LEVELS[next].id)) { shownCells(next); return; }
   }

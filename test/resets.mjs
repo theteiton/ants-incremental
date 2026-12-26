@@ -30,7 +30,7 @@ function deepColony() {
   for (let i = 0; i < 6; i++) game.hunt.cells[i].held = true;
   return {
     food: game.food, protein: game.protein, pop: A.population(game),
-    eggs: game.eggs.length, tier: game.hunt.tier, trophy: T.trophyGrade(game, "aardvark")
+    eggs: game.eggs.length, tier: H.circlesTaken(game), trophy: T.trophyGrade(game, "aardvark")
   };
 }
 
@@ -48,7 +48,7 @@ for (const [label, act, mayKeepFood] of CASES) {
   act();
   const after = {
     food: game.food, protein: game.protein, pop: A.population(game),
-    eggs: game.eggs.length, tier: (game.hunt && game.hunt.tier) || 0,
+    eggs: game.eggs.length, tier: H.circlesTaken(game),
     trophy: T.trophyGrade(game, "aardvark")
   };
   const share = before.food > 0 ? after.food / before.food : 0;

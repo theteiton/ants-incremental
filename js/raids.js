@@ -142,20 +142,34 @@ export function patrolLegion(game) {
   return units * combatPerSoldier(game) * combatMultiplier(game);
 }
 
-// The defence legion: this share of whatever is at the gate goes out to a held
+// The guards of the held ground: the soldiers who live in the guard chamber.
+// They keep watch over all of it, so wherever something walks in they all come,
+// and a higher guard chamber is a safer frontier.
+export function groundGuard(game) {
+  if (entranceClosed(game)) return 0;
+  return housedStrength(game) * (1 + HOUSED_BONUS) * combatMultiplier(game) * (1 - marchShare(game)) * boost(game, "gate");
+}
+
+// The defence legion: this share of everyone else at the gate goes out to a held
 // region when something walks into it. The rest never leaves the nest's door.
 export const LEGION_SHARE = 0.5;
 
 export function defenceLegion(game) {
-  return entranceClosed(game) ? 0 : homeDefence(game) * LEGION_SHARE;
+  return entranceClosed(game) ? 0 : Math.max(0, homeDefence(game) - groundGuard(game)) * LEGION_SHARE;
 }
 
-// Everyone who stands up for a held region: its own Guards, the workers posted
-// there, the defence legion and the Patrollers.
+// Everyone who stands up for a held region: the Guards and workers posted there,
+// the guard chamber, the defence legion and the Patrollers.
 export function regionDefence(game, cell) {
   return cellDefence(game, cell) +
     postedWorkers(game) * combatPerCaste(game, "forager") * combatMultiplier(game) +
-    defenceLegion(game) + patrolLegion(game);
+    groundGuard(game) + defenceLegion(game) + patrolLegion(game);
+}
+
+// How many of the guard chamber's soldiers stand on each held region.
+export function guardsPerRegion(game) {
+  const held = game.hunt && game.hunt.cells ? game.hunt.cells.filter(c => c.held && !c.monster).length : 0;
+  return held > 0 && !entranceClosed(game) ? housedGuards(game) / held : 0;
 }
 
 // What a fight costs the Patrollers, by how close it was, or by how far short
@@ -676,6 +690,7 @@ export function resolveRaid(game, cell, attacking) {
   const retaking = attacking === "retake";
   const patrols = retaking || region ? patrolLegion(game) : 0;
   const legion = retaking || region ? defenceLegion(game) : 0;
+  const watch = region ? guardsPerRegion(game) : 0;
   const defence = retaking ? legion + patrols : attacking
     ? combatPower(game) * marchShare(game) * boost(game, "field")
     : (region ? regionDefence(game, cell) : homeDefence(game));
@@ -738,7 +753,8 @@ export function resolveRaid(game, cell, attacking) {
     const fell = Math.min(workers, game.ants.forager || 0);
     game.ants.forager = Math.max(0, (game.ants.forager || 0) - fell);
     if (fell > 0) dead.forager = fell;
-    if (legion > 0) dead = sumDead(dead, killSoldiers(game, soldierCount(game) * LEGION_SHARE * WIN_LOSS_SHARE * shortfall));
+    // the guards who stood on it die with it, and a few of those who came to help
+    if (legion > 0) dead = sumDead(dead, killSoldiers(game, watch + soldierCount(game) * LEGION_SHARE * WIN_LOSS_SHARE * shortfall));
     if (patrols > 0) dead = sumDead(dead, patrolToll(game, defence, power, false));
     cell.lost = true;      // the Patrollers will want it back (homeground.js)
   } else {

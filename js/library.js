@@ -8,7 +8,7 @@ import { prestigeUpgradeOwned, PRESTIGE_UPGRADES, PRESTIGE_UNLOCK } from "./pres
 import { BROOD_STAGES } from "./ants.js";
 import { nests as nestList, INHERIT_WIDTH, nestTraits } from "./supercolony.js";
 import { huntUnlocked, heldCells, HOME_GROUND, AREAS, CELLS, RINGS, TIER_YIELD,
-  territoryYield, garrisonedGuards } from "./hunt.js";
+  territoryYield, garrisonedGuards, circlesTaken } from "./hunt.js";
 import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
 import { MONSTERS, BANDS } from "./bestiary.js";
 import { digUnlocked, closeResearchReady, roomOpen } from "./dig.js";
@@ -63,7 +63,7 @@ export const LIBRARY = [
     known: game => huntUnlocked(game),
     short: "The ground around the nest, thirty cells of it. Ground the colony holds feeds it — and held ground counts as the nest, so anything walking into it starts a battle where it stands.",
     done: game => heldCells(game).length > 0,
-    full: "This is what makes the army worth its food. The colony spends about four fifths of everything it gathers on foragers and a sixth on soldiers, and until there was ground to hold, the soldiers bought nothing the colony grows on. Every held cell pays what that ground is good for, and the deeper cells pay more because they cost more to take. The army takes the twelve regions round the nest by itself, one column at a time, and starts out into the Territory once each of them has been taken. Nothing appears on ground the colony holds: what wants it has to walk in." },
+    full: "This is what makes the army worth its food. The colony spends about four fifths of everything it gathers on foragers and a sixth on soldiers, and until there was ground to hold, the soldiers bought nothing the colony grows on. Every held cell pays what that ground is good for, and the deeper cells pay more because they cost more to take. The army takes all thirty by itself, one column at a time. Once every one of them is held at the same moment the Territory opens, and it stays open even if a region falls later. Nothing appears on ground the colony holds: what wants it has to walk in, and with the whole circle held it comes over the edge of the map." },
 
   { id: "area", group: "hunt", term: "Terrain",
     known: game => huntUnlocked(game),
@@ -79,15 +79,15 @@ export const LIBRARY = [
 
   { id: "garrison", group: "hunt", term: "Garrison",
     known: game => huntUnlocked(game),
-    short: "Phragmotic Guards posted on a cell you hold. She stands beside the workers there, and half the army at home and every Patroller come to help.",
+    short: "Who guards the ground you hold. The soldiers of the guard chamber watch over all of it, and Phragmotic Guards can be posted on a region of your choice.",
     done: game => garrisonedGuards(game) > 0,
-    full: "Whatever walks onto held ground is fought where it stands, by the Guards and workers posted there, by half the army at home and by the Patrollers. If they lose, everyone posted there dies and the ground is gone, but half the army at home and the Patrollers go for lost ground every minute and take it back once they are strong enough to win it and keep it. A Patroller is worth six soldiers at this. A posted Guard is worth twenty-five, but only where she stands. While the entrance is closed nobody comes to help, and nothing is taken back." },
+    full: "Whatever walks onto held ground is fought where it stands, by the Guards and workers posted there, by every soldier of the guard chamber, by half the rest of the army at home and by the Patrollers. So a higher guard chamber keeps more ground. If they lose, everyone who stood there dies and the ground is gone, but half the army at home and the Patrollers go for lost ground every minute and take it back once they are strong enough to win it and keep it. A Patroller is worth six soldiers at this. A posted Guard is worth twenty-five, but only where she stands. While the entrance is closed nobody comes to help, and nothing is taken back." },
 
-  { id: "circle", group: "hunt", term: "Circles and tiers",
+  { id: "circle", group: "hunt", term: "A whole circle",
     known: game => huntUnlocked(game),
-    short: "Clear all thirty cells and the whole circle folds into the nest for good. A fresh thirty appear outside it, harder than the last.",
-    done: game => !!(game.hunt && game.hunt.tier > 0),
-    full: "So the board has no edge and never gets bigger to read: it is always thirty cells, and the difficulty lives in how many circles are already behind you. A merged circle keeps paying for ever, and it survives a nuptial flight — the ground was taken permanently. What it pays goes as the square root of how many you hold, because circles do not stop and a straight line would eventually make the map the whole game." },
+    short: "All thirty regions round the nest held at once, a metre each way. It opens the Territory, and it counts for this line for good.",
+    done: game => circlesTaken(game) > 0,
+    full: "The circle stays on the map, held and guarded, and the army looks further out. Each nest can take one, and every circle this line has ever taken keeps paying food through a nuptial flight. What it pays goes as the square root of how many there are, so the first is worth the most. The next nest starts on fresh ground that is as hard for its size as this was, with stranger creatures on it." },
 
   { id: "trophy", group: "hunt", term: "Trophies",
     known: game => huntUnlocked(game),
@@ -558,6 +558,14 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.4.7.0", name: "A metre each way",
+    changes: [
+      "The army now takes all the ground round the nest, thirty regions a metre each way, before anything further out. Once every region is held at the same moment the Territory opens, and it stays open.",
+      "Held ground is guarded by the guard chamber. All its soldiers come wherever something walks in, so raising the chamber keeps more ground.",
+      "A whole circle no longer folds away into a harder one. It stays yours, creatures come at it over the edge of the map, and it still counts for your line for good.",
+      "Distances on the map are true now. The Territory reaches thirty metres each way, and the Doorstep in the middle of it is drawn at its real size.",
+      "A few ants sent to walk onto empty ground turn back if a creature got there first. They used to fight it, and lose a fifth of the nest."
+    ] },
   { version: "0.4.6.0", name: "A nest of many rooms",
     changes: [
       "Seven more buildings: a scent hall, an aphid barn, a larder, a granary, a midden, a training yard and a masons' yard. Each asks for another kind of spot. The midden wants the garden beside it, the training yard the guard chamber, and the masons a piece of stone.",
@@ -606,7 +614,7 @@ export const UPDATES = [
       "Something at the entrance. From 64 ants on, about every eleven minutes something turns up at the nest and the colony picks one of two answers. Fourteen kinds, no timers: up to three wait until you answer, and the chronicle remembers what you did.",
       "From 2 m down the shaft forks. You pick one of two ways, and each ends at a place the colony keeps: a stream, a root hall, an old nest, old workings, a cavern or a termite war.",
       "The Territory has a neighbour. One named colony lives in a region of its own out there. Once your ground reaches it, it grows, takes ground, gathers columns where you can see them and remembers being robbed.",
-      "The Territory map opens with combat. The army takes the regions round the nest by itself first and then goes further out. One box on the map turns that off.",
+      "The army takes the regions round the nest by itself first and then goes further out. One box on the map turns that off.",
       "Nothing appears on ground you hold any more. Creatures still walk in, and half the army at home and your Patrollers now fight them. They also take back ground that fell.",
       "The Supercolony has a tab of its own. You choose the ground a daughter lives on and the three traits she carries, and both now count.",
       "Empty ground on the Hunt map can be walked onto, and the top bar shows the next attacker at its full strength."

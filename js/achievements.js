@@ -338,8 +338,8 @@ export const ACHIEVEMENT_TRACKS = [
     value: g => (g.stats && g.stats.peakHeld) || 0,
     thresholds: ladder(1, CELLS, 1.35) },
 
-  { id: "circles", name: "Circles merged", unit: "circles",
-    desc: "Rings taken whole and folded into the nest. Each one is ground the colony keeps for good.",
+  { id: "circles", name: "Circles taken", unit: "circles",
+    desc: "Nests that held all the ground round them at once. Each one counts for the line for good.",
     value: g => (g.stats && g.stats.circlesEver) || 0,
     thresholds: ladder(1, 40, 1.35) },
 

@@ -101,7 +101,7 @@ export function sampleHeight(height, size) {
 // Shares the view out between the points. Returns the label of every pixel
 // (a cell index, -1 the nest, -2 beyond the board), each region's centre and
 // which regions touch.
-export function regionMap(seed, points, elev, size) {
+export function regionMap(seed, points, elev, size, inner, ringOne) {
   const n = points.length;
   const half = size / 2;
   const toPx = v => Math.floor((v / REGION_VIEW) * half + half);
@@ -122,7 +122,7 @@ export function regionMap(seed, points, elev, size) {
   const q = heap();
   // the nest: a disc of its own, claimed outright and going no further, so
   // the ground that touches it is the ground the nest can step onto
-  const nestR = NEST_FRACTION * 0.9;
+  const nestR = inner || NEST_FRACTION * 0.9;
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
       const x = ((px + 0.5 - half) / half) * REGION_VIEW;
@@ -140,6 +140,16 @@ export function regionMap(seed, points, elev, size) {
     const k = py * size + px;
     best[k] = 0;
     q.push(0, k, i);
+    // Round a small middle the first ring would not all reach it. Each of its
+    // points grows from a strip running in to the edge, so all of them touch it.
+    if (!inner || i >= ringOne) return;
+    const far = Math.sqrt(p.x * p.x + p.y * p.y);
+    for (let r = nestR; r < far; r += REGION_VIEW / half / 2) {
+      const j = toPx(p.y * r / far) * size + toPx(p.x * r / far);
+      if (labels[j] !== BEYOND || best[j] === 0) continue;
+      best[j] = 0;
+      q.push(0, j, i);
+    }
   });
   const step = [1, -1, size, -size];
   while (q.size) {
@@ -204,9 +214,10 @@ export function regionAt(map, x, y) {
 // A whole board's regions from its height, worked out once and kept: the
 // generator, the drawing and the click on the map all ask for the same one.
 // `key` names the board (seed and level), `height(x, y)` reads the ground in
-// board coordinates. Returns { map, elev, points }.
+// board coordinates, `inner` is the share of the board the level below fills
+// (the nest's own disc without one). Returns { map, elev, points }.
 const boards = new Map();
-export function boardRegions(key, rings, sectors, height) {
+export function boardRegions(key, rings, sectors, height, inner) {
   const kept = boards.get(key);
   if (kept) return kept;
   const cells = [];
@@ -215,7 +226,7 @@ export function boardRegions(key, rings, sectors, height) {
   }
   const elev = sampleHeight(height, REGION_GRID);
   const points = regionPoints(key, cells, rings, sectors);
-  const map = regionMap(key, points, elev, REGION_GRID);
+  const map = regionMap(key, points, elev, REGION_GRID, inner, sectors);
   if (boards.size > 12) boards.clear();
   const board = { map, elev, points };
   boards.set(key, board);

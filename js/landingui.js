@@ -6,7 +6,7 @@
 import { game, flightLands, landingOffers, queenSpace, setEntrance } from "./game.js";
 import { fmt, fmtTime } from "./panels.js";
 import { digBarred, digUnlocked, entranceClosed, roomPayable, roomOpen, LAYER_CM, ROOM_KINDS } from "./dig.js";
-import { AREAS, CELLS, newBoard, bossesLeft, heldCells, huntUnlocked } from "./hunt.js";
+import { AREAS, CELLS, newBoard, bossesLeft, heldCells, circlesTaken, huntUnlocked } from "./hunt.js";
 import { POOLS, runRoster } from "./bestiary.js";
 import { NANITIC_GENERATION } from "./ants.js";
 import { FARM, HILLS, RIVER, habitatOf, nextSpaceAt, offerRng, roomsCut, roomSpaces, spacesFree } from "./landing.js";
@@ -74,7 +74,7 @@ export function offerLands() {
   picked = null;
   const box = el("landOffers");
   box.replaceChildren();
-  const tier = (game.hunt && game.hunt.tier) || 0;
+  const tier = circlesTaken(game);
   const cards = [];
   const places = flightLands();
   for (const { offer, queens } of places) {
