@@ -60,7 +60,7 @@ G.setPlan("on", false);
 ok("switching it off gives the store back", game.plan.saved === 0);
 game.dig.garden = gardens; G.changePlanStep(0, gardens + 2);
 G.setPlan("on", true);
-G.setSetting("autoLay", true); G.setSetting("autoBuy", true);
+G.setSetting("autoLay", true); G.setSetting("autoBuy", true); G.setSetting("autoBuild", false);
 play(1800, { step: 2 });
 ok("the lines are carried out", game.dig.garden === gardens + 2 && S.studied(game, "brood") === 1 && game.plan.did.rooms >= 2, [game.dig.garden, game.research, game.plan.did]);
 const settled = game.dig.garden;
@@ -130,6 +130,7 @@ ok("told not to, they leave it open", game.lastRaid.won === false && !D.entrance
 G.setPlan("door", "nest"); loses(); G.tick(1);
 ok("a lost attack shuts the entrance", game.lastRaid.won === false && D.entranceClosed(game) && game.plan.shut.why === "fight");
 game.lossStreak = 1;
+for (const c of game.hunt.cells) c.held = c.lost = false;      // ground outside is fought over all the same
 for (let i = 0; i < 590; i++) { game.lossStreak = 1; G.tick(1); }
 ok("nothing attacks meanwhile and it stays shut", D.entranceClosed(game) && game.raidsLost === 2, [game.plan.shut, game.raidsLost]);
 for (let i = 0; i < 15; i++) { game.lossStreak = 1; G.tick(1); }
@@ -148,6 +149,24 @@ game.ants.soldier = 1e6;
 for (let i = 0; i < 700; i++) G.tick(1);
 ok("a door closed by hand stays closed", D.entranceClosed(game));
 G.setEntrance(false);
+// lost ground: what is next to the nest shuts the door, what is further out does
+// not, and the door and the retaking never keep each other waiting
+colony(40);
+learn({ doors: 1 });
+G.setSetting("autoBuild", false);
+G.tick(1);
+const near = game.hunt.cells.find(c => c.ring === 1 && c.held), far = game.hunt.cells.find(c => c.ring === 3 && c.held);
+ok("the colony holds ground on both", !!near && !!far);
+const overrun = c => { c.monster = "beetle"; c.base = c.boss = false; c.mod = null; c.held = true; game.plan.shut = null;
+  P.afterFight(game, { won: false }, c); c.held = false; c.lost = true; c.monster = null; };
+overrun(far);
+ok("lost ground further out leaves it open", !D.entranceClosed(game));
+overrun(near);
+ok("lost ground next to the nest shuts it", D.entranceClosed(game) && game.plan.shut.why === "fight");
+let shutFor = 0, regained = -1;
+for (let i = 0; i < 1800; i++) { G.tick(1); if (D.entranceClosed(game)) shutFor++; if (regained < 0 && near.held && far.held) regained = i; }
+ok("it opens within ten minutes and both are taken back", regained > 0 && regained < 1500 && shutFor < 900, [regained, shutFor]);
+
 G.setPlan("door", "nest");
 P.afterFight(game, { won: false }, { ring: 1 });
 ok("lost ground is another matter", !D.entranceClosed(game));
@@ -204,6 +223,35 @@ game.plan = P.cleanPlan({ steps: [{ k: "room", r: "nowhere", to: 2 }, { k: "stud
 ok("a broken plan is made whole", game.plan.steps.length === 1 && game.plan.steps[0].to === 1 && game.plan.ways.join() === "wet" && game.plan.way === 1 &&
   game.plan.share === 0.25 && game.plan.saved === 0 && game.plan.shut === null);
 ok("a room's place is kept for whoever reads it", P.cleanPlan({ steps: [{ k: "room", r: "garden", to: 1, at: 4 }] }).steps[0].at === 4);
+
+// -------------------------------------------- the tiers: who ends the studies
+const { readFileSync } = await import("node:fs");
+const three = () => { reset(); V.stashSave(JSON.parse(readFileSync(new URL("../dev/saves/60-resets-by-tier.json", import.meta.url), "utf8"))); G.load();
+  learn({ trails: 2, doors: 1 }); G.addPlanWay("wet"); game.nests[0].plan.ways = ["dark"]; };
+three();
+ok("a flight with sisters", G.doFlight(null) > 0 && S.studied(game, "trails") === 2 && game.nests[0].plan.ways.join() === "dark" && game.plan.ways.join() === "wet");
+three();
+G.doMatrilineReset(game.matriline.offer ? game.matriline.offer[0] : "atta");
+ok("a new matriline ends the studies and leaves every nest its orders", S.studied(game, "trails") === 0 && game.nests.length === 2 && game.nests[0].plan.ways.join() === "dark" && game.plan.ways.join() === "wet", [game.research, game.nests.length]);
+three();
+ok("a crossing", G.doCrossing() > 0);
+ok("ends the studies and keeps the orders written", S.studied(game, "trails") === 0 && !game.nests.length && game.plan.ways.join() === "wet");
+
+// ------------------------------------------------- a colony that pays in parts
+colony(40);
+learn({ trails: 1 });
+G.setSetting("autoBuild", false); G.setSetting("autoBuy", false); G.setSetting("autoLay", false);
+game.matriline.species = "myrmecocystus";
+const jars = A.foodCap(game), hall = game.dig.gallery;
+if (jars > 0) {
+  game.food = jars * 0.5;
+  G.addPlanStep({ k: "room", r: "gallery", to: hall + 1 });
+  while (D.roomCost(game, "gallery") < jars * 1.5) { game.dig.gallery++; G.changePlanStep(0, game.dig.gallery + 1); }
+  const at = game.dig.gallery;
+  let least = Infinity;
+  for (let i = 0; i < 7200 && game.dig.gallery === at; i++) { G.tick(1); least = Math.min(least, game.food / A.foodCap(game)); }
+  ok("the plan raises what the jars cannot hold, in parts, and leaves the food alone", game.dig.gallery === at + 1 && least > 0.2, [game.dig.gallery - at, least]);
+} else ok("the honeypot has jars", false, jars);
 
 console.log(bad ? "\n" + bad + " failed" : "\nall passed");
 process.exit(bad ? 1 : 0);

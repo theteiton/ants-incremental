@@ -36,7 +36,7 @@ export const STUDIES = [
     text: "One ant leads another along the way until she knows it.", each: 0.1,
     gives: n => "studies take " + n * 10 + "% less time" },
   { id: "doors", group: "door", name: "Door ants", minutes: [10], cost: [90], raids: true,
-    text: "Ants with heads like corks. The entrance closes by itself when a fight around the nest is lost, and opens again on your terms. Every colony from now on knows how to close it, from 1 m down." },
+    text: "Ants with heads like corks. The entrance closes by itself when a fight around the nest is lost, and opens again on your terms. While it is shut nobody guards the ground outside. Every colony from now on knows how to close it, from 1 m down." },
   { id: "rain", group: "door", name: "Rain sense", minutes: [15], cost: [90], river: true,
     text: "On a river bank the entrance closes by itself before the water comes and opens when it has gone." },
   { id: "stores", group: "door", name: "Stores by the door", minutes: [20, 45], cost: [120, 240], after: ["doors", 1],

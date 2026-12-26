@@ -385,6 +385,9 @@ function shut(game, p, why) {
 export function afterFight(game, result, cell) {
   const p = game.plan;
   if (!result || result.won || !p.on || p.door === "off" || !studied(game, "doors") || entranceClosed(game)) return;
+  // a stray that takes a region further out is an ordinary day, and what fell is
+  // retaken within minutes, but only while the entrance is open: shut, the ground
+  // stands without its guards (raids.js groundGuard)
   if (cell && (p.door !== "ground" || cell.ring > 1)) return;
   shut(game, p, "fight");
 }

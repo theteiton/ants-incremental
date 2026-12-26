@@ -518,7 +518,7 @@ export const LIBRARY = [
     known: game => studied(game, "doors") > 0 || (plansOpen(game) && raidsUnlocked(game)),
     short: "Ants with plug-shaped heads that shut the entrance by themselves once a fight around the nest is lost.",
     done: game => studied(game, "doors") > 0,
-    full: "Turtle ants and some carpenter ants really do close their nests this way. After a lost attack on the nest, or lost ground next to it, the entrance shuts and nothing more finds the colony. It opens again when the nest would win the next fight, or after the time you set, because a shut nest gathers nothing outside. A nest that has gone to ground after three defeats is not attacked anyway, so there the door opens after a minute. Close or open it by hand and the door ants leave it as you put it." },
+    full: "Turtle ants and some carpenter ants really do close their nests this way. After a lost attack on the nest, or lost ground next to it, the entrance shuts and no attack finds the nest. The guards come in too, so ground held outside stands without them until the door opens; what falls is retaken after that. It opens again when the nest would win the next fight, or after the time you set, because a shut nest gathers nothing outside. A nest that has gone to ground after three defeats is not attacked anyway, so there the door opens after a minute. Close or open it by hand and the door ants leave it as you put it." },
   { id: "damp", group: "dig", term: "Damp ground",
     known: game => digUnlocked(game),
     short: "Every spot in the ground has its own damp, and every building likes a different one.",
