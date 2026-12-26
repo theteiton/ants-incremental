@@ -11,7 +11,7 @@
 import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const MU = await import("../js/mutants.js");
-import { A, C, G, P, S, game, seed, reset, grantAutomation, grantAllLineage, play } from "./harness.mjs";
+import { A, C, G, P, S, game, seed, reset, giveQueen, grantAutomation, grantAllLineage, play } from "./harness.mjs";
 const W = await import("../js/worldmap.js");
 const M = await import("../js/matriline.js");
 const H = await import("../js/hunt.js");
@@ -280,7 +280,7 @@ G.landingOffers();
 game.alates.ready = ["river", "hills", "river"];
 snap("22-winged-queens.json", "22. Winged queens ready", "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown.", () => G.flightReady() && G.flightLands().some(p => p.queens === 2));
 
-// ---- what a reset pays: save 19 with jelly and scent in hand, played until two
+// ---- the resets by tier: save 19 with jelly and scent in hand, played until two
 //      daughters have raised enough to leave some, and a winged queen ready
 reset();
 seed(60);
@@ -290,11 +290,32 @@ G.budNest(SC.buddableCells(game).filter(x => x.cell.area !== game.nests[0].seat.
   SC.nestTraits(game).slice(0, 3));
 play(1500, { hand: true });
 game.prestige.royalJelly = Math.max(game.prestige.royalJelly, 400);
+game.prestige.royalJellyTotal = Math.max(game.prestige.royalJellyTotal, 400);
 game.kin.scent = game.kin.total = 40;
 G.landingOffers();
 game.alates.ready = ["river", "hills", "river"];
-snap("60-what-resets-pay.json", "60. Royal table and kin scent to spend, flight ready", "CRAFTED from save 19: 400 Royal Jelly and 40 kin scent in hand, two grown daughter nests, three winged queens ready. Spend on the Nuptial and Supercolony tabs, then fly.",
-  () => G.flightReady() && game.nests.length === 2 && KI.scentEarned(game) > 0);
+game.moments.list = [];
+snap("60-resets-by-tier.json", "60. Resets by tier: flight, matriline and crossing all ready", "CRAFTED from save 19: 400 Royal Jelly and 40 kin scent in hand, two grown daughter nests, three winged queens ready. Spend on the Nuptial and Supercolony tabs, then take any of the three.",
+  () => G.flightReady() && G.matrilineReady(game) && KI.crossingReady(game) && game.nests.length === 2);
+
+// ---- the same line with six trials cleared once, so every automation is kept
+game.stats.bestTrial = { generic: { sealed: 1, sterile: 1, callow: 1, siege: 1, barren: 1, drought: 1 } };
+game.challenges = { generic: { sealed: 1, sterile: 1, callow: 1, siege: 1, barren: 1, drought: 1 } };
+snap("61-automation-kept.json", "61. Trials keep the automation: cross and watch", "CRAFTED: save 60 with six trials cleared once. After a new matriline or a crossing the next colony sheds, builds, buys and lays by itself.",
+  () => KI.crossingReady(game));
+
+// ---- one flight taken: the automations for sale, building among them
+reset();
+seed(62);
+play(60 * 60, { hand: true, stop: () => pop() >= 1000 });
+giveQueen();
+G.doFlight();
+game.prestige.royalJelly = game.prestige.royalJellyTotal = 20;
+game.moments.list = [];
+play(6 * 60, { hand: true });
+snap("62-builders-for-sale.json", "62. Automatic building for sale", "CRAFTED: the second colony after a first flight, 20 Royal Jelly in hand and nothing bought. Builders' Instinct is on the Nuptial tab.",
+  () => game.prestige.royalJelly >= 20 && !G.automationOn("autoBuild"));
+
 // ---- rooms to place: a second colony whose ants chose every spot themselves,
 //      with the shaft at 1.2 m and food in hand for the player to do better
 const HD = await import("../js/humid.js");

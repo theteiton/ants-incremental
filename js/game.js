@@ -758,6 +758,7 @@ function runAutomation() {
   const budget = Math.max(0, game.food - reserve);
   const n = affordableBatch(caste, casteStock(game, caste), budget, want, game);
   if (n > 0) layEggs(n, caste);
+  const pressed = pressedHere();
   pressed.brood = game.eggs.length >= broodCapacity(game);
   pressed.royal = queenBound();
 }
@@ -1364,7 +1365,13 @@ const EASY = 20;
 // answer hung on how long a tick is: in one second the queen has new eggs ready
 // and some of the brood has hatched, so neither ever looked like the limit, and
 // a colony left to itself never got its royal chamber.
-const pressed = { brood: false, royal: false };
+// Kept for each nest: with one note for all, a sister ticked in the background
+// wiped it, and the nest being played never raised its brood room or its queen's.
+const pressedBy = {};
+function pressedHere() {
+  const no = (game.seat && game.seat.no) || 1;
+  return pressedBy[no] || (pressedBy[no] = { brood: false, royal: false });
+}
 
 export function buildNeededRooms() {
   autoRooms();
@@ -1384,6 +1391,7 @@ function autoRooms() {
   // in the hills every storey uses up rock, so what the rest become is the
   // player's to say; only a full nest is dealt with for them
   if (onLand(game, "hills")) return;
+  const pressed = pressedHere();
   if (pressed.brood || game.eggs.length >= broodCapacity(game)) autoRaise("brood");
   // the queen is the limit when her eggs run out with room still free
   if (pressed.royal || queenBound()) autoRaise("royal");

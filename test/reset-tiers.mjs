@@ -249,6 +249,18 @@ console.log("=== SAVES ===");
   }
 }
 
+console.log("=== A NEST IN THE BACKGROUND DOES NOT DISTURB THE ONE BEING PLAYED ===");
+{
+  // the brood room and the queen's are raised on what the tick before ran into,
+  // and one note for every nest let the sisters wipe it
+  supercolony(2);
+  for (const n of SC.nests(game)) note(Array.isArray(n.dig.rooms), "a daughter raised rooms that are on no map");
+  giveQueen(); G.doFlight();
+  play(12 * 60, { hand: true });
+  console.log("  after 12 minutes: brood room " + game.dig.brood + ", royal chamber " + game.dig.royal + ", " + A.population(game) + " ants");
+  note(game.dig.brood > 3 && game.dig.royal > 3, "the nest being played does not build while others stand: " + game.dig.brood + ", " + game.dig.royal);
+}
+
 console.log("=== JELLY SELLS THE BUILDING, TRIALS KEEP THE AUTOMATIONS ===");
 {
   const KP = await import("../js/keepers.js");

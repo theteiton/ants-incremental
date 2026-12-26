@@ -470,7 +470,11 @@ export function buildRoom(game, kind, spot) {
   }
   d[kind] = (d[kind] || 0) + 1;
   // the sums kept per list (humid.js) read the levels, so the list is new too
-  if (AIR[kind]) d.rooms = d.rooms.slice();
+  // a daughter moves into rooms dug before her nest had a map to place them on
+  if (AIR[kind]) {
+    settleRooms(game);
+    d.rooms = (d.rooms || []).slice();
+  }
   return true;
 }
 

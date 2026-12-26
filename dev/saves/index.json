@@ -125,9 +125,19 @@
   "about": "CRAFTED from save 6: three winged queens, two on a riverbank and one in the hills. Not flown."
  },
  {
-  "file": "60-what-resets-pay.json",
-  "name": "60. Royal table and kin scent to spend, flight ready",
-  "about": "CRAFTED from save 19: 400 Royal Jelly and 40 kin scent in hand, two grown daughter nests, three winged queens ready. Spend on the Nuptial and Supercolony tabs, then fly."
+  "file": "60-resets-by-tier.json",
+  "name": "60. Resets by tier: flight, matriline and crossing all ready",
+  "about": "CRAFTED from save 19: 400 Royal Jelly and 40 kin scent in hand, two grown daughter nests, three winged queens ready. Spend on the Nuptial and Supercolony tabs, then take any of the three."
+ },
+ {
+  "file": "61-automation-kept.json",
+  "name": "61. Trials keep the automation: cross and watch",
+  "about": "CRAFTED: save 60 with six trials cleared once. After a new matriline or a crossing the next colony sheds, builds, buys and lays by itself."
+ },
+ {
+  "file": "62-builders-for-sale.json",
+  "name": "62. Automatic building for sale",
+  "about": "CRAFTED: the second colony after a first flight, 20 Royal Jelly in hand and nothing bought. Builders' Instinct is on the Nuptial tab."
  },
  {
   "file": "30-rooms-to-place.json",

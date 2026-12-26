@@ -17,7 +17,7 @@ import { nests, raisedHere, SUPER_SPECIES_NEEDED } from "./supercolony.js";
 // exported so the balance sims can try other values; every number is Claude's
 export const KIN = {
   from: 1000,       // ants a daughter raises herself before she leaves any scent
-  power: 0.6,       // and how it grows from there: 5,000 ants leave 2.6
+  power: 0.45,      // and how it grows from there: 10,000 ants leave 2.8
   share: 0.25,      // of a sister's home ground
   species: 0.25,    // more scent for each species finished past the two it asks
   backAt: 500,      // ants for the first daughter back, as many again for each next
