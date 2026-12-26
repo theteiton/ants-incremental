@@ -374,7 +374,9 @@ button.danger { background: var(--danger); color: #fff; }
 .fighter-row span { font-size: 12px; color: var(--dim); white-space: nowrap; text-align: right; }
 .fighter-row i { font-style: normal; font-size: 13px; color: var(--good); white-space: nowrap; text-align: right; }
 .raid-scales b.losing { color: var(--danger); }
-.raid-report { font-size: 14px; margin: 0; line-height: 1.5; }
+/* two lines, three on a phone: what the usual report of a fight takes */
+.raid-report { font-size: 14px; margin: 0; line-height: 1.5; min-height: 3em; }
+@media (max-width: 699px) { .raid-report { min-height: 4.5em; } }
 
 .away {
   margin: 12px 20px 0;
@@ -939,7 +941,7 @@ ul { list-style: none; margin: 0; padding: 0; }
    room stays under the lines instead of spreading between them. */
 .land-strip, .panel-head, .upgrade-head, .build-head, .mutant-head, .species-head,
 .lay-buttons, .hunt-controls, .train-row, .exchange-row, .study-acts, .nest-acts,
-.subtabs, .tabs, #casteChoice { align-content: flex-start; }
+.subtabs, .tabs, #casteChoice, .formula-parts { align-content: flex-start; }
 
 
 .upgrade-level {
@@ -1254,7 +1256,9 @@ ul { list-style: none; margin: 0; padding: 0; }
 .season-strip { border-left-color: var(--line); color: var(--dim); }
 .season-strip b { min-width: 6em; }
 @media (min-width: 1000px) {
-  /* the text stands on the same line with a button beside it and without */
+  /* the bar last, so the switch and the buttons share the line of the text,
+     and the text stands where it does with a button beside it or without */
+  .season-strip .season-bar { order: 1; }
   .season-strip { align-items: flex-start; }
   .season-strip button { padding: 4px 12px; }
   .season-strip b, .season-strip .toggle, #seasonText { padding-top: 4px; }
@@ -1262,8 +1266,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 }
 .season-strip.autumn { border-left-color: #c98a3a; color: var(--text); }
 .season-strip.winter { border-left-color: #6fa3c4; color: var(--text); }
-/* last, so the switch and the buttons share the line of the text */
-.season-strip .season-bar { flex: 1 1 100%; height: 6px; order: 1; }
+.season-strip .season-bar { flex: 1 1 100%; height: 6px; }
 .season-strip.winter .season-bar i { background: #6fa3c4; }
 .season-strip .toggle { flex: 0 1 auto; margin: 0; }
 .season-strip .toggle span { flex: none; }
