@@ -327,6 +327,14 @@ export function applySave(game, fresh, data) {
     upgrades: Array.isArray(savedPrestige.upgrades) ? savedPrestige.upgrades : [],
     table: cleanTable(savedPrestige.table)
   };
+  // Building used to come with Nest Memory. A save from then keeps both, and
+  // whoever had the buying switched off has the building off as well.
+  const setBy = data.settings || {};
+  if (!("autoBuild" in setBy)) {
+    const had = game.prestige.upgrades;
+    if (had.indexOf("prestige_9") >= 0 && had.indexOf("prestige_14") < 0) game.prestige.upgrades = had.concat(["prestige_14"]);
+    if (setBy.autoBuy === false) game.settings.autoBuild = false;
+  }
   game.kin = cleanKin(data.kin);
   // mutants, and the Big Foragers of a save from before them; each nest its own
   settleMutants(game);

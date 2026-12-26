@@ -124,7 +124,7 @@ export function renderTable() {
   const open = tableOpen(game);
   const levels = tableLevels(game);
   const left = PRESTIGE_UPGRADES.filter(u => !prestigeUpgradeOwned(game, u)).length;
-  // the table stands above the thirteen cards it follows, which by then are
+  // the table stands above the lineage's cards it follows, which by then are
   // all bought; until then there is only a line under them saying it is there
   hide(el("tableBox"), !open);
   hide(el("tableHint"), open || !(game.prestige.flightsTaken > 0));

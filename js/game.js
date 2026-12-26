@@ -174,6 +174,7 @@ import { alatesTick, cleanAlates, extraQueens, flightPlaces, foundingQueens, fou
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
 import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, kinPay, noteHomes } from "./kin.js";
 import { feedTable as feed } from "./royaltable.js";
+import { keptIds } from "./keepers.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
 import { awardTrophy, trophyCount } from "./trophies.js";
@@ -281,7 +282,7 @@ function blankGame() {
     queenName: "",
     settings: { exileEnabled: true, hideLocked: false, hideOwned: false, theme: "atlas", screen: "auto",
       upgradeFilter: "all", upgradeSort: "default", feedBrood: true,
-      autoShed: true, autoBuy: true, autoLay: true, autoRatio: true, autoRank: false, foodReserve: 0,
+      autoShed: true, autoBuy: true, autoBuild: true, autoLay: true, autoRatio: true, autoRank: false, foodReserve: 0,
       stickyInspector: false, awayReport: true, tutorial: true,
       broodScope: "waiting", broodDirection: "back", layAmount: 10,
       notation: "suffix", raidDifficulty: "sheltered",
@@ -659,7 +660,7 @@ export function automationOn(key) {
   // hours in, and nothing gives a level back. The trial was decided by whether
   // the player thought to switch it off, which is not a decision it announced.
   if (key === "autoBuy" && sterileActive(game)) return false;
-  return automationUnlocked(game, key) && game.settings[key] !== false;
+  return (key === "autoShed" ? autoShedUnlocked() : automationUnlocked(game, key)) && game.settings[key] !== false;
 }
 
 export function autoShedOn() {
@@ -724,8 +725,8 @@ export function autoCaste() {
 const AUTO_LAY_BATCH = 64;
 
 function runAutomation() {
+  if (automationOn("autoBuild")) autoRooms();
   if (automationOn("autoBuy")) {
-    autoRooms();
     // every unlocked adaptation it can afford, not only ones owned before.
     // This runs ahead of laying on purpose: upgrades get first claim on the
     // food, or laying spends the colony down below their price every tick.
@@ -1351,7 +1352,7 @@ export const settleNest = (index, moveIn) => settled(forks.settleNest(game, inde
 export const takeCavern = index => settled(forks.takeCavern(game, index));
 export const setWar = (index, on) => settled(forks.setWar(game, index, on));
 
-// Nest Memory raises a building once the colony is pressing on it: the gallery
+// Builders' Instinct raises a building once the colony is pressing on it: the gallery
 // when the nest is nine-tenths full, the brood room when every place is taken.
 // Buildings come before upgrades, because a full nest can use nothing else.
 // While the nest or the brood is full nothing can be laid, so the food for a
@@ -1697,7 +1698,15 @@ export function completeChallenge() {
   const m = game.matriline || (game.matriline = { trialLevels: 0 });
   m.trialLevels = (m.trialLevels || 0) + 1;
   refoundColony({ challenge: null });
+  keepAutomation();
   return true;
+}
+
+// What the trials keep is the line's from the level that kept it on, so a line
+// that was begun before then has it too (keepers.js).
+function keepAutomation() {
+  const p = game.prestige;
+  for (const id of keptIds(game)) if (id !== "autoShed" && p.upgrades.indexOf(id) < 0) p.upgrades.push(id);
 }
 
 // ------------------------------------------------------------- layer 2
@@ -1779,7 +1788,7 @@ export function doCrossing() {
   game.stats.speciesFlights = {};
   game.stats.speciesQueens = {};
   game.matriline = blankGame().matriline;
-  game.prestige = Object.assign(blankGame().prestige, { upgrades: inheritedPrestige(game) });
+  game.prestige = Object.assign(blankGame().prestige, { upgrades: inheritedPrestige(game).filter(id => id !== "autoShed") });
   save();
   return left.earned;
 }
@@ -2186,6 +2195,7 @@ export function load() {
   }
   seatOldNests(game);
   noteHomes(game);
+  keepAutomation();
   touchBrood();
   // excavators used to be dug whenever the nest was full, whatever their share;
   // now they are an ordinary caste, and a share of nothing lays none

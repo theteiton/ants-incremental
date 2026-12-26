@@ -347,7 +347,7 @@ export const LIBRARY = [
     known: game => habitatOf(game) === "hills",
     short: "The nest is cut into rock. A building needs a space for every three levels, and only a deeper shaft opens more.",
     done: game => habitatOf(game) === "hills" && spacesFree(game) < 1 && (game.dig.depth || 0) > 0,
-    full: "There are " + HILLS.spaces + " spaces at the start and one more for every 10 cm. Digging takes " + HILLS.work + " times the work, so diggers decide how large this nest can be, and working faces, which hold the diggers, use up spaces of their own. Nest Memory only raises the gallery here, when the nest is full; what every other space becomes is yours to choose. Diggers mine " + HILLS.mine + " times as much, buildings cost half, and relics and empty chambers turn up twice as often. Excavators cut a little too." },
+    full: "There are " + HILLS.spaces + " spaces at the start and one more for every 10 cm. Digging takes " + HILLS.work + " times the work, so diggers decide how large this nest can be, and working faces, which hold the diggers, use up spaces of their own. Builders' Instinct only raises the gallery here, when the nest is full; what every other space becomes is yours to choose. Diggers mine " + HILLS.mine + " times as much, buildings cost half, and relics and empty chambers turn up twice as often. Excavators cut a little too." },
 
   { id: "farmland", group: "prestige", term: "Farmland",
     known: game => habitatOf(game) === "farmland",
@@ -357,9 +357,9 @@ export const LIBRARY = [
 
   { id: "jelly", group: "prestige", term: "Royal Jelly",
     known: game => (game.prestige.royalJellyTotal || 0) > 0 || runPeakCount(game, "population") >= 500,
-    short: "What a nuptial flight pays. It buys the Royal Lineage and never resets.",
+    short: "What a nuptial flight pays. It buys the Royal Lineage, and no flight takes it back.",
     done: game => (game.prestige.royalJellyTotal || 0) > 0,
-    full: "Thirteen adaptations to spend it on. Eight make the next colony stronger, four sell automation, and the last one opens the Trials. Once all thirteen are bought it feeds the royal table, which has no end." },
+    full: "Fourteen adaptations to spend it on. Eight make the next colony stronger, five sell automation, and the last one opens the Trials. Clearing trials keeps the automation through every later reset. Once all fourteen are bought it feeds the royal table, which has no end." },
 
   { id: "royaltable", group: "prestige", term: "The royal table",
     known: game => tableOpen(game) || tableLevels(game) > 0,
@@ -468,7 +468,7 @@ export const LIBRARY = [
     known: game => digUnlocked(game),
     short: "There is one of each building, and it grows by levels. The Dig tab marks the one holding the colony back.",
     done: game => { const d = game.dig || {}; return ["gallery", "brood", "royal", "workings", "garden", "guard"].some(k => (d[k] || 0) > 0); },
-    full: "Every level costs twice the last. A building that gives places holds a quarter more with each level, so three levels double it, and it gets a new name: the gallery holds the ants, the brood room the eggs that develop at once, the royal chamber the queen's laying, the working faces the miners. A building that gives a percentage adds the same amount each level: the fungus garden, from 50 cm down, " + pct(AIR.garden.base) + " to " + pct(AIR.garden.base + AIR.garden.gain) + " of all food, and the guard chamber, once attacks begin, " + pct(AIR.guard.base) + " to " + pct(AIR.guard.base + AIR.guard.gain) + " of fighting strength. The guard chamber also has posts: soldiers who live there take no room in the gallery and fight half as hard again at the gate, the strongest first. Excavators make every building cheaper, and a line that has flown once pays a quarter of every price. All but the working faces stand on a spot of the nest map, and you choose which. Nest Memory raises what is holding the colony back, and the garden and the guards when they are cheap. Where nothing can be dug — Sealed Nest, a column on the march — there are no buildings." },
+    full: "Every level costs twice the last. A building that gives places holds a quarter more with each level, so three levels double it, and it gets a new name: the gallery holds the ants, the brood room the eggs that develop at once, the royal chamber the queen's laying, the working faces the miners. A building that gives a percentage adds the same amount each level: the fungus garden, from 50 cm down, " + pct(AIR.garden.base) + " to " + pct(AIR.garden.base + AIR.garden.gain) + " of all food, and the guard chamber, once attacks begin, " + pct(AIR.guard.base) + " to " + pct(AIR.guard.base + AIR.guard.gain) + " of fighting strength. The guard chamber also has posts: soldiers who live there take no room in the gallery and fight half as hard again at the gate, the strongest first. Excavators make every building cheaper, and a line that has flown once pays a quarter of every price. All but the working faces stand on a spot of the nest map, and you choose which. Builders' Instinct raises what is holding the colony back, and the garden and the guards when they are cheap. Where nothing can be dug — Sealed Nest, a column on the march — there are no buildings." },
 
   { id: "wantspots", group: "dig", term: "The later buildings",
     known: game => ["scent", "aphids", "larder", "granary", "midden", "yard", "masons"].some(k => roomOpen(game, k)),

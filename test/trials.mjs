@@ -71,7 +71,7 @@ console.log("=== A GOAL ONCE MET STAYS MET ===");
 line("myrmecocystus");
 G.enterChallenge("sp_myrmecocystus");
 game.wingsShed = true; game.emerged = 5000; game.ants.forager = 5000; game.ants.nurse = 200;
-game.settings.autoLay = false; game.settings.autoBuy = false;
+game.settings.autoLay = false; game.settings.autoBuy = game.settings.autoBuild = false;
 G.tick(0.1);
 game.food = C.challengeTargetAmount(game, C.activeChallenge(game)) + 1;
 G.tick(0.1);

@@ -378,7 +378,7 @@ game.dig.halls = {};
 game.food = Math.max(game.food, 5e9);
 for (const id of ["cistern", "bastion"]) G.raiseUnique(id);
 G.raiseUnique("cistern", "well");
-game.settings.autoBuy = false;
+game.settings.autoBuy = game.settings.autoBuild = false;
 game.food = Math.max(game.food, 2e8);
 game.moments.list = [];
 snap("52-unique-buildings.json", "52. Unique buildings", "CRAFTED: finished lineage, five trials cleared, played to 6,000 ants. Two unique buildings stand, three wait, four are locked. Automatic buying is off.",

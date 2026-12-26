@@ -16,6 +16,7 @@ import {
 import { PRESTIGE_UPGRADES } from "./prestige.js";
 import { tableHaplotype } from "./royaltable.js";
 import { kinPay, kinWays } from "./kin.js";
+import { keptIds } from "./keepers.js";
 import { CHALLENGES, speciesTrialLevel, dulosisTrial, dulosisCapture,
   speciesTrialScale, singleQueen, unfedLarvaSpeed, masteryGarden, masteryQueens, masterySymbiont,
   masteryColumn, masteryCrop, masterySabre } from "./challenges.js";
@@ -123,8 +124,8 @@ export const MATRILINE_UPGRADES = [
     desc: "She sheds and strips her wings without being asked, in every colony the line founds.",
     effect: { type: "inherit", prestige: "autoShed" } },
   { id: "mat_buy", name: "Inherited Memory", cost: 4, group: "inheritance",
-    desc: "Nest Memory survives the matriline. The colony buys what it can reach and afford.",
-    effect: { type: "inherit", prestige: "prestige_9" } },
+    desc: "Nest Memory and Builders' Instinct survive the matriline. The colony buys and builds what it can afford.",
+    effect: { type: "inherit", prestige: "prestige_9", also: "prestige_14" } },
   { id: "mat_lay", name: "Inherited Brood", cost: 5, group: "inheritance",
     desc: "Brood Instinct survives the matriline. The chambers stay full without being told.",
     effect: { type: "inherit", prestige: "prestige_10" } },
@@ -300,11 +301,13 @@ function activeAdd(game, key) {
 }
 
 export function inheritedPrestige(game) {
-  // what the scent remembers comes first (kin.js), then what the tree carries
+  // what the scent remembers comes first (kin.js), then what the trials keep
+  // (keepers.js) and what the tree carries
   const keep = PRESTIGE_UPGRADES.slice(0, kinWays(game)).map(u => u.id);
+  for (const id of keptIds(game)) if (keep.indexOf(id) < 0) keep.push(id);
   for (const u of MATRILINE_UPGRADES) {
     if (u.effect.type !== "inherit" || !matrilineUpgradeOwned(game, u.id)) continue;
-    if (keep.indexOf(u.effect.prestige) < 0) keep.push(u.effect.prestige);
+    for (const id of [u.effect.prestige, u.effect.also]) if (id && keep.indexOf(id) < 0) keep.push(id);
   }
   return keep;
 }

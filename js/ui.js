@@ -29,6 +29,7 @@ import {
   maxMarches, achievementSpawnBonus, achievementSpawnUnlocked, ACHIEVEMENT_SPAWN_RATE, ACHIEVEMENT_SPAWN_UNLOCK} from "./ants.js";
 import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
 import { nests as nestList } from "./supercolony.js";
+import { keptByTrials, keptIds } from "./keepers.js";
 import { buildMoments, momentsSeen, renderMoments } from "./momentsui.js";
 import { buildTrialStrip, renderTrialStrip, trialAsking, trialButtonText, trialConfirmed, trialDecides, trialDetail,
   trialGoalText, trialListed, trialPays, trialRule, trialRunning } from "./trialcards.js";
@@ -2950,7 +2951,9 @@ function renderMatriline() {
     "A queen's daughter founds the next colony; her daughters found the next line. " +
     "Beginning a matriline clears everything the Royal Lineage ever gave you — the jelly, " +
     "the adaptations, all of it — and commits the line to one species for the whole run. " +
-    "What survives is what the matriline tree below has bought the right to inherit.";
+    "What survives is what the matriline tree below has bought the right to inherit" +
+    (keptByTrials(game).length ? ", and what the trials keep: " + keptByTrials(game).map(k => k.name).join(", ") + "."
+      : ". One level of the right trial keeps an automation for good.");
 
   const last = flightReady() ? 1 : 0;
   const earned = haplotypeEarned(game, last);
@@ -3010,7 +3013,9 @@ function renderMatriline() {
     const afford = haplotype(game) >= u.cost;
     setText(ui.name, u.name);
     setText(ui.level, u.species ? speciesName(u.species) : u.group);
-    setText(ui.desc, u.desc);
+    const kept = u.effect.type === "inherit" && keptIds(game).indexOf(u.effect.prestige) >= 0 &&
+      (!u.effect.also || keptIds(game).indexOf(u.effect.also) >= 0);
+    setText(ui.desc, u.desc + (kept && !owned ? " The trials already keep this." : ""));
     setText(ui.cost, owned ? "bought" : fmt(u.cost) + " Haplotype");
     ui.cost.classList.toggle("affordable", !owned && afford);
     ui.cost.classList.toggle("owned-tag", owned);

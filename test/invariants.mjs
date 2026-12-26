@@ -69,7 +69,7 @@ for (const u of P.PRESTIGE_UPGRADES) G.game.prestige.upgrades.push(u.id);
 G.game.prestige.flightsTaken = 2;
 G.game.settings.ratios = { forager: 80, excavator: 0, nurse: 5, soldier: 12 };
 for (let t = 0; t < 2 * 3600; t++) G.tick(1);
-G.game.settings.autoLay = false; G.game.settings.autoBuy = false;
+G.game.settings.autoLay = false; G.game.settings.autoBuy = G.game.settings.autoBuild = false;
 G.game.dig.gallery = 50; G.game.dig.royal = 60; G.game.dig.queen = 1e12;
 G.game.food = 1e30;
 const castes = ["forager", "excavator", "nurse", "soldier"];

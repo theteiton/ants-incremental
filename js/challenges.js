@@ -250,7 +250,7 @@ export const CHALLENGE_REWARD_STEP = 1.1;
 // changes and the cards did not say -- "cut hard" is not a number, and nothing
 // mentioned that the lineage stays behind.
 export const TRIAL_KEEPS = [
-  "Nest Memory, Brood Instinct, Standing Orders and Granary Instinct all work.",
+  "Nest Memory, Builders' Instinct, Brood Instinct, Standing Orders and Granary Instinct all work.",
   "Every achievement bonus still pays — food, hatch speed, and the ×25 for big foragers.",
   "Colony and Combat upgrades can be bought as normal.",
   "Rallying the foragers and stripping the wings work as normal."

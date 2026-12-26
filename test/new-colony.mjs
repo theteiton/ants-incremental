@@ -82,7 +82,7 @@ G.doMatrilineReset("myrmecocystus");
 game.matriline.upgrades = ["mat_myr_1", "mat_myr_4", "mat_express_1"];
 game.instincts = ["inst_cap_1", "inst_brood_1"];
 play(600, { rally: true });
-game.settings.autoBuy = false; game.settings.autoLay = false; game.settings.autoShed = false;
+game.settings.autoBuy = game.settings.autoBuild = false; game.settings.autoLay = false; game.settings.autoShed = false;
 const snap = () => JSON.stringify({ sp: G.currentSpecies(game), inst: game.instincts,
   up: game.matriline.upgrades, pop: A.population(game), cap: A.populationCap(game),
   brood: A.broodCapacity(game), foodCap: Math.round(A.foodCap(game)) });

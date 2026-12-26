@@ -145,7 +145,7 @@ console.log("=== THE CROSSING ENDS EVERYTHING BELOW IT AND PAYS SCENT ===");
   note(near(game.kin.scent, 84 + scent) && JSON.stringify(game.kin.levels) === levels && game.kin.crossings === 1, "scent was paid wrongly");
   note(!SC.nests(game).length && !game.seat && !game.traits.length && A.population(game) === 0 && !game.hunt.tier, "something of the old coast survived");
   note(game.prestige.royalJelly === 0 && game.prestige.royalJellyTotal === 0 && !game.prestige.flightsTaken && !T.tableLevels(game), "the first tier survived");
-  note(game.prestige.upgrades.join() === P.PRESTIGE_UPGRADES.slice(0, 3).map(u => u.id).join(), "Old Ways gave " + game.prestige.upgrades);
+  note(game.prestige.upgrades.join() === P.PRESTIGE_UPGRADES.slice(0, 3).map(u => u.id).concat(["prestige_11", "prestige_12"]).join(), "Old Ways and two trials gave " + game.prestige.upgrades);
   const m = game.matriline;
   note(!m.haplotype && !m.haplotypeTotal && !m.resets && !m.species && !m.upgrades.length && !m.finished.length, "the second tier survived");
   play(5);
@@ -247,6 +247,48 @@ console.log("=== SAVES ===");
     note(!problems.length && Number.isFinite(game.kin.scent) && T.tableLevels(game) === 0, "a broken save plays wrong: " + problems[0]);
     note(K.kinLevel(game, "back") <= 5, "more levels than there are");
   }
+}
+
+console.log("=== JELLY SELLS THE BUILDING, TRIALS KEEP THE AUTOMATIONS ===");
+{
+  const KP = await import("../js/keepers.js");
+  const automations = P.PRESTIGE_UPGRADES.filter(u => u.effect.type === "automation").map(u => u.id);
+  note(automations.every(id => KP.KEEPERS.some(k => k.id === id)), "an automation no trial keeps");
+  note(KP.KEEPERS.every(k => C.challengeById(k.trial) && C.challengeById(k.trial).open), "a keeper names no open trial");
+  const fresh = trials => { reset(); seed(9); grantAllLineage(); game.prestige.flightsTaken = 2; game.stats.bestTrial = { generic: trials }; game.matriline.finished = SP.SPECIES.slice(0, 2).map(s => s.id); };
+  // building is its own switch now
+  fresh({});
+  game.settings.autoBuild = false;
+  play(1200);
+  const none = game.dig.gallery || 0;
+  game.settings.autoBuild = true; game.settings.autoBuy = false;
+  play(300);
+  note(!none && game.dig.gallery > 0, "the switch does not decide the building: " + none + " then " + game.dig.gallery);
+  game.prestige.upgrades = game.prestige.upgrades.filter(id => id !== "prestige_14");
+  note(!G.automationOn("autoBuild") && G.automationUnlocked(game, "autoBuy"), "building comes without being bought");
+  // none cleared, one cleared, all cleared: through a matriline and a crossing
+  for (const [trials, want] of [[{}, []], [{ barren: 1 }, ["prestige_10"]],
+    [Object.fromEntries(KP.KEEPERS.map(k => [k.trial, 1])), automations]]) {
+    fresh(trials);
+    game.prestige.royalJellyTotal = 500;
+    note(G.doMatrilineReset("atta") > 0, "no matriline");
+    note(game.prestige.upgrades.slice().sort().join() === want.slice().sort().join(), "a matriline left " + game.prestige.upgrades);
+    note(G.automationOn("autoShed") === (want.length > 1), "shedding is " + G.automationOn("autoShed"));
+    if (want.length > 1) { play(1500); note(A.population(game) > 60 && game.dig.gallery > 0, "a kept line does not run by itself: " + A.population(game)); }
+    game.nests = [Object.assign(JSON.parse(JSON.stringify({ ants: game.ants, eggs: [], traits: [], run: { peakPopulation: 5000 } })), { seat: SC.daughterSeat(2, "loam", 2, 0) })];
+    game.matriline.finished = SP.SPECIES.slice(0, 2).map(s => s.id);
+    note(G.doCrossing() > 0, "no crossing");
+    note(game.prestige.upgrades.slice().sort().join() === want.slice().sort().join(), "a crossing left " + game.prestige.upgrades);
+    note(G.automationOn("autoShed") === (want.length > 1), "shedding after the crossing is " + G.automationOn("autoShed"));
+  }
+  // a save from when Nest Memory built as well
+  fresh({});
+  const old = JSON.parse(JSON.stringify(game));
+  delete old.settings.autoBuild; old.settings.autoBuy = false; old.prestige.upgrades = ["prestige_9"];
+  note(G.importSave(btoa(unescape(encodeURIComponent(JSON.stringify(old))))) && game.prestige.upgrades.join() === "prestige_9,prestige_14" && !game.settings.autoBuild, "an old Nest Memory lost its building");
+  G.setSetting("autoBuild", true); game.prestige.upgrades = ["prestige_9"];
+  G.importSave(G.exportSave());
+  note(game.prestige.upgrades.join() === "prestige_9", "a new save is given the building");
 }
 
 console.log("\n--- " + (bad.length ? bad.join("\n") : "a lower reset never touches a higher tier") + " ---");

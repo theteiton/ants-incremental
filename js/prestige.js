@@ -29,11 +29,14 @@ export const PRESTIGE_UPGRADES = [
   { id: "prestige_9", name: "Nest Memory", cost: 3,
     desc: "The colony buys any adaptation it can reach and afford, before it spends the food on eggs.",
     effect: { type: "automation", key: "autoBuy" } },
+  { id: "prestige_14", name: "Builders' Instinct", cost: 3,
+    desc: "The colony builds and raises its rooms by itself: the room it is short of at once, the rest when they are cheap beside what it earns.",
+    effect: { type: "automation", key: "autoBuild" } },
   { id: "prestige_10", name: "Brood Instinct", cost: 4,
     desc: "The queen lays the chosen caste without being told, keeping the brood chambers full.",
     effect: { type: "automation", key: "autoLay" } },
   { id: "prestige_11", name: "Standing Orders", cost: 6,
-    desc: "The colony holds the caste balance you set, and digs when the nest runs out of room.",
+    desc: "The colony holds the caste balance you set, whatever egg you picked last.",
     effect: { type: "automation", key: "autoRatio" } },
   { id: "prestige_12", name: "Granary Instinct", cost: 5,
     desc: "The colony learns to keep a store back. Laying stops before it spends the food you are saving.",
@@ -49,8 +52,9 @@ export const PRESTIGE_UPGRADES = [
 export const AUTOMATIONS = [
   { key: "autoShed", name: "Shed and strip her wings", note: "She sheds on landing, and strips each wing for food without being asked." },
   { key: "autoBuy", name: "Buy adaptations", note: "Buys any it can reach and afford, before laying." },
+  { key: "autoBuild", name: "Build and raise rooms", note: "Raises the room the colony is short of, and the others once they are cheap. In the hills only the galleries, because each storey uses up rock." },
   { key: "autoLay", name: "Keep the brood full", note: "Lays into every free slot.", inBrood: true },
-  { key: "autoRatio", name: "Hold the caste balance", note: "Chooses the caste, and digs when the nest is full." }
+  { key: "autoRatio", name: "Hold the caste balance", note: "Chooses the caste of every egg." }
 ];
 
 export function prestigeUpgradeOwned(game, upgrade) {

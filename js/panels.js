@@ -24,6 +24,7 @@ import {
   buyUpgrade,
   automationOn,
   automationUnlocked,
+  autoShedUnlocked,
   AUTOMATIONS,
   canExile,
   exile,
@@ -36,6 +37,7 @@ import {
   setSetting
 } from "./game.js";
 import { spriteFor } from "./sprites.js";
+import { keepText } from "./keepers.js";
 import { TENDED_GAIN, gardenBeds, tended } from "./humid.js";
 import { aphidFood, aphidPlaces, herdersAtWork, excavatorMult, digMining, miningDiggers, minePlaces } from "./dig.js";
 import { scoutReach } from "./hunt.js";
@@ -544,11 +546,11 @@ function renderAutomation() {
   let any = false;
   AUTOMATIONS.filter(entry => !entry.inBrood).forEach(entry => {
     const ui = automationRows[entry.key];
-    const unlocked = automationUnlocked(game, entry.key);
+    const unlocked = entry.key === "autoShed" ? autoShedUnlocked() : automationUnlocked(game, entry.key);
     ui.row.hidden = !unlocked;
     if (unlocked) any = true;
     ui.box.checked = game.settings[entry.key] !== false;
-    ui.text.textContent = entry.name + " — " + entry.note;
+    ui.text.textContent = entry.name + " — " + entry.note + " " + keepText(game, entry.key);
   });
   el("automationSection").hidden = !any;
   el("ratioRow").hidden = !automationUnlocked(game, "autoRatio");

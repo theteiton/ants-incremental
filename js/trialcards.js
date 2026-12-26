@@ -9,6 +9,7 @@ import {
 import { foodCap, levelsOwned, linesWithMastery, population, populationCap } from "./ants.js";
 import { haltedThreatAt, trialScaleAt } from "./trials.js";
 import { layRate } from "./dig.js";
+import { keeperOf } from "./keepers.js";
 import { nomadCap } from "./matriline.js";
 import { speciesName } from "./species.js";
 import { fmt, fmtTime, setText } from "./panels.js";
@@ -63,7 +64,7 @@ const RULES = {
     const allowed = STERILE_ALLOWANCE[top(L)];
     return (allowed > 0 ? "The colony may hold only " + allowed + " bought adaptation levels on this attempt."
       : "No bought adaptation takes hold at all on this attempt.") +
-      " Nest Memory does not run here, so rooms are yours to build as well. They do not count as levels.";
+      " Nest Memory does not run here, so every adaptation is yours to choose. Rooms do not count as levels.";
   },
   callow: L => "Every egg hatches as a founder, whatever you lay, and founders fade as the queen's reserves run out. " +
     "Each one makes all the others fade " + pct(CALLOW_CROWDING * Math.pow(CALLOW_SCALE, top(L))) +
@@ -135,6 +136,14 @@ const PAYS = {
   nanitic: s => "founders × " + s + " better, and from the first level they never die of old age"
 };
 
+// the automation this trial's first level keeps (keepers.js)
+function keeps(challenge, held) {
+  const k = keeperOf(challenge.id);
+  if (!k) return "";
+  return held > 0 ? " It keeps " + k.name + " running through every reset."
+    : " The first level also keeps " + k.name + " running through every reset, a new matriline and a crossing included.";
+}
+
 export function trialPays(challenge) {
   const m = challenge.mastery;
   const words = PAYS[m.type] ? PAYS[m.type](m.step) : m.desc;
@@ -142,7 +151,7 @@ export function trialPays(challenge) {
   const level = challengeLevel(game, challenge.id);
   const held = bestTrialLevel(game, challenge.id);
   return "Pays " + m.name + ": " + words + (deeper.length ? ", and " + listNames(deeper) + " one level deeper" : "") +
-    ". Kept for good by every species." +
+    ". Kept for good by every species." + keeps(challenge, held) +
     (held > level ? " An earlier line already holds " + held + (held === 1 ? " level" : " levels") +
       " of it, so it pays again from attempt " + (held + 1) + "." : "") +
     " Each level also pays this line × " + CHALLENGE_REWARD_STEP + " food" +
