@@ -35,6 +35,30 @@ play(30, {});
 console.log("  eggs standing " + before + " -> " + game.eggs.length + " after 30s at the cap");
 if (game.eggs.length <= before && A.population(game) <= 7213) bad.push("nothing was laid at the cap");
 
+// --- the Nitrogen Loop starved the brood it was to feed for nothing ------------
+// A larva that costs no protein was never marked as fed, so it grew at the
+// unfed pace: the adaptation slowed the colony it was bought for.
+{
+  const M = await import("../js/matriline.js");
+  const grown = (loop, feed) => {
+    reset(); seed(12); grantAllLineage();
+    game.matriline.species = "camponotus";
+    game.matriline.upgrades = loop ? ["mat_cam_2"] : [];
+    play(8 * 60, { hand: true });
+    game.settings.autoLay = game.settings.autoBuy = false;
+    game.eggs.length = Math.min(game.eggs.length, 5);
+    for (const e of game.eggs) { e.progress = A.EGG_TIME * 0.4; e.paid = 0; e.fed = false; }
+    game.settings.feedBrood = feed;
+    const egg = game.eggs[0], dt = 1 / A.hatchRate(game), left = egg.progress;
+    for (let i = 0; i < 5; i++) { game.protein = feed ? 1e9 : 0; G.tick(dt); }
+    game.settings.feedBrood = true;
+    return egg.progress - left;
+  };
+  const paid = grown(false, true), free = grown(true, false), hungry = grown(false, false);
+  console.log("  a larva grows " + (paid / hungry).toFixed(2) + " times as fast fed, and " + (free / hungry).toFixed(2) + " times with the Nitrogen Loop and no protein");
+  if (!(paid > hungry * 1.02) || Math.abs(free / paid - 1) > 0.02) bad.push("the Nitrogen Loop does not feed the brood");
+}
+
 // --- Blight judged a colony of one --------------------------------------------
 // The loss test read the sick share of a founding colony, where one sick ant in
 // three is a third, and the trial ended thirteen seconds in.

@@ -33,7 +33,7 @@ import { startRegion } from "./worldmap.js";
 // exported so the balance sims can try other values
 export const RIVER = { first: 240, calm: 420, rising: 90, flood: 45, silt: 165,
   hatch: 1.3, bank: 2, brood: 0.25, ants: 0.06, wet: 180, haul: 0.1 };
-export const HILLS = { spaces: 5, layersPerSpace: 1, work: 5, cost: 0.5, mine: 2.5,
+export const HILLS = { spaces: 15, layersPerSpace: 1, work: 5, cost: 0.5, mine: 2.5,
   finds: 2, excavator: 0.2 };
 export const FARM = { every: 1200, warn: 120, ground: 2, spawn: 0.4, column: 1 / 3 };
 

@@ -152,7 +152,7 @@ import { monsterById } from "./bestiary.js";
 import { aphidFood, digMining, digTick, entranceClosed, researchClose as research, setEntrance as entrance,
   buildRoom as build, moveRoom as move, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
   minePlaces, roomOpen, digBarred, digUnlocked, roomCost, places, ROOMS } from "./dig.js";
-import { grown } from "./buildings.js";
+import { grown, needsSpace } from "./buildings.js";
 import { oldNest } from "./oldnest.js";
 import * as forks from "./forks.js";
 import * as plans from "./plans.js";
@@ -1412,19 +1412,20 @@ function autoRaise(kind) {
 function autoRooms(pressing) {
   if (digBarred(game)) return;
   if (population(game) + game.eggs.length >= populationCap(game) * 0.9) autoRaise("gallery");
-  // in the hills every storey uses up rock, so what the rest become is the
-  // player's to say; only a full nest is dealt with for them
-  if (onLand(game, "hills")) return;
+  // in the hills every storey uses up rock, so what the rock becomes is the
+  // player's to say: only a full nest starts a storey by itself, and the levels
+  // of a storey already cut go up like anywhere else
+  const cut = kind => !onLand(game, "hills") || !needsSpace(game.dig[kind] || 0);
   const pressed = pressedHere();
-  if (pressed.brood || game.eggs.length >= broodCapacity(game)) autoRaise("brood");
+  if (cut("brood") && (pressed.brood || game.eggs.length >= broodCapacity(game))) autoRaise("brood");
   // the queen is the limit when her eggs run out with room still free
-  if (pressed.royal || queenBound()) autoRaise("royal");
+  if (cut("royal") && (pressed.royal || queenBound())) autoRaise("royal");
   pressed.brood = pressed.royal = false;
-  if (roomOpen(game, "workings") && diggers(game) > minePlaces(game)) autoRaise("workings");
+  if (cut("workings") && roomOpen(game, "workings") && diggers(game) > minePlaces(game)) autoRaise("workings");
   if (pressing) return;
   const easy = foodPerSecond(game) * EASY;
   // never in parts: that would eat the store the eggs are laid from
-  for (const kind of ROOM_KINDS.slice(4)) if (roomOpen(game, kind) && roomCost(game, kind) < easy && !byInstalments(game, kind)) putUp(kind);
+  for (const kind of ROOM_KINDS.slice(4)) if (roomOpen(game, kind) && cut(kind) && roomCost(game, kind) < easy && !byInstalments(game, kind)) putUp(kind);
   for (const id of HALL_IDS) {
     if (!hallOpen(game, id)) continue;
     if (!hallBuilt(game, id)) { if (hallPrice(game, id) < easy) putUpHall(id); continue; }
@@ -2099,7 +2100,11 @@ function hatchTick(dt, rate) {
     // larva moves at up to double speed, so billing it at the unfed rate let it
     // outrun its own appetite and leave the stage having paid 0.72 of 1.00.
     // Summed over the stage this comes to exactly one egg's worth.
-    if (wasLarva && share < 1 && feedOn && game.protein > 0 && proteinPerEgg > 0) {
+    if (wasLarva && share < 1 && !(proteinPerEgg > 0)) {
+      // the Nitrogen Loop: what costs nothing is always there to eat
+      egg.paid = Math.min(1, share + delta / LARVA_SPAN);
+      egg.fed = true;
+    } else if (wasLarva && share < 1 && feedOn && game.protein > 0) {
       const want = Math.min(1 - share, delta / LARVA_SPAN);
       const cost = Math.min(game.protein, want * proteinPerEgg);
       if (cost > 0) {

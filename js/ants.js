@@ -1182,12 +1182,16 @@ export function eggCurve(game, casteId) {
 //
 // `from`: past this many ants food has to be carried further to every larva, so
 // each egg costs more again. Room used to hold a large nest back; since the
-// galleries have levels it is this. A higher `to` makes 25,000 ants take too
-// long; without any, a line with its trials cleared had 100,000 in 23 minutes.
-export const CROWD = { from: 2000, to: 4500 };
+// galleries have levels it is this. It goes on rising: held at 4,500 ants, as it
+// first was, a finished lineage had six times the live game's ants after four
+// hours, because buildings that pay a percentage multiply one another. Only a
+// colony that keeps its food in its own bodies stops there: past that its eggs
+// would cost more than it can hold, and it would never lay again.
+export const CROWD = { from: 2000, jars: 4500 };
 export function crowdMult(game) {
   const n = population(game);
-  return n > CROWD.from ? Math.min(n, CROWD.to) / CROWD.from : 1;
+  if (n <= CROWD.from) return 1;
+  return (foodCap(game) > 0 ? Math.min(n, CROWD.jars) : n) / CROWD.from;
 }
 function eggBase(game, curve) {
   if (!game) return curve.base;

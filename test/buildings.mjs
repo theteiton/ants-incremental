@@ -44,6 +44,7 @@ for (const step of [0.1, 1]) {
 }
 H.reset(); game.ants.forager = 4000; const dear = A.crowdMult(game); game.ants.forager = 100;
 ok(dear > 1.9 && A.crowdMult(game) === 1, "eggs should cost more only in a large nest");
+game.ants.forager = 40000; ok(A.crowdMult(game) > 19, "and go on costing more in a larger one"); game.ants.forager = 100;
 
 console.log("=== A SAVE FROM BEFORE LEVELS ===");
 const dir = new URL("../dev/saves/", import.meta.url);

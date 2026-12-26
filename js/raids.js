@@ -1,5 +1,5 @@
 import { added, boost } from "./boosts.js";
-import { effectTotal, housedGuards, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
+import { crowdMult, effectTotal, housedGuards, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
   SOLDIER_RANKS, FIGHTER_IDS, rankOf, specialistOf, SPECIALISTS, soldierCount } from "./ants.js";
 import { territoryHuntMult, PATROL_LOSS, PATROL_BREAK_LOSS } from "./territory.js";
 import { digCombatMult, entranceClosed } from "./dig.js";
@@ -634,8 +634,11 @@ function captureBrood(game) {
   // Polyergus has no other way to grow at all -- measured, 21 ants after an
   // hour and a death spiral, because two captures a raid could not build an
   // army fast enough to keep winning them.
+  // What makes the eggs of a large nest dearer (ants.js crowdMult) thins this out
+  // as well: every won column brings brood home, and a share of the whole colony
+  // each time gave her 115,000 ants in two hours where other lines have 35,000.
   const want = Math.max(CAPTURE_FLOOR,
-    Math.floor(population(game) * share * masteryCapture(game) * trophyCapture(game)));
+    Math.floor(population(game) * share * masteryCapture(game) * trophyCapture(game) / crowdMult(game)));
   // The column carries what the nest has room for and no more: without that
   // Eciton walked its own captures past the nomadic cap -- 859 ants in a column
   // built for 500.
