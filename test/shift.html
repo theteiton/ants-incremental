@@ -154,8 +154,10 @@ function clipped(doc, win, res) {
 }
 
 const turn = win => new Promise(r => { win.__step(); win.__raf(() => win.__raf(() => r())); });
+// &look=1: one tab for each view, left standing at full size to be looked at
+const look = q.get("look") === "1";
 const results = [];
-async function runOne(file, view) {
+async function runOne(file, view, onlyTab) {
   const [screen, width] = view.split("-");
   const save = await (await fetch(root + "dev/saves/" + file)).json();
   if (!(save.lastSave > Date.now())) save.lastSave = Date.now() + 1e11;
@@ -166,7 +168,8 @@ async function runOne(file, view) {
   const f = document.createElement("iframe");
   const height = Number(width) > 900 ? 900 : 800;
   f.style.width = width + "px"; f.style.height = height + "px";
-  const k = Math.min(1, innerHeight * 0.58 / height);
+  const k = look ? 1 : Math.min(1, innerHeight * 0.58 / height);
+  if (look) { document.getElementById("stage").style.height = "100vh"; f.style.height = "100vh"; }
   f.style.transform = "scale(" + k + ")"; f.style.marginRight = -(1 - k) * width + "px";
   document.getElementById("stage").append(f);
   const doc = f.contentDocument, win = f.contentWindow;
@@ -175,7 +178,7 @@ async function runOne(file, view) {
   doc.body.setAttribute("aria-hidden", "true");
   for (let i = 0; i < 3; i++) await turn(win);
   const tabs = [...doc.querySelectorAll("nav.tabs button")].map(b => b.id.replace("tabButton-", ""));
-  for (const tab of wantTabs || tabs) {
+  for (const tab of onlyTab || wantTabs || tabs) {
     const name = tab.split(".")[0], only = tab.split(".")[1];
     const b = doc.getElementById("tabButton-" + name);
     if (!b || b.hidden) continue;
@@ -201,7 +204,7 @@ async function runOne(file, view) {
       results.push(res);
     }
   }
-  f.remove();
+  if (!look) f.remove();
 }
 
 function merge(key) {
@@ -232,9 +235,10 @@ function paint() {
   const list = await (await fetch(root + "dev/saves/index.json")).json();
   const files = (q.get("saves") || "05,25,52,60,70,80").split(",").map(s => (list.find(e => e.file.startsWith(s)) || {}).file).filter(Boolean);
   const jobs = [];
-  for (const file of files) for (const view of views) jobs.push([file, view]);
-  const worker = async () => { while (jobs.length) { const [f, v] = jobs.shift(); try { await runOne(f, v); } catch (e) { errors.push(f + " " + v + " " + e.message); } } };
+  for (const file of files) views.forEach((view, i) => jobs.push([file, view, look && wantTabs ? [wantTabs[i]] : null]));
+  const worker = async () => { while (jobs.length) { const [f, v, t] = jobs.shift(); try { await runOne(f, v, t); } catch (e) { errors.push(f + " " + v + " " + e.message); } } };
   await Promise.all(Array.from({ length: Number(q.get("par") || 1) }, worker));
+  if (look) return;
   document.getElementById("stage").remove();
   state.textContent = "FINISHED " + results.length;
   paint();
