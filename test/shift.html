@@ -180,7 +180,7 @@ async function runOne(file, view) {
       state.textContent = "running " + file + " " + view + " " + place + "  done " + results.length;
       const res = { file: file.slice(0, 2), view, place, causes: {}, controls: {}, appear: {}, vanish: {}, clip: {}, moved: 0, movedControls: 0, frames: 0, shaky: 0, height: 0, body: doc.querySelector("main") };
       const cls0 = win.__cls, end = performance.now() + secs * 1000;
-      let last = null;
+      let last = null; await sleep(60);
       while (performance.now() < end) {
         await new Promise(r => win.requestAnimationFrame(() => r()));
         const now = snap(doc, win);
@@ -228,6 +228,7 @@ function paint() {
   for (const file of files) for (const view of views) jobs.push([file, view]);
   const worker = async () => { while (jobs.length) { const [f, v] = jobs.shift(); try { await runOne(f, v); } catch (e) { errors.push(f + " " + v + " " + e.message); } } };
   await Promise.all(Array.from({ length: Number(q.get("par") || 1) }, worker));
+  document.getElementById("stage").remove();
   state.textContent = "FINISHED " + results.length;
   paint();
 })();
