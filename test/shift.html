@@ -7,7 +7,7 @@ body { margin: 0; font: 12px/1.4 monospace; background: #fff; color: #000; }
 iframe { border: 1px solid #999; background: #fff; transform-origin: 0 0; flex: none; }
 pre { white-space: pre-wrap; margin: 4px; }
 </style>
-<div id="stage"></div>
+<div id="stage" aria-hidden="true"></div>
 <pre id="state">starting</pre>
 <pre id="out"></pre>
 <script>
@@ -150,7 +150,7 @@ const results = [];
 async function runOne(file, view) {
   const [screen, width] = view.split("-");
   const save = await (await fetch(root + "dev/saves/" + file)).json();
-  save.lastSave = Date.now();
+  if (!(save.lastSave > Date.now())) save.lastSave = Date.now() + 1e11;
   save.settings = Object.assign({}, save.settings, { screen });
   if (theme) save.settings.theme = theme;
   if (notation) save.settings.notation = notation;
@@ -175,7 +175,7 @@ async function runOne(file, view) {
     if (only) subs = subs.filter(s => s.textContent.toLowerCase().includes(only));
     for (const sub of subs.length ? subs : [null]) {
       if (sub) { sub.click(); await sleep(120); }
-      const place = name + (sub ? "/" + sub.textContent.trim().split(" ")[0].toLowerCase() : "");
+      const place = name + (sub ? "/" + sub.textContent.trim().split(" ")[0].toLowerCase().replace(/\d+$/, "") : "");
       state.textContent = "running " + file + " " + view + " " + place + "  done " + results.length;
       const res = { file: file.slice(0, 2), view, place, causes: {}, controls: {}, appear: {}, vanish: {}, clip: {}, moved: 0, movedControls: 0, frames: 0, shaky: 0, height: 0, body: doc.querySelector("main") };
       const cls0 = win.__cls, end = performance.now() + secs * 1000;
