@@ -164,6 +164,7 @@ async function runOne(file, view) {
   const doc = f.contentDocument, win = f.contentWindow;
   doc.open(); doc.write(html); doc.close();
   for (let i = 0; i < 100 && !doc.getElementById("devPanel"); i++) await sleep(100);
+  doc.body.setAttribute("aria-hidden", "true");
   await sleep(700);
   const tabs = [...doc.querySelectorAll("nav.tabs button")].map(b => b.id.replace("tabButton-", ""));
   for (const tab of wantTabs || tabs) {
@@ -191,7 +192,6 @@ async function runOne(file, view) {
       clipped(doc, win, res);
       delete res.body;
       results.push(res);
-      paint();
     }
   }
   f.remove();
