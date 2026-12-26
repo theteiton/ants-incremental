@@ -153,7 +153,8 @@ function clipped(doc, win, res) {
   }
 }
 
-const turn = win => new Promise(r => { win.__step(); win.__raf(() => win.__raf(() => r())); });
+let spent = 0, turns = 0;
+const turn = win => new Promise(r => { const t = performance.now(); win.__step(); win.document.body.offsetHeight; spent += performance.now() - t; turns++; win.__raf(() => win.__raf(() => r())); });
 // &look=1: one tab for each view, left standing at full size to be looked at
 const look = q.get("look") === "1";
 const results = [];
@@ -218,7 +219,7 @@ function merge(key) {
 const table = (key, n) => merge(key).slice(0, n).map(([k, v]) => v.n + "x max" + v.max + "px in " + v.where.size + " (" + [...v.where][0] + ") " + k).join("\n");
 function paint() {
   const t = results.reduce((o, r) => { o.m += r.moved; o.c += r.movedControls; o.f += r.frames; o.s += r.shaky; o.l += r.cls; o.h += r.height; return o; }, { m: 0, c: 0, f: 0, s: 0, l: 0, h: 0 });
-  let text = "TOTAL views " + results.length + " frames " + t.f + " shaky " + t.s + " moved " + t.m + " controls " + t.c + " heightchanges " + t.h + " cls " + t.l.toFixed(3) + (errors.length ? "\nERRORS " + errors.join(" | ") : "");
+  let text = "TOTAL views " + results.length + " frames " + t.f + " shaky " + t.s + " moved " + t.m + " controls " + t.c + " heightchanges " + t.h + " cls " + t.l.toFixed(3) + " ms a frame " + (spent / turns).toFixed(2) + (errors.length ? "\nERRORS " + errors.join(" | ") : "");
   if (mode !== "causes") {
     const by = {};
     for (const r of results) {
