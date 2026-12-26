@@ -17,7 +17,7 @@ import { boost } from "./boosts.js";
 import { population, maxMarches } from "./ants.js";
 import { heightEdge } from "./terrain.js";
 import { territory, setTerritoryAuto } from "./territory.js";
-import { cellPower, guardOf, canOccupyCell, groundWon, holdPressure, plainPower, marchesOut, marchReady,
+import { cellPower, guardOf, canOccupyCell, holdPressure, plainPower, marchesOut, marchReady,
   sendMarch, travelTime } from "./hunt.js";
 
 export const PUSH_SECONDS = 60;        // how often the colony looks for its next column
@@ -47,17 +47,17 @@ export function couldHold(game, cell) {
 // first, because that costs nothing, the nearest before the furthest, then the
 // weakest creature the army beats. Residents and bosses keep ground shut, so
 // they are fought wherever they stand; anything else only on ground the colony
-// could keep. Once all of it has been held, only what has fallen since.
+// could keep. Once all of it has been held, only what has fallen since. (A save whose Territory
+// opened under an older rule keeps it, and still has this ground to take.)
 export function nextRegion(game) {
   const h = game.hunt;
   const army = combatPower(game) * boost(game, "field");
   if (!h || !h.cells || !(army > 0)) return null;
-  const won = groundWon(game);
   const taken = new Set(marchesOut(game).map(m => m.cell));
   let empty = null, fight = null;
   h.cells.forEach((cell, index) => {
     if (cell.held && !cell.monster || taken.has(index)) return;
-    if (won && !cell.lost) return;
+    if (h.whole && !cell.lost) return;
     if (!cell.monster) {
       if (canOccupyCell(game, cell) && couldHold(game, cell) && (!empty || cell.ring < h.cells[empty.index].ring)) empty = { index, share: 0.05 };
       return;
