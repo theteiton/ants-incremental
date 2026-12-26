@@ -1080,6 +1080,7 @@ ul { list-style: none; margin: 0; padding: 0; }
   line-height: 1.5;
   margin: -6px 0 14px;
   max-width: 60ch;
+  min-height: 3em;
 }
 
 .raid-difficulty { display: flex; flex-direction: column; gap: 5px; margin: 4px 0 14px; }
