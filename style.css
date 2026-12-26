@@ -374,9 +374,9 @@ button.danger { background: var(--danger); color: #fff; }
 .fighter-row span { font-size: 12px; color: var(--dim); white-space: nowrap; text-align: right; }
 .fighter-row i { font-style: normal; font-size: 13px; color: var(--good); white-space: nowrap; text-align: right; }
 .raid-scales b.losing { color: var(--danger); }
-/* two lines, three on a phone: what the usual report of a fight takes */
+/* two lines, four on a phone: what the usual report of a fight takes */
 .raid-report { font-size: 14px; margin: 0; line-height: 1.5; min-height: 3em; }
-@media (max-width: 699px) { .raid-report { min-height: 4.5em; } }
+@media (max-width: 699px) { .raid-report { min-height: 6em; } .raid-hunt { min-height: 3em; } }
 
 .away {
   margin: 12px 20px 0;
