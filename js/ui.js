@@ -287,6 +287,14 @@ function steadyKind(node) {
   return /flex/.test(row.display) && row.flexDirection === "row" && style.flexGrow === "0" ? 2 : 1;
 }
 
+// for what comes and goes all the time: once shown, its place is kept until the
+// tab is left
+function keepPlace(node, on) {
+  if (on) setHidden(node, false);
+  const seen = on ? "" : "hidden";
+  if (node.style.visibility !== seen) node.style.visibility = seen;
+}
+
 function resetSteady(within) {
   for (const { node } of steady.list) {
     if (within && !within.contains(node)) continue;
@@ -365,7 +373,12 @@ function holdSteady() {
 function selectTab(name) {
   // a tab opens at its top: the page kept the last one's scroll, and a shorter
   // tab opened as an empty column
-  if (name !== activeTab) { scrollToTab(); resetSteady(el("tab-" + activeTab)); }
+  if (name !== activeTab) {
+    scrollToTab();
+    resetSteady(el("tab-" + activeTab));
+    setHidden(el("huntMarch"), true);
+    setHidden(el("huntRecall"), true);
+  }
   activeTab = name;
   momentsSeen(name);
   // the compact style shows the queen and the brood first only on the Ants tab
@@ -1564,8 +1577,8 @@ function renderHunt() {
   // the gate, which is the number the decision actually turns on.
   const out = marchesOut(game);
   const max = maxMarches(game);
-  setHidden(el("huntMarch"), out.length === 0);
-  setHidden(el("huntRecall"), !out.some(m => m.home <= 0));
+  keepPlace(el("huntMarch"), out.length > 0);
+  keepPlace(el("huntRecall"), out.some(m => m.home <= 0));
   if (out.length) {
     const lines = out.map(m => {
       const target = cellAt(game, m.cell);
