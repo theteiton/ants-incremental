@@ -15,6 +15,48 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.5.0.0 — 26 December 2026 (preview, not released)
+
+**Seven branches in one game: humid rooms, trials, ant kinds, the combat map,
+resets by tier, idle plans and winter.** What each does is in CLAUDE.md; this is
+what the merge itself measured and changed.
+
+**Late growth was six times the live game's.** A finished lineage had 220,000
+ants after four hours against 37,000. No single feature did it: buildings that
+pay a percentage (gardens, galleries in dry spots, ground, scent) multiply one
+another, and each doubling of food buys another level of all of them. Taking one
+away changed little (buildings at full price -35% after two hours, Big Foragers
+at x3 instead of x15 -10%). What did work was the price of eggs in a large nest,
+which used to stop rising at 4,500 ants.
+
+| full lineage, no marching, 2 seeds | 1 h | 2 h | 4 h |
+|---|---|---|---|
+| live | 16K | 26K | 37K |
+| merged, price held at 4,500 ants | 25K | 68K | 220K |
+| merged, no upper end | 16K | 27K | 45K |
+
+With five trials cleared 191K after 3 h against 155K; before, 2.3M.
+
+**The hills were unplayable** (12K ants after 3 h against 48K elsewhere): levels
+take a space for every storey and there were five. 15 now, and Builders'
+Instinct raises what needs no new space: 41K.
+
+**Winter on farmland** no longer stands out. It kept its winter ground and other
+lands did not; now every colony keeps what it could hold in spring. Winter costs
+or gives no land more than about 7%.
+
+**The Nitrogen Loop starved the brood it was meant to feed**: a larva that costs
+no protein was never marked as fed. Wrong in the live game as well.
+
+**The Slave-Maker** takes a share of the whole colony home from every won fight,
+and the map gives four times as many fights: 115,000 ants in two hours against
+35,000 in other lines. Captures shrink with the size of the nest now, 49,000.
+
+Known and not fixed: a first colony shrinks by about a third in a night away,
+because it lays nothing by itself yet and its ground costs it its soldiers.
+
+---
+
 ## 0.4.0.2 — 3 September 2026
 
 **The trials ask more, and a veteran no longer walks through them.**

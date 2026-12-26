@@ -64,6 +64,8 @@ arithmetic on the palette rather than a matter of taste.
 | `assistant` / `assistant-steps` | the assistant offering something irreversible |
 | `events` | an entrance event that cannot be answered, lies, expires, or outlasts itself |
 | `winter` | a winter that is not quiet, kills somebody, pays wrongly or breaks a save |
+| `plans` | a plan that does what was not written, or a study that is not paid or not kept |
+| `reset-tiers` | a lower reset touching what stands above it |
 | `render-writes` | a render writing DOM that has not changed |
 | `contrast` | a control unreadable in any of the three themes |
 | `pacing` *(slow)* | **how long the game takes, against the canon table** |

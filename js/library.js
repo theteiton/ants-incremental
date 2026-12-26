@@ -269,7 +269,7 @@ export const LIBRARY = [
     known: () => true,
     short: "Each caste has its own rising price curve, counted from how many of that caste already exist.",
     done: game => game.stats.eggsHatched >= 50,
-    full: "One caste's count never moves another's price. The count includes eggs already in the brood as well as hatched ants, so laying a batch at once costs exactly what laying them one at a time would — before that rule, buying a hundred at once was half price." },
+    full: "Up to 2,000 ants one caste's count never moves another's price. In a larger nest food has to be carried further to every larva, so all eggs cost more, in step with the whole colony: twice as much at 4,000 ants, ten times at 20,000. A colony that keeps its food in its own bodies stops at 4,500. The count includes eggs already in the brood as well as hatched ants, so laying a batch at once costs exactly what laying them one at a time would — before that rule, buying a hundred at once was half price." },
 
   { id: "rally", group: "colony", term: "Rallying",
     known: () => true,
@@ -362,7 +362,7 @@ export const LIBRARY = [
     known: game => habitatOf(game) === "hills",
     short: "The nest is cut into rock. A building needs a space for every three levels, and only a deeper shaft opens more.",
     done: game => habitatOf(game) === "hills" && spacesFree(game) < 1 && (game.dig.depth || 0) > 0,
-    full: "There are " + HILLS.spaces + " spaces at the start and one more for every 10 cm. Digging takes " + HILLS.work + " times the work, so diggers decide how large this nest can be, and working faces, which hold the diggers, use up spaces of their own. Builders' Instinct only raises the gallery here, when the nest is full; what every other space becomes is yours to choose. Diggers mine " + HILLS.mine + " times as much, buildings cost half, and relics and empty chambers turn up twice as often. Excavators cut a little too." },
+    full: "There are " + HILLS.spaces + " spaces at the start and one more for every 10 cm. Digging takes " + HILLS.work + " times the work, so diggers decide how large this nest can be, and working faces, which hold the diggers, use up spaces of their own. Builders' Instinct starts a new space only for the gallery, when the nest is full; what every other space becomes is yours to choose. The levels that need no new space it raises like anywhere else. Diggers mine " + HILLS.mine + " times as much, buildings cost half, and relics and empty chambers turn up twice as often. Excavators cut a little too." },
 
   { id: "farmland", group: "prestige", term: "Farmland",
     known: game => habitatOf(game) === "farmland",
@@ -616,6 +616,30 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.5.0.0", name: "Winter",
+    changes: [
+      "The year turns once a colony has soldiers. Six minutes of autumn fill a winter store by themselves, and you can have half of all other food put by too. Then come ten minutes of winter, five the first time.",
+      "In winter nothing roams and nothing attacks. March on sleeping creatures and walk onto empty ground, which pays food at the thaw. The colony stays on what it could hold in spring and walks home from the rest.",
+      "Or close the entrance: everyone mines and digs, and the store lasts twice as long.",
+      "A colony whose store runs out sleeps until the thaw. No ant dies of it, however long you were away.",
+      "Winter differs by land: a frozen river that rises after the thaw, a longer one with split rock in the hills, and fields no plough crosses.",
+      "The hills start with 15 spaces in the rock, and levels that need no new space go up by themselves.",
+      "Eggs keep getting dearer in a nest of over 2,000 ants. That used to stop at 4,500, and a finished line outgrew everything.",
+      "The Carpenter ant's Nitrogen Loop feeds the brood at last. It left every larva hungry."
+    ] },
+  { version: "0.4.9.0", name: "Orders for the night",
+    changes: [
+      "A Plans tab, from 1 m of shaft. Write down which buildings to raise, what to study, which way to take at the next forks and what to do with the places below. The colony follows it whether you watch or not, and pays from a store of its own.",
+      "Twelve studies, one at a time. They take food at the start and then time, which passes while you are away. A new matriline and the crossing start them again.",
+      "Door ants close the entrance when a fight at the nest or right next to it is lost, and open it again on your terms.",
+      "Time away now counts as much as an open page nobody touches. It used to bring about half."
+    ] },
+  { version: "0.4.8.0", name: "Resets by tier",
+    changes: [
+      "Resets go by tier. A flight or a trial ends only the colony you are playing. A matriline also ends Royal Jelly and the lineage. The crossing ends the whole supercolony and pays kin scent.",
+      "When the lineage is complete, Royal Jelly buys levels at the royal table.",
+      "Builders' Instinct builds and raises rooms. One level of the right trial keeps an automation through every reset."
+    ] },
   { version: "0.4.7.0", name: "A metre each way",
     changes: [
       "The army now takes all the ground round the nest, thirty regions a metre each way, before anything further out. Once every region is held at the same moment the Territory opens, and it stays open.",

@@ -84,6 +84,7 @@ import { renderInstincts } from "./achievements.js";
 import { rootFood, rootWorkers } from "./forks.js";
 import { queenBroodMult } from "./alates.js";
 import { tableMult } from "./royaltable.js";
+import { STUDIES, studied, studyAwayHours, studyCombat, studyGarden, studyHatch } from "./research.js";
 import { roomBroodCap, aphidFood, roomPopCap, diggers, digMining, digFoodMult, entranceClosed, surfaceMult } from "./dig.js";
 import { colonySleeps, isWinter, storeRate } from "./winter.js";
 import { eventFoodMult } from "./events.js";
@@ -300,7 +301,7 @@ function overallFoodFormula(game) {
       row("achievements", "×" + f(achievementFoodBonus(game)), [
         row("level " + game.achievementLevel, "×" + f(ACHIEVEMENT_FOOD_RATE) + " each")
       ]),
-    boost(game, "food") > 1 && row("mutants", "×" + f(boost(game, "food"))),
+    boost(game, "food") > 1 && row("mutants and buildings", "×" + f(boost(game, "food"))),
     trials > 1 && row("trials", "×" + f(trials), [
       challengeReward(game) > 1 && row("levels cleared", "×" + f(challengeReward(game))),
       masteryFood(game) > 1 && row("Deep Cisterns", "×" + f(masteryFood(game)))
@@ -389,6 +390,18 @@ function monsterFormula(game) {
   ]);
 }
 
+// what the line has learned (research.js); quiet inside a trial
+function studiesFormula(game) {
+  const rows = [
+    studyHatch(game) > 1 && row("warm brood: eggs develop", "×" + f(studyHatch(game))),
+    studyCombat(game) > 1 && row("drill: fighting strength", "×" + f(studyCombat(game))),
+    studyGarden(game) > 0 && row("clean gardens: food for each garden level", "+" + f(studyGarden(game) * 100) + "%"),
+    studyAwayHours(game) > 0 && row("long shifts: time away", "+" + f(studyAwayHours(game)) + "h")
+  ].filter(Boolean);
+  const known = STUDIES.reduce((n, s) => n + studied(game, s.id), 0);
+  return known > 0 ? formula(fmt(known) + " learned", rows.length ? rows : [row("orders and doors only", "×1")]) : null;
+}
+
 // every layer at once, for the Formulas panel in Settings
 export function formulaSummary(game) {
   const rows = [
@@ -409,6 +422,8 @@ export function formulaSummary(game) {
   rows.push({ name: "Population cap", shape: capFormula(game) });
   rows.push({ name: "Brood slots", shape: broodFormula(game) });
   if (game.ants.soldier > 0) rows.push({ name: "Soldier strength", shape: soldierFormula(game) });
+  const studies = studiesFormula(game);
+  if (studies) rows.push({ name: "Studies", shape: studies });
   if (raidsUnlocked(game)) rows.push({ name: "Next attacker", shape: monsterFormula(game) });
   if (game.ants.soldier > 0) rows.push({ name: "Hunting", shape: proteinFormula(game) });
   return rows;
