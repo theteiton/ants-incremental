@@ -303,5 +303,21 @@ console.log("=== JELLY SELLS THE BUILDING, TRIALS KEEP THE AUTOMATIONS ===");
   note(game.prestige.upgrades.join() === "prestige_9", "a new save is given the building");
 }
 
+console.log("=== A PRESS IN ONE NEST IS NEVER THE ANSWER IN ANOTHER ===");
+{
+  const TC = await import("../js/trialcards.js");
+  const now = Date.now; let clock = 1e9; Date.now = () => clock;
+  const button = { dataset: {} };
+  game.seat = { no: 1 };
+  note(!TC.trialConfirmed(button, () => {}) && TC.trialAsking(button), "the first press does not ask");
+  clock += 1000; game.seat = { no: 2 };
+  note(!TC.trialAsking(button) && !TC.trialConfirmed(button, () => {}), "a question asked in one nest is answered in another");
+  clock += 100;
+  note(!TC.trialConfirmed(button, () => {}), "a double click confirms");
+  clock += 900;
+  note(TC.trialConfirmed(button, () => {}), "the second press does not confirm");
+  Date.now = now;
+}
+
 console.log("\n--- " + (bad.length ? bad.join("\n") : "a lower reset never touches a higher tier") + " ---");
 process.exit(bad.length ? 1 : 0);

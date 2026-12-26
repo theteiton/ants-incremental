@@ -9,7 +9,7 @@
 import { bestTrialLevel, challengeById } from "./challenges.js";
 
 export const KEEPERS = [
-  { key: "autoShed", id: "autoShed", name: "Shedding and stripping her wings", trial: "callow" },
+  { key: "autoShed", id: "autoShed", name: "shedding and stripping her wings", trial: "callow" },
   { key: "autoBuy", id: "prestige_9", name: "Nest Memory", trial: "sterile" },
   { key: "autoBuild", id: "prestige_14", name: "Builders' Instinct", trial: "sealed" },
   { key: "autoLay", id: "prestige_10", name: "Brood Instinct", trial: "barren" },

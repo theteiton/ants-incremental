@@ -2338,7 +2338,7 @@ function buildPrestige(onChange) {
     el("flightModalDetail").textContent =
       "Disperse your colony of " + fmt(population(game)) + " ants to take flight into the summer air. " +
       "You will earn +" + fmt(earned) + " Royal Jelly to enhance your future colonies." + flightNestsText() + " " +
-      "All achievements, peak records, and royal lineage adaptations remain forever.";
+      "Achievements and peak records stay for good. The Royal Lineage stays until a new matriline.";
     offerLands();
     el("flightModal").hidden = false;
   };
@@ -2909,14 +2909,9 @@ function buildMatriline() {
 
   el("btnMatriline").addEventListener("click", () => {
     const button = el("btnMatriline");
-    // armed on the button itself, the same two-step the erase button uses:
-    // confirm() returns false inside a blocked embed and reads as a dead button
-    if (button.dataset.armed !== "yes") {
-      button.dataset.armed = "yes";
-      render();
-      return;
-    }
-    button.dataset.armed = "";
+    // asked on the button itself, as a trial does: confirm() returns false
+    // inside a blocked embed and reads as a dead button
+    if (!trialConfirmed(button, render)) { render(); return; }
     doMatrilineReset(matPick);
     matPick = null;
     render();
@@ -2959,8 +2954,9 @@ function renderMatriline() {
   const earned = haplotypeEarned(game, last);
   el("matYield").textContent = ready
     ? "Beginning one now would pay " + fmt(earned) + " Haplotype — " +
-      (matrilineFlights(game) + last) + " flights and " + matrilineTrialLevels(game) +
-      " trial levels behind this line. " + matrilineEnds()
+      fmt(matrilineFlights(game) + last) + (matrilineFlights(game) + last === 1 ? " flight and " : " flights and ") +
+      fmt(matrilineTrialLevels(game)) + (matrilineTrialLevels(game) === 1 ? " trial level" : " trial levels") +
+      " behind this line. " + matrilineEnds()
     : "";
   el("matGate").textContent = ready
     ? "Ready. Choose what the line becomes."
@@ -2976,7 +2972,7 @@ function renderMatriline() {
   button.disabled = ready && !matPick;
   setText(button, !matPick
     ? "Choose a species first"
-    : button.dataset.armed === "yes"
+    : trialAsking(button)
     ? "Really begin as " + speciesName(matPick) + "? This clears the lineage."
     : "Begin a matriline as " + speciesName(matPick));
 

@@ -9,6 +9,7 @@ import { automationUnlocked, PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./p
 import { nestCount, nests, SUPER_SPECIES_NEEDED } from "./supercolony.js";
 import { AREAS, kinGround } from "./hunt.js";
 import { nestName, worth } from "./superpanel.js";
+import { trialAsking, trialConfirmed } from "./trialcards.js";
 import { TABLE, TABLE_LINES, tableCost, tableLevel, tableLevels, tableMultAt, tableOpen } from "./royaltable.js";
 import { KIN, KIN_LINES, crossingReady, homeShareAt, kinCost, kinLevel, kinMaxed, scentEarned, scentReport,
   sisterHomes, speciesShare } from "./kin.js";
@@ -59,7 +60,11 @@ export function renderEndNotes() {
 
 export function matrilineEnds() {
   const note = endNote("A new matriline", ", one more toward the Haplotype");
-  return note && standing() ? note.slice(0, -1) + ", and they become the new species too." : note;
+  if (!note || !standing()) return note;
+  const trying = trialElsewhere();
+  return note.slice(0, -1) + ", and they become the new species too." +
+    (trying ? " The trial in " + (nestName(trying) === "First nest" ? "the first nest" : nestName(trying).toLowerCase()) +
+      " ends unpaid." : "");
 }
 
 // --------------------------------------------------------------------- cards
@@ -166,8 +171,6 @@ function sharedNow() {
 
 // ------------------------------------------------------------- the crossing
 
-let armed = false;
-
 function crossingYield() {
   const list = scentReport(game);
   if (!list.length) return "";
@@ -192,8 +195,7 @@ function buildCrossing() {
   const button = el("btnCrossing");
   button.onclick = () => {
     // pressed twice, the same as a new matriline
-    if (!armed) armed = true;
-    else { armed = false; doCrossing(); }
+    if (trialConfirmed(button, redraw)) doCrossing();
     redraw();
   };
 }
@@ -201,12 +203,11 @@ function buildCrossing() {
 function renderCrossing() {
   const ready = crossingReady(game);
   const pays = crossingYield();
-  if (!ready) armed = false;
   hide(el("crossYield"), !pays);
   setText(el("crossYield"), pays);
   setText(el("crossGate"), crossingGate());
   el("btnCrossing").disabled = !ready;
-  setText(el("btnCrossing"), armed ? "Really cross? Every nest and both layers below end." : "Cross the sea");
+  setText(el("btnCrossing"), ready && trialAsking(el("btnCrossing")) ? "Really cross? Every nest and both layers below end." : "Cross the sea");
 }
 
 function comingText() {

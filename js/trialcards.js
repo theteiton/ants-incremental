@@ -238,13 +238,17 @@ export function trialButtonText(mine, met, asking) {
   return asking ? "Leave " + standing() + " behind and begin?" : "Enter";
 }
 
+// the nest a question was asked in: walking over to a sister takes it back
+const askedHere = button => button.dataset.askedIn === String((game.seat && game.seat.no) || 1);
+
 // true when this press is the answer to the question on the button
 export function trialConfirmed(button, redraw) {
-  const asked = Number(button.dataset.asked) || 0;
+  const asked = askedHere(button) && Number(button.dataset.asked) || 0;
   const now = Date.now();
   if (asked && now - asked < ASK_AFTER) return false;
   if (asked && now - asked < ASK_FOR) { button.dataset.asked = ""; return true; }
   button.dataset.asked = String(now);
+  button.dataset.askedIn = String((game.seat && game.seat.no) || 1);
   setTimeout(() => {
     if (Number(button.dataset.asked) === now) { button.dataset.asked = ""; redraw(); }
   }, ASK_FOR);
@@ -252,7 +256,7 @@ export function trialConfirmed(button, redraw) {
 }
 
 export function trialAsking(button) {
-  return !!button.dataset.asked;
+  return !!button.dataset.asked && askedHere(button);
 }
 
 // which cards the list shows: a species' own trial is hers alone
