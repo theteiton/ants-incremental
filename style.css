@@ -1456,21 +1456,27 @@ body.map-open { overflow: hidden; }
      and not by its number: sized by their text, a longer food figure moved
      every readout after it. Below 1360px eleven readouts cannot fit one row,
      so they wrap as before. */
-  :root[data-screen="desk"] .readouts { flex: 1; flex-wrap: nowrap; min-width: 0; gap: 0 10px; }
+  :root[data-screen="desk"] .readouts { flex: 1; flex-wrap: nowrap; min-width: 0; gap: 0 8px; }
   :root[data-screen="desk"] .readout-group { display: contents; }
-  :root[data-screen="desk"] .readout { flex: 1 1 72px; min-width: 0; }
-  :root[data-screen="desk"] #readoutRate, :root[data-screen="desk"] #readoutProteinRate,
-  :root[data-screen="desk"] #readoutPopulation { flex: 1 1 100px; }
-  :root[data-screen="desk"] #readoutRaidIn { flex: 1 1 118px; }
+  :root[data-screen="desk"] .readout { flex: 1 1 74px; min-width: 0; }
+  :root[data-screen="desk"] #readoutProtein, :root[data-screen="desk"] #readoutFighters { flex-basis: 64px; }
+  :root[data-screen="desk"] #readoutMatriline { flex-basis: 88px; }
+  :root[data-screen="desk"] #readoutThreat { flex-basis: 90px; }
+  :root[data-screen="desk"] #readoutRate, :root[data-screen="desk"] #readoutEggs { flex-basis: 102px; }
+  :root[data-screen="desk"] #readoutPopulation, :root[data-screen="desk"] #readoutRaidIn { flex-basis: 114px; }
+  :root[data-screen="desk"] #readoutProteinRate { flex-basis: 122px; }
   :root[data-screen="desk"] .readout-group + .readout-group > .readout:not([hidden]):not(:not([hidden]) ~ .readout) {
-    border-left: 1px solid var(--line); padding-left: 10px;
+    border-left: 1px solid var(--line); padding-left: 8px;
   }
   :root[data-screen="desk"] .readout b,
   :root[data-screen="desk"] #readoutPopulation b,
   :root[data-screen="desk"] #readoutRaidIn b,
   :root[data-screen="desk"] #readoutColonyAge b,
   :root[data-screen="desk"] #readoutMatriline b { font-size: 16px; min-width: 0; white-space: nowrap; }
-  :root[data-screen="desk"] .readout i { font-size: 10px; white-space: nowrap; }
+  :root[data-screen="desk"] .readout i { font-size: 10px; letter-spacing: 0.4px; white-space: nowrap; }
+  /* "1.08e+4 / 1.10e+4" is half as long again */
+  :root[data-screen="desk"][data-notation="scientific"] .readouts .readout b { font-size: 14px; }
+  :root[data-screen="desk"][data-notation="scientific"] #readoutPopulation { flex-basis: 144px; }
 }
 
 /* Compact: one column, a small header, the menu along the bottom where a

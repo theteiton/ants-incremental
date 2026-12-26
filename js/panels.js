@@ -469,6 +469,7 @@ export function buildSettings(handlers) {
   };
   el("setNotation").onchange = event => {
     setSetting("notation", event.target.value);
+    handlers.applyLayout();
     handlers.refresh();
   };
   // The panel following the scroll is what makes hover-to-inspect work without

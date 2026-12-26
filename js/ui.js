@@ -457,6 +457,7 @@ function applyLayout() {
   document.documentElement.setAttribute("data-inspector",
     game.settings.stickyInspector === false ? "static" : "sticky");
   document.documentElement.setAttribute("data-screen", screenStyle());
+  document.documentElement.setAttribute("data-notation", game.settings.notation || "suffix");
   resetSteady();
 }
 
