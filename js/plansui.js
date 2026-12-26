@@ -8,7 +8,7 @@ import { onLand } from "./landing.js";
 import { ROOMS, ROOM_KINDS, digBarred, entranceClosed, roomOpen } from "./dig.js";
 import { WAYS, currentFork } from "./forks.js";
 import { STUDIES, STUDY_GROUPS, currentStudy, studied, studyById, studyCost, studyFull, studySeconds } from "./research.js";
-import { SHARES, openFood, planRoom, planSteps, planTarget, planWays, plannedSide, stepBlocked, stepCost, stepDone, studyLocked, wouldHold } from "./plans.js";
+import { SHARES, openFood, planRoom, planSteps, planTarget, planWays, plannedSide, stepBlocked, stepCost, stepDone, stepGoal, studyLocked, wouldHold } from "./plans.js";
 import { addPlanStep, addPlanWay, beginStudy, changePlanStep, dropPlanWay, game, raisePlanStep, restartPlanWays, setPlan } from "./game.js";
 
 const node = id => document.getElementById(id);
@@ -140,11 +140,11 @@ let stepRows = [];
 function stepText(step, i, target, room) {
   const p = game.plan;
   const have = step.k === "room" ? (game.dig && game.dig[step.r]) || 0 : studied(game, step.id);
-  const name = step.k === "room" ? ROOMS[step.r].name + ": " + fmt(have) + " of " + fmt(step.to)
+  const name = step.k === "room" ? ROOMS[step.r].name + ": level " + fmt(have) + " of " + fmt(step.to)
     : studyById(step.id).name + (studyById(step.id).minutes.length > 1 ? " " + step.to : "") + ", a study";
   let state;
   if (i >= room.steps) state = "past what the plan can hold";
-  else if (step === target) state = (stepDone(game, step) ? "going round, " : "") + "saving " + fmt(p.saved) + " of " + fmt(stepCost(game, step)) + " food" + waitText(step);
+  else if (step === target) state = (stepDone(game, step) ? "going round, " : "") + "saving " + fmt(p.saved) + " of " + fmt(stepCost(game, step)) + " food" + (stepGoal(game, step) < stepCost(game, step) ? ", paid in parts" : "") + waitText(step);
   else if (stepDone(game, step)) state = "done";
   else state = (p.on && stepBlocked(game, step)) || "waits its turn";
   return (i + 1) + ". " + name + " · " + state;
@@ -191,8 +191,8 @@ function renderSteps(room) {
     off(roomButtons[kind], full);
   }
   put(node("planCount"), steps.length + " of " + room.steps + " lines" +
-    (steps.length ? "." : ". Add a room here, or a study from the list below.") +
-    (studied(game, "rounds") ? " When every room on it stands, the cheapest is built again." : ""));
+    (steps.length ? "." : ". Add a building here, or a study from the list below.") +
+    (studied(game, "rounds") ? " When every building on it is done, the cheapest is raised again." : ""));
 }
 
 let wayKey = "";

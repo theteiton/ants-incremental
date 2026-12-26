@@ -14,8 +14,11 @@ import {
   speciesFinished, passiveOf, activeValue, activeIs
 } from "./species.js";
 import { PRESTIGE_UPGRADES } from "./prestige.js";
+import { tableHaplotype } from "./royaltable.js";
+import { kinPay, kinWays } from "./kin.js";
+import { keptIds } from "./keepers.js";
 import { CHALLENGES, speciesTrialLevel, dulosisTrial, dulosisCapture,
-  speciesTrialScale, masteryGarden, masteryQueens, masterySymbiont,
+  speciesTrialScale, singleQueen, unfedLarvaSpeed, masteryGarden, masteryQueens, masterySymbiont,
   masteryColumn, masteryCrop, masterySabre } from "./challenges.js";
 
 // what the whole Royal Lineage costs, which is the cap on what Retained
@@ -98,11 +101,13 @@ export function matrilineTrialLevels(game) {
   return (game.matriline && game.matriline.trialLevels) || 0;
 }
 
-export function haplotypeEarned(game) {
+// `more` is the flight that ends the line and has not been counted yet; what the
+// royal table held is paid for here too, because the new line starts without it
+export function haplotypeEarned(game, more) {
   if (!matrilineReady(game) && matrilineCount(game) === 0) return 0;
-  const flights = Math.max(1, matrilineFlights(game));
+  const flights = Math.max(1, matrilineFlights(game) + (more || 0));
   const raw = HAPLO_SCALE * Math.pow(flights, HAPLO_EXPONENT) *
-    (1 + matrilineTrialLevels(game) / 8);
+    (1 + matrilineTrialLevels(game) / 8) * tableHaplotype(game) * kinPay(game);
   return Math.max(1, Math.round(raw * 10) / 10);
 }
 
@@ -119,8 +124,8 @@ export const MATRILINE_UPGRADES = [
     desc: "She sheds and strips her wings without being asked, in every colony the line founds.",
     effect: { type: "inherit", prestige: "autoShed" } },
   { id: "mat_buy", name: "Inherited Memory", cost: 4, group: "inheritance",
-    desc: "Nest Memory survives the matriline. The colony buys what it can reach and afford.",
-    effect: { type: "inherit", prestige: "prestige_9" } },
+    desc: "Nest Memory and Builders' Instinct survive the matriline. The colony buys and builds what it can afford.",
+    effect: { type: "inherit", prestige: "prestige_9", also: "prestige_14" } },
   { id: "mat_lay", name: "Inherited Brood", cost: 5, group: "inheritance",
     desc: "Brood Instinct survives the matriline. The chambers stay full without being told.",
     effect: { type: "inherit", prestige: "prestige_10" } },
@@ -174,13 +179,13 @@ export const MATRILINE_UPGRADES = [
     effect: { type: "active", key: "broodAddNode", add: 4 } },
 
   { id: "mat_cam_1", name: "Deeper Galleries", cost: 4, group: "species", species: "camponotus",
-    desc: "Chambers cut further into the heartwood. Each excavator holds more still.",
+    desc: "Chambers cut further into the heartwood. The galleries hold more still.",
     effect: { type: "active", key: "excavatorCapMultAdd", add: 0.5, also: { key: "eggCostMult", mult: 0.8 } } },
   { id: "mat_cam_2", name: "Nitrogen Loop", cost: 9, group: "species", species: "camponotus",
     desc: "The endosymbiont closes the loop. Feeding the brood costs no protein at all.",
     effect: { type: "active", key: "proteinCostMultScale", mult: 0 } },
   { id: "mat_cam_3", name: "Heartwood", cost: 15, group: "species", species: "camponotus",
-    desc: "Chambers cut into the dead heart of the trunk. Each excavator holds more again.",
+    desc: "Chambers cut into the dead heart of the trunk. The galleries hold more again.",
     effect: { type: "active", key: "excavatorCapMultAdd", add: 0.5, also: { key: "eggCostMult", mult: 0.8 } } },
   { id: "mat_cam_4", name: "Sclerotised", cost: 22, group: "species", species: "camponotus",
     desc: "A cuticle that does not give. The founding generation fades three times more slowly still.",
@@ -296,10 +301,13 @@ function activeAdd(game, key) {
 }
 
 export function inheritedPrestige(game) {
-  const keep = [];
+  // what the scent remembers comes first (kin.js), then what the trials keep
+  // (keepers.js) and what the tree carries
+  const keep = PRESTIGE_UPGRADES.slice(0, kinWays(game)).map(u => u.id);
+  for (const id of keptIds(game)) if (keep.indexOf(id) < 0) keep.push(id);
   for (const u of MATRILINE_UPGRADES) {
     if (u.effect.type !== "inherit" || !matrilineUpgradeOwned(game, u.id)) continue;
-    keep.push(u.effect.prestige);
+    for (const id of [u.effect.prestige, u.effect.also]) if (id && keep.indexOf(id) < 0) keep.push(id);
   }
   return keep;
 }
@@ -372,8 +380,7 @@ export function speciesCapMult(game) {
   if (base === 1) return 1;
   // the trial takes the polygyne BONUS, not the whole cap, or a single-queen
   // colony would hold less than an ordinary one
-  const bonus = (base - 1) * speciesTrialScale(game, "solenopsis") * masteryQueens(game);
-  return 1 + bonus;
+  return singleQueen(game) ? 1 : 1 + (base - 1) * masteryQueens(game);
 }
 
 export function speciesBroodAdd(game) {
@@ -401,7 +408,10 @@ export function speciesProteinCostMult(game) {
   // Aposymbiotic runs the other way: a smaller scale means a DEARER egg, so the
   // debuff divides where every other one multiplies.
   const trial = speciesTrialScale(game, "camponotus") / masterySymbiont(game);
-  return (1 / trial) * activeValue(game, "proteinCostMult", 1) * activeMult(game, "proteinCostMultScale");
+  // ...and a branch that made feeding free does not make it free in her trial
+  const branch = activeMult(game, "proteinCostMultScale");
+  return (1 / trial) * activeValue(game, "proteinCostMult", 1) *
+    (branch > 0 || unfedLarvaSpeed(game) >= 1 ? branch : 1);
 }
 
 export function speciesExcavatorCapMult(game) {

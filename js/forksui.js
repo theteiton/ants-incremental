@@ -186,11 +186,11 @@ const FACE = "#d8a24a";
 const EYES = "#ffd36b";
 const TERMITE = "#f0dcb8";
 
-// how tall the picture is for its width: it grows with the ways it has to show
-export function nestHeight(game) {
-  if (!deepShown(game)) return 0.75;
+// how much the ways add to the picture's height, as a share of its width
+export function deepHeight(game) {
+  if (!deepShown(game)) return 0;
   const legs = Math.min(SHOWN, deepPlaces(game).length + (currentLeg(game) ? 1 : 0));
-  return 0.75 + LEG_HEIGHT * (legs + 0.7);
+  return LEG_HEIGHT * (legs + 0.7);
 }
 
 function deepLayout(game, L, w, h) {
@@ -198,7 +198,7 @@ function deepLayout(game, L, w, h) {
   const leg = currentLeg(game);
   const legs = places.concat(leg ? [Object.assign({}, leg, { kind: null, part: leg.done / FORKS.layers })] : []);
   const shown = legs.slice(-SHOWN);
-  const top = L.bottom + (legs.length > SHOWN ? h * 0.05 : 0);
+  const top = L.bottom + (legs.length > SHOWN ? w * 0.06 : 0);
   const steps = [];
   let at = 0;
   let far = 1;

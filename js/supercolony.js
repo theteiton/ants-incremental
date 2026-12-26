@@ -5,8 +5,10 @@
 // multipliers, own the tree outright, move on. This one breaks all four of
 // those on purpose.
 //
-//   no reset      nothing is wiped; the line ADDS nests and they all keep running
-//   no currency   what accumulates is nests, and what is spent is attention
+//   it adds       a nest is ADDED to the line and they all keep running; no reset
+//                 of a layer below ends one that is not being played
+//   its own end   only the crossing ends the nests, with both layers below, and
+//                 pays in kin scent (kin.js)
 //   no tree       a daughter inherits three of her raiser's traits and no more
 //   no completion the set can never be filled, because taking one leaves another
 //
@@ -107,6 +109,10 @@ function peak(g) {
     ((g.run && g.run.peakPopulation) || 0) - ((g.seat && g.seat.sent) || 0));
 }
 
+export function raisedHere(g) {
+  return peak(g);
+}
+
 function heldNow(g) {
   let n = 0;
   if (g.hunt && g.hunt.cells) for (const c of g.hunt.cells) if (c.held && !c.monster) n++;
@@ -140,6 +146,16 @@ export function settleSeat(g) {
   for (const key of COUNTED) seat.own[key] = deed(g, key);
   seat.since = lineTotals(g);
   seat.held = heldPeak(g);
+}
+
+// The colony in this nest ends and another is founded in it. The nest is the
+// supercolony's, so what she has raised, held and done stays hers.
+export function restSeat(g) {
+  if (!g.seat) return;
+  const raised = peak(g);
+  settleSeat(g);
+  g.seat.pop = raised;
+  g.seat.sent = 0;
 }
 
 export function openSeat(g) {
@@ -274,6 +290,8 @@ export function buddableCells(game) {
     .filter(x => x.cell.held && !x.cell.monster && !x.cell.nest);
 }
 
+// Once the line has crossed it owns the layer: daughters can walk out from the
+// first hour of the next supercolony, without finishing two species again.
 export function superUnlocked(game, finishedCount) {
-  return finishedCount >= SUPER_SPECIES_NEEDED;
+  return finishedCount >= SUPER_SPECIES_NEEDED || !!(game.kin && game.kin.crossings > 0);
 }

@@ -101,11 +101,13 @@ export function play(seconds, opts = {}) {
     // when the colony's own Nest Memory is off (Sterile), a real player still
     // buys -- greedily, by what one level actually does to the food rate per
     // unit of cost, which is what a competent hand approximates
-    if (opts.handBuy && !G.automationOn("autoBuy")) { G.buildNeededRooms(); handBuyBest(); }
+    if (opts.handBuy && !G.automationOn("autoBuild")) G.buildNeededRooms();
+    if (opts.handBuy && !G.automationOn("autoBuy")) handBuyBest();
     // a player with no automation yet: keep the tended chambers full with the
     // caste the ratios ask for, and buy what is worth buying
     if (opts.hand) {
-      if (!G.automationOn("autoBuy")) { G.buildNeededRooms(); handBuyBest(); }
+      if (!G.automationOn("autoBuild")) G.buildNeededRooms();
+      if (!G.automationOn("autoBuy")) handBuyBest();
       if (!G.automationOn("autoLay")) handLay();
       // Brood Instinct without Standing Orders lays whatever caste is selected
       // and nothing else, so a colony left on foragers caps out and stops. A
@@ -126,23 +128,10 @@ export function play(seconds, opts = {}) {
   return { seconds: t, problems, marks };
 }
 
-// Carry out the sick. Exiling removes infected ants first, so a player keeps
-// the share down by spending workers -- which is the trade the Blight is about.
-// Held a little under the failure ceiling rather than at zero, because every ant
-// carried out is an ant that was gathering.
+// Carry out the sick once an eighth of the colony has it: every trip costs at
+// least the two in a hundred that no cure reaches, so a player waits a little.
 export function handCure() {
-  if (!C.blightActive(game)) return 0;
-  const pop = A.population(game);
-  const share = C.blightShare(game, pop);
-  if (share < C.BLIGHT_HOLD) return 0;
-  // bring it back to the hold line, taking from the caste with the most to spare
-  const target = Math.max(0, C.blightCount(game) - Math.floor(pop * C.BLIGHT_HOLD * 0.6));
-  let left = target;
-  for (const caste of ["forager", "nurse", "excavator", "soldier"]) {
-    if (left <= 0) break;
-    left -= G.exile(caste, left);
-  }
-  return target - left;
+  return C.blightShare(game) >= 0.12 ? G.carryOutSick() : 0;
 }
 
 // pick the affordable level with the best gain-per-cost, and buy it

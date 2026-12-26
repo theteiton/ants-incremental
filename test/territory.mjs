@@ -13,13 +13,19 @@ reset(); seed(31); grantAllLineage();
 play(40 * 60, { hand: true });
 if (!game.hunt.open) bad.push("the Hunt never opened, so nothing below can run");
 
-// --- specialists open with the Territory ---------------------------------------
+// --- specialists open with combat, the Territory with the whole Doorstep -------
 game.hunt.world = {};
 game.protein = 1e6;
 game.ants.soldier = Math.max(game.ants.soldier, 200);
-if (G.specialistTrainable("raider") !== 0) bad.push("a specialist could be trained before the Territory opened");
-W.openLevels(game, 3000);
-if (!T.territoryOpen(game)) bad.push("3,000 ants did not open the Territory");
+game.hunt.open = false;
+if (G.specialistTrainable("raider") !== 0) bad.push("a specialist could be trained before combat opened");
+game.hunt.open = true;
+game.hunt.won = false;
+W.openLevels(game, 1e6);
+if (T.territoryOpen(game)) bad.push("the Territory opened before all of the Doorstep was held");
+game.hunt.won = true;
+W.openLevels(game, 0);
+if (!T.territoryOpen(game)) bad.push("the Territory did not open once the Doorstep was held");
 
 const soldiersBefore = A.soldierCount(game);
 const plainBefore = game.ants.soldier;
@@ -115,6 +121,12 @@ if (game.ants.forager !== foragers) bad.push("a fight in the Territory killed wo
 // --- the clock -------------------------------------------------------------------
 for (const c of t.cells) { c.held = false; c.rival = null; delete c.taken; }
 game.ants.raider = 5000;
+game.hunt.won = false;
+for (const c of game.hunt.cells) c.held = c.once = false;
+t.sortieTimer = 1;
+T.territoryTick(game, 2);
+if (T.heldCount(game) !== 0) bad.push("the colony pushed out before its own ground was won");
+game.hunt.won = true;
 T.setTerritoryAuto(game, false);
 t.sortieTimer = 1;
 T.territoryTick(game, 2);
@@ -140,10 +152,14 @@ play(30 * 60, { hand: true });
 game.run.peakPopulation = Math.max(game.run.peakPopulation || 0, 3000);
 G.tick(1);
 game.protein += 1e5;
+game.hunt.won = true;
 G.trainSpecialists("raider", Math.floor(game.ants.soldier * 0.6));
-play(20 * 60, { hand: true });
-console.log("  in play: " + T.heldCount(game) + " sectors held after 20 minutes with Raiders");
-if (!(T.heldCount(game) > 0)) bad.push("a colony with Raiders took nothing in 20 minutes of play");
+// with no Patrollers the neighbours take a sector back now and then, so what
+// counts is that one was ever taken
+let most20 = 0;
+for (let i = 0; i < 20; i++) { play(60, { hand: true }); most20 = Math.max(most20, T.heldCount(game)); }
+console.log("  in play: " + most20 + " sectors held at most within 20 minutes with Raiders");
+if (!(most20 > 0)) bad.push("a colony with Raiders took nothing in 20 minutes of play");
 
 console.log("\n--- " + (bad.length ? bad.join("\n") : "the Territory is fought on its own clock, held by Patrollers and paid in protein") + " ---");
 process.exit(bad.length ? 1 : 0);

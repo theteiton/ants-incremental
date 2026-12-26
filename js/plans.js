@@ -6,12 +6,12 @@
 // the plan does not cover waits for the player, as it always did. A plan lays no
 // egg, buys no adaptation, sends no ant away and never flies.
 //
-// The list stays as it was written. A room on it is a number to reach, so a
+// The list stays as it was written. A room on it is a level to reach, so a
 // finished line is simply true, and a new colony starts again from the top.
 //
 // It pays from its own store. Out of everything gathered it sets a share aside
 // until the first line that can go ahead is paid for, so neither the laying nor
-// Nest Memory can eat what it is saving, and it never holds back the rest.
+// the automatic building can eat what it is saving, and it never holds back the rest.
 //
 // The orders belong to a nest (NEST_KEYS), what has been learned to the line
 // (research.js).
@@ -19,9 +19,9 @@
 import { foodCap, foodPerSecond } from "./ants.js";
 import { attackerPower, homeDefence, inHiding, raidsUnlocked } from "./raids.js";
 import { holdPressure } from "./hunt.js";
-import { ROOMS, buildRoom, digBarred, digState, entranceClosed, note, roomCost, roomOpen, setEntrance } from "./dig.js";
+import { ROOMS, buildRoom, byInstalments, digBarred, digState, entranceClosed, note, roomCost, roomFits, roomOpen, setEntrance } from "./dig.js";
 import { FORKS, WAYS, cavernReady, chooseWay, currentFork, deepPlaces, setWar, settleNest, takeCavern } from "./forks.js";
-import { RIVER, onLand, spacesFree, steadyLand } from "./landing.js";
+import { RIVER, onLand, steadyLand } from "./landing.js";
 import { PLAN_ROOM, STUDIES, beginStudy, currentStudy, studied, studyById, studyCost, studyFull, studyTick } from "./research.js";
 
 export const OPEN_DEPTH = 10;
@@ -35,6 +35,7 @@ export const REOPEN = [5, 10, 20, 0];
 const SHUT_LEAST = 60;
 const WATER_EARLY = 15;
 const MOST = 99;
+const PART = 0.25;
 
 const DID = ["ways", "rooms", "studies", "places", "shut"];
 
@@ -56,7 +57,7 @@ export function cleanPlan(data) {
 
 // `next` is a study picked on its own: it goes before every line of the list,
 // and needs no plan to be known.
-// { k: "room", r: kind, to: how many there should be, at: where, if a room has a place }
+// { k: "room", r: kind, to: the level to reach, at: where it should stand, if not where the ants choose }
 // { k: "study", id, to: the level to reach }
 function cleanStep(s) {
   if (!s || !(s.to >= 1)) return null;
@@ -136,10 +137,11 @@ export function stepBlocked(game, step) {
   } else {
     if (digBarred(game)) return "nothing can be dug here";
     if (!roomOpen(game, step.r)) return "cannot be built yet";
-    if (spacesFree(game) < 1) return "waits for a space in the rock";
+    if (!roomFits(game, step.r)) return "waits for a space in the rock";
   }
+  // a building can be paid for in parts, a study cannot
   const holds = foodCap(game);
-  if (holds > 0 && stepCost(game, step) > holds) return "costs more than the colony can hold";
+  if (step.k === "study" && holds > 0 && stepCost(game, step) > holds) return "costs more than the colony can hold";
   return null;
 }
 
@@ -273,22 +275,36 @@ export function doorByHand(game) {
 
 // ------------------------------------------------------------ carrying it out
 
-function pay(game, p, target, cost) {
-  game.food += Math.max(p.saved, cost);
+// How full the store has to be before it pays: the whole price, or for a colony
+// that lives from its jars and pays in parts, a quarter of what they hold.
+export function stepGoal(game, step) {
+  const cost = stepCost(game, step);
+  return step.k === "room" && byInstalments(game, step.r) ? Math.min(cost, foodCap(game) * PART) : cost;
+}
+
+// Paid out of the store alone, so a building bought in parts leaves the food
+// the colony lives from where it is.
+function pay(game, p, target, goal) {
+  const aside = game.food;
+  game.food = Math.max(p.saved, goal);
   p.saved = 0;
-  if (target.k === "study") {
-    if (!study(game, target.id)) return;
-  } else if (buildRoom(game, target.r, target.at)) p.did.rooms++;
+  if (target.k === "study") study(game, target.id);
+  else {
+    const was = game.dig[target.r] || 0;
+    buildRoom(game, target.r, target.at);
+    if (game.dig[target.r] > was) p.did.rooms++;
+  }
+  game.food += aside;
 }
 
 function stepsTick(game, p, earned) {
   const target = planTarget(game);
   if (!target) { releaseSaved(game); return; }
-  const cost = stepCost(game, target);
-  const part = Math.max(0, Math.min(game.food, earned * p.share, cost - p.saved));
+  const goal = stepGoal(game, target);
+  const part = Math.max(0, Math.min(game.food, earned * p.share, goal - p.saved));
   game.food -= part;
   p.saved += part;
-  if (p.saved >= cost * (1 - 1e-9)) pay(game, p, target, cost);
+  if (p.saved >= goal * (1 - 1e-9)) pay(game, p, target, goal);
 }
 
 function waysTick(game, p) {

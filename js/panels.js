@@ -1,7 +1,5 @@
 import {
-  bigForagerOutput,
   upgradeCurrency,
-  broodCapacity,
   CASTES,
   casteCount,
   casteFoodPerSecond,
@@ -13,19 +11,20 @@ import {
   layableCastes,
   naniticLifespan,
   slotsPerNanitic,
-  slotsPerNurse,
+  nurseSpeed,
+  nurseThrift,
   NANITIC_BROOD_SLOTS,
   population,
-  populationCap,
   UPGRADES,
   upgradeOwned,
-  upgradeUnlocked, bigForagerRoster} from "./ants.js";
+  upgradeUnlocked } from "./ants.js";
 import { combatPerCaste, combatPerSoldier } from "./raids.js";
 import { rankOf } from "./ants.js";
 import {
   buyUpgrade,
   automationOn,
   automationUnlocked,
+  autoShedUnlocked,
   AUTOMATIONS,
   canExile,
   exile,
@@ -38,7 +37,9 @@ import {
   setSetting
 } from "./game.js";
 import { spriteFor } from "./sprites.js";
-import { digMining, miningDiggers, minePlaces } from "./dig.js";
+import { keepText } from "./keepers.js";
+import { TENDED_GAIN, gardenBeds, tended } from "./humid.js";
+import { aphidFood, aphidPlaces, herdersAtWork, excavatorMult, digMining, miningDiggers, minePlaces } from "./dig.js";
 import { scoutReach } from "./hunt.js";
 
 // Runs to 10^63. The ladder used to stop at Qi and fall back to exponential
@@ -312,8 +313,7 @@ function casteEffectText(id) {
   const fight = combatPerCaste(game, id);
   const armed = held > 0 && fight > 0 ? " · " + fmt(held * fight) + " fighting strength" : "";
   if (id === "excavator") {
-    const per = held > 0 ? (populationCap(game) - 30) / held : 0;
-    return held > 0 ? "+" + fmt(per * held) + " cap (" + fmt(per) + " each)" + armed : "";
+    return held > 0 ? "they make buildings " + Math.round(100 * (1 - excavatorMult(game))) + "% cheaper" + armed : "";
   }
   if (id === "scout") {
     if (held <= 0) return "";
@@ -325,6 +325,14 @@ function casteEffectText(id) {
     return "mining " + fmt(digMining(game)) + "/s total · " + fmt(face) + " of " + fmt(held) +
       " at a face (" + fmt(minePlaces(game)) + " places)" + armed;
   }
+  if (id === "herder") {
+    if (held <= 0) return "";
+    return fmt(herdersAtWork(game)) + " of " + fmt(held) + " at an aphid (" + fmt(aphidPlaces(game)) + " places) · honeydew " + fmt(aphidFood(game)) + "/s in all" + armed;
+  }
+  if (id === "gardener") {
+    if (held <= 0) return "";
+    return fmt(Math.min(held, gardenBeds(game))) + " of " + fmt(gardenBeds(game)) + " beds tended · the garden pays " + Math.round(100 * TENDED_GAIN * tended(game)) + "% more" + armed;
+  }
   if (id === "nanitic") {
     if (held <= 0) return "";
     const each = casteFoodPerSecond(game, id);
@@ -332,12 +340,9 @@ function casteEffectText(id) {
       fmt(held * slotsPerNanitic(game)) + " brood slots";
   }
   if (id === "nurse") {
-    // only what the nurses themselves add -- the base, the upgrades, the
-    // lineage and the founders all feed broodCapacity too, and reading the
-    // total here credited nurses with the nanitics' slots
     return held > 0
-      ? "+" + fmt(slotsPerNurse(game) * held) + " brood slots (" +
-        broodCapacity(game) + " tended at once)" + armed
+      ? "eggs develop " + Math.round(100 * (nurseSpeed(game) - 1)) + "% faster and cost " +
+        Math.round(100 * (1 - nurseThrift(game))) + "% less" + armed
       : "";
   }
   if (rankOf(id)) {
@@ -346,27 +351,6 @@ function casteEffectText(id) {
     const rank = rankOf(id);
     return fmt(held * each) + " fighting strength (" + fmt(each) + " each)" +
       (rank.hunt > 0 ? " · hunts at " + fmt(rank.hunt * 100) + "%" : " · never hunts");
-  }
-  if (id === "bigforager") {
-    if (held <= 0) return "";
-    // They are the only individuals in the game -- a handful of them, each with
-    // a birthday and a multiplier that grows the longer she survives. Naming
-    // them is worth it; a standing roster of ten near-identical rows was not,
-    // because once they are all at the x3 ceiling they read the same. So the
-    // detail lives on this row: who the oldest is, and where the youngest sits.
-    const roster = bigForagerRoster(game);
-    const out = bigForagerOutput(game);
-    const line = fmt(out) + "/s total (" + fmt(out / held) + " each, rising with age)";
-    if (!roster.length) return line;
-    const oldest = roster[0];
-    const youngest = roster[roster.length - 1];
-    const age = m => m < 60 ? Math.round(m) + "m" : (m / 60).toFixed(1) + "h";
-    const who = roster.length === 1
-      ? oldest.name + ", " + age(oldest.minutes) + " old, x" + oldest.mult.toFixed(2)
-      : oldest.name + " is the eldest at " + age(oldest.minutes) + " (x" +
-        oldest.mult.toFixed(2) + "), " + youngest.name + " the newest at " +
-        age(youngest.minutes) + " (x" + youngest.mult.toFixed(2) + ")";
-    return line + " · " + who;
   }
   const each = casteFoodPerSecond(game, id);
   return held > 0 ? fmt(each * held) + "/s total (" + fmt(each) + " each)" + armed : "";
@@ -378,7 +362,8 @@ export function renderAnts() {
     const ui = casteRows[id];
     const held = game.ants[id];
     const coming = pending[id] || 0;
-    ui.row.hidden = held === 0 && coming === 0 && (!CASTES[id].layable || !isUnlocked(game, id));
+    // the mutants have a window of their own (mutantui.js)
+    ui.row.hidden = id === "mutant" || held === 0 && coming === 0 && (!CASTES[id].layable || !isUnlocked(game, id));
     ui.name.textContent = CASTES[id].name;
     ui.role.textContent = CASTES[id].role;
     ui.effect.textContent = casteEffectText(id);
@@ -464,13 +449,8 @@ function updateExileDialog() {
   input.value = String(amount);
 
   el("exileTitle").textContent = "Exile " + CASTES[exileCaste].name;
-  const capNow = populationCap(game);
-  const capAfter = exileCaste === "excavator" && game.ants.excavator > 0
-    ? capNow - amount * ((capNow - 30) / game.ants.excavator)
-    : capNow;
   el("exileDetail").textContent =
     "Send " + fmt(amount) + " of " + fmt(game.ants[exileCaste]) + " away. They leave for good and refund nothing." +
-    (capAfter !== capNow ? " Population cap " + fmt(capNow) + " to " + fmt(capAfter) + "." : "") +
     " The next " + CASTES[exileCaste].name.toLowerCase() + " egg gets cheaper.";
   el("exileConfirm").disabled = amount <= 0;
 }
@@ -566,11 +546,11 @@ function renderAutomation() {
   let any = false;
   AUTOMATIONS.filter(entry => !entry.inBrood).forEach(entry => {
     const ui = automationRows[entry.key];
-    const unlocked = automationUnlocked(game, entry.key);
+    const unlocked = entry.key === "autoShed" ? autoShedUnlocked() : automationUnlocked(game, entry.key);
     ui.row.hidden = !unlocked;
     if (unlocked) any = true;
     ui.box.checked = game.settings[entry.key] !== false;
-    ui.text.textContent = entry.name + " — " + entry.note;
+    ui.text.textContent = entry.name + " — " + entry.note + " " + keepText(game, entry.key);
   });
   el("automationSection").hidden = !any;
   el("ratioRow").hidden = !automationUnlocked(game, "autoRatio");

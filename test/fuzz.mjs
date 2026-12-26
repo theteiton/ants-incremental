@@ -31,8 +31,8 @@ function check(where) {
   }
   const cap = A.populationCap(g);
   const pop = A.population(g);
-  if (pop > cap && A.capPerExcavator(g) > 0 && !C.sealedActive(g)) {
-    // the dig-out rule allows a small overshoot while diggers are in the brood
+  if (pop > cap && !C.sealedActive(g)) {
+    // ground lost or a guard fallen takes room away from ants already grown
     if (pop > cap + A.broodCapacity(g) + 8) bads.push("pop " + pop + " over cap " + cap);
   }
   if (g.eggs.some(e => !Number.isFinite(e.progress) || e.progress < 0)) bads.push("egg progress");
@@ -66,6 +66,8 @@ const ACTIONS = [
   () => G.buyUpgradeLevels(pick(A.UPGRADES).id),
   () => G.buyPrestigeUpgrade(pick(P.PRESTIGE_UPGRADES).id),
   () => G.buyInstinct(pick(G.INSTINCTS).id),
+  () => G.feedTable(pick(["egg", "pace", "room", "dig", "fight"])),
+  () => G.buyKin(pick(["back", "ways", "home", "party", "gate", "air"])),
   () => G.buyMatrilineUpgrade(pick(G.MATRILINE_UPGRADES).id),
   () => G.exile(pick(CASTES), Math.floor(rnd() * 5)),
   () => G.destroyEggRange(Math.floor(rnd() * 30), Math.floor(rnd() * 60)),
@@ -75,6 +77,9 @@ const ACTIONS = [
   () => G.raiseQueens(1 + Math.floor(rnd() * 4)),
   () => { if (G.flightReady()) G.doFlight(G.flightLands().length ? pick(G.flightLands()).offer : undefined); },
   () => { if (G.matrilineReady(G.game)) G.doMatrilineReset(pick(G.SPECIES).id); },
+  () => G.focusNest(Math.floor(rnd() * 3)),
+  () => { if (rnd() < 0.05) G.doCrossing(); },
+  () => { G.game.settings.autoBuild = rnd() < 0.5; },
   () => { if (!G.game.challenge) G.enterChallenge(pick(C.CHALLENGES).id); },
   () => { if (G.game.challenge) G.abandonChallenge(); },
   () => { if (G.challengeMet()) G.completeChallenge(); },

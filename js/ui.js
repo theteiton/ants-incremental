@@ -7,7 +7,6 @@ import {
   RANK_IDS,
   rankOf,
   soldierCount,
-  linesWithMastery,
   incubationTime,
   naniticLifespan,
   nextEggCaste,
@@ -30,9 +29,15 @@ import {
   maxMarches, achievementSpawnBonus, achievementSpawnUnlocked, ACHIEVEMENT_SPAWN_RATE, ACHIEVEMENT_SPAWN_UNLOCK} from "./ants.js";
 import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
 import { nests as nestList } from "./supercolony.js";
+import { keptByTrials, keptIds } from "./keepers.js";
+import { buildMoments, momentsSeen, renderMoments } from "./momentsui.js";
+import { buildTrialStrip, renderTrialStrip, trialAsking, trialButtonText, trialConfirmed, trialDecides, trialDetail,
+  trialGoalText, trialListed, trialPays, trialRule, trialRunning } from "./trialcards.js";
 import { buildSuper, renderSuper } from "./superpanel.js";
+import { buildResets, flightNestsText, matrilineEnds, renderEndNotes, renderKin, renderTable, tableAffordable }
+  from "./resetsui.js";
 import { combatPerCaste, combatPower, hunting, huntRate, inHiding, HIDING_LOSS_STREAK,
-  attackerPower, monsterPower, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
+  attackerPower, monsterPower, regionDefence, guardsPerRegion, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
   currentMonster, monsterById, RAID_DIFFICULTIES, raidDifficulty,
   raidDifficultyUnlocked } from "./raids.js";
@@ -122,17 +127,9 @@ import {
   abandonChallenge,
   CHALLENGES,
   CHALLENGE_MAX_LEVEL,
-  CHALLENGE_REWARD_STEP,
   bestTrialLevel,
   masteryFood,
   masterySoldier,
-  CHALLENGE_TARGET,
-  BARREN_SCALE,
-  SEALED_SCALE,
-  STERILE_ALLOWANCE,
-  CALLOW_CROWDING,
-  CALLOW_SCALE,
-  callowCrowding,
   challengeTarget,
   challengeTargetAmount,
   targetKind,
@@ -140,15 +137,7 @@ import {
   challengeFailed,
   challengeFailKind,
   siegeThreatScale,
-  siegeThreatScaleAt,
-  SIEGE_UNLOCK,
-  SIEGE_INTERVAL,
-  SIEGE_LOSS_CAP,
-  TRIAL_GIVES_UP,
-  TRIAL_KEEPS,
   activeChallenge,
-  challengeDebuff,
-  challengeDebuffAt,
   challengeLevel,
   challengeLevelsTotal,
   challengeMastered,
@@ -157,6 +146,7 @@ import {
   challengesUnlocked,
   completeChallenge,
   enterChallenge,
+  trialElsewhere,
   raidCountdown,
   rallyReady,
   save,
@@ -208,12 +198,15 @@ import {
 } from "./achievements.js";
 import { drawSprite, spriteFor } from "./sprites.js";
 import { buildEvents, closeEvent, eventsWaiting, renderEvents } from "./eventsui.js";
-import { drawNest } from "./nestmap.js";
+import { drawNest, nestShape } from "./nestmap.js";
+import { buildNest, nestMarks, renderNest } from "./humidui.js";
+import { buildMutants, renderMutants } from "./mutantui.js";
+import { buildBuildings, buildHalls, renderBuildings, renderHalls, buildingsWaiting } from "./buildui.js";
 import { offerLands, pickedLand, renderLand } from "./landingui.js";
 import { buildQueens, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
 import { foundingQueens, queensFrom, queensReady } from "./alates.js";
 import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew } from "./landing.js";
-import { buildForks, renderForks, nestHeight, wayText } from "./forksui.js";
+import { buildForks, renderForks, wayText } from "./forksui.js";
 import { deepProtein, deepWaiting, fishers, nextLayerWork } from "./forks.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
   libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
@@ -224,23 +217,25 @@ import { fmtFactor } from "./panels.js";
 import { plansOpen, plansWaiting } from "./plans.js";
 import { buildPlans, doorText, renderPlans } from "./plansui.js";
 import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, digSpeed,
-  stratumAt, wildFungusMult, digCapAdd, RELICS, LAYER_CM, ROOMS, ROOM_KINDS, roomCost, roomPopCap, roomBroodCap,
-  entranceClosed, closeResearchReady, closeResearchCost, roomOpen, minePlaces, miningDiggers, miningWorkers,
+  stratumAt, wildFungusMult, digCapAdd, RELICS, LAYER_CM, roomCost, roomPayable,
+  entranceClosed, closeResearchReady, closeResearchCost, minePlaces, miningDiggers, miningWorkers,
   shutInRate, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
 import { RAID_UNLOCK } from "./raids.js";
-import { huntTerritory, SPECIALISTS } from "./ants.js";
+import { housedGuards, huntTerritory, SPECIALISTS } from "./ants.js";
 import { territoryOpen, territory, reachable, targetPower, offence, patrolDefence,
-  heldCount, nestsTaken, nextTarget, setTerritoryPick, setTerritoryAuto,
+  heldCount, nestsTaken, nextTarget, setTerritoryPick,
   territoryHuntMult, sprayCut, sortieWait, RIVAL_RAID_SECONDS, neighbours, touchesHome,
   BATTLE_SHOWN } from "./territory.js";
+import { foeMet } from "./rival.js";
+import { retakeForce, pushAuto, setPushAuto } from "./homeground.js";
 import { renderRival, mountRival, foeLine, foeCellText, foeMapKey, foeAim } from "./rivalui.js";
 import { huntUnlocked, heldCells, occupied, cellAt, cellName, cellPower, guardOf, bossesLeft,
-  marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS,
+  marchReady, sendMarch, recallMarch, marchesOut, CELLS, SECTORS, RINGS, groundWon, circlesTaken,
   setGarrison, garrisonAvailable, garrisonedGuards, postedWorkers, marchShare, areaById, travelTime,
   canOccupyCell, dangerOf, DANGER, UNKNOWN, scouted, scoutReach, scoutsForRing } from "./hunt.js";
 import { heightEdge, heightWord, NEST_FRACTION } from "./terrain.js";
 import { LEVELS, levelOpen, levelCells, generateLevel, levelGeometry,
-  kindOf, startRegion } from "./worldmap.js";
+  kindOf, startRegion, innerShare } from "./worldmap.js";
 import { doorstepRegions, regionsReady, regionAt, REGION_VIEW } from "./regions.js";
 import { paintAtlas, composeAtlas, scaleWord, ATLAS_INK, DANGER_INK } from "./atlas.js";
 import { BANDS, MONSTERS, topGradeFor, bandById, trophyKindAt,
@@ -260,7 +255,11 @@ const casteButtons = {};
 let combatTabChosen = false;
 
 function selectTab(name) {
+  // a tab opens at its top: the page kept the last one's scroll, and a shorter
+  // tab opened as an empty column
+  if (name !== activeTab) scrollToTab();
   activeTab = name;
+  momentsSeen(name);
   // the compact style shows the queen and the brood first only on the Ants tab
   document.documentElement.setAttribute("data-tab", name);
   if (name === "combat" && !combatTabChosen && huntUnlocked(game) && combatTab !== "hunt") {
@@ -275,6 +274,19 @@ function selectTab(name) {
     el("tabButton-" + tab).classList.toggle("active", tab === name);
   });
   render();
+}
+
+// Back to the top of the page. Below the desk width the tab sits under the
+// queen and the brood, or over them, so there it goes to the row of tabs.
+function scrollToTab() {
+  if (typeof window === "undefined" || typeof window.scrollTo !== "function") return;
+  const nav = document.querySelector && document.querySelector("nav.tabs");
+  const header = document.querySelector && document.querySelector("header");
+  const at = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;
+  const stuck = !at || window.getComputedStyle(nav).position !== "static";
+  const row = stuck ? 0 : at.top + window.scrollY - (header ? header.offsetHeight : 0) - 10;
+  // only ever upwards: a tab picked from the top of the page leaves it alone
+  if (window.scrollY > Math.max(0, row)) window.scrollTo(0, Math.max(0, row));
 }
 
 function buildTabs() {
@@ -365,9 +377,9 @@ function renderQueen() {
 // stayed hidden until you had already met it.
 const MILESTONES = [
   { at: CASTES.excavator.unlockAt,
-    text: "Excavators, who dig new chambers and raise the population cap." },
+    text: "Excavators, who make every building cheaper, and the Dig tab, where the colony builds." },
   { at: CASTES.nurse.unlockAt,
-    text: "Nurses, who tend the brood so more eggs develop at once." },
+    text: "Nurses, who tend the brood so every egg develops faster." },
   { at: CASTES.soldier.unlockAt,
     text: "Soldiers — and the first monster at the gate." },
   { at: queensFrom(PRESTIGE_UNLOCK),
@@ -454,7 +466,8 @@ function milestoneText() {
 
 function renderMilestone() {
   const box = el("queenMilestone");
-  box.hidden = !game.wingsShed;
+  // inside a trial the strip at the top says what the colony is for
+  box.hidden = !game.wingsShed || !!activeChallenge(game);
   if (box.hidden) return;
   setText(box, milestoneText());
 }
@@ -484,25 +497,18 @@ function renderBrood() {
   const queen = queenEggs(game);
   const queenText = isFinite(queen)
     ? (queen < 1 ? " The queen has laid all she can for now; she lays " + fmt(layRate(game) * 60) + " a minute." +
-        (digUnlocked(game) ? " A royal chamber in the Dig tab raises it." : "")
+        (digUnlocked(game) ? " The royal chamber on the Dig tab raises it." : "")
       : " The queen has " + fmt(Math.floor(queen)) + " ready.")
     : "";
   if (space > 0) {
     const cost = eggCost(game);
     el("eggCost").textContent = "A " + CASTES[emerging].name.toLowerCase() + " egg costs " +
       fmt(cost.amount) + " " + cost.resource + ". Chamber space: " + fmt(space) + "." + queenText;
-  } else if (!digBarred(game) && populationCap(game) >= roomPopCap(game)) {
+  } else if (!digBarred(game) && digUnlocked(game)) {
+    const cost = roomCost(game, "gallery");
     el("eggCost").textContent = "The nest is full at " + fmt(populationCap(game)) +
-      ": the galleries hold no more. Build a gallery in the Dig tab to make room.";
-  } else if (isUnlocked(game, "excavator")) {
-    // at the cap an excavator is the only egg that can be laid, so it is the
-    // excavator's price that matters -- saying only that they are the option
-    // left the player with no idea what it costs or how many would fit
-    const dig = eggCost(game, "excavator");
-    el("eggCost").textContent = "The nest is full at " + fmt(populationCap(game)) +
-      ". Only excavators can be laid now — they dig their own chambers. One costs " +
-      fmt(dig.amount) + " " + dig.resource + ", and " + fmt(broodSlots("excavator")) +
-      " can be dug out at once.";
+      ". The next level of the gallery, on the Dig tab, makes room for " + fmt(cost) + " food" +
+      (roomPayable(game, "gallery") ? "." : ", and the colony has " + fmt(game.food) + ".");
   } else {
     el("eggCost").textContent = "The nest is full at " + fmt(populationCap(game)) +
       ". Nothing more can be laid until there is room.";
@@ -737,7 +743,7 @@ const WORLD_COLOURS = {
 const previewCells = {};
 function shownCells(index) {
   const kept = levelCells(game, index);
-  if (kept) return { cells: kept, open: true };
+  if (kept) return { cells: kept, open: index !== 1 || groundWon(game) };
   const h = game.hunt;
   if (!h || !h.land) return { cells: [], open: false };
   const key = h.land + "|" + index;
@@ -821,7 +827,9 @@ function anchorsOf(board) {
 function territorySeen(cells) {
   let reach = 2;
   for (const c of cells) if (c.held) reach = Math.max(reach, c.ring + 1);
-  return cells.map(c => c.held || c.foe || c.ring <= reach || touchesHome(c) ||
+  // the neighbour's region stays under fog until the colony stands next to it
+  const met = foeMet(game);
+  return cells.map(c => c.foe ? met : c.held || c.ring <= reach || touchesHome(c) ||
     (c.adj || []).some(j => cells[j] && cells[j].held));
 }
 
@@ -964,11 +972,12 @@ function drawAtlas(ctx, size, index) {
 
   // the nest, or on a wider level the level below it
   ctx.beginPath();
-  ctx.arc(nest.x, nest.y, NEST_FRACTION * 0.9 * scale, 0, Math.PI * 2);
+  const inner = (index === 0 ? NEST_FRACTION * 0.9 : innerShare(index)) * scale;
+  ctx.arc(nest.x, nest.y, inner, 0, Math.PI * 2);
   ctx.strokeStyle = ATLAS_INK.held;
   ctx.lineWidth = Math.max(1.5, size * 0.004);
   ctx.stroke();
-  atlasLabel(ctx, index === 0 ? "nest" : LEVELS[index - 1].name.toLowerCase(), nest.x, nest.y, px,
+  atlasLabel(ctx, index === 0 ? "nest" : LEVELS[index - 1].name.toLowerCase(), nest.x, index === 0 ? nest.y : nest.y + inner + px, px,
     ATLAS_INK.ink, "italic");
 
   // the names of the ground, where there is room to print them
@@ -1030,7 +1039,7 @@ function drawAtlas(ctx, size, index) {
       const cell = cells[m.cell];
       const a = anchors[m.cell];
       if (!cell || !a) continue;
-      const trip = Math.max(1, travelTime(cell));
+      const trip = Math.max(1, travelTime(cell, game));
       const t = m.out > 0 ? 1 - m.out / trip : Math.max(0, m.home / trip);
       ctx.save();
       ctx.strokeStyle = ATLAS_INK.ink;
@@ -1096,7 +1105,7 @@ function drawAtlas(ctx, size, index) {
       if (aim && anchors[aim.from] && anchors[aim.to]) drawArrow(ctx, anchors[aim.from], anchors[aim.to], mark * 1.2, ATLAS_INK.foe);
       const now = Number.isFinite(t.clock) ? t.clock : 0;
       for (const event of t.log || []) {
-        if (!Number.isFinite(event.at) || now - event.at > BATTLE_SHOWN) continue;
+        if (!Number.isFinite(event.at) || now - event.at > BATTLE_SHOWN || event.kind === "foe-came") continue;   // meeting her is no fight
         const a = anchors[event.cell];
         if (a) drawSwords(ctx, a.x + mark * 1.6, a.y - mark * 1.6, mark,
           event.won ? ATLAS_INK.ink : ATLAS_INK.rival);
@@ -1106,7 +1115,7 @@ function drawAtlas(ctx, size, index) {
 
   // the scale and north, as on any sheet of an atlas
   // a round length, about a fifth of the way across
-  const across = level.across || level.radius * 2;
+  const across = level.radius * 2;
   const step = Math.pow(10, Math.floor(Math.log10(across / 5)));
   const half = [5, 2, 1].map(k => k * step).find(v => v <= across / 5) || step;
   const bar = (half / across) * 2 * scale;
@@ -1128,7 +1137,7 @@ function drawAtlas(ctx, size, index) {
   atlasLabel(ctx, "N", nx, ny + mark * 1.6, px * 0.8, ATLAS_INK.ink, "bold");
 
   if (!open) {
-    atlasLabel(ctx, level.name + " opens at " + fmt(level.unlockAt) + " ants", size / 2, size * 0.06,
+    atlasLabel(ctx, level.name + (index === 1 ? " opens when all of the Doorstep is held" : " opens at " + fmt(level.unlockAt) + " ants"), size / 2, size * 0.06,
       px * 1.1, ATLAS_INK.ink, "bold");
   }
 }
@@ -1202,13 +1211,15 @@ function renderWorldInfo() {
   renderRival(game, fought);
   if (fought) { renderTerritory(shown.cells); return; }
   if (!shown.open) {
-    setText(el("huntSummary"), level.name + ", " + level.span + " across. " + level.note);
-    setText(el("huntHint"), "It opens when the nest reaches " + fmt(level.unlockAt) +
-      " ants. " + fmt(mapReach()) + " so far.");
+    setText(el("huntSummary"), level.name + ", " + level.span + " each way from the nest. " + level.note);
+    setText(el("huntHint"), mapLevel === 1
+      ? "It opens when the colony holds all the ground round the nest: " + heldCells(game).length + " of the " + CELLS +
+        " regions on the Doorstep so far. The army takes them one at a time."
+      : "It opens when the nest reaches " + fmt(level.unlockAt) + " ants. " + fmt(mapReach()) + " so far.");
     return;
   }
   const rivals = shown.cells.filter(c => c.rival).length;
-  setText(el("huntSummary"), level.name + ", " + level.span + " across. " + level.note +
+  setText(el("huntSummary"), level.name + ", " + level.span + " each way from the nest. " + level.note +
     (rivals ? " " + rivals + (rivals === 1 ? " rival colony" : " rival colonies") + " in sight." : ""));
   const pick = mapPicks[mapLevel] ?? -1;
   const cell = pick >= 0 ? shown.cells[pick] : null;
@@ -1275,7 +1286,7 @@ function renderTerritory(cells) {
   const nests = nestsTaken(game);
   const seen = territorySeen(cells);
   const rivals = cells.filter((c, i) => c.rival && seen[i]).length;
-  setText(el("huntSummary"), "Territory, 30 m across. " + held + " of " + cells.length + " sectors held" +
+  setText(el("huntSummary"), "Territory, 30 m each way from the nest. " + held + " of " + cells.length + " sectors held" +
     (nests ? ", " + nests + (nests === 1 ? " rival nest" : " rival nests") + " taken" : "") +
     (rivals ? ", " + rivals + (rivals === 1 ? " rival nest" : " rival nests") +
       (nests ? " still standing in sight" : " in sight") : "") +
@@ -1338,10 +1349,11 @@ function renderHunt() {
   const held = heldCells(game).length;
   const there = occupied(game).length;
   const start = startRegion(h.land);
+  const circles = circlesTaken(game);
   setText(el("huntSummary"),
     (start ? "The nest stands in " + start.name.toLowerCase() + ". " : "") +
-    held + " of " + CELLS + " held" +
-    (h.tier > 0 ? ", " + h.tier + (h.tier === 1 ? " circle" : " circles") + " taken for good" : "") +
+    held + " of " + CELLS + " regions held, " + LEVELS[0].span + " each way" +
+    (circles > 0 ? ", " + circles + (circles === 1 ? " circle" : " circles") + " taken for good" : "") +
     " — ground is worth x" + fmtFactor(huntTerritory(game)) + " food. " +
     there + (there === 1 ? " thing is" : " things are") + " out there.");
 
@@ -1349,6 +1361,12 @@ function renderHunt() {
   drawHuntMap();
   setHidden(el("dangerKey"), mapLevel !== 0);
   if (mapLevel > 0) { renderWorldInfo(); return; }
+  // the same switch as on the Territory: the army takes its own ground by itself
+  setHidden(el("territoryControls"), false);
+  setHidden(el("territoryPick"), true);
+  setHidden(el("territoryLog"), true);
+  setText(el("territoryTarget"), groundWon(game) ? "" : "Hold all " + CELLS + " and the Territory opens.");
+  el("territoryAuto").checked = pushAuto(game);
   setHidden(el("huntHint"), false);
 
   const cell = huntPick >= 0 ? cellAt(game, huntPick) : null;
@@ -1370,21 +1388,25 @@ function renderHunt() {
       guardText(cell));
   }
   // Posting a Guard is the other half of the board. A held region answers its
-  // own door with the Guards and workers posted there, and if it falls they
-  // fall with it; the nest never stirs.
+  // own door with the Guards and workers posted there, half the army at home and
+  // every Patroller; if it falls, those posted there fall with it.
   const canGarrison = cell && cell.held && !cell.monster;
   const free = garrisonAvailable(game);
   setHidden(el("huntGarrison"), !canGarrison);
   if (canGarrison) {
+    const housed = housedGuards(game);
+    const help = (housed > 0 ? " The " + fmt(housed) + " soldiers of the guard chamber keep watch over all held ground, " +
+      String(Math.round(guardsPerRegion(game) * 10) / 10) + " to a region, and come together where something walks in." : " A guard chamber would keep watch over it.") +
+      " With half the rest of the army and every Patroller that is " + fmt(regionDefence(game, cell)) + " in all.";
     const workers = postedWorkers(game);
     const crew = fmt(workers) + (workers === 1 ? " worker" : " workers") + " posted here";
     setText(el("huntGarrisonState"), cell.guard > 0
       ? cell.guard + (cell.guard === 1 ? " Guard" : " Guards") + " and " + crew +
-        " hold this region. If it falls, they all die with it."
+        " hold this region. If it falls, they all die with it." + help
       : free > 0
         ? "Only " + crew + ". If something takes it, they die with it. " + free + " Guard" +
-          (free === 1 ? "" : "s") + " free to post here."
-        : "Only " + crew + ". If something takes it, they die with it. No Guard is free: train one in Units.");
+          (free === 1 ? "" : "s") + " free to post here." + help
+        : "Only " + crew + ". If something takes it, they die with it. No Guard is free: train one in Units." + help);
     setHidden(el("huntPost"), free <= 0);
     setHidden(el("huntUnpost"), !cell.guard);
   }
@@ -1394,7 +1416,9 @@ function renderHunt() {
         ? (cell.nest ? "Held. Nest " + cell.nest + " lives here." : "Held. Nothing to fight here.")
         : guardOf(game, cell)
           ? "Empty ground, but " + (guardOf(game, cell).name || "the " + cellName(guardOf(game, cell))) + " guards it: it cannot be taken while the boss lives."
-          : "Empty ground — nothing holds it.")).trim()
+          : "Empty ground — nothing holds it.") +
+        (cell.lost && !cell.held ? " It was the colony's until it fell. Half the army at home, less the guards, and the Patrollers take it back once they are strong enough: together they are worth " +
+          fmt(retakeForce(game)) + "." : "")).trim()
     : (entranceClosed(game)
       ? "The entrance is closed, so nothing marches out. Open it in the Dig tab to send the army. "
       : "Point at a cell to choose where to send the army. ") + dangerSummary());
@@ -1778,12 +1802,12 @@ function buildSpecialists() {
 }
 
 function renderSpecialists() {
-  const open = territoryOpen(game);
+  const open = huntUnlocked(game);
   el("specialistBody").hidden = !open;
   if (!open) return false;
   el("specialistIntro").textContent =
-    "Territory jobs, trained from plain soldiers. Raiders and Sprayers lead each push and Raiders " +
-    "bring rival brood home; Patrollers hold taken ground. Too many Raiders leave the nest's own door weak.";
+    "Field jobs, trained from plain soldiers. Raiders and Sprayers lead each push and Raiders " +
+    "bring rival brood home; Patrollers hold taken ground on both maps and take back what falls. Too many Raiders leave the nest's own door weak.";
   const n = specialistAmount();
   for (const job of SPECIALISTS) {
     const ui = specialistRows[job.id];
@@ -1811,8 +1835,8 @@ function renderUnits() {
   if (!open) {
     el("unitsLocked").textContent =
       "Locked. Clear one level of Endless Siege on the Trials tab to open soldier grades." +
-      (jobs ? " The specialists below are another matter: they opened with the Territory."
-        : " The specialists open sooner, with the Territory on the map.");
+      (jobs ? " The specialists below are another matter: they opened with combat."
+        : " The specialists open sooner, with combat.");
     return;
   }
   el("unitsIntro").textContent =
@@ -2266,17 +2290,18 @@ function renderBadges() {
   // digit sits inside the dot rather than beside it.
   const unread = libraryUnread(game) + (updatesUnread(game) ? 1 : 0);
   const matriline = matrilineVisible(game) && !matrilineCount(game) && matrilineReady(game) ? 1 : 0;
-  setBadge("badge-dig", activeTab === "dig" ? 0 : deepWaiting(game));
+  setBadge("badge-dig", activeTab === "dig" ? 0 : deepWaiting(game) + buildingsWaiting(game));
   setBadge("badge-plans", activeTab === "plans" ? 0 : plansWaiting(game));
   setBadge("badge-ants", eventsWaiting());
   setBadge("badge-upgrades", activeTab === "upgrades" ? 0 : upgrades);
   setBadge("badge-achievements", activeTab === "achievements" ? 0 : achievements);
-  setBadge("badge-prestige", activeTab === "prestige" ? 0 : prestige + queensWanted());
+  setBadge("badge-prestige", activeTab === "prestige" ? 0 : prestige + queensWanted() + tableAffordable());
   // A first colony opened on "Library 12" before the queen had done anything.
   // The entries are still there; the count waits for the first workers.
   const settled = game.emerged > 0 || (game.prestige && game.prestige.flightsTaken || 0) > 0;
   setBadge("badge-library", activeTab === "library" || !settled ? 0 : unread);
   setBadge("badge-matriline", activeTab === "matriline" ? 0 : matriline);
+  setBadge("badge-challenges", game.challenge && challengeMet() ? 1 : 0);
 }
 
 const prestigeCards = {};
@@ -2315,8 +2340,8 @@ function buildPrestige(onChange) {
     const earned = flightReward();
     el("flightModalDetail").textContent =
       "Disperse your colony of " + fmt(population(game)) + " ants to take flight into the summer air. " +
-      "You will earn +" + fmt(earned) + " Royal Jelly to enhance your future colonies. " +
-      "All achievements, peak records, and royal lineage adaptations remain forever.";
+      "You will earn +" + fmt(earned) + " Royal Jelly to enhance your future colonies." + flightNestsText() + " " +
+      "Achievements and peak records stay for good. The Royal Lineage stays until a new matriline.";
     offerLands();
     el("flightModal").hidden = false;
   };
@@ -2370,9 +2395,9 @@ function renderPrestige() {
       " adaptations are hers. The Trials tab is open: her daughters can now establish colonies " +
       "under conditions that should kill them, and every level cleared strengthens every colony " +
       "founded afterwards. " +
-      "Royal Jelly still gathers with every flight" +
-      (p.royalJelly > 0 ? " (" + fmt(p.royalJelly) + " banked)" : "") + ".";
+      "Royal Jelly now goes to the royal table, above.";
   }
+  renderTable();
 
   PRESTIGE_UPGRADES.forEach(upgrade => {
     const ui = prestigeCards[upgrade.id];
@@ -2395,173 +2420,6 @@ function listNames(names) {
   return names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
 }
 
-// the half of a trial's reward the cards never mentioned: another rung on every
-// upgrade line that trial pays into -- or, where a trial pays in something that
-// is not an upgrade at all, that thing instead
-function masteryLineText(type) {
-  const raised = linesWithMastery(type);
-  if (type === "nanitic") return "the founders stop dying of old age from the first level";
-  // Sterile pays into every line rather than into one kind of them, so no line
-  // carries its tag -- and the card was reading that empty list as "nothing
-  // else" while it was in fact raising the max of all twelve
-  if (type === "upgrades") return "the max level of every upgrade line rises by one";
-  if (!raised.length) return "nothing else";
-  return raised.length === 1
-    ? "the max level of " + raised[0].name + " rises by one"
-    : "the max level of all " + raised.length + " " + type + " upgrade lines rises by one";
-}
-
-// What a trial actually does, in its own terms. Every card and hover used to
-// print Drought's food multiplier whatever trial it was describing, so Endless
-// Siege -- which does not touch food at all -- announced a 25% food penalty.
-function challengeDebuffText(challenge, level) {
-  const kind = challenge.kind || "food";
-  if (kind === "barren") {
-    // at the first attempt the chambers run at full speed, and saying "x 100%"
-    // reads as a debuff that is not there
-    const speed = Math.pow(BARREN_SCALE, Math.min(level, CHALLENGE_MAX_LEVEL - 1));
-    return "Nurses add no brood slots at all" +
-      (speed < 1 ? ", and every egg develops at × " + pct(speed) + " speed on this attempt" : "") +
-      ". Growth is bound by time rather than by food, which is the opposite of " +
-      "every other trial.";
-  }
-  if (kind === "sealed") {
-    return "Excavators raise no population cap whatever. The nest holds " +
-      fmt(Math.max(1, Math.floor(30 * Math.pow(SEALED_SCALE, Math.min(level, CHALLENGE_MAX_LEVEL - 1))))) +
-      " ants on this attempt and will not widen \u2014 so it is asked for a rate, not a headcount.";
-  }
-  if (kind === "sterile") {
-    const allowed = STERILE_ALLOWANCE[Math.min(level, STERILE_ALLOWANCE.length - 1)];
-    return allowed > 0
-      ? "The colony may hold only " + allowed + " bought adaptation levels at once on this attempt. " +
-        "Caste balance and instinct, and very little else."
-      : "No bought adaptation takes hold at all on this attempt. Caste balance and instinct, and nothing else.";
-  }
-  if (kind === "callow") {
-    const weight = CALLOW_CROWDING * Math.pow(CALLOW_SCALE, Math.min(level, CHALLENGE_MAX_LEVEL - 1));
-    return "Every egg hatches as a founder whatever caste you chose, and nothing dies of old age " +
-      "— but each founder shortens the half-life of every other one by " + pct(weight) +
-      " on this attempt. More of them means less from each, and past a point less in total, " +
-      "so the trial is finding where that point is.";
-  }
-  if (kind === "siege") {
-    const scale = siegeThreatScaleAt(level);
-    return "Attacks from " + fmt(SIEGE_UNLOCK) + " ants, one every " + SIEGE_INTERVAL +
-      " seconds, at ×" + fmt(scale) + " strength on this attempt. A defeat costs " +
-      pct(SIEGE_LOSS_CAP) + " of the colony instead of the usual fifth, and the nest " +
-      "cannot go to ground.";
-  }
-  return "All food production × " + pct(challengeDebuffAt(level)) + " on the next attempt — against " +
-    "× " + fmt(challengeReward(game) * masteryFood(game)) + " you already hold, so about × " +
-    pct(challengeDebuffAt(level) * challengeReward(game) * masteryFood(game)) +
-    " of a normal colony.";
-}
-
-// the one-line version for the running note at the top of the tab
-function challengeRunningText(challenge, level) {
-  const kind = challenge.kind || "food";
-  if (kind === "siege") return "attackers at ×" + fmt(siegeThreatScaleAt(level)) + " strength";
-  if (kind === "barren") return "the brood at ×" +
-    pct(Math.pow(BARREN_SCALE, Math.min(level, CHALLENGE_MAX_LEVEL - 1))) + " speed";
-  if (kind === "sealed") return "the nest sealed at " + fmt(populationCap(game)) + " ants";
-  if (kind === "sterile") {
-    const allowed = STERILE_ALLOWANCE[Math.min(level, STERILE_ALLOWANCE.length - 1)];
-    return allowed > 0 ? allowed + " adaptation levels allowed" : "no adaptations allowed";
-  }
-  if (kind === "callow") return "founders fading " +
-    fmt(callowCrowding(game, game.ants.nanitic)) + "x faster for the crowd";
-  return "food at × " + pct(challengeDebuff(game));
-}
-
-// The cards used to say "cut hard" and leave it there. Every figure a trial
-// changes is now stated as a number, and the hover lists what is taken, what is
-// kept, what clears it and what clearing pays -- players could not tell that
-// the lineage stays behind at all, and asked.
-function trialDetail(challenge) {
-  const level = challengeLevel(game, challenge.id);
-  const running = activeChallenge(game);
-  const mine = !!running && running.id === challenge.id;
-  const lines = [];
-
-  if (!challenge.open) {
-    lines.push("Not playable yet.", "", challenge.plan);
-    return lines.join("\n");
-  }
-
-  if (challengeMastered(game, challenge.id)) {
-    lines.push("Mastered — all " + CHALLENGE_MAX_LEVEL + " levels cleared.");
-    lines.push("");
-    lines.push("You hold × " + fmt(challengeReward(game) * masteryFood(game)) +
-      " food from it, permanently.");
-    return lines.join("\n");
-  }
-  lines.push("Attempt " + (level + 1) + " of " + CHALLENGE_MAX_LEVEL + " — cleared " + level +
-    (level === 1 ? " level so far." : " levels so far."));
-  lines.push("");
-  lines.push("WHILE IT RUNS");
-  lines.push("  · " + challengeDebuffText(challenge, level));
-  if ((challenge.kind || "food") === "siege") {
-    lines.push("  · Soldiers unlock at " + fmt(SIEGE_UNLOCK) +
-      " ants too, or nothing could be raised in time.");
-  }
-  const failRule = challengeFailKind(challenge);
-  if (failRule) lines.push("  · " + failRule.rule);
-  TRIAL_GIVES_UP.forEach(line => lines.push("  · " + line));
-  lines.push("");
-  lines.push("WHAT COMES WITH YOU");
-  TRIAL_KEEPS.forEach(line => lines.push("  · " + line));
-  lines.push("");
-  lines.push("TO CLEAR IT");
-  const kind = targetKind(challenge);
-  lines.push("  · " + kind.verb + " " + fmt(challengeTargetAmount(game, challenge)) + " " +
-    kind.noun + " " + kind.of +
-    (mine ? " — you have " + fmt(challengeCount()) : ""));
-  // a food-measured ask moves with the food masteries held, or a mastered
-  // colony would be meeting a target tuned for one that had nothing
-  if (kind.scalesWithFood) {
-    lines.push("  · That figure rises with every food mastery you hold, so what " +
-      "this trial asks is always what this colony manages under the debuff.");
-  }
-  lines.push("");
-  lines.push("IF YOU CLEAR IT");
-  const m = challenge.mastery;
-  if (m) {
-    const now = Math.pow(m.step, bestTrialLevel(game, challenge.id));
-    const then = Math.pow(m.step, Math.max(bestTrialLevel(game, challenge.id), level + 1));
-    lines.push("  · " + m.name + " goes from × " + fmt(now) + " to × " + fmt(then) +
-      " " + m.type + " — × " + m.step + " for every level, kept for good.");
-  }
-  const rewardNow = challengeReward(game);
-  const rewardThen = rewardNow * CHALLENGE_REWARD_STEP;
-  lines.push("  · The trials bonus goes from × " + fmt(rewardNow) + " to × " + fmt(rewardThen) +
-    " food — × " + CHALLENGE_REWARD_STEP + " for every level cleared in any trial.");
-  if (m && m.type === "food") {
-    lines.push("  · Food in every colony: × " + fmt(rewardNow * masteryFood(game)) +
-      " now, × " + fmt(rewardThen * Math.pow(m.step,
-        Math.max(bestTrialLevel(game, challenge.id), level + 1))) + " after.");
-  } else if (m) {
-    lines.push("  · You would hold × " + fmt(rewardThen * masteryFood(game)) + " food and × " +
-      fmt(Math.pow(m.step, Math.max(bestTrialLevel(game, challenge.id), level + 1))) +
-      " " + m.type + ", in every colony.");
-  }
-  if (m) {
-    const raised = linesWithMastery(m.type);
-    if (raised.length) {
-      lines.push("  · Max level rises by one on " + listNames(raised.map(l => l.name)) +
-        " — every level of this trial raises their cap, and the levels past the" +
-        " defined top cost protein as well as food.");
-    }
-  }
-  lines.push("  · All of it applies everywhere, inside trials as well as outside.");
-  lines.push(level + 1 >= CHALLENGE_MAX_LEVEL
-    ? "  · That is the last level — the trial would be mastered."
-    : "  · Attempt " + (level + 2) + " would then run at " +
-      ((challenge.kind || "food") === "siege"
-        ? "× " + fmt(siegeThreatScaleAt(level + 1)) + " attacker strength."
-        : "× " + pct(challengeDebuffAt(level + 1)) + " food."));
-  return lines.join("\n");
-}
-
 // A trial is a colony you found on purpose under conditions that should kill
 // it. Entering and abandoning both cost the colony, so both arm on the button
 // itself -- confirm() returns false inside a blocked embed, which is what made
@@ -2575,6 +2433,7 @@ function buildChallenges() {
       '<div class="challenge-head"><b></b><span class="challenge-level"></span></div>' +
       '<span class="challenge-flavour"></span>' +
       '<span class="challenge-rule"></span>' +
+      '<span class="challenge-hint"></span>' +
       '<span class="challenge-target"></span>' +
       '<span class="challenge-reward"></span>';
     card.querySelector("b").textContent = challenge.name;
@@ -2586,15 +2445,9 @@ function buildChallenges() {
       if (!challenge.open) return;
       const running = activeChallenge(game);
       const mine = !!running && running.id === challenge.id;
-      if (mine && challengeMet()) { completeChallenge(); render(); return; }
-      if (button.dataset.armed !== "yes") {
-        button.dataset.armed = "yes";
-        setTimeout(() => { button.dataset.armed = ""; render(); }, 5000);
-        render();
-        return;
-      }
-      button.dataset.armed = "";
-      if (mine) abandonChallenge(); else enterChallenge(challenge.id);
+      if (!trialConfirmed(button, render)) { render(); return; }
+      if (mine && challengeMet()) completeChallenge();
+      else if (mine) abandonChallenge(); else enterChallenge(challenge.id);
       render();
     };
     card.appendChild(button);
@@ -2610,6 +2463,7 @@ function buildChallenges() {
       card, button,
       level: card.querySelector(".challenge-level"),
       rule: card.querySelector(".challenge-rule"),
+      hint: card.querySelector(".challenge-hint"),
       target: card.querySelector(".challenge-target"),
       reward: card.querySelector(".challenge-reward")
     };
@@ -2618,6 +2472,7 @@ function buildChallenges() {
 }
 
 function renderChallenges() {
+  renderEndNotes();
   const running = activeChallenge(game);
   const levels = challengeLevelsTotal(game);
   const met = challengeMet();
@@ -2632,7 +2487,8 @@ function renderChallenges() {
   el("challengeIntro").textContent = running ? "" :
     "A trial founds a new colony under conditions that should kill it. The Royal Lineage's " +
     "automation comes along, its multipliers do not; achievements and upgrades work as normal. " +
-    "Point at a trial for the details. Abandoning costs the colony and nothing else." +
+    "Point at a trial for the details. Entering one leaves this colony behind, and abandoning one costs the " +
+    "trial's colony and nothing else. What a trial asks grows with what the line has learned in the others." +
     // Trial clears are per species now, so a new line starts these ladders from
     // nothing -- and is not meant to climb all of them. Which masteries this
     // line needs is the whole decision: the food ones or the fighting ones.
@@ -2640,7 +2496,7 @@ function renderChallenges() {
       ? " As " + speciesName(currentSpecies(game)) + " the ladders start from zero, but every " +
         "bonus already earned keeps paying. Climb them again for her species points and the food " +
         "a cleared level pays."
-      : "");
+      : " Every species has one more trial, which is hers alone and opens while the line plays her.");
 
   const note = el("challengeRunning");
   note.hidden = !running;
@@ -2653,9 +2509,9 @@ function renderChallenges() {
       ? running.name + " — " + lostRule.lost
       : met
       ? running.name + " is met — " + fmt(challengeCount()) + " of " + fmt(rt.amount) + " " +
-        rk.noun + ". Claim it to bank the level and found a fresh colony."
+        rk.noun + ". It stays met. Claim it to bank the level and found a fresh colony."
       : running.name + ", attempt " + (challengeLevel(game, running.id) + 1) +
-        " — " + challengeRunningText(running, challengeLevel(game, running.id)) + ", " +
+        " — " + trialRunning(running, challengeLevel(game, running.id)) + ", " +
         fmt(challengeCount()) + " of " + fmt(rt.amount) + " " + rk.noun + ". " +
         "Abandoning founds a fresh colony and pays nothing.");
     note.classList.toggle("met", met && !challengeFailed(game));
@@ -2664,6 +2520,8 @@ function renderChallenges() {
 
   CHALLENGES.forEach(challenge => {
     const ui = challengeCards[challenge.id];
+    setHidden(ui.card, !trialListed(challenge));
+    if (ui.card.hidden) return;
     const level = challengeLevel(game, challenge.id);
     const mine = !!running && running.id === challenge.id;
     ui.card.classList.toggle("locked", !challenge.open);
@@ -2677,30 +2535,16 @@ function renderChallenges() {
       : "0 of " + CHALLENGE_MAX_LEVEL + " cleared");
     setText(ui.rule, !challenge.open ? challenge.plan
       : mastered ? "Every level survived. Nothing here is left to prove."
-      : challengeDebuffText(challenge, level));
-    const tKind = targetKind(challenge);
-    const tAmount = challengeTargetAmount(game, challenge);
+      : trialRule(challenge, level) + (challengeFailKind(challenge) ? " " + challengeFailKind(challenge).rule : ""));
+    setText(ui.hint, challenge.open && !mastered ? "What decides it: " + trialDecides(challenge) : "");
     setText(ui.target, challenge.open && !mastered
-      ? "Clear it by " + tKind.gerund + " " + fmt(tAmount) + " " + tKind.noun + "." +
-        (mine ? " You have " + fmt(challengeCount()) + "." : "")
+      ? "Clear it by " + trialGoalText(challenge) + "." + (mine ? " You have " + fmt(challengeCount()) + "." : "")
       : "");
-    setText(ui.reward, challenge.open && !mastered
-      ? challenge.mastery.name + " pays × " + challenge.mastery.step + " " +
-        challenge.mastery.type + " and " + masteryLineText(challenge.mastery.type) +
-        " — kept for good, by every species the line ever becomes. Each level also " +
-        "pays × " + CHALLENGE_REWARD_STEP + " food to the colony holding it, which is " +
-        "the half that starts again when the line changes species."
-      : "");
+    setText(ui.reward, challenge.open && !mastered ? trialPays(challenge) : "");
     ui.button.hidden = !challenge.open || mastered;
-    ui.button.disabled = !challenge.open || mastered || (!!running && !mine);
+    ui.button.disabled = !challenge.open || mastered || (!!running && !mine) || (!mine && !!trialElsewhere());
     ui.button.classList.toggle("danger", mine && !met);
-    const lostRun = mine && challengeFailed(game);
-    setText(ui.button, mine
-      ? (met ? "Claim the trial"
-             : ui.button.dataset.armed === "yes"
-               ? (lostRun ? "Really give it up?" : "Really abandon it?")
-               : (lostRun ? "Give it up" : "Abandon"))
-      : (ui.button.dataset.armed === "yes" ? "Establish a colony here?" : "Enter"));
+    setText(ui.button, trialButtonText(mine, met, trialAsking(ui.button)));
   });
 }
 
@@ -2795,6 +2639,8 @@ function render() {
   renderInspector();
   renderQueen();
   renderLand();
+  renderTrialStrip();
+  renderMoments();
   renderWings();
   // the call is to the foragers, so it waits for the first of them -- on the
   // opening screen it sat beside Shed her wings as a second, useless red button
@@ -2803,7 +2649,7 @@ function render() {
   renderBrood();
   renderCombatBar();
   renderRaid();
-  if (activeTab === "ants") renderAnts();
+  if (activeTab === "ants") { renderAnts(); renderMutants(game); }
   else if (activeTab === "dig") renderDig();
   else if (activeTab === "plans") renderPlans();
   else if (activeTab === "upgrades") renderUpgrades();
@@ -2822,7 +2668,7 @@ function render() {
   }
   else if (activeTab === "prestige") renderPrestige();
   else if (activeTab === "matriline") { renderMatriline(); renderNetworkGoal(); }
-  else if (activeTab === "supercolony") renderSuper();
+  else if (activeTab === "supercolony") { renderSuper(); renderKin(); }
   else if (activeTab === "challenges") renderChallenges();
   else if (activeTab === "library") {
     // marked here rather than inside renderLibrary(), which only runs on the
@@ -2863,73 +2709,23 @@ function fillList(node, lines) {
   }
 }
 
-const roomRows = {};
-
 function buildDig() {
-  const list = el("roomList");
-  for (const kind of ROOM_KINDS) {
-    const row = document.createElement("div");
-    row.className = "hunt-controls room-row";
-    const text = document.createElement("span");
-    const button = document.createElement("button");
-    const one = ROOMS[kind].one || (/^[aeiou]/i.test(ROOMS[kind].name) ? "an " : "a ") + ROOMS[kind].name.toLowerCase();
-    button.textContent = "Build " + one;
-    button.onclick = () => { buildRoom(kind); render(); };
-    row.appendChild(text);
-    row.appendChild(button);
-    list.appendChild(row);
-    roomRows[kind] = { row, text, button };
-  }
+  buildBuildings(el("roomList"), render);
+buildHalls(el("hallList"), render);
   el("entranceResearch").onclick = () => { researchClose(); render(); };
   el("entranceToggle").onclick = () => { setEntrance(!entranceClosed(game)); render(); };
 }
 
-// What each room does now, and whether it is the one holding the colony back.
-function roomState(kind) {
-  const pct = x => "+" + Math.round((x - 1) * 100) + "%";
-  if (kind === "gallery") {
-    const cap = roomPopCap(game);
-    return { now: "room for " + (isFinite(cap) ? fmt(cap) : "any number of") + " ants",
-      binds: populationCap(game) >= cap && population(game) + game.eggs.length >= cap * 0.98 };
-  }
-  if (kind === "brood") {
-    const cap = roomBroodCap(game);
-    return { now: fmt(cap) + " eggs develop at once",
-      binds: broodCapacity(game) >= cap && game.eggs.length >= cap };
-  }
-  if (kind === "royal") {
-    return { now: "the queen lays " + fmt(layRate(game) * 60) + " a minute", binds: queenBound() };
-  }
-  if (kind === "workings") {
-    return { now: fmt(minePlaces(game)) + " places to mine", binds: diggers(game) > minePlaces(game) };
-  }
-  if (kind === "garden") return { now: "food " + pct(roomFoodMult(game)), binds: false };
-  return { now: "fighting strength " + pct(roomCombatMult(game)), binds: false };
-}
-
-function renderRooms(d, barred) {
-  // in the hills a room also needs a space in the rock (landing.js)
+// in the hills a building also needs a space in the rock for every storey
+function renderRock(barred) {
   const rock = !barred && isFinite(roomSpaces(game));
-  const full = rock && spacesFree(game) < 1;
   setHidden(el("roomSpaces"), !rock);
-  if (rock) {
-    setText(el("roomSpaces"), "The rock has space for " + roomSpaces(game) + " rooms and " + roomsCut(game) +
-      (roomsCut(game) === 1 ? " is cut" : " are cut") + (full ? ", so nothing more fits" : ". You decide what the free " +
-      (spacesFree(game) === 1 ? "one becomes" : fmt(spacesFree(game)) + " become")) +
-      ". The next space opens at " + fmtDepth(nextSpaceAt(game) * LAYER_CM) + ".");
-  }
-  for (const kind of ROOM_KINDS) {
-    const r = roomRows[kind];
-    if (!r) continue;
-    const open = roomOpen(game, kind);
-    setHidden(r.row, !open);
-    if (!open) continue;
-    const st = roomState(kind);
-    setText(r.text, ROOMS[kind].name + ": " + fmt(d[kind] || 0) + " built, " + st.now +
-      " · next " + fmt(roomCost(game, kind)) + " food" + (full ? " and a free space" : "") + (st.binds && !barred ? " · holding the colony back" : ""));
-    r.text.title = ROOMS[kind].text;
-    r.button.disabled = !!barred || full || game.food < roomCost(game, kind);
-  }
+  if (!rock) return;
+  const free = spacesFree(game);
+  setText(el("roomSpaces"), "The rock has " + roomSpaces(game) + " spaces and " + roomsCut(game) +
+    (roomsCut(game) === 1 ? " is" : " are") + " used" + (free < 1 ? ", so nothing more fits" : ". You decide what the free " +
+    (free === 1 ? "one becomes" : fmt(free) + " become")) +
+    ". A building takes one more with every third level. The next space opens at " + fmtDepth(nextSpaceAt(game) * LAYER_CM) + ".");
 }
 
 // The nest picture moves, so it is redrawn while the Dig tab is open, at
@@ -2942,17 +2738,19 @@ function drawNestMap() {
   if (now - nestDrawnAt < 50) return;
   nestDrawnAt = now;
   const ratio = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
-  const w = Math.max(240, Math.min(1440, Math.round((canvas.clientWidth || 320) * ratio)));
-  const tall = nestHeight(game);
-  const h = Math.round(w * tall);
-  if (canvas.__tall !== tall) { canvas.__tall = tall; canvas.style.aspectRatio = "1 / " + tall; }
+  const wide = canvas.clientWidth || 320;
+  const w = Math.max(240, Math.min(1440, Math.round(wide * ratio)));
+  const tall = nestShape(game, wide).height;
+  const h = Math.round(tall * w / wide);
+  if (canvas.__tall !== tall) { canvas.__tall = tall; canvas.style.height = tall + "px"; }
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
-  drawNest(canvas.getContext("2d"), game, w, h, now);
+  drawNest(canvas.getContext("2d"), game, w, h, now, w / wide, nestMarks(game));
 }
 
 function renderDig() {
   drawNestMap();
+  renderNest(game, el("nestMap").clientWidth || 320);
   const d = digState(game);
   const cm = d.depth * LAYER_CM;
   setText(el("digDepth"), d.depth > 0 ? fmtDepth(cm) + " down" : "At the surface");
@@ -2989,7 +2787,9 @@ function renderDig() {
   }
   setText(el("digNext"), wayText(game, next));
   renderForks(game);
-  renderRooms(d, barred);
+  renderRock(barred);
+  renderBuildings(game);
+  renderHalls(game, el("hallBox"));
   const closed = entranceClosed(game);
   let entrance;
   if (!d.research) {
@@ -3114,14 +2914,9 @@ function buildMatriline() {
 
   el("btnMatriline").addEventListener("click", () => {
     const button = el("btnMatriline");
-    // armed on the button itself, the same two-step the erase button uses:
-    // confirm() returns false inside a blocked embed and reads as a dead button
-    if (button.dataset.armed !== "yes") {
-      button.dataset.armed = "yes";
-      render();
-      return;
-    }
-    button.dataset.armed = "";
+    // asked on the button itself, as a trial does: confirm() returns false
+    // inside a blocked embed and reads as a dead button
+    if (!trialConfirmed(button, render)) { render(); return; }
     doMatrilineReset(matPick);
     matPick = null;
     render();
@@ -3143,7 +2938,7 @@ function renderMatriline() {
     ? "Matriline adaptations" : speciesName(matSubTab) + " adaptations";
   el("matUpgradeNote").textContent = onLine
     ? "Held by the line itself, whichever species it becomes."
-    : "Held by " + speciesName(matSubTab) + " for good, and paying only while she is the one " +
+    : "Held by " + speciesName(matSubTab) + " through every new matriline, and paying only while she is the one " +
       "being played \u2014 which is why one species' adaptations never turn up in another's.";
   el("matHaploTally").textContent = fmt(haplotype(game)) + " Haplotype";
   el("matSpeciesTally").textContent = "this line: " + speciesName(line);
@@ -3156,13 +2951,17 @@ function renderMatriline() {
     "A queen's daughter founds the next colony; her daughters found the next line. " +
     "Beginning a matriline clears everything the Royal Lineage ever gave you — the jelly, " +
     "the adaptations, all of it — and commits the line to one species for the whole run. " +
-    "What survives is what the matriline tree below has bought the right to inherit.";
+    "What survives is what the matriline tree below has bought the right to inherit" +
+    (keptByTrials(game).length ? ", and what the trials keep: " + keptByTrials(game).map(k => k.name).join(", ") + "."
+      : ". One level of the right trial keeps an automation for good.");
 
-  const earned = haplotypeEarned(game);
+  const last = flightReady() ? 1 : 0;
+  const earned = haplotypeEarned(game, last);
   el("matYield").textContent = ready
     ? "Beginning one now would pay " + fmt(earned) + " Haplotype — " +
-      matrilineFlights(game) + " flights and " + matrilineTrialLevels(game) +
-      " trial levels behind this line."
+      fmt(matrilineFlights(game) + last) + (matrilineFlights(game) + last === 1 ? " flight and " : " flights and ") +
+      fmt(matrilineTrialLevels(game)) + (matrilineTrialLevels(game) === 1 ? " trial level" : " trial levels") +
+      " behind this line. " + matrilineEnds()
     : "";
   el("matGate").textContent = ready
     ? "Ready. Choose what the line becomes."
@@ -3178,7 +2977,7 @@ function renderMatriline() {
   button.disabled = ready && !matPick;
   setText(button, !matPick
     ? "Choose a species first"
-    : button.dataset.armed === "yes"
+    : trialAsking(button)
     ? "Really begin as " + speciesName(matPick) + "? This clears the lineage."
     : "Begin a matriline as " + speciesName(matPick));
 
@@ -3197,7 +2996,7 @@ function renderMatriline() {
     setText(ui.passive, s.passiveName + (finished ? " (paying) — " : " (once finished) — ") +
       s.passiveText);
     setText(ui.progress, finished
-      ? "Banked for good, at full strength, whichever species the line becomes next."
+      ? "Banked at full strength, whichever species the line becomes next" + (superOpen() ? ", until a crossing." : ".")
       : points + " of " + SPECIES_TARGET + " points — " +
         speciesTrialLevels(game, s.id) + " trial levels, " +
         speciesFlights(game, s.id) + " flights worth " + speciesFlightPoints(game, s.id) + ", " +
@@ -3215,7 +3014,9 @@ function renderMatriline() {
     const afford = haplotype(game) >= u.cost;
     setText(ui.name, u.name);
     setText(ui.level, u.species ? speciesName(u.species) : u.group);
-    setText(ui.desc, u.desc);
+    const kept = u.effect.type === "inherit" && keptIds(game).indexOf(u.effect.prestige) >= 0 &&
+      (!u.effect.also || keptIds(game).indexOf(u.effect.also) >= 0);
+    setText(ui.desc, u.desc + (kept && !owned ? " The trials already keep this." : ""));
     setText(ui.cost, owned ? "bought" : fmt(u.cost) + " Haplotype");
     ui.cost.classList.toggle("affordable", !owned && afford);
     ui.cost.classList.toggle("owned-tag", owned);
@@ -3481,15 +3282,22 @@ function broodRange() {
   return to >= from ? { from, to } : null;
 }
 
+// Counted at most four times a second: the queue can be hundreds of thousands
+// long and this runs every frame the window is open.
+let tallied = { key: "", at: 0, text: "" };
 function casteTally(from, to) {
+  const key = from + "|" + to + "|" + game.eggs.length;
+  if (tallied.key === key && Date.now() - tallied.at < 250) return tallied.text;
   const counts = {};
   for (let i = from; i <= to; i++) {
     const caste = emergingCaste(game, game.eggs[i], i);
     counts[caste] = (counts[caste] || 0) + 1;
   }
-  return Object.keys(counts)
+  const text = Object.keys(counts)
     .map(id => fmt(counts[id]) + " " + CASTES[id].name.toLowerCase())
     .join(", ");
+  tallied = { key, at: Date.now(), text };
+  return text;
 }
 
 // Rows are pooled and updated in place rather than rebuilt. A node detached
@@ -3667,7 +3475,7 @@ el("territoryPick").onclick = () => {
   if (pick >= 0) setTerritoryPick(game, pick);
   render();
 };
-el("territoryAuto").onchange = event => { setTerritoryAuto(game, event.target.checked); render(); };
+el("territoryAuto").onchange = event => { setPushAuto(game, event.target.checked); render(); };
 buildSuper(() => render());
 el("huntPost").onclick = () => {
   const cell = huntPick >= 0 ? cellAt(game, huntPick) : null;
@@ -3828,7 +3636,7 @@ function buildReadoutHelp() {
     ["valProteinRate", "Protein per second", "Hunting, plus each raid's share.",
       () => "Soldiers hunt between attacks and come home when one is close. Raids pay their protein in a lump, counted here across the six minutes between them."],
     ["valPop", "Population", "Every ant alive, against the room the nest has.",
-      () => "Excavators raise the cap. At the cap only excavators can be laid, so a colony can always dig itself out."],
+      () => "The gallery on the Dig tab is the room. Raise it when the nest is full; excavators make it cheaper."],
     ["valEggs", "Eggs incubating", "Everything laid and not yet hatched.",
       () => "Only the tended ones develop; the rest queue behind them. See details in the brood panel."],
     ["valFighters", "Fighters", "What the colony can field.",
@@ -3862,7 +3670,7 @@ function buildReadoutHelp() {
     title: "The brood", body: "Eggs develop here, a few at a time.",
     note: () => broodCapacity(game) + " tended at once, " +
       fmt(Math.max(0, game.eggs.length - broodCapacity(game))) + " waiting behind them. " +
-      "Nurses widen it, and so does every living founder.",
+      "The brood room on the Dig tab holds more, and every living founder tends some. Nurses make each egg faster.",
     warn: false });
 }
 
@@ -3900,9 +3708,14 @@ buildTabs();
 buildDig();
 buildForks(render);
 buildPlans(render);
+buildNest(render);
 buildEvents(render);
+buildTrialStrip(selectTab, render);
+buildMoments(selectTab);
 buildCasteChoice();
 buildAnts(render);
+buildMutants(render);
+el("autoRank").onchange = event => { setSetting("autoRank", event.target.checked); render(); };
 buildExileDialog();
 buildUpgrades(render);
 buildAchievements(game);
@@ -3912,6 +3725,7 @@ buildRaidDifficulty();
 buildLibrary();
 buildUpdates();
 buildMatriline();
+buildResets(render);
 buildAwayReport();
 setInstinctBuyer(id => { if (buyInstinct(id)) render(); });
 buildLibraryTabs();
@@ -3964,6 +3778,12 @@ document.documentElement.setAttribute("data-tab", activeTab);
     new ResizeObserver(() => document.documentElement.style.setProperty("--header-h",
       header.offsetHeight + "px")).observe(header);
   }
+  // ...and the placing card just above the menu a small screen keeps at its foot
+  const menu = document.querySelector && document.querySelector("nav.tabs");
+  if (menu && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => document.documentElement.style.setProperty("--menu-h",
+      menu.offsetHeight + "px")).observe(menu);
+  }
 }
 // an automatic screen style follows the window as it is resized or turned
 if (typeof window !== "undefined" && window.addEventListener) {
@@ -3972,16 +3792,14 @@ if (typeof window !== "undefined" && window.addEventListener) {
   });
 }
 // Working out a board's regions takes about a third of a second, and it used
-// to happen at the moment it was needed: a level opening, a circle taken. It is
-// done here instead, one board at a time while the browser has nothing else to
-// do: this circle, the next one, and the next level of the map.
+// to happen at the moment it was needed: a level opening. It is done here
+// instead, one board at a time while the browser has nothing else to do: this
+// circle and the next level of the map.
 function warmRegions() {
   const h = game.hunt;
   if (h && h.open && h.land) {
     const tier = h.tier || 0;
-    for (const t of [tier, tier + 1]) {
-      if (!regionsReady(h.land + "|doorstep|" + t)) { doorstepRegions(h.land, t, RINGS, SECTORS); return; }
-    }
+    if (!regionsReady(h.land + "|doorstep|" + tier)) { doorstepRegions(h.land, tier, RINGS, SECTORS); return; }
     const next = LEVELS.findIndex((level, i) => i > 0 && !level.closed && !levelCells(game, i));
     if (next > 0 && !regionsReady(h.land + "|" + LEVELS[next].id)) { shownCells(next); return; }
   }
