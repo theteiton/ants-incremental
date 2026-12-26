@@ -267,6 +267,8 @@ const HOLD_MS = 60000;
 // rows that wrap: they hold their height too, though they hold boxes and not text
 const WRAPS = ".land-strip, .panel-head, .upgrade-head, .build-head, .mutant-head, .species-head, " +
   ".lay-buttons, .hunt-controls, .train-row, .exchange-row, .study-acts, .nest-acts, .subtabs, .tabs, #casteChoice";
+// columns as wide as their number: the text beside them moves when they change
+const COLUMNS = ".caste-count, .exile-cell, .rank-count, .rank-train, .formula-part i";
 const steady = { boxes: new WeakMap(), list: [], groups: [], count: -1, next: 0, range: null };
 
 // 0 not held, 1 held in height, 2 in width too; null while it cannot be told
@@ -277,6 +279,7 @@ function steadyKind(node) {
   if (style.display.startsWith("inline") || style.display === "contents" ||
       style.position === "absolute" || style.position === "fixed") return 0;
   if (node.matches(WRAPS)) return 1;
+  if (node.matches(COLUMNS)) return 2;
   for (const child of node.children) {
     if (!/^(inline|none)/.test(getComputedStyle(child).display)) return 0;
   }
