@@ -75,19 +75,22 @@ function snap(doc, win) {
 function diff(a, b, res) {
   const E = 0.6;
   let moved = 0, controls = 0;
+  const seen = new Set();
   for (const [el, r] of b) {
     const o = a.get(el);
     if (!o) {
       if (el.parentElement && a.has(el.parentElement)) bump(res.appear, label(el));
       continue;
     }
-    const dx = r[0] - o[0], dy = r[1] - o[1];
+    // a number that grows leftwards from a fixed right edge, or both ways from
+    // its middle, has not moved
+    const dx = least(r[0] - o[0], r[2] - o[2]), dy = least(r[1] - o[1], r[3] - o[3]);
     if (Math.abs(dx) < E && Math.abs(dy) < E) continue;
     moved++;
     if (isControl(el)) { controls++; bump(res.controls, label(el), Math.max(Math.abs(dx), Math.abs(dy))); }
     const p = el.parentElement, po = p && a.get(p), pn = p && b.get(p);
     if (po && pn) {
-      const rx = dx - (pn[0] - po[0]), ry = dy - (pn[1] - po[1]);
+      const rx = dx - least(pn[0] - po[0], pn[2] - po[2]), ry = dy - least(pn[1] - po[1], pn[3] - po[3]);
       if (Math.abs(rx) < E && Math.abs(ry) < E) continue;
       // moved within its parent: who pushed it?
       let blame = null;
@@ -99,8 +102,12 @@ function diff(a, b, res) {
       }
       const o2 = a.get(el);
       if (!blame && (Math.abs(r[2] - o2[2]) > E || Math.abs(r[3] - o2[3]) > E)) blame = "(own size) ";
-      if (!blame) blame = "(text or parent size)";
-      bump(res.causes, blame + "  =>  " + label(el) + (Math.abs(ry) >= E ? " y" : " x"), Math.max(Math.abs(rx), Math.abs(ry)));
+      if (blame === "(own size) ") blame += label(el);
+      if (!blame) blame = "(text or parent size) " + label(el);
+      const key = blame + (Math.abs(ry) >= E ? " y" : " x");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      bump(res.causes, blame + (Math.abs(ry) >= E ? " y" : " x"), Math.max(Math.abs(rx), Math.abs(ry)));
     }
   }
   for (const el of a.keys()) if (!b.has(el) && el.parentElement && b.has(el.parentElement)) bump(res.vanish, label(el));
@@ -109,6 +116,7 @@ function diff(a, b, res) {
   const h = b.get(res.body), h0 = a.get(res.body);
   if (h && h0 && Math.abs(h[3] - h0[3]) > E) res.height++;
 }
+const least = (d, size) => [d, d + size, d + size / 2].reduce((x, y) => Math.abs(y) < Math.abs(x) ? y : x);
 function deepest(el, a, b, i) {
   for (;;) {
     let next = null;
