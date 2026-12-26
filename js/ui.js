@@ -3100,7 +3100,7 @@ function awayFigures(away) {
 function awayPlan(did) {
   if (!did) return "";
   const said = (n, one, many) => n > 0 ? [fmt(n) + " " + (n === 1 ? one : many)] : [];
-  return [].concat(said(did.rooms, "room built", "rooms built"), said(did.studies, "study finished", "studies finished"),
+  return [].concat(said(did.rooms, "building level", "building levels"), said(did.studies, "study finished", "studies finished"),
     said(did.ways, "fork taken", "forks taken"), said(did.places, "place settled", "places settled"),
     did.shut > 0 ? ["entrance shut " + (did.shut === 1 ? "once" : fmt(did.shut) + " times")] : []).join(", ");
 }
