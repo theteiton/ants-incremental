@@ -18,6 +18,7 @@ const H = await import("../js/hunt.js");
 const SP = await import("../js/species.js");
 const SC = await import("../js/supercolony.js");
 const KI = await import("../js/kin.js");
+const D = await import("../js/dig.js");
 
 const OUT = fileURLToPath(new URL("../dev/saves/", import.meta.url));
 mkdirSync(OUT, { recursive: true });
@@ -421,6 +422,20 @@ game.food = Math.max(game.food, 2e8);
 game.moments.list = [];
 snap("52-unique-buildings.json", "52. Unique buildings", "CRAFTED: finished lineage, five trials cleared, played to 6,000 ants. Two unique buildings stand, three wait, four are locked. Automatic buying is off.",
   () => game.dig.halls.cistern && game.dig.halls.cistern.well >= 1 && !!game.dig.halls.bastion);
+// ---- the end of an autumn: lineage CRAFTED, then played on neutral land
+const WI = await import("../js/winter.js");
+reset();
+seed(29);
+grantAllLineage();
+game.prestige.flightsTaken = 1;
+game.stats.flightsEver = 1;
+game.settings.ratios = { forager: 0, excavator: 0, digger: 15, nurse: 5, soldier: 12 };
+{
+  const ready = () => WI.isAutumn(game) && game.winter.times === 1 && game.winter.clock <= 120;
+  play(3 * 3600, { stop: () => { if (D.closeResearchReady(game)) { game.food += D.closeResearchCost(game); G.researchClose(); } return ready(); } });
+  if (!ready()) throw new Error("the second autumn never came");
+}
+snap("80-winter-coming.json", "80. Winter in two minutes", "CRAFTED lineage, then played. Autumn is nearly over, the winter store is filling, the entrance can be closed and the Hunt is open. Ten minutes of winter follow.", () => WI.isAutumn(game) && game.dig.research);
 
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 

@@ -16,7 +16,7 @@ import { newLandSeed, surveyCells, placeAreas } from "./terrain.js";
 import { doorstepRegions } from "./regions.js";
 import { startRegion } from "./worldmap.js";
 import { creatureName } from "./names.js";
-import { } from "./mutants.js";
+import { colonySleeps, isWinter, winterFoeMult } from "./winter.js";
 import { bareField, groundRng, landGroundMult, landSeed } from "./landing.js";
 import { homeShare, sisterHomes } from "./kin.js";
 
@@ -395,9 +395,10 @@ export function canOccupy(game) {
   return !!h && h.open && (h.baseLeft || 0) <= 0;
 }
 
-// ...and this one piece of it is open: the circle is, and no boss guards it
+// ...and this one piece of it is open: the circle is, or its creatures are
+// asleep for the winter, and no boss guards it
 export function canOccupyCell(game, cell) {
-  return canOccupy(game) && !guardOf(game, cell);
+  return (canOccupy(game) || (huntUnlocked(game) && isWinter(game))) && !guardOf(game, cell);
 }
 
 // One of the residents has been killed. Monotone: a wandering spawn that later
@@ -631,7 +632,8 @@ export function cellWorth(cell) {
 // A boss is BOSS_POWER stronger, and anything a boss guards BOSS_GUARD stronger.
 export function cellPower(game, cell, basePower) {
   const boss = cell.boss ? BOSS_POWER : (guardOf(game, cell) ? 1 + BOSS_GUARD : 1);
-  return plainPower(game, cell, basePower) * modifierPower(monsterById(cell.monster), cell.mod) * boss;
+  return plainPower(game, cell, basePower) * modifierPower(monsterById(cell.monster), cell.mod) * boss *
+    winterFoeMult(game);
 }
 
 // a plain creature on this ground, with no boss near
@@ -764,6 +766,8 @@ export function travelTime(cell, game) {
 export function sendMarch(game, index, share, max) {
   // nothing leaves a nest whose entrance is closed (dig.js)
   if (game.dig && game.dig.closed && game.dig.research) return null;
+  // or out of one that sleeps through the end of a winter
+  if (colonySleeps(game)) return null;
   // and a nest with nobody in it sends nobody
   if (!Object.values(game.ants || {}).some(n => n > 0)) return null;
   const h = game.hunt;

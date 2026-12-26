@@ -60,7 +60,7 @@ giveQueen();
   note(JSON.stringify([game.seat.no, game.seat.area, game.seat.ring]) === seat && JSON.stringify(game.traits) === born, "a daughter lost her place");
   note(SC.raisedHere(game) === raised && SC.nestTraits(game).join() === hers && near(K.scentEarned(game), left), "a daughter lost what she had raised");
   note(JSON.stringify(SC.nests(game).map(n => n.ants)) === sister, "a daughter's flight touched a sister");
-  play(600, { hand: true });
+  play(300, { hand: true });
   note(SC.raisedHere(game) === raised, "a small colony counts on top of the last one");
   G.focusNest(SC.nests(game).findIndex(n => n.seat.no === 1));
 }

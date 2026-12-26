@@ -24,6 +24,7 @@ import { groundWon } from "./hunt.js";
 import { SOLDIER_RANKS, SPECIALISTS, population, populationCap } from "./ants.js";
 import { WORLD_SECTORS, WORLD_RINGS } from "./worldmap.js";
 import { heroesFought } from "./mutants.js";
+import { colonySleeps, isWinter, winterFoeMult } from "./winter.js";
 import { foeHold, foeLostGround, stance, foe, foeSpeciesName } from "./rival.js";
 
 export const SORTIE_SECONDS = 150;       // how often the colony pushes outward, at first
@@ -150,7 +151,7 @@ export function sprayCut(game) {
 
 // what a push into this sector has to beat, after the Sprayers have been at it
 export function targetPower(game, cell) {
-  return sectorPower(game, cell) * (1 - sprayCut(game));
+  return sectorPower(game, cell) * (1 - sprayCut(game)) * winterFoeMult(game);
 }
 
 export function patrolDefence(game) {
@@ -300,9 +301,10 @@ export function rivalRaid(game, roll) {
 
 // The clocks. Each fires at most once per call, so a long offline step cannot
 // run a campaign the player never saw; the offline loop already steps in chunks.
+// In winter no neighbour pushes back, and a colony asleep pushes nowhere.
 export function territoryTick(game, dt) {
   const t = territory(game);
-  if (!t) return [];
+  if (!t || colonySleeps(game)) return [];
   const events = [];
   t.clock = (Number.isFinite(t.clock) ? t.clock : 0) + dt;
   if (!Number.isFinite(t.sortieTimer)) t.sortieTimer = sortieWait(game);
@@ -318,7 +320,7 @@ export function territoryTick(game, dt) {
       if (done) events.push(done);
     }
   }
-  t.rivalTimer -= dt;
+  if (!isWinter(game)) t.rivalTimer -= dt;
   if (t.rivalTimer <= 0) {
     t.rivalTimer = RIVAL_RAID_SECONDS;
     const raid = rivalRaid(game);

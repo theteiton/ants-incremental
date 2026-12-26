@@ -136,8 +136,12 @@ ok("nothing attacks meanwhile and it stays shut", D.entranceClosed(game) && game
 for (let i = 0; i < 15; i++) { game.lossStreak = 1; G.tick(1); }
 ok("and opens after ten minutes at the latest", !D.entranceClosed(game));
 G.setPlan("reopen", 0); loses(); G.tick(1);
-for (let i = 0; i < 1200; i++) { game.lossStreak = 1; G.tick(1); }
+const mild = () => Object.assign(game.winter, { phase: "mild", clock: 900 });
+for (let i = 0; i < 1200; i++) { game.lossStreak = 1; mild(); G.tick(1); }
 ok("or waits until the nest would win", D.entranceClosed(game));
+Object.assign(game.winter, { phase: "winter", clock: 300, store: 1, goal: 1 }); G.tick(1);
+ok("or until winter, when nothing comes to the door", !D.entranceClosed(game));
+mild();
 game.ants.soldier = 1e6; G.tick(1);
 ok("and then opens", !D.entranceClosed(game));
 loses(); G.tick(1); game.lossStreak = 3;

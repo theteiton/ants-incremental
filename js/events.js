@@ -6,6 +6,7 @@ import { digBarred, digSecondsLeft, digState, digUnlocked, diggers, entranceClos
   queenEggs, setEntrance } from "./dig.js";
 import { digTunnel, tunnelReach } from "./forks.js";
 import { habitatOf, steadyLand } from "./landing.js";
+import { isWinter } from "./winter.js";
 import { challengeActive } from "./challenges.js";
 import { nomadic } from "./matriline.js";
 
@@ -503,6 +504,8 @@ export function waitingEvents(game) {
 
 function canArrive(game, event) {
   const closed = entranceClosed(game);
+  // nobody is about on the surface in winter
+  if (event.place !== "nest" && isWinter(game)) return false;
   if (event.place === "door" && closed) return false;
   if (event.place === "shut" && !closed) return false;
   if (event.needsNest && nomadic(game)) return false;

@@ -85,6 +85,7 @@ import { rootFood, rootWorkers } from "./forks.js";
 import { queenBroodMult } from "./alates.js";
 import { tableMult } from "./royaltable.js";
 import { roomBroodCap, aphidFood, roomPopCap, diggers, digMining, digFoodMult, entranceClosed, surfaceMult } from "./dig.js";
+import { colonySleeps, isWinter, storeRate } from "./winter.js";
 import { eventFoodMult } from "./events.js";
 
 function setHidden(node, hide) { if (node && node.hidden !== !!hide) node.hidden = !!hide; }
@@ -279,11 +280,12 @@ function colonyFoodFormula(game) {
   if (bigBodies(game) > 0) {
     rows.push(row("big foragers, gathering like " + fmt(bigBodies(game)) + " foragers", fmt(bigBodies(game) * casteFoodPerSecond(game, "forager")) + "/s"));
   }
-  if (surfaceMult(game) !== 1) rows.push(row((entranceClosed(game) ? "entrance closed" : surfaceMult(game) < 1 ? "river over its bank" : "rich river bank") +
+  if (surfaceMult(game) !== 1) rows.push(row((entranceClosed(game) ? "entrance closed" : colonySleeps(game) ? "the colony sleeps" : isWinter(game) ? "winter" : surfaceMult(game) < 1 ? "river over its bank" : "rich river bank") +
     ": everything from outside", "×" + surfaceMult(game)));
   if (diggers(game) > 0) rows.push(row(fmt(diggers(game)) + " diggers mining", fmt(digMining(game)) + "/s"));
   if (aphidFood(game) > 0) rows.push(row("honeydew from the aphid barn", fmt(aphidFood(game)) + "/s"));
   if (rootFood(game) > 0) rows.push(row(fmt(rootWorkers(game)) + " foragers in the root hall" + (surfaceMult(game) < 1 ? "" : ", over what they gather outside"), fmt(rootFood(game)) + "/s"));
+  if (storeRate(game) > 0) rows.push(row("out of the winter store", fmt(storeRate(game)) + "/s"));
   if (wingYield(game) > 0) rows.push(row("stripping a wing", fmt(wingYield(game)) + "/s"));
   if (!rows.length) rows.push(row("nothing is gathering yet", "0/s"));
   return formula(fmt(foodPerSecond(game)) + "/s", rows);

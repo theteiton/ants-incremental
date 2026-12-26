@@ -149,7 +149,7 @@ import { broodStage, broodFedShare, LARVA_SPAN, BROOD_STAGES,
 import { BUILD_EXP, TRAITS, hatchMutant, mutantName, mutantTick, isHero, rankUp as raiseRank, rankUpAll, takeMutants, teach,
   touchMutants } from "./mutants.js";
 import { monsterById } from "./bestiary.js";
-import { digTick, entranceClosed, researchClose as research, setEntrance as entrance,
+import { aphidFood, digMining, digTick, entranceClosed, researchClose as research, setEntrance as entrance,
   buildRoom as build, moveRoom as move, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
   minePlaces, roomOpen, digBarred, digUnlocked, roomCost, places, ROOMS } from "./dig.js";
 import { grown } from "./buildings.js";
@@ -158,6 +158,7 @@ import * as forks from "./forks.js";
 import * as plans from "./plans.js";
 import { cleanPlan } from "./plans.js";
 import { cleanResearch } from "./research.js";
+import { rootFood } from "./forks.js";
 import { answerEvent as answer, eventTick, eventTold } from "./events.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
   nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED,
@@ -168,10 +169,11 @@ import { initHunt, huntTick, huntUnlocked, marchTick, circleWhole, circlesTaken,
   seedBoard, canOccupy,
   garrisonedGuards, clampGarrisons } from "./hunt.js";
 import { openLevels } from "./worldmap.js";
+import { WINTER, blankWinter, colonySleeps, daughterWinter, isWinter, winterStory, storeRate, thawSeconds, winterGround, winterSurfaceMult, winterTick } from "./winter.js";
 import { cleanLanding, habitatOf, LAND_WORDS, landAt, landTick, landingOffers as offersFor, landSpawnMult, landSurfaceMult,
-  onLand } from "./landing.js";
+  meltWater, onLand, steadyLand } from "./landing.js";
 import { territoryTick, territoryOpen, territory, heldCount as sectorsHeld } from "./territory.js";
-import { homeGroundTick, settleColumn } from "./homeground.js";
+import { couldHold, homeGroundTick, settleColumn } from "./homeground.js";
 import { rivalTick, rivalStory } from "./rival.js";
 import { alatesTick, cleanAlates, extraQueens, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
@@ -233,6 +235,8 @@ function blankGame() {
       gallery: 0, brood: 0, lv: 1 },
     // where she came down, and what that land is doing (landing.js)
     landing: cleanLanding(null),
+    // the season on the surface, and what is put by for the winter (winter.js)
+    winter: blankWinter(),
     // what waits at the entrance, and what an answer left running (events.js)
     events: null,
     // the winged queens raised for the next flight (alates.js)
@@ -360,6 +364,7 @@ export const CHRONICLE_EVENTS = {
   kin: e => "The line crossed the sea and left " + (e.a === 1 ? "a daughter nest" : e.a + " daughter nests") +
     " behind. What came along is " + e.b + " kin scent.",
   back: e => "Nest " + e.a + " followed the scent home and settled on her old kind of ground.",
+  winter: e => winterStory(e.a),
   land: e => "The queen came down " + (LAND_WORDS[e.a] || "somewhere new") + ".",
   rival: e => rivalStory(e.a, e.b),
   event: e => eventTold(e.a, e.b),
@@ -419,7 +424,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "mutants", "mu
   "upgrades", "runTime", "run", "hunt", "wings", "wingStrip", "wingsShed",
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "nextCaste", "traits",
-  "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "seat", "events", "alates",
+  "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "winter", "seat", "events", "alates",
   "challenge", "plan"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
@@ -502,6 +507,7 @@ export function budNest(cellIndex, traitIds) {
   // the line sends some of its own with her (kin.js)
   nest.ants.forager += kinParty(game);
   taken += kinParty(game);
+  nest.winter = daughterWinter(game);
   clampGarrisons(game);
   settleDaughter(nest, spot.cell.area, spot.cell.ring, taken);
   spot.cell.nest = nest.seat.no;
@@ -1913,6 +1919,25 @@ function recountAchievements() {
   game.achievementLevel = game.peakAchievementLevel;
 }
 
+// What winter.js needs to know about the colony, read only when it asks.
+function winterView(rate) {
+  const gathered = g => Math.max(0, foodPerSecond(g) - digMining(g) - rootFood(g) - aphidFood(g));
+  return { turns: !challengeActive(game) && (game.winter.phase !== "before" || runPeakCount(game, "population") >= WINTER.pop),
+    closed: entranceClosed(game), rate,
+    outside: () => gathered(game),
+    keeps: cell => couldHold(game, cell),
+    steady: () => {
+      const day = Object.assign({}, steadyLand(game), { rallyTime: 0, wingStrip: 0,
+        dig: Object.assign({}, game.dig, { closed: false }) });
+      return { out: gathered(day), all: foodPerSecond(day) };
+    } };
+}
+
+// what the ground taken this winter would pay if the thaw came now
+export function winterPay() {
+  return winterView(0).steady().all * thawSeconds(game, winterGround(game));
+}
+
 // `background` is set when this is a nest being run while the player is looking
 // at another one. It stops the network ticking itself recursively, and it is the
 // only difference between the two paths -- everything else a background nest
@@ -1924,7 +1949,8 @@ export function tick(dt, background) {
   // a 10s strip -- and would otherwise pay out several times over.
   const wingRate = wingYield(game);
   const wingSeconds = Math.min(dt, game.wingStrip || 0);
-  const foodRate = foodPerSecond(game);
+  // (what the winter store pays out is paid by winterTick)
+  const foodRate = foodPerSecond(game) - storeRate(game);
   const earned = (foodRate - wingRate) * dt + wingRate * wingSeconds;
   game.food += earned;
   game.stats.foodEarned += earned;
@@ -1937,7 +1963,7 @@ export function tick(dt, background) {
   // was the single most expensive thing this block could have done
   // a river bank in its rich minutes would raise that bar for ever, so they
   // are not counted
-  if (!challengeActive(game) && landSurfaceMult(game) <= 1 && foodRate > (game.stats.peakFoodRate || 0)) {
+  if (!challengeActive(game) && landSurfaceMult(game) <= 1 && !isWinter(game) && foodRate > (game.stats.peakFoodRate || 0)) {
     game.stats.peakFoodRate = foodRate;
   }
   // Myrmecocystus holds its store in the bodies of living ants. What the colony
@@ -1974,6 +2000,18 @@ export function tick(dt, background) {
     game.rallyCooldown = Math.max(0, game.rallyCooldown - dt);
   }
 
+  // the season turns before anything is spent, so what autumn puts by is put by
+  const before = game.food;
+  for (const e of winterTick(game, dt, winterView(foodRate))) {
+    if (e.k === "thaw") {
+      meltWater(game, WINTER.melt);
+      if (huntUnlocked(game)) game.hunt.advanceTimer = Math.max(game.hunt.advanceTimer, WINTER.stir);
+      if (e.first) chronicle("winter", game.winter.last);
+    }
+  }
+  const winter = isWinter(game);
+  const paid = Math.max(0, game.food - before);     // out of the store, and at the thaw
+
   if (!game.wingsShed && autoShedOn()) shedWings();
   // ...and strips them too. A player reported the instinct as broken because
   // she shed on landing and then sat there with four wings to click by hand --
@@ -1981,14 +2019,14 @@ export function tick(dt, background) {
   // ten-second timer is a chore rather than a decision once you have flown
   // before, which is exactly what the flight is meant to sell.
   if (autoShedOn() && stripReady()) stripWing();
-  plans.planTick(game, dt, earned, background);
+  plans.planTick(game, dt, earned + paid, background);
   runAutomation(dt);
   sampleBottleneck(dt);
   digTick(game, dt);
   mutantTick(game, dt, { forager: game.rallyTime > 0, nurse: game.eggs.length >= broodCapacity(game),
     scout: marchesOut(game).length > 0, gardener: bedsTended(game) >= 1,
     herder: aphidPlaces(game) > 0 && game.ants.herder >= aphidPlaces(game) });
-  if (landTick(game, dt, { closed: entranceClosed(game), population: population(game),
+  if (landTick(game, dt, { closed: entranceClosed(game), frozen: winter, population: population(game),
     eggProtein: EGG_PROTEIN_COST, fighters: FIGHTER_IDS,
     workers: ["forager", "digger", "herder", "gardener", "nurse", "excavator"] }).length) {
     touchBrood();
@@ -2098,6 +2136,7 @@ function hatchTick(dt, rate) {
 }
 
 function outsideTick(dt, background) {
+  const winter = isWinter(game);
   // The ground around the nest. Monsters appear on the rim and walk inward,
   // and anything that walks into ground the colony holds has started a defence
   // battle where it stands -- there is no separate "it reached the centre".
@@ -2111,7 +2150,9 @@ function outsideTick(dt, background) {
     seedBoard(game, monsterPower(game));
   }
   if (huntUnlocked(game)) {
-    const breach = huntTick(game, dt, monsterPower(game), undefined, spawnRate(game) * landSpawnMult(game));
+    // in winter nothing comes and nothing that is there stirs
+    const breach = winter ? { breached: [] }
+      : huntTick(game, dt, monsterPower(game), undefined, spawnRate(game) * landSpawnMult(game));
     for (const cell of breach.breached) {
       // a breach is a raid, resolved by whatever is not away with the march
       const met = noteRaid(resolveRaidFor(game, cell));
@@ -2139,12 +2180,13 @@ function outsideTick(dt, background) {
     // and the Territory fights itself: pushes out and pushes back (territory.js)
     // nothing pushes out, or is pushed back, while the entrance is closed
     // the Doorstep comes first: columns at its own ground, Patrollers at what fell
-    if (!entranceClosed(game)) {
+    if (!entranceClosed(game) && !colonySleeps(game)) {
       for (const fight of homeGroundTick(game, dt)) noteRaid(fight);
       territoryTick(game, dt);
     }
     // the named neighbour lives on her own clock, closed entrance or not (rival.js)
-    for (const [what, name] of rivalTick(game, dt, entranceClosed(game))) chronicle("rival", what, name);
+    // and she keeps to her nest while it is winter
+    for (const [what, name] of rivalTick(game, winter ? 0 : dt, winter || entranceClosed(game))) chronicle("rival", what, name);
   }
 
   // the running trial: its sickness spreads, and a goal once met stays met
@@ -2193,10 +2235,12 @@ function outsideTick(dt, background) {
     game.raidTimer = raidInterval(game);
   } else if (raidsUnlocked(game)) {
     // with the entrance closed nobody goes out to hunt
-    const hunted = entranceClosed(game) ? 0 : huntRate(game) * dt;
+    const hunted = entranceClosed(game) ? 0 : huntRate(game) * winterSurfaceMult(game) * dt;
     game.protein += hunted;
     game.stats.proteinEarned += hunted;
-    if (game.hiding || entranceClosed(game)) {
+    // in winter nothing comes of itself; what an answer at the entrance called
+    // up is already here (events.js attackNow)
+    if (game.hiding || entranceClosed(game) || (winter && game.raidTimer > 0)) {
       // nothing finds the nest while it is shut -- hiding, or the entrance
       // closed from inside (dig.js); the next attack waits
       game.raidTimer = raidInterval(game);
@@ -2276,7 +2320,8 @@ export function load() {
     held: huntUnlocked(game) ? heldCells(game).length : 0,
     sectors: sectorsHeld(game),
     tier: circlesTaken(game),
-    trophies: trophyCount(game), plan: Object.assign({}, game.plan.did) };
+    trophies: trophyCount(game), winters: game.winter.times, slept: game.winter.sleptAll,
+    plan: Object.assign({}, game.plan.did) };
   const step = Math.max(1, elapsed / 600);
   for (let done = 0; done < elapsed; done += step) {
     tick(Math.min(step, elapsed - done));
@@ -2298,6 +2343,7 @@ export function load() {
       tiers: circlesTaken(game) - before.tier,
       trophies: trophyCount(game) - before.trophies,
       plan: Object.fromEntries(Object.keys(before.plan).map(k => [k, game.plan.did[k] - before.plan[k]])),
+      winters: game.winter.times - before.winters, slept: game.winter.sleptAll - before.slept,
       onMap: huntUnlocked(game),
       hiding: !!game.hiding, seen: false };
   }

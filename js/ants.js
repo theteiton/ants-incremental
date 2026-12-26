@@ -2,6 +2,7 @@ import { studyAwayHours } from "./research.js";
 import { added, boost } from "./boosts.js";
 import { traitFood, traitCap, traitBrood, traitEgg } from "./supercolony.js";
 import { landHatchMult } from "./landing.js";
+import { storeRate, winterHatchMult } from "./winter.js";
 import { eventFoodMult, eventHatchMult } from "./events.js";
 import { foundingQueens, queenBroodMult } from "./alates.js";
 import { aphidFood, digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
@@ -1040,7 +1041,7 @@ export function foodPerSecond(game) {
   for (const id in game.ants) rate += game.ants[id] * casteFoodPerSecond(game, id);
   // what comes from outside is cut while the entrance is closed; what the
   // diggers mine under the nest is not (dig.js)
-  return (rate + bigBodies(game) * casteFoodPerSecond(game, "forager") + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game) + aphidFood(game);
+  return (rate + bigBodies(game) * casteFoodPerSecond(game, "forager") + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game) + aphidFood(game) + storeRate(game);
 }
 
 // What one excavator adds to the cap. Sealed Nest sets it to nothing -- the soil
@@ -1097,7 +1098,7 @@ export function nurseThrift(game) {
 
 export function hatchRate(game) {
   return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game) *
-    landHatchMult(game) * eventHatchMult(game) * nurseSpeed(game) * boost(game, "hatch") * tableMult(game, "pace");
+    landHatchMult(game) * eventHatchMult(game) * nurseSpeed(game) * boost(game, "hatch") * tableMult(game, "pace") * winterHatchMult(game);
 }
 
 export function slotsPerNanitic(game) {

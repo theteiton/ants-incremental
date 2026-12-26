@@ -9,6 +9,7 @@ import { challengeActive } from "./challenges.js";
 import { LAND_NAMES } from "./landingui.js";
 import { nestFlooded } from "./landing.js";
 import { QUEENS, extraQueens, nextQueenAt, nextQueenProtein, queenProtein, queenRoom, queensFrom, queensGrowing, queensReady } from "./alates.js";
+import { colonySleeps } from "./winter.js";
 
 const el = id => document.getElementById(id);
 const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
@@ -69,7 +70,7 @@ function renderGrowing() {
     if (!q) return;
     const share = Math.min(1, q.p / QUEENS.time);
     const left = (QUEENS.time - q.p) / rate;
-    setText(r.name, fmt(q.n) + " growing, " + Math.floor(share * 100) + "%. " + (nestFlooded(game) ? "Nothing in the brood grows until the water drains."
+    setText(r.name, fmt(q.n) + " growing, " + Math.floor(share * 100) + "%. " + (nestFlooded(game) ? "Nothing in the brood grows until the water drains." : colonySleeps(game) ? "Nothing in the brood grows until the thaw."
       : "Wings in " + fmtTime(left) + (q.n > 1 ? " if they are fed." : " if she is fed.")));
     r.fill.style.width = (share * 100).toFixed(1) + "%";
   });

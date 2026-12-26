@@ -22,6 +22,7 @@ import { holdPressure } from "./hunt.js";
 import { ROOMS, buildRoom, byInstalments, digBarred, digState, entranceClosed, note, roomCost, roomFits, roomOpen, setEntrance } from "./dig.js";
 import { FORKS, WAYS, cavernReady, chooseWay, currentFork, deepPlaces, setWar, settleNest, takeCavern } from "./forks.js";
 import { RIVER, onLand, steadyLand } from "./landing.js";
+import { isWinter } from "./winter.js";
 import { PLAN_ROOM, STUDIES, beginStudy, currentStudy, studied, studyById, studyCost, studyFull, studyTick } from "./research.js";
 
 export const OPEN_DEPTH = 10;
@@ -346,7 +347,8 @@ function waterDue(game, dt) {
   if (!onLand(game, "river") || !(game.emerged > 0)) return false;
   if (L.phase === "flood") return !L.soaked;
   if (L.phase === "rising") return L.clock <= Math.max(dt, WATER_EARLY);
-  return L.phase === "calm" && L.clock + RIVER.rising <= dt;
+  // a frozen river stays in its bed (winter.js)
+  return L.phase === "calm" && !isWinter(game) && L.clock + RIVER.rising <= dt;
 }
 
 function doorTick(game, p, dt) {
@@ -368,7 +370,8 @@ function doorTick(game, p, dt) {
   if (p.shut.why === "fight") {
     if (p.shut.time < SHUT_LEAST) return;
     // a nest gone to ground is not attacked, and foraging warily beats sitting shut in
-    if (!inHiding(game) && !wouldHold(game) && !(p.reopen && p.shut.time >= p.reopen * 60)) return;
+    // and in winter nothing comes to the door at all
+    if (!inHiding(game) && !isWinter(game) && !wouldHold(game) && !(p.reopen && p.shut.time >= p.reopen * 60)) return;
   }
   setEntrance(game, false);
   p.shut = null;

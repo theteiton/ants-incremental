@@ -9,6 +9,7 @@ import { nestFlooded, landDigSpeed, landExtraCrew, landFindMult, landMineMult, l
   landSurfaceMult, spacesFree, steadyLand } from "./landing.js";
 import { AIR, airEgg, airFood, airHatch, airStrength, outerRooms, ownSpot, roomAt, settleRooms, spotOpen,
   withMove, withRoom } from "./humid.js";
+import { winterDigSpeed, winterMineMult, winterSurfaceMult } from "./winter.js";
 import { deepStrength, deepTick, forkWaits, gardenPoints, layerDone, legFinds, nextLayerWork, oldFaces,
   rootWorkers, shutInMult } from "./forks.js";
 import { grown, levelFromCount, needsSpace, PRICE_STEP } from "./buildings.js";
@@ -208,7 +209,7 @@ export function diggers(game) {
 
 export function mineMult(game) {
   const depth = (game.dig && game.dig.depth) || 0;
-  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth) * landMineMult(game);
+  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth) * landMineMult(game) * winterMineMult(game);
 }
 
 export function minePlaces(game) {
@@ -280,7 +281,8 @@ export function entranceClosed(game) {
 }
 
 export function surfaceMult(game) {
-  return entranceClosed(game) ? CLOSED_SURFACE + studyStores(game) * landSurfaceMult(game) : landSurfaceMult(game);
+  const out = landSurfaceMult(game) * winterSurfaceMult(game);
+  return entranceClosed(game) ? CLOSED_SURFACE + studyStores(game) * out : out;
 }
 
 export function closeResearchReady(game) {
@@ -289,7 +291,7 @@ export function closeResearchReady(game) {
 }
 
 export function closeResearchCost(game) {
-  return Math.max(100, foodPerSecond(game) * CLOSE_COST_SECONDS);
+  return Math.max(100, foodPerSecond(steadyLand(game)) * CLOSE_COST_SECONDS);
 }
 
 export function researchClose(game) {
@@ -503,7 +505,7 @@ export function digSpeed(game) {
   const n = crew(game) + landExtraCrew(game);
   if (n <= 0) return 0;
   return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game) * boost(game, "dig") *
-    tableMult(game, "dig");
+    tableMult(game, "dig") * winterDigSpeed(game);
 }
 
 export function stratumAt(depth) {
