@@ -731,8 +731,9 @@ export function autoCaste() {
 // how many eggs the automation may lay in one tick
 const AUTO_LAY_BATCH = 64;
 
-function runAutomation(dt) {
-  if (automationOn("autoBuild")) autoRooms();
+// `again`: later broods of one long step, which only look at what is full
+function runAutomation(dt, again) {
+  if (automationOn("autoBuild")) autoRooms(again);
   if (automationOn("autoBuy")) {
     // every unlocked adaptation it can afford, not only ones owned before.
     // This runs ahead of laying on purpose: upgrades get first claim on the
@@ -1402,7 +1403,7 @@ function autoRaise(kind) {
   return putUp(kind);
 }
 
-function autoRooms() {
+function autoRooms(pressing) {
   if (digBarred(game)) return;
   if (population(game) + game.eggs.length >= populationCap(game) * 0.9) autoRaise("gallery");
   // in the hills every storey uses up rock, so what the rest become is the
@@ -1414,6 +1415,7 @@ function autoRooms() {
   if (pressed.royal || queenBound()) autoRaise("royal");
   pressed.brood = pressed.royal = false;
   if (roomOpen(game, "workings") && diggers(game) > minePlaces(game)) autoRaise("workings");
+  if (pressing) return;
   const easy = foodPerSecond(game) * EASY;
   // never in parts: that would eat the store the eggs are laid from
   for (const kind of ROOM_KINDS.slice(4)) if (roomOpen(game, kind) && roomCost(game, kind) < easy && !byInstalments(game, kind)) putUp(kind);
@@ -2001,13 +2003,13 @@ export function tick(dt, background) {
   // brood where a watched one raised five.
   const broods = game.eggs.length ? Math.min(MOST_BROODS, Math.max(1, Math.ceil(dt * rate / EGG_TIME))) : 1;
   for (let i = 0; i < broods; i++) {
-    if (i) runAutomation(dt / broods);
+    if (i) runAutomation(dt / broods, true);
     hatchTick(dt / broods, rate);
   }
   outsideTick(dt, background);
 }
 
-const MOST_BROODS = 24;
+const MOST_BROODS = 10;
 
 function hatchTick(dt, rate) {
   const tended = broodCapacity(game);

@@ -1236,13 +1236,19 @@ export const EXACT_BATCH = 32;
 
 export function eggBatchCost(casteId, stock, count, game) {
   if (count <= 0) return 0;
+  const curve = eggCurve(game, casteId);
+  return batchCost(curve, eggBase(game, curve), stock, count);
+}
+
+// with the constant part handed in: trying sizes for a batch asks for it once
+function batchCost(curve, base, stock, count) {
   if (count <= EXACT_BATCH) {
     let total = 0;
-    for (let i = 1; i <= count; i++) total += eggPrice(casteId, stock + i, game);
+    for (let n = stock + 1; n <= stock + count; n++) {
+      total += base * Math.pow(n, curve.breakAt && n > curve.breakAt ? curve.exponent2 : curve.exponent);
+    }
     return total;
   }
-  const curve = eggCurve(game, casteId);
-  const base = eggBase(game, curve);
   const from = stock;
   const to = stock + count;
   if (!curve.breakAt || to <= curve.breakAt) {
@@ -1261,12 +1267,14 @@ export function eggBatchCost(casteId, stock, count, game) {
 // out anyway, so a label that is one low is harmless and one high is a lie.
 export function affordableBatch(casteId, stock, budget, limit, game) {
   if (!(limit > 0) || !(budget > 0)) return 0;
-  if (eggBatchCost(casteId, stock, limit, game) <= budget) return limit;
+  const curve = eggCurve(game, casteId);
+  const base = eggBase(game, curve);
+  if (batchCost(curve, base, stock, limit) <= budget) return limit;
   let low = 0;
   let high = limit;
   while (low < high) {
     const mid = Math.floor((low + high + 1) / 2);
-    if (eggBatchCost(casteId, stock, mid, game) <= budget) low = mid; else high = mid - 1;
+    if (batchCost(curve, base, stock, mid) <= budget) low = mid; else high = mid - 1;
   }
   return low;
 }
