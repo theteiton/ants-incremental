@@ -25,6 +25,7 @@ for (let t = 0; t < 60; t++) { if (G.stripReady()) G.stripWing(); G.tick(1); not
 for (let t = 0; t < 4 * 3600; t++) {
   if (G.stripReady()) G.stripWing();
   while (G.canLay(G.managedCaste())) { if (!G.layEgg(G.managedCaste())) break; }
+  G.buildNeededRooms();
   for (const line of A.UPGRADES) G.buyUpgradeLevels(line.id);
   G.tick(1);
   if (t % 30 === 0) note();

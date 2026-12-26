@@ -17,7 +17,7 @@ function colony(n) {
   game.emerged = 10; game.wings = 0;
   Object.assign(game.ants, { forager: n, nurse: Math.ceil(n * 0.06), excavator: Math.ceil(n * 0.15),
     digger: Math.ceil(n * 0.1), soldier: Math.ceil(n * 0.08) });
-  Object.assign(game.dig, { gallery: 6, brood: 3, royal: 3, workings: 3 });
+  Object.assign(game.dig, { gallery: 16, brood: 9, royal: 9, workings: 9 });
   for (let i = 0; i < 12; i++) game.eggs.push({ caste: "forager", progress: 0, fed: false, free: false, paid: 0 });
   A.touchBrood();
   G.tick(1);

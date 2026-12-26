@@ -1,10 +1,12 @@
 const PALETTES = {
   nanitic: { d: "#7d5f55", h: "#8d6d62", t: "#7d5f55", b: "#6d5149", a: "#5d443d" },
   forager: { d: "#8e2f26", h: "#b8453a", t: "#a03a30", b: "#8e2f26", a: "#6d221b" },
-  bigforager: { d: "#a3332a", h: "#d1503f", t: "#bb4335", b: "#a3332a", a: "#7d251d" },
+  mutant: { d: "#a3332a", h: "#d1503f", t: "#bb4335", b: "#a3332a", a: "#7d251d" },
   excavator: { d: "#7a3b2a", h: "#964a34", t: "#85402e", b: "#6d3425", a: "#552718" },
   digger: { d: "#6a4a32", h: "#86603f", t: "#765338", b: "#5e422c", a: "#46301f" },
   scout: { d: "#8a5a26", h: "#ad7433", t: "#99652b", b: "#7d5122", a: "#5e3c18" },
+  herder: { d: "#7c6a2e", h: "#a08a3e", t: "#8c7835", b: "#6f5f29", a: "#52461e" },
+  gardener: { d: "#4f6a3a", h: "#6b8a4e", t: "#5b7843", b: "#475f34", a: "#334626" },
   nurse: { d: "#a85449", h: "#c2645a", t: "#b25a4f", b: "#a04c42", a: "#7d3a32" },
   soldier: { d: "#6b241c", h: "#8a2f24", t: "#772a20", b: "#63211a", a: "#4a1710" },
   queen: { d: "#a83b30", h: "#d4544a", t: "#bd453a", b: "#9c352b", a: "#7a281f" },
@@ -21,7 +23,7 @@ const PALETTES = {
 };
 
 // the grades share the soldier's silhouette for now
-const BODY_ALIAS = { digger: "excavator", scout: "soldier", major: "soldier", supermajor: "soldier", guard: "soldier",
+const BODY_ALIAS = { digger: "excavator", herder: "nurse", gardener: "forager", scout: "soldier", major: "soldier", supermajor: "soldier", guard: "soldier",
   patroller: "soldier", raider: "soldier", sprayer: "soldier" };
 
 const EXTRA = {
@@ -57,7 +59,7 @@ const BODIES = {
     "...bbbbbbbbb...",
     "....bbbbbbb...."
   ],
-  bigforager: [
+  mutant: [
     "...ggggggggg...",
     "..a.ggggggg.a..",
     "..ahhhhhhhhha..",

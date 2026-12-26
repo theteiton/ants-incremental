@@ -1,32 +1,27 @@
 import { PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
 import { currentSpecies } from "./species.js";
+import { nomadCap, nomadic } from "./matriline.js";
+import { RAIDER_ASK, RAIDER_INTERVAL, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialPowerAt, trialScaleAt } from "./trials.js";
 
-// A challenge founds a colony under conditions that should kill it. The
-// requirement never moves -- every level of every trial asks for the same
-// colony -- so difficulty comes entirely from the debuff, and the reward a
-// completion pays is what lets you meet the next one. Climb until the debuff
-// outruns the rewards.
-// Each trial asks for the thing it is ABOUT. Asking a combat trial for 600 ants
-// tested growth, not the siege -- you could clear Endless Siege by outrunning it
-// rather than by holding the gate, which is the opposite of what it is for. The
-// growth trials still ask for a colony; the combat one asks you to survive.
-export const CHALLENGE_TARGET = 600;
-
+// A trial founds a colony under conditions that should kill it. Each one takes
+// one thing away, asks for the thing it is about, and pays that same thing back
+// for good. What each attempt asks, and how much is taken, is in trials.js.
+//
+// The goal once met stays met (game.trial.met): a colony that banks its food or
+// wins its raids has done it, whatever it spends or loses the second after.
 export const TARGET_KINDS = {
-  population: { noun: "ants", verb: "Raise", gerund: "raising", of: "in one colony", scales: 0.25 },
-  raids: { noun: "raids", verb: "Win", gerund: "winning", of: "without the nest falling" },
+  population: { noun: "ants", verb: "Raise", gerund: "raising", of: "in one colony" },
+  healthy: { noun: "healthy ants", verb: "Raise", gerund: "raising", of: "in one colony" },
+  raids: { noun: "raids", verb: "Win", gerund: "winning", of: "with one colony" },
   // a colony that is not allowed to grow cannot be asked for a headcount, so
-  // the sealed nest is asked to make what little it has produce instead
-  foodRate: { noun: "food a second", verb: "Reach", gerund: "reaching",
-    of: "from a nest that cannot widen", rate: true, scales: 0.25 },
+  // it is asked to make what little it has produce instead
+  foodRate: { noun: "food a second", verb: "Reach", gerund: "reaching", of: "at any one moment", rate: true },
   // a trial about holding output up over time cannot be measured on a rate,
   // which a handful of ants meets in the first minute
-  runFood: { noun: "food", verb: "Gather", gerund: "gathering",
-    of: "with this one colony", scales: 0.25 },
-  // the repletes are asked for food STANDING rather than food gathered: the
-  // whole trial is that there is nowhere to put it, so banking it is the test
-  banked: { noun: "food banked at once", verb: "Hold", gerund: "having",
-    of: "in the bodies of living ants", scales: 0.5 }
+  runFood: { noun: "food", verb: "Gather", gerund: "gathering", of: "with this one colony" },
+  // food STANDING rather than food gathered: there is nowhere to put it, so
+  // banking it is the test
+  banked: { noun: "food banked at once", verb: "Hold", gerund: "having", of: "in the bodies of living ants" }
 };
 
 // A trial can be LOST as well as won. Declared per trial so the next ones can
@@ -38,55 +33,39 @@ export const TARGET_KINDS = {
 // is the only mastery with f = 1 and it silently broke three trials once.
 
 // The Blight. Ophiocordyceps unilateralis, which is real and does exactly this.
-// Infection grows on the infected, so it compounds -- and exiling is the only
-// cure, which is what makes a button nobody presses into the core loop of a
-// trial without inventing a mechanic for it.
-export const BLIGHT_RATE = 0.0016;        // per infected ant per second
-export const BLIGHT_SEED = 3;             // infected on the day the trial opens
+// The infected SHARE is what grows: a daughter raised by sick nurses hatches
+// sick, so a colony cannot outrun the fungus by growing. Carrying the sick out
+// is the only cure, and it never takes the last spore.
+export const BLIGHT_RATE = 0.0075;        // how fast the share climbs, a second
+export const BLIGHT_SCALE = 1.25;         // per attempt
+export const BLIGHT_SEED = 0.02;          // the share it starts at, and the least a cure leaves
 export const BLIGHT_CEILING = 0.62;       // this share infected ends the run
-export const BLIGHT_HOLD = 0.35;          // and the target must be met under this
-export const BLIGHT_SCALE = 1.34;         // per level
-export const BLIGHT_TARGET = 500;
-// The three infected on day one are most of a four-ant founding, so the share
-// read past the ceiling for the first seconds and the trial showed as lost, told
-// the player to abandon it, and then recovered on its own. A colony has to exist
-// before it can fall: below this headcount the share is not a verdict.
+// A colony has to exist before it can fall: below this headcount nothing is sick.
 export const BLIGHT_JUDGED_FROM = 10;
 
 // The Slave-Maker. Polyergus, which raids other nests for brood and cannot feed
-// itself. The mechanic is already built as her active; this applies the same
-// rewrite to whatever species is playing.
-export const DULOSIS_TARGET = 300;
-// What a won raid captures, as a share of the colony -- the trial has to grant
-// this, because dulosis without capture cannot grow by a single ant. It shrinks
-// with each attempt, which is where the difficulty lives.
+// itself: the species' own rewrite, applied to whatever species is playing.
+// What a won raid captures, as a share of the colony, shrinking with each
+// attempt. Without it dulosis cannot grow by a single ant.
 export const DULOSIS_CAPTURE = 0.05;
 export const DULOSIS_SCALE = 0.78;
 
 // The Repletes. Myrmecocystus, whose repletes hang from the ceiling as living
-// jars. Also already built as an active, and measured -- 800 per ant is where
-// the store sits full without blocking upgrades.
+// jars: what one ant can hold, shrinking with each attempt.
 export const REPLETE_PER_ANT = 800;
-export const REPLETE_SCALE = 0.62;        // per level
-// KNOWN TOO LOW. A first run peaks at 8.37e6 banked inside forty minutes
-// against this 4e5. Raising it to 8e6 put level 5 out of reach on a first run
-// while a veteran still cleared in 12.9m, because banked food is bounded by the
-// replete store rather than by any mastery this scales on -- it needs an index
-// of its own before the number is worth moving.
-export const REPLETE_TARGET_FOOD = 400000;
+export const REPLETE_SCALE = 0.62;
 
 export const FAIL_KINDS = {
   blight: {
-    test: game => ((game.run && game.run.population) || 0) >= BLIGHT_JUDGED_FROM &&
-      blightShare(game) >= BLIGHT_CEILING,
-    rule: "The colony falls when the infected are " +
-      Math.round(100 * BLIGHT_CEILING) + "% of it. Exiling is the only cure.",
-    lost: "The fungus has the nest. Abandon the trial to found a clean colony."
+    test: game => blightShare(game) >= BLIGHT_CEILING,
+    rule: "The colony falls when " + Math.round(100 * BLIGHT_CEILING) +
+      "% of it is infected, and that can happen while you are away.",
+    lost: "The fungus has the nest. Give the trial up to found a clean colony."
   },
   raidLost: {
     test: game => (game.raidsLost || 0) > 0,
-    rule: "One defeat ends it. The line holds for every attack or the trial is lost.",
-    lost: "The line broke. The trial is over — abandon it to found a fresh colony and try again."
+    rule: "One defeat ends it, and that can happen while you are away.",
+    lost: "The line broke. The trial is over — give it up to found a fresh colony and try again."
   }
 };
 
@@ -97,113 +76,52 @@ export function challengeFailKind(challenge) {
 export function challengeFailed(game) {
   const challenge = activeChallenge(game);
   const fail = challengeFailKind(challenge);
-  return !!fail && fail.test(game);
+  // a goal already met cannot be lost again before it is claimed
+  return !!fail && !trialMet(game) && fail.test(game);
 }
 
 export function challengeTarget(challenge) {
-  return (challenge && challenge.target) || { kind: "population", amount: CHALLENGE_TARGET };
+  return (challenge && challenge.target) || { kind: "population" };
 }
 
 export function targetKind(challenge) {
   return TARGET_KINDS[challengeTarget(challenge).kind] || TARGET_KINDS.population;
 }
 
-// What a trial is actually asking for right now. A food-measured target has to
-// move with the food masteries the colony holds, or it is not a target at all.
-// Deep Cisterns pays x2 food a level and multiplies EVERYTHING, so five levels
-// of Drought is x32 on every food figure in the game -- measured, that cleared
-// Sealed Nest and the Nanitic Line in twenty to thirty seconds a level, while a
-// colony that had not cleared Drought could not clear either of them at any
-// level of play. There was no window in which either was a trial: impossible
-// before Drought, a formality after. Scaling the ask by the same figure makes
-// them mastery-neutral, so what they measure is what THIS colony manages under
-// the debuff rather than what a previous trial handed it.
-//
-// Only the food-measured kinds scale. A headcount is bounded by the cap and a
-// raid count by the clock, and neither moves with a food multiplier.
-// What an unmastered line produces by the time the trials open to it. The
-// target constants below were all calibrated against exactly that colony, so
-// scaling by `peak / REFERENCE` leaves a first-time player facing the number
-// this file already records and raises it for everyone who has grown past it.
-export const REFERENCE_FOOD_RATE = 5e6;
-
-// A trial colony is refounded at nothing and grows for one sitting, so what it
-// can reach is NOT proportional to its parent's peak -- a line a million times
-// richer does not build a million-ant nest in half an hour. The ask therefore
-// goes as a fractional power of how far the line has come. At 1 the food trials
-// became unclearable and at 0.25, which is what reading `masteryFood` alone
-// amounted to, every trial fell to about two minutes.
-// ...and the power is per KIND, because the kinds are dimensionally different
-// and one exponent cannot serve them. Swept on a mastered colony at level 5,
-// against a 2.2-minute baseline:
-//
-//   power   drought   sealed   barren   callow  repletes
-//   0.25      18.9m     0.1m    20.2m     0.1m      7.4m
-//   0.35      61.5m     0.1m    43.7m     0.1m      7.4m
-//   0.42     110.0m     0.1m    83.0m     0.2m      7.4m
-//   0.50      >120m     0.1m    >120m    >120m     25.4m
-//
-// A headcount grows sub-linearly with how rich the line is -- 0.25 puts the two
-// population trials at about twenty minutes, which is the half-hour median the
-// ladder is sized in. A banked total tracks the rate much more closely and wants
-// 0.5, measured at 25.4m. The rate- and run-total kinds are left at 0.25, which
-// is what reading `masteryFood` alone already amounted to, because they do not
-// respond at all until 0.5 and then cliff straight past reachable -- the Nanitic
-// Line especially, whose ceiling is hard by construction. Those two need their
-// own calibration and should not be guessed at.
-export function colonyScale(game, power) {
-  const peak = (game.stats && game.stats.peakFoodRate) || 0;
-  const ratio = Math.max(1, peak / REFERENCE_FOOD_RATE);
-  return Math.pow(ratio, power > 0 ? power : 0.25);
-}
-
-// A headcount was assumed to be bounded by the cap and so left unscaled. It is
-// not: the cap mastery is x2 a level, so five levels is x32 room and 600 ants
-// is a rounding error to a mastered colony. Every kind that grows with the
-// colony scales; a raid count is bounded by the clock and does not.
-// What a level asks over the one before it. Measured on Drought, the ladder was
-// FLAT -- 44.5, 42.5, 46.7, 44.6, 46.3 minutes -- because the x2 food mastery a
-// level pays almost exactly cancels the x0.36 drought, so the fifth rung cost
-// what the first did. This is the ramp: 44.5 to 107.5 minutes across the five.
-export const LEVEL_STEP = 1.666;
-
-// ...and what it asks of a line that has already cleared other trials. The
-// masteries are what make a later trial trivial -- x32 food, x32 cap, x32 brood,
-// x32 soldier -- so the ask is scaled by the same figures, which cancels by
-// construction and is exactly 1 on a line that has cleared nothing. Measured,
-// a mastered colony cleared Drought level 5 in 0.6 minutes against 46.3 fresh;
-// this holds the two within sight of each other without touching a single
-// reward, which is earned and should not be taken back.
-export const MASTERY_POWER = 0.59;
-
-// Which masteries make each kind of target easy. A headcount and a bank are
-// bounded by how many ants the colony can hold and how fast they arrive; a rate
-// and a run total are bounded by food.
-function masteryFor(game, kind) {
-  if (kind === "population" || kind === "banked") {
-    return masteryCap(game) * masteryBrood(game);
+// How far the line has come by OTHER trials. What an attempt has learned from
+// its own trial is already in its goals (trials.js), so only what comes on top
+// of that raises them -- a line that has cleared nothing else is exactly 1.
+export function lineStrength(game, id) {
+  const own = challengeById(id);
+  const level = challengeLevel(game, id);
+  const learns = trialFigures(id).learns || [];
+  let total = 1;
+  for (const challenge of CHALLENGES) {
+    if (!challenge.mastery || learns.indexOf(challenge.mastery.type) < 0) continue;
+    const held = bestTrialLevel(game, challenge.id) - (challenge === own ? level : 0);
+    if (held > 0) total *= Math.pow(challenge.mastery.step, held);
   }
-  return masteryFood(game);
+  return total;
 }
+
+const NOMAD_ASK = 0.6;
 
 export function challengeTargetAmount(game, challenge) {
-  const target = challengeTarget(challenge);
-  const kind = TARGET_KINDS[target.kind];
-  if (!kind || !kind.scales) return target.amount;
-  // NOT multiplied by colonyScale as well. That term reads the line's peak food
-  // rate, which itself rises with every mastery, so stacking the two scaled the
-  // ask three times over -- measured, every trial became unclearable past level
-  // three on a fresh line and at every level on a mastered one. The mastery
-  // term replaces it rather than joining it.
-  // Sterile is the exception and says so in its own data: its debuff is the
-  // number of adaptation levels it will let you hold at once -- 10, 7, 4, 2 and
-  // then none -- which is already a savage ramp. Multiplying the ask on top of
-  // that made level 2 unclearable on a first run.
-  const level = challengeLevel(game, challenge.id) + 1;
-  const step = challenge.ramp === undefined ? LEVEL_STEP : challenge.ramp;
-  const ramp = Math.pow(step, Math.max(0, level - 1));
-  const held = Math.pow(masteryFor(game, target.kind), MASTERY_POWER);
-  return Math.round(target.amount * ramp * held);
+  const level = challengeLevel(game, challenge.id);
+  const ask = id => trialGoalAt(id, level) *
+    Math.pow(lineStrength(game, challenge.id), trialPowerAt(id, level));
+  let goal = ask(challenge.id);
+  const kind = challengeTarget(challenge).kind;
+  const counted = kind === "population" || kind === "healthy";
+  // a line that takes its workers in raids grows by the raid, whatever else is
+  // taken from it, so it is measured against the Slave-Maker's own ladder
+  if (currentSpecies(game) === "polyergus" && challenge.id !== "dulosis" && !challenge.species) {
+    if (counted) goal = Math.min(goal, ask("dulosis") * RAIDER_ASK.ants);
+    if (challenge.id === "sealed") goal *= RAIDER_ASK.sealed;
+  }
+  // a column that cannot grow past its ceiling is not asked to
+  const ceiling = counted && nomadic(game) ? nomadCap(game) * masteryCap(game) * NOMAD_ASK : Infinity;
+  return tidyGoal(Math.min(goal, ceiling));
 }
 
 // the debuff for the level being attempted, and the permanent reward held from
@@ -285,34 +203,10 @@ export const BARREN_SCALE = 0.42;
 // Sealed Nest. Excavators raise no cap, so the colony is stuck at whatever its
 // base is -- and that base shrinks each attempt. It cannot be asked for a
 // headcount when it is not allowed to grow, so it is asked for a rate instead.
-// 0.40 and 2,500 are measured together, and they trade against each other. The
-// cap mastery doubles per level, so a debuff of 0.40 leaves the nest at 0.8^level
-// -- a gentle ramp on purpose, because a shrinking cap against a fixed rate has
-// a hard ceiling: per-ant output tops out at what the adaptations allow, and
-// below about 12 ants no amount of time reaches 4,000/s. Swept at 0.33, 0.36 and
-// 0.38 the last levels became impossible rather than slow; at 0.40 with a 2,500
-// target every level is reachable and the ramp is in how long it takes.
+// The cap mastery doubles per level, so 0.40 leaves the nest at 0.8^level -- a
+// gentle ramp on purpose, because a handful of ants has a hard ceiling on what
+// it can bring in however long it is given.
 export const SEALED_SCALE = 0.40;
-// Measured against a colony holding no other mastery and buying its adaptations
-// by hand. Swept at 200 / 250 / 300 / 350 / 400 / 450 / 500 across all five
-// attempts: below 350 every attempt clears in two minutes, at 450 the last two
-// run past two hours, and 400 gives 2.0 / 4.0 / 12.2 / 38.0 / 36.0 minutes --
-// a real ramp with nothing out of reach. It is multiplied by whatever food
-// mastery the colony holds -- see challengeTargetAmount -- so a Drought-
-// mastered player meets the same trial rather than a formality. The old 2,500
-// was calibrated on a colony that already held Drought, and measured, no
-// first-time player could reach even the first level of it.
-//
-// The ramp is two-step rather than five: attempts one to three sit at 2-12
-// minutes and four and five at about 37. That is SEALED_SCALE at 0.40 against
-// a x2 cap mastery, which leaves the nest at 0.8^level -- a deliberately gentle
-// shrink. Steepening it is the lever if a five-step ramp is wanted.
-// KNOWN TOO LOW and deliberately left alone. Measured, a first run reaches
-// 5.66e4 food a second inside forty minutes against this ask of 400, so the
-// trial is over in under twenty seconds at every level. Raising it to 5e4 was
-// tried and made levels 3 and 5 unclearable on a first run: one seed is not a
-// calibration, and this needs its own sweep.
-export const SEALED_TARGET_RATE = 400;
 
 // Sterile. The colony may hold only so many bought adaptation levels at once,
 // and that allowance falls to nothing by the last attempt. Unlike the others
@@ -338,9 +232,8 @@ export const STERILE_ALLOWANCE = [10, 7, 4, 2, 0];
 // The scale is 2.15 rather than something steeper because the output goes to
 // zero either way -- the line always burns out -- so what each level really sets
 // is how much one colony can extract before it does. At 2.8 those ceilings ran
-// a fifteenfold spread that no single target can ramp across; at 2.15 they run
-// 279K / 203K / 130K / 77K / 43K, and a target of 38,000 is an eighth of the
-// first attempt's ceiling and seven eighths of the last one's.
+// a fifteenfold spread. The goals in trials.js sit under each attempt's own
+// ceiling.
 //
 // How LONG a level takes is not set here. The founders' half-life is twenty
 // minutes and nothing extends it any more, so almost everything a colony will
@@ -349,19 +242,6 @@ export const STERILE_ALLOWANCE = [10, 7, 4, 2, 0];
 // crowding.
 export const CALLOW_CROWDING = 0.012;
 export const CALLOW_SCALE = 2.15;
-// Measured ceilings with no other mastery held: 215K / 155K / 100K / 59.7K /
-// 32.8K. 28,000 is an eighth of the first attempt's and seven eighths of the
-// last -- the shape this trial was always meant to have, which the old 38,000
-// missed by asking for more than the last attempt could ever gather. Scaled by
-// the colony's food mastery, as SEALED_TARGET_RATE is.
-// KNOWN TOO LOW, and the reason this one is hard to fix is worth recording.
-// The Nanitic Line has a CEILING by construction -- the founders fade, so there
-// is a maximum any colony can extract before the line burns out. Measured at
-// level 1 on four seeds the peak run-food is 3.36e5, 3.50e5, 3.39e5 and 3.39e5,
-// so a target of 3.5e5 sits exactly on that ceiling and only one seed in four
-// can reach it at all. A base for this trial has to sit well under the ceiling,
-// and the ceiling itself moves with the level and with what the line holds.
-export const CALLOW_TARGET_FOOD = 28000;
 export const CHALLENGE_BASE_DEBUFF = 0.25;
 export const CHALLENGE_LEVEL_SCALE = 0.36;
 export const CHALLENGE_REWARD_STEP = 1.1;
@@ -394,7 +274,7 @@ export const CHALLENGES = [
     // back, permanently -- the Drought starves the colony, so surviving it
     // teaches the colony to eat
     kind: "food",
-    target: { kind: "population", amount: CHALLENGE_TARGET },
+    target: { kind: "population" },
     mastery: { type: "food", step: 2, name: "Deep Cisterns",
       desc: "What the colony learned from the Drought. Every level of it doubles all food, for good." },
     plan: ""
@@ -406,9 +286,9 @@ export const CHALLENGES = [
     kind: "blight",
     matriline: true,
     flavour: "A fungus takes the workers one at a time. It grows in them, steers them, and puts them where its spores will carry furthest. Ophiocordyceps unilateralis, which does exactly this and is not invented.",
-    debuff: "An infection spreads through the colony and grows on itself. An infected ant gathers nothing, and exiling her is the only cure.",
+    debuff: "A sickness spreads through the colony, and daughters raised by sick nurses hatch sick. An infected ant gathers nothing and does not count, and carrying her out is the only cure.",
     // it takes ants, so it gives back every ant you would otherwise lose
-    target: { kind: "population", amount: BLIGHT_TARGET },
+    target: { kind: "healthy" },
     fail: "blight",
     mastery: { type: "losses", step: 0.72, name: "Metapleural Gland",
       desc: "What the colony learned from the Blight. Every level of it cuts every kind of ant loss -- raids, training, all of it -- for good." },
@@ -423,7 +303,7 @@ export const CHALLENGES = [
     flavour: "She cannot feed herself. Her mandibles are sabres, good for one thing, and the nest is run entirely by workers she stole as brood. Polyergus.",
     debuff: "No worker caste can be laid at all. Only soldiers -- and every worker in the nest is one you captured.",
     // it denies you a workforce, so it gives you one that never leaves
-    target: { kind: "population", amount: DULOSIS_TARGET },
+    target: { kind: "population" },
     mastery: { type: "capture", step: 1.6, name: "Dulotic Instinct",
       desc: "What the colony learned raiding. Every level of it captures more from a won raid, in every colony afterwards." },
     plan: ""
@@ -437,7 +317,7 @@ export const CHALLENGES = [
     flavour: "There is nowhere to put it. Some of the workers swell until they cannot walk and hang from the ceiling as living jars, and that is the whole granary. Myrmecocystus.",
     debuff: "Food cannot be banked above what the living ants can hold, and each attempt gives them less room.",
     // it denies you a store, so it gives you the longest store there is
-    target: { kind: "banked", amount: REPLETE_TARGET_FOOD },
+    target: { kind: "banked" },
     mastery: { type: "offline", step: 1.5, name: "Social Stomach",
       desc: "What the colony learned hanging from the ceiling. Every level of it lengthens how long the colony keeps working while nobody is watching." },
     plan: ""
@@ -448,9 +328,9 @@ export const CHALLENGES = [
     open: true,
     kind: "sealed",
     flavour: "The soil sets like stone. However many diggers she raises, the chambers do not widen.",
-    debuff: "Excavators raise no population cap at all, and the base nest is smaller with every attempt.",
+    debuff: "Nothing can be built, and the bare nest is smaller with every attempt.",
     // it denies you room, so it gives room back
-    target: { kind: "foodRate", amount: SEALED_TARGET_RATE },
+    target: { kind: "runFood" },
     mastery: { type: "cap", step: 2, name: "Hollowed Earth",
       desc: "What the colony learned sealed in. Every level of it doubles the population cap, for good." },
     plan: ""
@@ -461,7 +341,7 @@ export const CHALLENGES = [
     open: true,
     kind: "barren",
     flavour: "The chambers stay cold. Nurses tend them and nothing develops any faster for it.",
-    debuff: "Nurses add no brood slots at all, and every egg develops more slowly with each attempt.",
+    debuff: "Nurses hurry nothing, and every egg develops more slowly with each attempt.",
     // it denies you throughput, so it gives throughput back
     mastery: { type: "brood", step: 2, name: "Warm Chambers",
       desc: "What the colony learned from the cold. Every level of it doubles the brood, for good." },
@@ -476,7 +356,7 @@ export const CHALLENGES = [
     debuff: "The first attacker arrives at 16 ants and they come every ninety seconds. Soldiers unlock at 16 too, because nothing else would survive it.",
     // A siege is cleared by outlasting it, not by growing past it -- and it is
     // lost the first time the nest does not hold.
-    target: { kind: "raids", amount: 15 },
+    target: { kind: "raids" },
     fail: "raidLost",
     // it demands soldiers, so it gives soldiers back
     mastery: { type: "soldier", step: 2, name: "Hardened Line",
@@ -517,7 +397,7 @@ export const CHALLENGES = [
     species: "atta", matriline: true,
     flavour: "Escovopsis is in the beds. The fungus the colony eats is being eaten, and the leaves come back to a garden that cannot turn them over.",
     debuff: "The garden turns over a fraction of what it should, and less with every attempt. Foragers still bring leaves; nothing downstream can use them.",
-    target: { kind: "population", amount: 500 },
+    target: { kind: "population" },
     mastery: { type: "garden", step: 1.6, name: "Fungal Husbandry",
       desc: "What the colony learned when the beds failed. Every level widens the garden for good." },
     plan: ""
@@ -526,8 +406,9 @@ export const CHALLENGES = [
     id: "sp_solenopsis", name: "The Single Queen", open: true, kind: "species",
     species: "solenopsis", matriline: true,
     flavour: "The other queens are dead. What was a nest of many laying chambers is one ordinary colony with a great many mouths.",
-    debuff: "The polygyne cap bonus collapses towards nothing, and further with every attempt — and a lost raid still costs what a fire ant colony pays.",
-    target: { kind: "population", amount: 500 },
+    debuff: "One queen lays for the whole nest. Royal chambers cannot be built, the extra room of a many-queened nest is gone, and she lays slower with every attempt.",
+    // every egg counts here, so it asks what the few ants she raises are worth
+    target: { kind: "foodRate" },
     mastery: { type: "queens", step: 1.5, name: "Pleometrosis",
       desc: "What the line learned burying its queens. Every level raises the cap a polygyne nest holds, for good." },
     plan: ""
@@ -536,8 +417,8 @@ export const CHALLENGES = [
     id: "sp_camponotus", name: "Aposymbiotic", open: true, kind: "species",
     species: "camponotus", matriline: true,
     flavour: "Blochmannia is gone from the gut. Nitrogen that was recycled for nothing must now be caught, killed and carried.",
-    debuff: "Feeding the brood costs far more protein rather than half, and more with every attempt.",
-    target: { kind: "population", amount: 500 },
+    debuff: "A larva that gets no protein barely develops, and feeding one costs far more than it should. Both get worse with every attempt.",
+    target: { kind: "population" },
     mastery: { type: "symbiont", step: 0.7, name: "Bacteriocytes",
       desc: "What the line learned without its endosymbiont. Every level cuts what feeding the brood costs, for good." },
     plan: ""
@@ -546,8 +427,9 @@ export const CHALLENGES = [
     id: "sp_eciton", name: "The Halted Column", open: true, kind: "species",
     species: "eciton", matriline: true,
     flavour: "The column cannot move. A colony that is its own nest and has stopped walking is a colony with no nest at all.",
-    debuff: "The column holds a fraction of what it should, and less with every attempt. Excavators still dig nothing.",
-    target: { kind: "population", amount: 400 },
+    debuff: "The column holds a fraction of what it should, and less with every attempt. Nothing can be built, and what hunts it comes as often as ever.",
+    // it cannot grow, so it is asked to do what an army does
+    target: { kind: "raids" },
     mastery: { type: "column", step: 1.5, name: "Statary Phase",
       desc: "What the line learned standing still. Every level lets the column hold more, for good." },
     plan: ""
@@ -557,7 +439,7 @@ export const CHALLENGES = [
     species: "myrmecocystus", matriline: true,
     flavour: "The repletes have been raided. What hung from the ceiling is on the floor, and the colony has nowhere to put tomorrow.",
     debuff: "Each living ant holds a fraction of the food she should, and less with every attempt.",
-    target: { kind: "banked", amount: 200000 },
+    target: { kind: "banked" },
     mastery: { type: "crop", step: 1.6, name: "Distended Crop",
       desc: "What the line learned with its jars broken. Every level lets each ant hold more, for good." },
     plan: ""
@@ -566,8 +448,8 @@ export const CHALLENGES = [
     id: "sp_polyergus", name: "The Failed Raid", open: true, kind: "species",
     species: "polyergus", matriline: true,
     flavour: "The nests she found were empty, or ready. A slave-maker who takes no brood has no workers, and a queen with sabres for jaws cannot feed herself.",
-    debuff: "A won raid captures a fraction of the brood it should, and less with every attempt — and dulosis means there is no other way to grow.",
-    target: { kind: "population", amount: 300 },
+    debuff: "A won raid captures a fraction of the brood it should, and less with every attempt. She has to go out more often for it, and there is no other way to grow.",
+    target: { kind: "population" },
     mastery: { type: "sabre", step: 1.5, name: "Pheromone Mimicry",
       desc: "What the line learned coming home empty. Every level takes more from a nest you beat, for good." },
     plan: ""
@@ -579,7 +461,7 @@ export const CHALLENGES = [
     kind: "callow",
     flavour: "Every daughter emerges undersized, burns bright on the queen's reserves, and is gone.",
     debuff: "Every egg hatches as a founder, whatever caste you chose \u2014 and the more founders there are, the faster the whole generation fades.",
-    target: { kind: "runFood", amount: CALLOW_TARGET_FOOD },
+    target: { kind: "runFood" },
     // It takes a workforce that will not last, so the first clear buys exactly
     // that: the founders stop dying of old age. After that every level makes a
     // founder better at all of it rather than at foraging alone -- she gathers,
@@ -634,7 +516,7 @@ export function speciesTrialActive(game) {
 export function speciesTrialScale(game, speciesId) {
   const ch = speciesTrialActive(game);
   if (!ch || ch.species !== speciesId) return 1;
-  return challengeDebuff(game);
+  return trialScaleAt(ch.id, challengeLevel(game, ch.id));
 }
 
 // Trial clears are recorded per species. Playing as Atta re-earns the ladders
@@ -725,30 +607,82 @@ export function repleteActive(game) {
 // The infection grows ON the infected, so it compounds, and it grows faster the
 // larger a share of the colony it already holds. That shape is what makes
 // exiling worth doing early and hopeless late.
-export function blightCount(game) {
-  return Math.max(0, (game.run && game.run.infected) || 0);
+// `game.trial.sick` is the infected SHARE. It climbs along a logistic curve, so
+// it is slow while few are sick, fastest at half and exact at any tick length.
+export function trialState(game) {
+  if (!game.trial || typeof game.trial !== "object") game.trial = {};
+  return game.trial;
 }
 
-// The headcount is passed in where the caller has it, and read from the last
-// tick where it does not -- challenges.js cannot import ants.js, because ants.js
-// imports this file.
-export function blightShare(game, pop) {
+export function trialMet(game) {
+  return !!(game.challenge && game.trial && game.trial.met);
+}
+
+export function blightShare(game) {
   if (!blightActive(game)) return 0;
-  const total = pop === undefined ? ((game.run && game.run.population) || 0) : pop;
-  if (!(total > 0)) return 0;
-  return Math.min(1, blightCount(game) / total);
+  return Math.max(0, Math.min(1, (game.trial && game.trial.sick) || 0));
 }
 
-// how fast it spreads, steepening with each attempt
-export function blightRate(game) {
-  const level = Math.min(challengeLevel(game, "blight"), CHALLENGE_MAX_LEVEL - 1);
-  return BLIGHT_RATE * Math.pow(BLIGHT_SCALE, level);
+export function blightCount(game, pop) {
+  return Math.round(blightShare(game) * Math.max(0, pop || 0));
+}
+
+export function blightRateAt(level) {
+  return BLIGHT_RATE * Math.pow(BLIGHT_SCALE, Math.min(level, CHALLENGE_MAX_LEVEL - 1));
+}
+
+export function blightTick(game, pop, dt) {
+  if (!blightActive(game)) return;
+  const t = trialState(game);
+  if (pop < BLIGHT_JUDGED_FROM) { t.sick = 0; return; }
+  const share = Math.min(0.9999, Math.max(BLIGHT_SEED, t.sick || 0));
+  const odds = share / (1 - share) * Math.exp(blightRateAt(challengeLevel(game, "blight")) * dt);
+  t.sick = odds / (1 + odds);
+}
+
+// seconds until the colony falls if nothing is done
+export function blightLeft(game) {
+  const share = Math.max(BLIGHT_SEED, blightShare(game));
+  const odds = s => s / (1 - s);
+  return Math.max(0, Math.log(odds(BLIGHT_CEILING) / odds(share)) /
+    blightRateAt(challengeLevel(game, "blight")));
+}
+
+// `out` ants were carried out of `pop`, the sick ones first
+export function blightCure(game, pop, out) {
+  if (!blightActive(game) || !(pop > out)) return;
+  const t = trialState(game);
+  if (!(t.sick > 0)) return;
+  t.sick = Math.max(BLIGHT_SEED, (t.sick * pop - out) / (pop - out));
 }
 
 // an infected ant gathers nothing, so the colony produces what is left of it
-export function blightThrottle(game, pop) {
-  if (!blightActive(game)) return 1;
-  return Math.max(0, 1 - blightShare(game, pop));
+export function blightThrottle(game) {
+  return 1 - blightShare(game);
+}
+
+// The two trials that live by raiding are found more often.
+export function trialRaidInterval(game) {
+  return dulosisTrial(game) || speciesTrialScale(game, "polyergus") < 1 ? RAIDER_INTERVAL : 1;
+}
+
+// The Halted Column stands where everything can find it: how much stronger what
+// comes for it is than what would come for a column on the move.
+export function trialThreat(game) {
+  const ch = speciesTrialActive(game);
+  return ch && ch.id === "sp_eciton" && ch.species === currentSpecies(game)
+    ? haltedThreatAt(challengeLevel(game, ch.id)) : 1;
+}
+
+// The Single Queen: no royal chamber, no polygyne room, and she lays at `scale`.
+export function singleQueen(game) {
+  const ch = speciesTrialActive(game);
+  return !!ch && ch.id === "sp_solenopsis" && ch.species === currentSpecies(game);
+}
+
+// Aposymbiotic: how fast a larva develops with no protein in her. 1 everywhere else.
+export function unfedLarvaSpeed(game) {
+  return speciesTrialScale(game, "camponotus");
 }
 
 // What the repletes can hold per ant, shrinking with each attempt.
@@ -962,11 +896,22 @@ export function challengeProgress(game, values) {
   if (kind === "foodRate") return (values && values.foodRate) || 0;
   if (kind === "runFood") return (values && values.runFood) || 0;
   if (kind === "banked") return game.food || 0;
-  return (values && values.population) || 0;
+  const pop = (values && values.population) || 0;
+  return kind === "healthy" ? Math.floor(pop * (1 - blightShare(game))) : pop;
+}
+
+// Once a tick, for the nest the player is in. True on the tick the goal is met.
+export function trialTick(game, values, dt) {
+  if (!activeChallenge(game)) return false;
+  blightTick(game, values.population, dt);
+  if (trialMet(game) || !challengeTargetMet(game, values)) return false;
+  trialState(game).met = true;
+  return true;
 }
 
 export function challengeTargetMet(game, values) {
   const challenge = activeChallenge(game);
+  if (trialMet(game)) return true;
   if (!challenge || challengeFailed(game)) return false;
   return challengeProgress(game, values) >= challengeTargetAmount(game, challenge);
 }

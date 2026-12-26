@@ -20,8 +20,8 @@ export const PRESTIGE_UPGRADES = [
     desc: "The first workers carry the queen's strength. Nanitic food ×2.",
     effect: { type: "prestigeNaniticMult", mult: 2 } },
   { id: "prestige_7", name: "Deep Galleries", cost: 3,
-    desc: "Remembered tunnels are wider. Each excavator holds 3 more ants.",
-    effect: { type: "prestigeExcavatorCap", add: 3 } },
+    desc: "Remembered tunnels are wider. The galleries hold 10% more.",
+    effect: { type: "prestigeRoom", add: 0.1 } },
   { id: "prestige_8", name: "Queen Sovereignty", cost: 4,
     desc: "The queen's presence lifts the whole colony. All food ×2.",
     effect: { type: "prestigeGlobalFood", mult: 2 } },
@@ -133,8 +133,8 @@ export function prestigeBaseCap(game) {
   return suppressed(game) ? 0 : prestigeSumEffect(game, "prestigeBaseCap");
 }
 
-export function prestigeExcavatorCap(game) {
-  return suppressed(game) ? 0 : prestigeSumEffect(game, "prestigeExcavatorCap");
+export function prestigeRoom(game) {
+  return suppressed(game) ? 0 : prestigeSumEffect(game, "prestigeRoom");
 }
 
 export function prestigeBroodSlots(game) {

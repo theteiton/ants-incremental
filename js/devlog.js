@@ -6,7 +6,7 @@
 import { CASTES, population, populationCap, foodPerSecond, isUnlocked,
   runPeakCount } from "./ants.js";
 import { combatPower, monsterPower, proteinPerSecond, raidsUnlocked } from "./raids.js";
-import { huntUnlocked, heldCells, bossesLeft } from "./hunt.js";
+import { circlesTaken, huntUnlocked, heldCells, bossesLeft } from "./hunt.js";
 import { LEVELS, levelOpen } from "./worldmap.js";
 import { trophyCount } from "./trophies.js";
 import { territory, heldCount } from "./territory.js";
@@ -51,7 +51,7 @@ function gates(game) {
   g.raids = raidsUnlocked(game);
   g.hunt = huntUnlocked(game);
   const reach = runPeakCount(game, "population");
-  LEVELS.forEach((l, i) => { g["map:" + l.id] = levelOpen(game, i, reach); });
+  LEVELS.forEach((l, i) => { if (!l.closed) g["map:" + l.id] = levelOpen(game, i, reach); });
   g.trials = challengesUnlocked(game);
   g.matrilineReady = matrilineReady(game);
   return g;
@@ -64,7 +64,7 @@ function read(game) {
     sortie: t ? t.last : null,
     chronicle: Array.isArray(game.chronicle) ? game.chronicle[0] : null,
     held: huntUnlocked(game) ? heldCells(game).length : 0,
-    tier: (game.hunt && game.hunt.tier) || 0,
+    tier: circlesTaken(game),
     bosses: bossesLeft(game),
     trophies: trophyCount(game),
     sectors: t ? heldCount(game) : 0,
@@ -90,7 +90,7 @@ export function snapshot(game) {
     army: num(combatPower(game)), attacker: num(monsterPower(game)),
     raidsWon: game.raidsWon || 0, raidsLost: game.raidsLost || 0,
     held: huntUnlocked(game) ? heldCells(game).length : 0,
-    circle: (game.hunt && game.hunt.tier) || 0, bosses: bossesLeft(game),
+    circle: circlesTaken(game), bosses: bossesLeft(game),
     sectors: t ? heldCount(game) : 0, trophies: trophyCount(game),
     jelly: num((game.prestige && game.prestige.royalJelly) || 0),
     achLevel: game.achievementLevel || 0, challenge: game.challenge || null

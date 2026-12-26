@@ -16,15 +16,17 @@ import { A, game, seed, reset, grantAutomation, play } from "./harness.mjs";
 const SEEDS = [12345, 777, 4242, 90210, 31337];
 const TOLERANCE = 0.08;
 
-// Means across those five seeds, measured 31 August 2026. The older figures in
+// Means across those five seeds, measured 25 December 2026, when buildings got
+// levels and every kind its mutants. 1,000 ants is where it was (63.8 and 47.2
+// before); the first hundred come later, because room is what they wait for. The older figures in
 // CLAUDE.md were single-seed and sat near the bottom of the range rather than
 // at the middle of it.
-// Moved 25 December 2026: the army takes the regions round the nest by itself,
-// and held ground feeds the colony, so an untouched colony grows faster from
-// about 500 ants on (1,000 ants idle: 63.8 -> 49.7 min, rallying 47.2 -> 41.0).
+// Moved 26 December 2026: the army takes all the ground round the nest by itself
+// and held ground feeds and houses the colony, so an untouched colony grows
+// faster from about 500 ants on (1,000 ants idle 63.7 -> 55.7, 2,000 102 -> 73).
 const CANON = {
-  idle:     { 20: 1.2, 50: 3.1, 100: 7.1, 250: 22.5, 500: 36.3, 1000: 49.7, 2000: 70.0 },
-  rallying: { 20: 1.2, 50: 2.6, 100: 5.7, 250: 16.4, 500: 27.7, 1000: 41.0, 2000: 55.4 }
+  idle:     { 20: 1.2, 50: 4.2, 100: 9.8, 250: 25.6, 500: 38.8, 1000: 55.7, 2000: 73.1 },
+  rallying: { 20: 1.2, 50: 3.6, 100: 7.5, 250: 19.7, 500: 32.2, 1000: 42.5, 2000: 59.1 }
 };
 const MARKS = [20, 50, 100, 250, 500, 1000, 2000];
 

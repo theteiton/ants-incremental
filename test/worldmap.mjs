@@ -48,14 +48,21 @@ reset(); seed(21); grantAllLineage();
 G.openHunt();
 const h = game.hunt;
 W.openLevels(game, 1000);
+if (h.world && h.world.territory) bad.push("the Territory opened before the ground round the nest was held");
+h.won = true;
+W.openLevels(game, 1000);
 const at1k = Object.keys(h.world || {});
 W.openLevels(game, 30000);
 const at30k = Object.keys(h.world);
 console.log("  kept at 1,000 ants: [" + at1k + "], at 30,000: [" + at30k + "]");
 if (at1k.join() !== "territory") bad.push("at 1,000 ants the kept levels are [" + at1k + "], not the Territory alone");
-if (at30k.join() !== "territory,meadow") bad.push("30,000 ants should open the Territory and the Meadow, got " + at30k);
+if (at30k.join() !== "territory") bad.push("30,000 ants should open the Territory and nothing closed, got " + at30k);
+W.openLevels(game, 1e7);
+if (Object.keys(h.world).join() !== "territory") bad.push("a closed level opened: " + Object.keys(h.world));
 
 // --- once kept, a level never moves -------------------------------------------
+// the Meadow is closed for now, and a save that opened it before keeps its ground
+h.world.meadow = { cells: W.generateLevel(h.land, 2), geometry: W.GEOMETRY };
 h.world.meadow.cells[0].kind = "stream";          // as if the generator had changed since
 const marker = JSON.stringify(h.world.meadow.cells);
 W.openLevels(game, 30000);
@@ -69,6 +76,7 @@ if (JSON.stringify(data.hunt.world.meadow.cells) !== marker) bad.push("the save 
 reset(); seed(22); grantAllLineage();
 play(45 * 60, { hand: true });
 game.run.peakPopulation = Math.max(game.run.peakPopulation || 0, 3000);
+for (const c of game.hunt.cells) { c.held = true; c.monster = null; c.boss = c.base = false; }
 G.tick(1);
 const opened = Object.keys(game.hunt.world || {});
 console.log("  in play at " + A.runPeakCount(game, "population") + " ants: [" + opened + "]");

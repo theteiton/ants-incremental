@@ -1,6 +1,6 @@
 // The world around the Hunt: one map, from the doorstep out to a coast.
 //
-// Level 1 is the Hunt board itself (hunt.js), a metre across. The four levels
+// Level 1 is the Hunt board itself (hunt.js), a metre each way from the nest. The four levels
 // beyond it are drawn from the same land seed on terrain.js's world field, so
 // zooming out shows the same hillside rather than a new one, and each opens as
 // the nest grows. In this first phase they can be seen and read but not fought
@@ -29,13 +29,15 @@ export const WORLD_SECTORS = 6;
 // where it belongs (height and wetness are ranks, 0 to 1, within the level).
 const K = (id, name, w, fit, note) => ({ id, name, w, fit, note });
 
-// `across` is how wide a level reads to the player, and is what the scale bar
-// follows; `radius` is only where its ground is sampled from the land field
-// and cannot change without moving every kept sector.
+// `radius` is how far a level reaches from the nest, in metres: its ground is
+// sampled that far out, the scale bar is measured on it and `span` says it, so
+// one number is behind all three. `closed` levels have
+// nothing to do on them yet: they never open and no screen names them. What a
+// save already keeps of one stays in it, for the day the level opens.
 export const LEVELS = [
-  { id: "doorstep", name: "Doorstep", span: "1 m", across: 1, radius: 1, unlockAt: 0,
+  { id: "doorstep", name: "Doorstep", span: "1 m", radius: 1, unlockAt: 0,
     note: "The ground the colony can reach in a morning. This is where the Hunt is fought." },
-  { id: "territory", name: "Territory", span: "30 m", across: 30, radius: 30, unlockAt: 0,
+  { id: "territory", name: "Territory", span: "30 m", radius: 30, unlockAt: 0,
     note: "Every stone and stem the colony's trails run past, and the trails of its neighbours.",
     kinds: [
       K("litter", "Leaf litter", 26, (e, w) => 1 - Math.abs(w - 0.55) * 2, "Dead leaves a hand deep, and everything that lives in them."),
@@ -46,7 +48,7 @@ export const LEVELS = [
       K("puddle", "Puddle", 6, (e, w) => w * 2 + (1 - e), "Water that stays a day after the rain.")
     ],
     rivals: [2, 3] },
-  { id: "meadow", name: "Meadow", span: "1 km", across: 1000, radius: 1000, unlockAt: 25000,
+  { id: "meadow", name: "Meadow", span: "1 km", radius: 1000, unlockAt: 25000, closed: true,
     note: "The field the nest is one point in, with other colonies at every edge.",
     kinds: [
       K("meadow", "Open meadow", 28, (e, w) => 1 - Math.abs(e - 0.5) - Math.abs(w - 0.5), "Grass and flowers as far as an ant can walk in a week."),
@@ -57,7 +59,7 @@ export const LEVELS = [
       K("stream", "Stream", 8, (e, w) => (1 - e) * 1.5 + w, "Running water, and a bank that floods.")
     ],
     rivals: [3, 5] },
-  { id: "valley", name: "Valley", span: "30 km", across: 30000, radius: 30000, unlockAt: 250000,
+  { id: "valley", name: "Valley", span: "30 km", radius: 30000, unlockAt: 250000, closed: true,
     note: "Habitats rather than places: each one decides which ants can live there at all.",
     kinds: [
       K("woodland", "Woodland", 22, (e, w) => w + e * 0.4, "Old trees, deep litter, cool summers."),
@@ -68,7 +70,7 @@ export const LEVELS = [
       K("river", "Riverbank", 12, (e, w) => (1 - e) * 1.5 + w, "Wet ground along the river, rich and often flooded.")
     ],
     rivals: [0, 0] },
-  { id: "coast", name: "Coast", span: "3,000 km", across: 3000000, radius: 1500000, unlockAt: 2500000,
+  { id: "coast", name: "Coast", span: "1,500 km", radius: 1500000, unlockAt: 2500000, closed: true,
     note: "The scale of the largest colonies ever found: one line of nests along a whole coast.",
     kinds: [
       K("plain", "Coastal plain", 24, (e) => 1 - e, "Flat, warm and easy to cross."),
@@ -88,18 +90,26 @@ export function levelById(id) {
   return LEVELS.find(l => l.id === id) || null;
 }
 
-// The Doorstep and the Territory open with combat itself (Teiton's rule, 24
+// The Doorstep opens with combat itself, and the Territory once the whole of the
+// Doorstep has been held (hunt.js groundWon; Teiton's rules, 24 and 25
 // December); the levels beyond open by the size the nest has reached this run.
 export function levelOpen(game, index, reach) {
   const level = LEVELS[index];
-  if (!level) return false;
+  if (!level || level.closed) return false;
   if (index === 0) return !!(game.hunt && game.hunt.open);
+  if (index === 1) return !!(game.hunt && game.hunt.open && game.hunt.won);
   return !!(game.hunt && game.hunt.open) && reach >= level.unlockAt;
 }
 
 // which way the sectors are cut; a level kept under an older cut gets the
-// new one laid over it (see openLevels)
-export const GEOMETRY = 1;
+// new one laid over it (see openLevels). 2: the level below is drawn at its true
+// size in the middle, a thirtieth of the Territory rather than a fifth.
+export const GEOMETRY = 2;
+
+// how much of a level's radius the level below it fills
+export function innerShare(index) {
+  return index > 0 ? LEVELS[index - 1].radius / LEVELS[index].radius : 0;
+}
 
 // A level's regions, from the same land as its ground.
 export function levelGeometry(seed, index) {
@@ -108,7 +118,7 @@ export function levelGeometry(seed, index) {
   const view = worldField(seed).sampler((level.radius * 2 * REGION_VIEW) / REGION_GRID,
     level.radius * REGION_VIEW);
   return boardRegions(seed + "|" + level.id, WORLD_RINGS, WORLD_SECTORS,
-    (x, y) => view.height(x * level.radius, y * level.radius));
+    (x, y) => view.height(x * level.radius, y * level.radius), innerShare(index));
 }
 
 // where each sector sits, what it touches and whether it touches the level below
@@ -186,6 +196,7 @@ export function openLevels(game, reach) {
     }
     if (!levelOpen(game, i, reach)) continue;
     h.world[id] = { cells: generateLevel(h.land, i), geometry: GEOMETRY };
+    if (i === 1 && h.auto === false) h.world[id].auto = false;
     opened.push(id);
   }
   return opened;
