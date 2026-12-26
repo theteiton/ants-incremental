@@ -16,7 +16,7 @@ pre { white-space: pre-wrap; margin: 4px; }
 // ?dev=1&saves=05,25&views=desk-1440,compact-380&tabs=ants,dig&secs=3&speed=1000&root=../&par=1
 const q = new URLSearchParams(location.search);
 const root = new URL(q.get("root") || "../", location.href).href;
-const secs = Number(q.get("secs") || 3), speed = q.get("speed") || "1000";
+const steps = Number(q.get("steps") || 40), speed = q.get("speed") || "1000";
 const views = (q.get("views") || "desk-1440").split(",");
 const wantTabs = q.get("tabs") ? q.get("tabs").split(",") : null;
 const mode = q.get("mode") || "sum";      // sum | causes | json
@@ -36,6 +36,13 @@ function shim(save) {
   Object.defineProperty(window, "sessionStorage", { value: s2, configurable: true });
   let a = 12345;
   Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  // the game's own frames, run by hand: each is 33 ms on its clock however long
+  // it takes here, so two versions are measured over the same stretch of play
+  let now = Date.now(), q = [];
+  Date.now = () => now;
+  window.__raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = f => { q.push(f); return q.length; };
+  window.__step = () => { now += 33; const run = q; q = []; for (const f of run) f(now); };
   window.__cls = 0;
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true }); } catch (e) {}
   window.addEventListener("error", e => parent.__err(String(e.message)));
@@ -146,6 +153,7 @@ function clipped(doc, win, res) {
   }
 }
 
+const turn = win => new Promise(r => { win.__step(); win.__raf(() => win.__raf(() => r())); });
 const results = [];
 async function runOne(file, view) {
   const [screen, width] = view.split("-");
@@ -165,28 +173,27 @@ async function runOne(file, view) {
   doc.open(); doc.write(html); doc.close();
   for (let i = 0; i < 100 && !doc.getElementById("devPanel"); i++) await sleep(100);
   doc.body.setAttribute("aria-hidden", "true");
-  await sleep(700);
+  for (let i = 0; i < 3; i++) await turn(win);
   const tabs = [...doc.querySelectorAll("nav.tabs button")].map(b => b.id.replace("tabButton-", ""));
   for (const tab of wantTabs || tabs) {
     const name = tab.split(".")[0], only = tab.split(".")[1];
     const b = doc.getElementById("tabButton-" + name);
     if (!b || b.hidden) continue;
-    b.click(); await sleep(120);
+    b.click(); await turn(win); await turn(win);
     let subs = name === "library" || name === "upgrades" ? [] : [...doc.querySelectorAll("#tab-" + name + " .subtabs button")].filter(s => !s.hidden);
     if (only) subs = subs.filter(s => s.textContent.toLowerCase().includes(only));
     for (const sub of subs.length ? subs : [null]) {
-      if (sub) { sub.click(); await sleep(120); }
+      if (sub) { sub.click(); await turn(win); await turn(win); }
       const place = name + (sub ? "/" + sub.textContent.trim().split(" ")[0].toLowerCase().replace(/\d+$/, "") : "");
       state.textContent = "running " + file + " " + view + " " + place + "  done " + results.length;
       const res = { file: file.slice(0, 2), view, place, causes: {}, controls: {}, appear: {}, vanish: {}, clip: {}, moved: 0, movedControls: 0, frames: 0, shaky: 0, height: 0, body: doc.querySelector("main") };
-      const cls0 = win.__cls, end = performance.now() + secs * 1000;
-      let last = null; await sleep(60);
-      while (performance.now() < end) {
-        await new Promise(r => win.requestAnimationFrame(() => r()));
+      const cls0 = win.__cls;
+      let last = null;
+      for (let i = 0; i < steps; i++) {
+        await turn(win);
         const now = snap(doc, win);
         if (last) diff(last, now, res);
         last = now;
-        await sleep(30);
       }
       res.cls = win.__cls - cls0;
       clipped(doc, win, res);
