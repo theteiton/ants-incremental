@@ -1,9 +1,8 @@
 // What each reset ends and pays, the crossing, and the two places that pay is
 // spent: the royal table on the Nuptial tab (royaltable.js) and the kin scent on
 // the Supercolony tab (kin.js). Rules live there and in game.js; this file only shows them.
-import { game, buyKin, doCrossing, feedTable, flightGate, flightReady, flightReward, trialElsewhere } from "./game.js";
+import { game, buyKin, doCrossing, feedTable, flightAnts, flightGate, flightReady, flightReward, trialElsewhere } from "./game.js";
 import { fmt, setClass, setText } from "./panels.js";
-import { population } from "./ants.js";
 import { challengeActive, challengeById } from "./challenges.js";
 import { automationUnlocked, PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
 import { nestCount, nests, SUPER_SPECIES_NEEDED } from "./supercolony.js";
@@ -41,7 +40,7 @@ export function flightNestsText() {
 // colony could have flown.
 function endNote(act, flightPays) {
   if (challengeActive(game)) return "";
-  const large = population(game) >= flightGate(game);
+  const large = flightAnts() >= flightGate(game);
   if (!large && !standing()) return "";
   return act + " ends this colony." +
     (flightReady() ? " It counts as a flight" + flightPays + "."
@@ -62,7 +61,7 @@ export function matrilineEnds() {
   const note = endNote("A new matriline", ", one more toward the Haplotype");
   if (!note || !standing()) return note;
   const trying = trialElsewhere();
-  return note.slice(0, -1) + ", and they become the new species too." +
+  return note.slice(0, -1) + ", and they become the new species too. A flight from one of them will pay only for ants raised from then on." +
     (trying ? " The trial in " + (nestName(trying) === "First nest" ? "the first nest" : nestName(trying).toLowerCase()) +
       " ends unpaid." : "");
 }

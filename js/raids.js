@@ -746,6 +746,7 @@ export function resolveRaid(game, cell, attacking) {
       : killSoldiers(game, toll);
     const promoted = promoteVeterans(game);
     const captured = captureBrood(game) + (region ? 0 : takeCaptives(game));
+    if (game.since) game.since.ants += captured;
     game.lastRaid = { won: true, power, defence, protein: reward.protein, food: reward.food,
       dead: fallen, promoted, captured, monster: which, mod: mod.id, trophy: taken,
       name, boss, heroes };

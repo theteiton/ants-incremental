@@ -116,12 +116,12 @@ import {
   PRESTIGE_UPGRADES,
   prestigeUpgradeOwned,
   proteinUnlocked,
+  flightAnts,
   flightReady,
   jellyPerHour,
   flightReward,
   setSetting,
   markSeen,
-  OFFLINE_CAP,
   queenTitle,
   QUEEN_RESERVES,
   abandonChallenge,
@@ -205,7 +205,7 @@ import { buildBuildings, buildHalls, renderBuildings, renderHalls, buildingsWait
 import { offerLands, pickedLand, renderLand } from "./landingui.js";
 import { mountWinter, renderWinter } from "./winterui.js";
 import { colonySleeps, isWinter, winterGround, winterSurfaceMult } from "./winter.js";
-import { buildQueens, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
+import { buildQueens, inLine, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
 import { foundingQueens, queensFrom, queensReady } from "./alates.js";
 import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew, habitatOf } from "./landing.js";
 import { buildForks, renderForks, wayText } from "./forksui.js";
@@ -223,7 +223,7 @@ import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSeco
   entranceClosed, closeResearchReady, closeResearchCost, minePlaces, miningDiggers, miningWorkers,
   shutInRate, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
 import { RAID_UNLOCK } from "./raids.js";
-import { housedGuards, huntTerritory, SPECIALISTS } from "./ants.js";
+import { housedGuards, huntTerritory, offlineCapSeconds, SPECIALISTS } from "./ants.js";
 import { territoryOpen, territory, reachable, targetPower, offence, patrolDefence,
   heldCount, nestsTaken, nextTarget, setTerritoryPick,
   territoryHuntMult, sprayCut, sortieWait, RIVAL_RAID_SECONDS, neighbours, touchesHome,
@@ -553,7 +553,8 @@ function milestoneText() {
   }
   const lineage = PRESTIGE_UPGRADES.filter(u => prestigeUpgradeOwned(game, u)).length;
   if (lineage < PRESTIGE_UPGRADES.length) {
-    return (queensReady(game) ? "The flight is open." : "The colony is large enough to fly, once a winged queen is raised on the Nuptial tab.") +
+    return (flightAnts() < gate ? "A flight from this nest needs " + fmt(gate) + " ants" + inLine() + ", and there are " + fmt(flightAnts()) + "."
+      : queensReady(game) ? "The flight is open." : "The colony is large enough to fly, once a winged queen is raised on the Nuptial tab.") +
       " Next is the Royal Lineage — " + lineage + " of " +
       PRESTIGE_UPGRADES.length + " adaptations bought, and the last of them opens the Trials.";
   }
@@ -2494,6 +2495,7 @@ function buildPrestige(onChange) {
     const earned = flightReward();
     el("flightModalDetail").textContent =
       "Disperse your colony of " + fmt(population(game)) + " ants to take flight into the summer air. " +
+      (game.since ? fmt(flightAnts()) + " of them were raised in this line, and she is paid for those. " : "") +
       "You will earn +" + fmt(earned) + " Royal Jelly to enhance your future colonies." + flightNestsText() + " " +
       "Achievements and peak records stay for good. The Royal Lineage stays until a new matriline.";
     offerLands();
@@ -2516,7 +2518,7 @@ function renderPrestige() {
   el("prestigeJellyTally").textContent = fmt(p.royalJelly) + " Royal Jelly";
   el("prestigeFlightTally").textContent = (p.flightsTaken || 0) + " flights taken (" + fmt(p.royalJellyTotal || 0) + " total earned)";
 
-  const pop = population(game);
+  const pop = flightAnts();
   const ready = flightReady();
   const projected = flightReward();
   el("btnFlight").disabled = !ready;
@@ -2527,13 +2529,14 @@ function renderPrestige() {
   // no number at all
   const gate = flightGate(game);
   el("flightYield").textContent = ready
-    ? "Colony is mature (" + fmt(pop) + " / " + fmt(gate) + " ants) — taking flight now yields +" +
+    ? "Colony is mature (" + fmt(pop) + " / " + fmt(gate) + " ants" + inLine() + ") — taking flight now yields +" +
       fmt(projected) + " Royal Jelly" +
       (perHour > 0 ? ", which is " + fmt(perHour) + " an hour for this colony so far." : ".")
     : activeChallenge(game)
       ? "The queen cannot fly out of a trial. Claim or abandon " +
         activeChallenge(game).name + " on the Trials tab first."
-      : noQueenText() || "Colony needs " + fmt(gate) + " ants to take flight (currently " + fmt(pop) + ").";
+      : noQueenText() || "Colony needs " + fmt(gate) + " ants" + inLine() + " to take flight (currently " + fmt(pop) + ")." +
+        (game.since ? " The ones who stood here before the matriline do not count." : "");
 
   // the tree is finite, and running out of it should read as the edge of what
   // is built rather than as something broken
@@ -3982,9 +3985,10 @@ seedSeenTracks(game);
 selectTab("ants");
 
 let lastFrame = Date.now();
-function frame() {
+// Everything since it last ran, however long the page went without a frame.
+function catchUp() {
   const now = Date.now();
-  const elapsed = Math.min(Math.max(0, (now - lastFrame) / 1000) * devScale(), OFFLINE_CAP);
+  const elapsed = Math.min(Math.max(0, (now - lastFrame) / 1000) * devScale(), offlineCapSeconds(game));
   lastFrame = now;
   const step = Math.max(devScale() > 1 ? 1 : 0.25, elapsed / 600);
   for (let done = 0; done < elapsed; done += step) {
@@ -3992,14 +3996,24 @@ function frame() {
     tick(dt);
     devAfterTick(game, dt);
   }
+}
+function frame() {
+  catchUp();
   render();
   holdSteady();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-setInterval(save, 10000);
-window.addEventListener("beforeunload", save);
+// A page in the background gets no frames, and a save stamps the time it is
+// written. Saving alone would tell the next load that nothing was missed, and
+// a page closed in the background lost every hour it had been there.
+function saveNow() {
+  catchUp();
+  save();
+}
+setInterval(saveNow, 10000);
+window.addEventListener("beforeunload", saveNow);
 if (devOn()) mountDevPanel({ game, save, tick, lastAway });
 
 

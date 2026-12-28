@@ -161,7 +161,7 @@ import { cleanResearch } from "./research.js";
 import { rootFood } from "./forks.js";
 import { answerEvent as answer, eventTick, eventTold } from "./events.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
-  nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED,
+  nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED, lineAnts,
   firstSeat, daughterSeat, nextSeatNumber, settleSeat, restSeat, openSeat, seatOldNests }
   from "./supercolony.js";
 import { initHunt, huntTick, huntUnlocked, marchTick, circleWhole, circlesTaken, groundWon, heldCells,
@@ -209,7 +209,6 @@ export const QUEEN_RESERVES = 100;
 // between full and not-full every time an egg hatches; a minute of it is what
 // the player actually experiences.
 export const BOTTLENECK_WINDOW = 60;
-export const OFFLINE_CAP = 8 * 3600;
 
 // what the last return from being away was worth, for the summary line
 export let lastAway = null;
@@ -239,6 +238,9 @@ function blankGame() {
     winter: blankWinter(),
     // what waits at the entrance, and what an answer left running (events.js)
     events: null,
+    // ants raised and raids won since the matriline this nest stood through
+    // (supercolony.js lineAnts); null for a colony founded in its own line
+    since: null,
     // the winged queens raised for the next flight (alates.js)
     alates: cleanAlates(null),
     // the orders the player left for this nest (plans.js), and what the line has learned (research.js)
@@ -425,7 +427,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "mutants", "mu
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "nextCaste", "traits",
   "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "winter", "seat", "events", "alates",
-  "challenge", "plan"];
+  "challenge", "plan", "since"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -489,6 +491,7 @@ export function budNest(cellIndex, traitIds) {
   // many ants poorer. So founding a nest costs something real, and the new one
   // is alive from its first second instead of sitting at nothing for ever
   // waiting for a queen nobody is watching to shed her wings.
+  const before = population(game);
   let taken = 0;
   for (const caste in game.ants) {
     const move = Math.floor((game.ants[caste] || 0) * BUD_SHARE);
@@ -503,6 +506,12 @@ export function budNest(cellIndex, traitIds) {
     game.ants[caste] -= move;
     nest.ants[caste] = (nest.ants[caste] || 0) + move;
     taken += move;
+  }
+  // who walks out was raised in the same line as those who stay
+  if (game.since) {
+    const hers = Math.floor(game.since.ants * taken / Math.max(1, before));
+    game.since = { ants: game.since.ants - hers, won: game.since.won };
+    nest.since = { ants: hers, won: 0 };
   }
   // the line sends some of its own with her (kin.js)
   nest.ants.forager += kinParty(game);
@@ -1524,18 +1533,23 @@ export function openHunt() {
   return true;
 }
 
+// the ants a flight is measured on and paid for
+export function flightAnts() {
+  return lineAnts(game, population(game));
+}
+
 export function flightReady() {
-  return !challengeActive(game) && population(game) >= flightGate(game) && queensReady(game) > 0;
+  return !challengeActive(game) && flightAnts() >= flightGate(game) && queensReady(game) > 0;
 }
 
 // Winged queens (alates.js). Never in a trial, where nobody can fly.
 export function queenSpace() {
   if (challengeActive(game) || !game.wingsShed) return 0;
-  return Math.max(0, queenRoom(population(game), flightGate(game)) - queensReady(game) - queensGrowing(game));
+  return Math.max(0, queenRoom(flightAnts(), flightGate(game)) - queensReady(game) - queensGrowing(game));
 }
 
 export function raiseQueens(count) {
-  const n = raise(game, Math.min(count, queenSpace()), population(game), flightGate(game));
+  const n = raise(game, Math.min(count, queenSpace()), flightAnts(), flightGate(game));
   if (n) save();
   return n;
 }
@@ -1547,7 +1561,8 @@ export function flightLands() {
 // Only the nest being played flies. Her sisters belong to the layer above, so
 // they stand, and each is paid for once: when her own colony flies.
 export function flightReward() {
-  return royalJellyEarned(game, population(game), achievementJellyBonus(game) * kinPay(game), flightGate(game));
+  return royalJellyEarned(game, flightAnts(), achievementJellyBonus(game) * kinPay(game), flightGate(game),
+    game.since ? game.since.won : 0);
 }
 
 // The three places she could come down, kept until she goes (landing.js).
@@ -1777,7 +1792,13 @@ export function doMatrilineReset(speciesId) {
   m.trialLevels = 0;
 
   // the ladder a sister nest was climbing belonged to the old line
-  for (const nest of nestList(game)) nest.challenge = null;
+  for (const nest of nestList(game)) {
+    nest.challenge = null;
+    // Her ants stay, but the line that raised them has been paid or let go: from
+    // here she counts afresh, and the old line's winged queens fly for no one.
+    nest.since = { ants: 0, won: nest.raidsWon || 0 };
+    nest.alates = blankGame().alates;
+  }
   refoundColony({ challenge: null, research: cleanResearch(null) });
   // A species whose optimum shares differ from the generic ones says so, and
   // committing to her is where they are set -- the automation would otherwise
@@ -2130,6 +2151,7 @@ function hatchTick(dt, rate) {
     }
   }
   if (hatchedThisTick) {
+    if (game.since) game.since.ants += hatchedThisTick;
     // one shift of the queue behind the tended window, rather than one per egg
     for (let i = limit; i < game.eggs.length; i++) game.eggs[write++] = game.eggs[i];
     game.eggs.length = write;

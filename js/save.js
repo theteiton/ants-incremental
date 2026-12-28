@@ -223,6 +223,12 @@ export function stashSave(data) {
   return true;
 }
 
+const count = x => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
+
+function cleanSince(data) {
+  return data && typeof data === "object" ? { ants: count(data.ants), won: count(data.won) } : null;
+}
+
 // merges a loaded save onto a blank colony, filling in anything the save predates
 export function applySave(game, fresh, data) {
   Object.assign(game, fresh, data);
@@ -295,6 +301,12 @@ export function applySave(game, fresh, data) {
   game.alates = cleanAlates(data.alates);
   if (Array.isArray(game.nests)) {
     for (const n of game.nests) if (n && typeof n === "object") n.alates = cleanAlates(n.alates);
+  }
+  // ...and the same for what it has raised since a matriline it stood through;
+  // a save from before the count pays for every ant, as it did when it was made
+  game.since = cleanSince(data.since);
+  if (Array.isArray(game.nests)) {
+    for (const n of game.nests) if (n && typeof n === "object") n.since = cleanSince(n.since);
   }
   // the orders a player left are a nest's own, what was studied is the line's
   game.plan = cleanPlan(data.plan);

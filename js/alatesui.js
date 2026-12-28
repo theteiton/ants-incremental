@@ -1,9 +1,9 @@
 // The winged queens on the Nuptial tab: how many are ready, where each picked,
 // what is growing, and the two buttons that raise more. Rules in alates.js.
 
-import { game, flightLands, flightGate, queenSpace, raiseQueens } from "./game.js";
+import { game, flightAnts, flightLands, flightGate, queenSpace, raiseQueens } from "./game.js";
 import { fmt, fmtTime } from "./panels.js";
-import { hatchRate, population } from "./ants.js";
+import { hatchRate } from "./ants.js";
 import { GENERIC, currentSpecies } from "./matriline.js";
 import { challengeActive } from "./challenges.js";
 import { LAND_NAMES } from "./landingui.js";
@@ -25,10 +25,15 @@ export function queensWanted() {
   return queenSpace() > 0 && queensReady(game) + queensGrowing(game) === 0 ? 1 : 0;
 }
 
+// A nest that stood through a matriline flies with the ants it raised since.
+export function inLine() {
+  return game.since ? " raised in this line" : "";
+}
+
 // what stands between the colony and the flight when it is not its size
 export function noQueenText() {
-  if (challengeActive(game) || population(game) < flightGate(game) || queensReady(game) > 0) return "";
-  return "The colony is large enough (" + fmt(population(game)) + " ants), but nobody has wings yet. " +
+  if (challengeActive(game) || flightAnts() < flightGate(game) || queensReady(game) > 0) return "";
+  return "The colony is large enough (" + fmt(flightAnts()) + " ants" + inLine() + "), but nobody has wings yet. " +
     (queensGrowing(game) ? "Wait for the first winged queen." : "Raise a winged queen first.");
 }
 
@@ -77,7 +82,7 @@ function renderGrowing() {
 }
 
 export function renderQueens() {
-  const pop = population(game);
+  const pop = flightAnts();
   const gate = flightGate(game);
   const ready = queensReady(game);
   const growing = queensGrowing(game);
@@ -86,7 +91,7 @@ export function renderQueens() {
   const room = queenRoom(pop, gate);
   const open = !barred && (room > 0 || ready + growing > 0);
   setText(el("queensState"), barred ? "Nobody can fly out of a trial, so no queens are raised here."
-    : !open ? "At " + fmt(queensFrom(gate)) + " ants the colony can raise winged queens. The flight needs at least one."
+    : !open ? "At " + fmt(queensFrom(gate)) + " ants" + inLine() + " the colony can raise winged queens. The flight needs at least one."
     : ready ? queens(ready) + " ready: " + flightLands().map(placeText).join(", ") + "."
       : growing ? "None has her wings yet." : "None yet. The flight needs at least one.");
   renderGrowing();
@@ -100,7 +105,7 @@ export function renderQueens() {
   setText(el("queensNote"), space > 0
     ? "The next one eats " + fmt(next) + " protein" + (space > 1 ? ", all " + fmt(space) + " eat " + fmt(eats(space)) : "") +
       ". Each takes a tenth of the brood room while she grows, and without protein she grows four times slower."
-    : "No room for more until " + fmt(nextQueenAt(pop, gate)) + " ants.");
+    : "No room for more until " + fmt(nextQueenAt(pop, gate)) + " ants" + inLine() + ".");
   // only a line that has a species to finish hears about points
   setHidden(el("queensPoints"), currentSpecies(game) === GENERIC);
   const extra = extraQueens(game);

@@ -233,7 +233,7 @@ export const LIBRARY = [
       game.matriline.finished.length >= 1,
     short: "The line starts adding instead of starting over. A daughter walks out to ground you hold and founds a nest of her own, and both keep running.",
     done: game => nestList(game).length > 0,
-    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. A flight, a trial or a new matriline ends only the colony in the nest you play: the nest keeps its ground and its traits, and the others run on. Only the crossing ends them." },
+    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. A flight, a trial or a new matriline ends only the colony in the nest you play: the nest keeps its ground and its traits, and the others run on. After a new matriline each of the others flies with the ants it has raised since, and is paid for those. Only the crossing ends them." },
 
   { id: "kinscent", group: "matriline", term: "Kin scent",
     known: game => nestList(game).length > 0 || game.kin.total > 0,
@@ -616,6 +616,12 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.5.0.1", name: "Paid for new ants",
+    changes: [
+      "A nest that stands through a new matriline pays Royal Jelly only for ants it raised after it, and it flies once those are enough. Three large nests used to buy the whole lineage back within two minutes.",
+      "A daughter sent out by such a nest takes her share of that count along.",
+      "A page left open in the background keeps working and saves what it did. Closed from there, it used to lose all that time."
+    ] },
   { version: "0.5.0.0", name: "Winter",
     changes: [
       "The year turns once a colony has soldiers. Six minutes of autumn fill a winter store by themselves, and you can have half of all other food put by too. Then come ten minutes of winter, five the first time.",

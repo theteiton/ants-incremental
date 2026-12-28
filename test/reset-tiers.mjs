@@ -115,6 +115,38 @@ console.log("=== A NEW MATRILINE ENDS THE LINEAGE, NOT THE NESTS ===");
   note(above() === was && count === SC.nests(game).length, "the matriline touched the supercolony");
   note(!G.trialElsewhere(), "a trial of the old line runs on");
   note(T.tableLevels(game) === 0 && game.prestige.upgrades.length === 0, "the table or the lineage was not cleared");
+  // the old line's ants are not paid for again, whichever nest flies
+  note(!game.since && SC.nests(game).every(n => n.since.ants === 0 && !n.alates.ready.length), "the count did not start in the nests that stand, or it did in the new colony");
+  G.focusNest(0);
+  giveQueen();
+  const stood = A.population(game);
+  note(stood > 1000 && !G.flightReady() && G.flightReward() === 0 && G.queenSpace() === 0, "a nest of " + stood + " flies on the old line's ants");
+  game.since.ants = 1200; game.raidsWon = game.since.won + 10;
+  const paid = G.flightReward(), since = game.since;
+  game.since = null;
+  const before = G.flightReward();
+  game.since = since;
+  note(G.flightReady() && near(paid / before, Math.pow(1200 / stood, P.JELLY_EXPONENT) * 1.5 / (1 + game.raidsWon / 20), 0.02),
+    "1,200 new ants pay " + paid + ", all " + stood + " would pay " + before);
+  // a daughter takes her share of the count along, so neither is paid for twice
+  const spot = game.hunt.cells.findIndex(c => c.ring === 3 && !c.nest);
+  Object.assign(game.hunt.cells[spot], { held: true, monster: null, boss: false });
+  const hers = G.budNest(spot, []);
+  note(hers && hers.since.ants > 0 && hers.since.ants + game.since.ants === 1200 && hers.since.ants < 200, "a daughter took " + (hers && hers.since.ants) + " of the 1,200");
+  // the count survives a save, and a save from before it counts every ant
+  const code = G.exportSave();
+  const kept = JSON.stringify([game.since, SC.nests(game).map(n => n.since)]);
+  G.importSave(code);
+  note(JSON.stringify([game.since, SC.nests(game).map(n => n.since)]) === kept, "a reload changed the count");
+  const old = S.decodeSave(code);
+  delete old.since; for (const n of old.nests) delete n.since;
+  G.importSave(S.encodeSave(old));
+  note(game.since === null && SC.nests(game).every(n => n.since === null) && G.flightAnts() === A.population(game), "an old save lost its ants");
+  G.importSave(code);
+  play(300, { hand: true, step: 0.5 });
+  note(game.since.ants > 1200 - hers.since.ants, "ants raised since are not counted: " + game.since.ants);
+  game.nests = game.nests.filter(n => n.seat.no !== hers.seat.no);
+  G.focusNest(SC.nests(game).findIndex(n => !n.since));
   const problems = [];
   play(600, { hand: true, problems });
   note(!problems.length, "the nests that stand break under the new line: " + problems[0]);

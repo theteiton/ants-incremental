@@ -15,6 +15,21 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.5.0.1 — 28 December 2026 (preview, not released)
+
+**Nests that stand through a matriline are paid only for ants raised after it.**
+They used to fly at once: three nests of 27,000 to 40,000 ants paid 1,600 to
+2,400 jelly each and bought the lineage back in two minutes. Each now carries
+`since`, the ants raised and raids won in the new line, and a flight, its winged
+queens and its jelly read that. Lineage back after 12 to 13 minutes over three
+seeds, against 15 to 16 for a line with no nest standing.
+
+**Automatic laying while away.** Teiton: "auto lay eggs should work in offline
+too". It does wherever Brood Instinct is owned: away and an open page nobody
+touches end within the spread between seeds. What was lost was a page left in the
+background: it gets no frames, but the save timer went on stamping the time, so
+closing it there threw all of it away. The timer now plays what was missed first.
+
 ## 0.5.0.0 — 26 December 2026 (preview, not released)
 
 **Seven branches in one game: humid rooms, trials, ant kinds, the combat map,

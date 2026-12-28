@@ -109,6 +109,14 @@ function peak(g) {
     ((g.run && g.run.peakPopulation) || 0) - ((g.seat && g.seat.sent) || 0));
 }
 
+// A nest that stands through a new matriline keeps every ant, but the old line
+// raised them, so the new one is paid only for those raised in it since.
+// game.js starts the count and adds to it; a colony founded in the line that
+// flies it has none, and all its ants count.
+export function lineAnts(g, pop) {
+  return g.since ? Math.min(pop, g.since.ants) : pop;
+}
+
 export function raisedHere(g) {
   return peak(g);
 }

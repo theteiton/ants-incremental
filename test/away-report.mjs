@@ -1,5 +1,10 @@
 import { elementFor } from "./dom.mjs";
+// the page's own save timer, to run it by hand
+let saveTimer = null;
+const every = globalThis.setInterval;
+globalThis.setInterval = (fn, ms) => { if (ms === 10000) saveTimer = fn; return 0; };
 await import("../js/ui.js");
+globalThis.setInterval = every;
 const G = await import("../js/game.js");
 const A = await import("../js/ants.js");
 const P = await import("../js/prestige.js");
@@ -74,6 +79,22 @@ elementFor("awayModal").hidden = true;
 elementFor("tabButton-ants").fire("click");
 console.log("  after 3 minutes, opened:", !elementFor("awayModal").hidden);
 note(elementFor("awayModal").hidden, "the window opened for a three-minute absence");
+
+console.log("\n=== A PAGE IN THE BACKGROUND LOSES NOTHING ===");
+{
+  // no frames there, only the save timer: what it saves must hold the hour
+  const now = Date.now, start = now();
+  try {
+    saveTimer();
+    const run = G.game.runTime, hatched = G.game.stats.eggsHatched;
+    Date.now = () => start + 3600e3;
+    saveTimer();
+    console.log("  an hour in the background: " + Math.round(G.game.runTime - run) + "s played, " + (G.game.stats.eggsHatched - hatched) + " hatched");
+    note(Math.abs(G.game.runTime - run - 3600) < 30, "the hour was saved over: " + (G.game.runTime - run) + "s");
+    note(G.game.stats.eggsHatched > hatched, "nothing hatched in the background");
+    note(G.load() < 1, "the hour is counted twice");
+  } finally { Date.now = now; }
+}
 
 console.log("\n--- failures ---");
 console.log(fails.length ? fails.join("\n") : "none");
