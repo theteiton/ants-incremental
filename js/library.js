@@ -620,7 +620,9 @@ export const UPDATES = [
     changes: [
       "A nest that stands through a new matriline pays Royal Jelly only for ants it raised after it, and it flies once those are enough. Three large nests used to buy the whole lineage back within two minutes.",
       "A daughter sent out by such a nest takes her share of that count along.",
-      "A page left open in the background keeps working and saves what it did. Closed from there, it used to lose all that time."
+      "A page left open in the background keeps working and saves what it did. Closed from there, it used to lose all that time.",
+      "Coming back after hours away could freeze the page. It no longer does.",
+      "A Honeypot colony lays while you are away as much as on an open page. It used to lay a sixth."
     ] },
   { version: "0.5.0.0", name: "Winter",
     changes: [

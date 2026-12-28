@@ -80,5 +80,34 @@ const line = kind.verb + " 1.51M " + kind.noun;
 console.log("  the Repletes ask: \"" + line + "\"");
 if (/bank/i.test(kind.verb) || /bank/i.test(kind.gerund)) bad.push("the Repletes ask says banked twice");
 
+// --- laying while away ---------------------------------------------------------
+// A step away asks for a batch that is no whole number, and the search for what
+// it can pay never ended between 83 and 83.2: the page froze on coming back.
+{
+  reset(); seed(3); grantAllLineage(); play(600, { hand: true });
+  for (const [limit, whole] of [[83.2, 83], [83.2, 60], [40.5, 40], [0.7, 0]]) {
+    const budget = A.eggBatchCost("forager", 500, whole, game) * (1 + 1e-9);
+    const n = A.affordableBatch("forager", 500, budget, limit, game);
+    if (n !== whole) bad.push("a batch of up to " + limit + " eggs with food for " + whole + " lays " + n);
+  }
+}
+// A colony that holds little food lost all but one bodyful of a long step.
+{
+  const { S } = await import("./harness.mjs");
+  reset(); seed(7919); grantAllLineage();
+  game.prestige.flightsTaken = 1; game.matriline.species = "myrmecocystus"; game.matriline.resets = 1;
+  play(1500, { hand: true, step: 0.2 });
+  const code = S.encodeSave(game), grown = {};
+  for (const way of ["open", "away"]) {
+    const d = S.decodeSave(code);
+    d.lastSave = Date.now() - (way === "away" ? 3600e3 : 0);
+    seed(5); S.stashSave(d); G.load();
+    if (way === "open") for (let t = 0; t < 3600; t += 0.25) G.tick(0.25);
+    grown[way] = A.population(game);
+  }
+  console.log("  a Honeypot colony after an hour: open " + grown.open + " ants, away " + grown.away);
+  if (Math.abs(grown.away / grown.open - 1) > 0.25) bad.push("a Honeypot colony grows to " + grown.away + " away and " + grown.open + " on an open page");
+}
+
 console.log("\n--- " + (bad.length ? bad.join("\n") : "the freeze, the Blight loss and the doubled word all stay fixed") + " ---");
 process.exit(bad.length ? 1 : 0);

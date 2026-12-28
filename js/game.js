@@ -778,12 +778,45 @@ function runAutomation(dt, again) {
     }
     return;
   }
+  // what the store had no room for pays as well (overflow, below), as long as
+  // the colony could hold the price of one egg
+  const over = overflow > 0 && !beyondFoodCap(caste) ? overflow : 0;
+  const holds = over ? foodCap(game) : Infinity;
+  game.food += over;
+  overflow -= over;
   const budget = Math.max(0, game.food - reserve);
   const n = affordableBatch(caste, casteStock(game, caste), budget, want, game);
   if (n > 0) layEggs(n, caste);
+  if (game.food > holds) {
+    overflow += game.food - holds;
+    game.food = holds;
+  }
   const pressed = pressedHere();
   pressed.brood = game.eggs.length >= broodCapacity(game);
   pressed.royal = queenBound();
+}
+
+// A colony that keeps its food in its own bodies spends it as fast as it comes
+// in and is full again a second later. A step away is up to a minute, and paid
+// at once it kept one bodyful of that minute and lost the rest: a Honeypot
+// colony laid a sixth of the eggs it lays on an open page. So what did not fit
+// waits beside the store until the step is over, and eggs are paid from both.
+let overflow = 0;
+
+// What is still over at the end of the step is lost, or rendered at the rate the
+// colony currently earns: the same rate the rendering pit trades at, so there is
+// no loop to run between the two.
+function spillOver() {
+  if (!(overflow > 0)) return;
+  const more = Math.min(overflow, Math.max(0, foodCap(game) - game.food));
+  game.food += more;
+  overflow -= more;
+  if (overflow > 0 && speciesOverflowsToProtein(game)) {
+    const rendered = overflow / Math.max(1, foodPerProtein(game));
+    game.protein += rendered;
+    game.stats.proteinEarned = (game.stats.proteinEarned || 0) + rendered;
+  }
+  overflow = 0;
 }
 
 export function setNextCaste(casteId) {
@@ -1991,19 +2024,12 @@ export function tick(dt, background) {
   // Myrmecocystus holds its store in the bodies of living ants. What the colony
   // gathered it gathered -- the ladders count it -- but what it cannot hang up
   // it loses, so growing the nest is the only way to save.
+  // It is lost only once this step is over: see spillOver().
   const holds = foodCap(game);
   if (holds > 0 && game.food > holds) {
-    const spill = game.food - holds;
+    overflow = game.food - holds;
     game.food = holds;
-    // Overflow renders what will not fit rather than losing it, at the rate the
-    // colony currently earns — the same rate the rendering pit trades at, so
-    // there is no loop to run between the two.
-    if (speciesOverflowsToProtein(game)) {
-      const rendered = spill / Math.max(1, foodPerProtein(game));
-      game.protein += rendered;
-      game.stats.proteinEarned = (game.stats.proteinEarned || 0) + rendered;
-    }
-  }
+  } else overflow = 0;
   // what THIS colony has gathered, which resets with it -- a trial that is
   // about sustaining output cannot be measured on a lifetime total
   if (game.run) game.run.foodEarned = (game.run.foodEarned || 0) + earned;
@@ -2066,6 +2092,7 @@ export function tick(dt, background) {
     if (i) runAutomation(dt / broods, true);
     hatchTick(dt / broods, rate);
   }
+  spillOver();
   outsideTick(dt, background);
 }
 

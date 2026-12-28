@@ -30,6 +30,14 @@ touches end within the spread between seeds. What was lost was a page left in th
 background: it gets no frames, but the save timer went on stamping the time, so
 closing it there threw all of it away. The timer now plays what was missed first.
 
+**Two faults in time away, found by comparing it with an open page.** Coming back
+could freeze the page for good: the search for how many eggs the food pays for
+never ended when a step asked for, say, 83.2 of them (since 0.4.9.0). And a
+Honeypot colony, which holds only a little food, lost all but one storeful of
+every step: 17% of the eggs and 41% of the ants of an open page after two hours.
+What does not fit now waits for the rest of the step and pays for eggs: about 10
+to 20% more ants than an open page nobody touches.
+
 ## 0.5.0.0 — 26 December 2026 (preview, not released)
 
 **Seven branches in one game: humid rooms, trials, ant kinds, the combat map,

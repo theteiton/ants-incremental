@@ -1271,6 +1271,8 @@ function batchCost(curve, base, stock, count) {
 // counting. Deliberately never overshoots: layEggs() stops when the money runs
 // out anyway, so a label that is one low is harmless and one high is a lie.
 export function affordableBatch(casteId, stock, budget, limit, game) {
+  // whole eggs only: between 83 and 83.2 the search below never ends
+  limit = Math.floor(limit);
   if (!(limit > 0) || !(budget > 0)) return 0;
   const curve = eggCurve(game, casteId);
   const base = eggBase(game, curve);
