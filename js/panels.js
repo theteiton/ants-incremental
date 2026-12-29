@@ -323,7 +323,7 @@ function casteEffectText(id) {
     if (held <= 0) return "";
     const face = miningDiggers(game);
     return "mining " + fmt(digMining(game)) + "/s total · " + fmt(face) + " of " + fmt(held) +
-      " at a face (" + fmt(minePlaces(game)) + " places)" + armed;
+      " in the mine (" + fmt(minePlaces(game)) + " places)" + armed;
   }
   if (id === "herder") {
     if (held <= 0) return "";

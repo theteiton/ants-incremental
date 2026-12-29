@@ -357,14 +357,14 @@ export const CHRONICLE_EVENTS = {
     "generation is for.",
   circle: e => "All the ground round the nest is held, a metre each way, and guarded. " +
     "The army looks further out now — circle " + e.a + " of this line.",
-  flight: e => "A daughter took the nuptial flight and founded a new colony, " +
+  flight: e => "A daughter took the queen flight and founded a new colony, " +
     "carrying " + e.a + " royal jelly out of a nest of " + e.b + ".",
   kill: e => "First kill: " + e.a + ". The colony kept the " + e.b + ".",
   loss: e => "The nest did not hold. " + e.a + " ants died to " + e.b + ".",
   bud: e => "A daughter walked out with " + (e.b || 0) + " workers and founded a " +
     "nest of her own, carrying " + e.a + ".",
   kin: e => "The line crossed the sea and left " + (e.a === 1 ? "a daughter nest" : e.a + " daughter nests") +
-    " behind. What came along is " + e.b + " kin scent.",
+    " behind. What came along is " + e.b + " family scent.",
   back: e => "Nest " + e.a + " followed the scent home and settled on her old kind of ground.",
   winter: e => winterStory(e.a),
   land: e => "The queen came down " + (LAND_WORDS[e.a] || "somewhere new") + ".",
@@ -879,7 +879,7 @@ export const TUTORIAL_STEPS = [
     text: () => "Lay an egg. Each costs 20 reserves, so there are " + (foundingQueens(game) > 1
       ? Math.floor(game.reserves / RESERVE_EGG_COST) + " in the " + foundingQueens(game) + " of them — and the first " + foundingGeneration(game)
       : "five in her — and the first four") +
-      " hatch as nanitics whatever caste you choose. That is how you get them; they cannot be laid on purpose.",
+      " hatch as founders whatever caste you choose. That is how you get them; they cannot be laid on purpose.",
     act: () => layEgg(game.nextCaste), label: "Lay an egg" },
   { id: "strip",
     when: () => game.wings > 0 && game.stats.foodEarned < 200,
@@ -904,7 +904,7 @@ export const TUTORIAL_STEPS = [
     text: "Only a few eggs develop at once and the rest queue. A brood room holds more, and nurses, from 64 ants, make every egg faster." },
   { id: "soldier",
     when: () => population(game) >= 200 && !isUnlocked(game, "soldier"),
-    text: "Something starts attacking at 256 ants. Soldiers unlock there too — lose your last one and the nest goes to ground rather than dying, but it halves your food until an army stands again." }
+    text: "Something starts attacking at 256 ants. Soldiers unlock there too — lose your last one and the nest hides rather than dying, but it halves your food until an army stands again." }
 ];
 
 // Past the opening the assistant keeps going, but it stops explaining and starts
@@ -925,7 +925,7 @@ export const ASSISTANT_STEPS = [
     when: () => bestAffordableUpgrade() !== null,
     text: () => {
       const line = bestAffordableUpgrade();
-      return "You can afford " + line.name + ", and it is the best value on the board right now.";
+      return "You can afford " + line.name + ", and it is the best value there is right now.";
     },
     act: () => { const line = bestAffordableUpgrade(); return line ? buyUpgrade(line.id) : false; },
     label: () => {
@@ -943,16 +943,16 @@ export const ASSISTANT_STEPS = [
     act: () => layEgg(autoCaste()), label: () => "Lay a " + (CASTES[autoCaste()] || {}).name },
   { id: "queens",
     when: () => queenSpace() > 0 && queensReady(game) + queensGrowing(game) === 0,
-    text: () => "The colony is large enough to raise winged queens. The nuptial flight needs at least one.",
+    text: () => "The colony is large enough to raise winged queens. The queen flight needs at least one.",
     act: () => raiseQueens(1) > 0, label: "Raise a winged queen" },
   { id: "flight",
     when: () => flightReady(),
-    text: () => "She can take the nuptial flight whenever you are ready. The colony begins again, " +
-      "and what it keeps is on the Nuptial tab.",
+    text: () => "She can take the queen flight whenever you are ready. The colony begins again, " +
+      "and what it keeps is on the Flight tab.",
     act: null },
   { id: "matriline",
     when: () => matrilineReady(game) && currentSpecies(game) === GENERIC,
-    text: () => "The Matriline is open. Beginning one commits the line to a species for the whole run.",
+    text: () => "The Bloodline tab is open. Beginning a bloodline commits the line to a species for the whole run.",
     act: null }
 ];
 

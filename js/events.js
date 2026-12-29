@@ -160,15 +160,15 @@ export const eventAttackMult = game => effectMult(game, "attack");
 export const eventLayMult = game => effectMult(game, "lay");
 
 const EFFECT_NAMES = {
-  guest: "Beetle in the midden",
+  guest: "Beetle in the refuse heap",
   followed: "Something on the trail",
   aphid: "Root aphids",
   bread: "Ant bread",
   blue: "The blue caterpillar",
   lining: "Resin in the queen's chamber",
   gate: "Resin at the gate",
-  compost: "Midden on the gardens",
-  warmth: "Warm midden"
+  compost: "Compost on the gardens",
+  warmth: "Warm compost"
 };
 
 export function eventEffects(game) {
@@ -287,18 +287,18 @@ export const EVENTS = [
       act: g => giveProtein(g, proteinFor(g, PAY.full)),
       told: "A strange queen asked to come in. The workers killed her at the door." } },
 
-  { id: "guest", place: "nest", needsNest: true, title: "A guest in the midden",
+  { id: "guest", place: "nest", needsNest: true, title: "A guest in the refuse heap",
     when: g => raidsUnlocked(g),
     story: "A rove beetle has been living on the refuse heap. It begs food from the workers, and it smells of something that makes angry insects forget why they came.",
     fact: (g, f) => entranceClosed(g) ? "The entrance is closed, so nothing is coming to attack." : attackFact(g, f),
     a: { label: "Let it stay",
       says: (g, f, t) => "For " + minutes(18) + ", whatever attacks the nest is 40% weaker, and so is what it leaves behind.",
       act: g => addEffect(g, { id: "guest", left: 1080, attack: 0.6 }),
-      told: "A rove beetle was allowed to stay in the midden." },
+      told: "A rove beetle was allowed to stay in the refuse heap." },
     b: { label: "Throw it out",
       says: (g, f) => "+" + f(proteinFor(g, PAY.crumb)) + " protein: not all of it leaves.",
       act: g => giveProtein(g, proteinFor(g, PAY.crumb)),
-      told: "A rove beetle was found in the midden and pulled apart." } },
+      told: "A rove beetle was found in the refuse heap and pulled apart." } },
 
   { id: "scout", place: "door", title: "A scout from another nest",
     when: g => raidsUnlocked(g) && !g.hiding,
@@ -337,7 +337,7 @@ export const EVENTS = [
     },
     a: { label: "Use the tunnel",
       says: g => tunnelReach(g) > 0
-        ? "The next " + tunnelReach(g) * 10 + " cm are through as soon as a digger is at the face, with whatever lies in them."
+        ? "The next " + tunnelReach(g) * 10 + " cm are through as soon as a digger is in the mine, with whatever lies in them."
         : "The crew stands at a fork, so the tunnel can only loosen the way you pick: half of it is done when you choose.",
       act: digTunnel,
       told: "The diggers took over a mole cricket's tunnel." },
@@ -434,7 +434,7 @@ export const EVENTS = [
       act: g => addEffect(g, { id: "gate", left: 1080, attack: 0.65 }),
       told: "Old resin was dug up and smeared on the gate." } },
 
-  { id: "midden", place: "nest", needsNest: true, title: "The midden is steaming",
+  { id: "midden", place: "nest", needsNest: true, title: "The refuse heap is steaming",
     story: "The refuse heap has grown until the middle of it is rotting, and it is warm to stand near. Somebody will have to move it.",
     fact: (g, f) => {
       const n = (g.dig && g.dig.garden) || 0;
@@ -443,11 +443,11 @@ export const EVENTS = [
     a: { label: "Spread it on the gardens",
       says: (g, f, t) => "Food ×" + compost(g).toFixed(2) + " for " + minutes(15) + ": about +" + f(worth(g, compost(g), 900)) + " food at today's rate. Every fungus garden adds to it.",
       act: g => addEffect(g, { id: "compost", left: 900, food: compost(g) }),
-      told: "The midden was spread on the gardens." },
+      told: "The refuse heap was spread on the gardens." },
     b: { label: "Heap it under the queen",
       says: (g, f, t) => "In the warmth the queen lays 50% faster and the brood develops 30% faster, for " + minutes(4) + ".",
       act: g => addEffect(g, { id: "warmth", left: 240, lay: 1.5, hatch: 1.3 }),
-      told: "The midden was heaped under the queen's chamber to keep it warm." } },
+      told: "The refuse was heaped under the queen's chamber to keep it warm." } },
 
   { id: "knock", place: "shut", title: "Scratching at the entrance",
     when: g => raidsUnlocked(g),

@@ -307,7 +307,7 @@ function overallFoodFormula(game) {
       masteryFood(game) > 1 && row("Deep Cisterns", "×" + f(masteryFood(game)))
     ]),
     prestigeFoodMultiplier(game) > 1 &&
-      row("lineage", "×" + f(prestigeFoodMultiplier(game)), lineageFoodRows(game)),
+      row("royal upgrades", "×" + f(prestigeFoodMultiplier(game)), lineageFoodRows(game)),
     digFoodMult(game) > 1 && row("fungus, gardens and dry stores", "×" + f(digFoodMult(game))),
     eventFoodMult(game) !== 1 && row("what came to the entrance", "×" + f(eventFoodMult(game))),
     hidingPenalty(game) < 1 && row("hiding", "×" + f(hidingPenalty(game))),
@@ -324,7 +324,7 @@ function foodFormula(game, caste) {
       row("+ upgrades", f(casteFlatBonus(game, caste)), casteYieldRows(game, caste)),
     casteHasMultiplier(caste) && row("× vigour", "×" + f(casteMultiplier(game, caste))),
     caste === "nanitic" && prestigeNaniticMult(game) > 1 &&
-      row("× lineage", "×" + f(prestigeNaniticMult(game))),
+      row("× royal upgrades", "×" + f(prestigeNaniticMult(game))),
     caste === "nanitic" && row("× fading", "×" + f(naniticVigour(game))),
     caste === "forager" && rallyActive(game) && row("× rally", "×" + f(RALLY_MULT)),
     row("× multipliers", "×" + f(sharedFoodFactor(game)))
@@ -335,8 +335,8 @@ function capFormula(game) {
   return formula(fmt(populationCap(game)), [
     row("gallery, level " + fmt((game.dig && game.dig.gallery) || 0), fmt(roomPopCap(game))),
     galleryMult(game) !== 1 && row("× wider tunnels", "×" + f(galleryMult(game))),
-    tableMult(game, "room") > 1 && row("× royal table", "×" + f(tableMult(game, "room"))),
-    prestigeBaseCap(game) > 0 && row("+ lineage", fmt(prestigeBaseCap(game))),
+    tableMult(game, "room") > 1 && row("× feeding table", "×" + f(tableMult(game, "room"))),
+    prestigeBaseCap(game) > 0 && row("+ royal upgrades", fmt(prestigeBaseCap(game))),
     housedGuards(game) > 0 && row("+ housed soldiers", fmt(housedGuards(game)))
   ]);
 }
@@ -345,10 +345,10 @@ function broodFormula(game) {
   const more = effectTotal(game, "broodSlots") + prestigeBroodSlots(game);
   return formula(fmt(broodCapacity(game)), [
     row("brood room, level " + fmt((game.dig && game.dig.brood) || 0), fmt(roomBroodCap(game))),
-    more > 0 && row("+ upgrades and lineage", fmt(more)),
+    more > 0 && row("+ all upgrades", fmt(more)),
     game.ants.nanitic > 0 && row("+ founders", fmt(game.ants.nanitic) +
       " × " + f(slotsPerNanitic(game))),
-    tableMult(game, "room") > 1 && row("× royal table", "×" + f(tableMult(game, "room"))),
+    tableMult(game, "room") > 1 && row("× feeding table", "×" + f(tableMult(game, "room"))),
     queenBroodMult(game) < 1 && row("× winged queens growing", "×" + f(queenBroodMult(game)))
   ]);
 }
@@ -357,7 +357,7 @@ function soldierFormula(game) {
   return formula(fmt(combatPerSoldier(game)) + " each", [
     row("base", fmt(SOLDIER_COMBAT)),
     row("× upgrades", "×" + f(1 + effectTotal(game, "soldierPower"))),
-    prestigeSoldierMult(game) > 1 && row("× lineage", "×" + f(prestigeSoldierMult(game)))
+    prestigeSoldierMult(game) > 1 && row("× royal upgrades", "×" + f(prestigeSoldierMult(game)))
   ]);
 }
 
@@ -892,20 +892,20 @@ export function renderUpgrades() {
     if (game.settings.hideOwned && owned > 0) reasons.push("Hide maxed");
     if (game.settings.hideLocked && locked > 0) reasons.push("Hide locked");
     if (owned === UPGRADES.length) {
-      setText(note, "Every adaptation the colony can reach is bought — " +
+      setText(note, "Every upgrade the colony can reach is bought — " +
         levelsHeld + " levels across all " + UPGRADES.length +
-        " lines. Clearing more of a trial raises the lines it pays into. " +
+        " upgrades. Clearing more of a trial raises the upgrades it pays into. " +
         "Untick Hide maxed to look back over what the colony has.");
     } else if (reasons.length) {
       setText(note, "Nothing to show here: " + reasons.join(" and ") +
         (filter === "all" ? "" : " and the " + filter + " filter") +
         " account for all " + UPGRADES.length + ".");
     } else {
-      setText(note, "No " + filter + " adaptations to show.");
+      setText(note, "No " + filter + " upgrades to show.");
     }
   }
   el("upgradeTally").textContent = levelsHeld + " levels across " +
-    owned + " / " + UPGRADES.length + " lines";
+    owned + " / " + UPGRADES.length + " upgrades";
   el("upgradeLocked").textContent = locked > 0 ? locked + " still locked" : "all unlocked";
   el("upgradeSort").value = game.settings.upgradeSort || "default";
   el("hideLocked").checked = !!game.settings.hideLocked;

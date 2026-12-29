@@ -25,18 +25,18 @@ export const KIN = {
 };
 
 export const KIN_LINES = [
-  { id: "back", name: "Followed Home", base: 4, growth: 2, max: 5,
-    desc: "After a crossing your strongest daughters find the new nest, one for each level. Each brings her ground and the traits she was sent with." },
-  { id: "ways", name: "Old Ways", base: 4, growth: 1.8, max: 5, step: 3,
-    desc: "Every new matriline, and every crossing, begins with the first adaptations of the Royal Lineage already known, three for each level." },
+  { id: "back", name: "Daughters Return", base: 4, growth: 2, max: 5,
+    desc: "After a sea crossing your strongest daughters find the new nest, one for each level. Each brings her ground and the traits she was sent with." },
+  { id: "ways", name: "Royal Start", base: 4, growth: 1.8, max: 5, step: 3,
+    desc: "Every new bloodline, and every sea crossing, begins with the first royal upgrades already bought, three for each level." },
   { id: "home", name: "Shared Ground", base: 3, growth: 2, max: 5, step: 0.15,
     desc: "Nests share more of their home ground with each other." },
-  { id: "party", name: "Larger Party", base: 2, growth: 1.6, step: 50,
+  { id: "party", name: "More Helpers", base: 2, growth: 1.6, step: 50,
     desc: "More workers walk out with every daughter. They come from the brood of the whole line, so her mother does not lose them." },
-  { id: "gate", name: "One Scent at the Gate", base: 3, growth: 1.8, step: 0.05,
+  { id: "gate", name: "Sisters at the Gate", base: 3, growth: 1.8, step: 0.05,
     desc: "Every nest fights harder for each sister nest that stands." },
-  { id: "air", name: "Kin in the Air", base: 4, growth: 1.6, step: 0.2,
-    desc: "Every flight pays more Royal Jelly, and every new matriline more Haplotype." }
+  { id: "air", name: "Rich Flights", base: 4, growth: 1.6, step: 0.2,
+    desc: "Every flight pays more Royal Jelly, and every new bloodline more genes." }
 ];
 
 const INDEX = {};

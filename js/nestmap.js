@@ -30,7 +30,7 @@ const ANT = { forager: "#c9473a", digger: "#e2b27a", nurse: "#f0a49a", soldier: 
 // what fits on a spot 65 px wide, and the colour of each kind's walls
 const ON_MAP = { gallery: ["Gallery", "#d3aa74"], brood: ["Brood", "#f0a49a"], royal: ["Queen", "#ffd36b"],
   garden: ["Garden", "#9ccf74"], guard: ["Guard", "#e0705f"], scent: ["Scent", "#d9a0d0"],
-  aphids: ["Aphids", "#d6d36a"], larder: ["Larder", "#c98a6a"], granary: ["Granary", "#e0c088"], midden: ["Midden", "#a08a5a"],
+  aphids: ["Aphids", "#d6d36a"], larder: ["Larder", "#c98a6a"], granary: ["Granary", "#e0c088"], midden: ["Compost", "#a08a5a"],
   yard: ["Training", "#d08a7a"], masons: ["Masons", "#b9b4aa"] };
 const WATER = "#2f6788";
 const STONE = "#8d8880";
@@ -194,7 +194,7 @@ export function drawNest(ctx, game, w, h, now, k, marks) {
   ctx.textAlign = "left";
   ctx.fillStyle = LABEL;
   if ((game.dig && game.dig.workings) > 0 || miningDiggers(game) > 0) {
-    ctx.fillText("Working faces", L.cx + L.faceW / 2 + 6 * k, L.bottom);
+    ctx.fillText("The mine", L.cx + L.faceW / 2 + 6 * k, L.bottom);
   }
   const depthCm = (game.dig && game.dig.depth || 0) * LAYER_CM;
   if (deepShown(game)) drawDeep(ctx, game, L, w, h, now, { TUNNEL, ROOM_FLOOR, LABEL, ANT, dot });

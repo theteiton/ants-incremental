@@ -182,7 +182,7 @@ function farmState(L) {
   const bosses = bossesLeft(game);
   return { text: "The plough passes in " + fmtTime(L.clock) + "." + (soon ? " Call every column home before it does."
     : held > 0 ? " " + fmt(held) + " held at double until then." + (bosses ? "" : " No boss is left to stop the circle.")
-      : " The ground is open: send columns out from the Hunt." + lastText(L.last)),
+      : " The ground is open: send columns out from the Map page." + lastText(L.last)),
   alert: soon };
 }
 

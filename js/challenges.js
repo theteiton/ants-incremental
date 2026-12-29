@@ -208,7 +208,7 @@ export const BARREN_SCALE = 0.42;
 // it can bring in however long it is given.
 export const SEALED_SCALE = 0.40;
 
-// Sterile. The colony may hold only so many bought adaptation levels at once,
+// Sterile. The colony may hold only so many bought upgrade levels at once,
 // and that allowance falls to nothing by the last attempt. Unlike the others
 // this debuff is a count rather than a multiplier, so it steps rather than
 // scales.
@@ -250,16 +250,16 @@ export const CHALLENGE_REWARD_STEP = 1.1;
 // changes and the cards did not say -- "cut hard" is not a number, and nothing
 // mentioned that the lineage stays behind.
 export const TRIAL_KEEPS = [
-  "Nest Memory, Builders' Instinct, Brood Instinct, Standing Orders and Granary Instinct all work.",
+  "Automatic Upgrades, Automatic Building, Automatic Laying, Caste Balance and Food Saving all work.",
   "Every achievement bonus still pays — food, hatch speed, and the ×25 for big foragers.",
   "Colony and Combat upgrades can be bought as normal.",
   "Rallying the foragers and stripping the wings work as normal."
 ];
 
 export const TRIAL_GIVES_UP = [
-  "No Royal Lineage food multipliers.",
-  "No extra population cap, brood slots or starting reserves from the lineage.",
-  "The queen cannot take a nuptial flight until the trial is claimed or abandoned."
+  "No food multipliers from the royal upgrades.",
+  "No extra population cap, brood slots or starting reserves from them either.",
+  "No queen flight until the trial is claimed or abandoned."
 ];
 
 export const CHALLENGES = [
@@ -304,13 +304,13 @@ export const CHALLENGES = [
     debuff: "No worker caste can be laid at all. Only soldiers -- and every worker in the nest is one you captured.",
     // it denies you a workforce, so it gives you one that never leaves
     target: { kind: "population" },
-    mastery: { type: "capture", step: 1.6, name: "Dulotic Instinct",
+    mastery: { type: "capture", step: 1.6, name: "Brood Thieves",
       desc: "What the colony learned raiding. Every level of it captures more from a won raid, in every colony afterwards." },
     plan: ""
   },
   {
     id: "repletes",
-    name: "The Repletes",
+    name: "The Living Jars",
     open: true,
     kind: "repletes",
     matriline: true,
@@ -337,7 +337,7 @@ export const CHALLENGES = [
   },
   {
     id: "barren",
-    name: "Barren Brood",
+    name: "Cold Brood",
     open: true,
     kind: "barren",
     flavour: "The chambers stay cold. Nurses tend them and nothing develops any faster for it.",
@@ -365,15 +365,15 @@ export const CHALLENGES = [
   },
   {
     id: "sterile",
-    name: "Sterile",
+    name: "Nothing Learned",
     open: true,
     kind: "sterile",
     ramp: 1,
     flavour: "Nothing the colony learns takes hold. Every generation begins from instinct alone.",
-    debuff: "The colony can hold only a few bought adaptation levels at once, and fewer with every attempt \u2014 none at all on the last. Nest Memory does not run here: which few you hold is yours to decide, and nothing gives a level back.",
+    debuff: "The colony can hold only a few bought upgrade levels at once, and fewer with every attempt \u2014 none at all on the last. Automatic Upgrades does not run here: which few you hold is yours to decide, and nothing gives a level back.",
     // it denies you adaptations, so it gives adaptations back
     mastery: { type: "upgrades", step: 1.25, levels: 1, name: "Learned by Heart",
-      desc: "What the colony kept when nothing else took hold. Every level raises the max of every upgrade line by one, and makes every level you buy a quarter stronger." },
+      desc: "What the colony kept when nothing else took hold. Every level raises the max of every upgrade by one, and makes every level you buy a quarter stronger." },
     // Akami spotted that Drought already suppresses the lineage, which left
     // Sterile with no identity of its own. Its restriction is the twenty-nine
     // bought upgrades, which no other trial touches.
@@ -414,7 +414,7 @@ export const CHALLENGES = [
     plan: ""
   },
   {
-    id: "sp_camponotus", name: "Aposymbiotic", open: true, kind: "species",
+    id: "sp_camponotus", name: "The Lost Bacteria", open: true, kind: "species",
     species: "camponotus", matriline: true,
     flavour: "Blochmannia is gone from the gut. Nitrogen that was recycled for nothing must now be caught, killed and carried.",
     debuff: "A larva that gets no protein barely develops, and feeding one costs far more than it should. Both get worse with every attempt.",
@@ -437,7 +437,7 @@ export const CHALLENGES = [
   {
     id: "sp_myrmecocystus", name: "The Broken Jars", open: true, kind: "species",
     species: "myrmecocystus", matriline: true,
-    flavour: "The repletes have been raided. What hung from the ceiling is on the floor, and the colony has nowhere to put tomorrow.",
+    flavour: "The living jars have been raided. What hung from the ceiling is on the floor, and the colony has nowhere to put tomorrow.",
     debuff: "Each living ant holds a fraction of the food she should, and less with every attempt.",
     target: { kind: "banked" },
     mastery: { type: "crop", step: 1.6, name: "Distended Crop",
@@ -456,7 +456,7 @@ export const CHALLENGES = [
   },
   {
     id: "callow",
-    name: "Nanitic Line",
+    name: "Founders Only",
     open: true,
     kind: "callow",
     flavour: "Every daughter emerges undersized, burns bright on the queen's reserves, and is gone.",
