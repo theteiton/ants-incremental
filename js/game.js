@@ -929,7 +929,8 @@ export const ASSISTANT_STEPS = [
     text: () => "The foragers can be rallied: triple food for thirty seconds, then a rest.",
     act: () => startRally(), label: "Rally them" },
   { id: "buy",
-    when: () => bestAffordableUpgrade() !== null,
+    // in the last brood the food is for the queens and the store
+    when: () => !lastBroodOn(game) && bestAffordableUpgrade() !== null,
     text: () => {
       const line = bestAffordableUpgrade();
       return "You can afford " + line.name + ", and it is the best value on the board right now.";
@@ -940,7 +941,7 @@ export const ASSISTANT_STEPS = [
       return line ? "Buy " + line.name : "Buy it";
     } },
   { id: "dig",
-    when: () => broodSpace() <= 0 && !digBarred(game) && digUnlocked(game),
+    when: () => !lastBroodOn(game) && broodSpace() <= 0 && !digBarred(game) && digUnlocked(game),
     text: () => "The nest is full. The next level of the gallery costs " + fmtAmount(roomCost(game, "gallery")) +
       " food, on the Dig tab, and holds " + fmtAmount(places(game, "gallery", (game.dig.gallery || 0) + 1)) + " ants.",
     act: () => buildRoom("gallery"), label: "Raise the gallery" },

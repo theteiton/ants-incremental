@@ -66,7 +66,8 @@ export function queensGrowing(game) {
 // queens past the first three, each worth one more species point at a flight.
 // Those only the last brood has room for bring none: `room` is the ordinary one.
 export function extraQueens(game, room) {
-  return Math.max(0, Math.min(queensReady(game), room) - QUEENS.room);
+  const n = queensReady(game);
+  return Math.max(0, (lastBroodOn(game) ? Math.min(n, room) : n) - QUEENS.room);
 }
 
 export function lastBroodOn(game) {
