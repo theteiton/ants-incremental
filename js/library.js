@@ -1,6 +1,7 @@
 import { CASTES, isUnlocked, peakCasteCount, population, runPeakCount,
   UPGRADES, upgradeLevel, levelsOwned } from "./ants.js";
-import { raidsUnlocked, raidsSeen } from "./raids.js";
+import { PLUNDER, raidsUnlocked, raidsSeen } from "./raids.js";
+import { SCORE } from "./score.js";
 import { challengesUnlocked, challengeLevelsTotal, bestTrialLevel } from "./challenges.js";
 import { SPECIES, currentSpecies, speciesFinished, matrilineVisible, matrilineCount,
   gardenActive, haplotype } from "./matriline.js";
@@ -15,7 +16,7 @@ import { plansOpen } from "./plans.js";
 import { STUDIES, studied } from "./research.js";
 import { digUnlocked, closeResearchReady, roomOpen } from "./dig.js";
 import { HALL_IDS, anyHallOpen, hallBuilt } from "./halls.js";
-import { QUEENS, foundingQueens, queensFrom, queensGrowing, queensReady } from "./alates.js";
+import { QUEENS, lastBroodOn, foundingQueens, queensFrom, queensGrowing, queensReady } from "./alates.js";
 import { AIR, suits } from "./humid.js";
 import { FARM, HILLS, RIVER, habitatOf, spacesFree } from "./landing.js";
 import { foe, foeMet } from "./rival.js";
@@ -374,13 +375,31 @@ export const LIBRARY = [
     known: game => (game.prestige.royalJellyTotal || 0) > 0 || runPeakCount(game, "population") >= 500,
     short: "What a nuptial flight pays. It buys the Royal Lineage, and no flight takes it back.",
     done: game => (game.prestige.royalJellyTotal || 0) > 0,
-    full: "Fourteen adaptations to spend it on. Eight make the next colony stronger, five sell automation, and the last one opens the Trials. Clearing trials keeps the automation through every later reset. Once all fourteen are bought it feeds the royal table, which has no end." },
+    full: "Fourteen adaptations to spend it on. Eight make the next colony stronger, five sell automation, and the last one opens the Trials. Clearing trials keeps the automation through every later reset. Once all fourteen are bought it comes in three kinds and feeds the feeding table, which has no end." },
 
-  { id: "royaltable", group: "prestige", term: "The royal table",
-    known: game => tableOpen(game) || tableLevels(game) > 0,
-    short: "What Royal Jelly is for once the lineage is complete. It feeds the brood, and you say what the brood is raised for.",
+  { id: "score", group: "prestige", term: "Colony score",
+    known: game => runPeakCount(game, "population") >= 1000 || (game.prestige.royalJellyTotal || 0) > 0,
+    short: "What a colony was, in one figure. A queen flight pays one Royal Jelly for every ten points.",
+    done: game => (game.best && game.best.score || 0) > 0,
+    full: "Three results are added up. Size is the ants. Strength is every enemy the colony has beaten, counted with its strength, at the nest, on the ground it holds and in the Territory; an attack on the nest that breaks in takes its own strength off again. Stores is the food put by, in minutes of what the colony earns at its best, and only what it gathered itself: food got for protein or taken from beaten enemies is left out. A colony that keeps its food in its own bodies is measured by how long its jars have stood full. Every winged queen after the first adds " + pct(SCORE.queen) + " to the sum. Twice the ants never bring twice the points, so a colony that has stopped growing fast is worth less for each hour it waits." },
+
+  { id: "threejellies", group: "prestige", term: "Brood, Battle and Store Jelly",
+    known: game => tableOpen(game),
+    short: "Once every royal upgrade is bought, each result of a flight pays a jelly of its own: Size Brood Jelly, Strength Battle Jelly, Stores Store Jelly.",
     done: game => tableLevels(game) > 0,
-    full: "Five lines without an end: " + TABLE_LINES.map(l => l.name).join(", ") + ". They share one price, and every level in any of them makes the next " + Math.round((TABLE.growth - 1) * 100) + "% dearer. Which is worth most depends on what holds the colony back: cheap eggs for a large colony, a quick brood for short flights, room for a species with a limit to its size, diggers for a closed nest. Nothing here works inside a trial. A new matriline clears the table, and each level it held adds " + Math.round(TABLE.haplotype * 100) + "% to the Haplotype." },
+    full: "Each kind feeds its own lines at the feeding table, so what you want next says what the colony should be when it flies. Plain Royal Jelly that is left over fits any line and is only used when the right kind runs out. A new bloodline that keeps a share of the jelly keeps it of all kinds, and gets it as plain Royal Jelly." },
+
+  { id: "lastbrood", group: "prestige", term: "The last brood",
+    known: game => (game.stats.flightsEver || 0) > 0,
+    short: "The end of a colony, when you call it. The laying stops and everything goes into the flight.",
+    done: game => lastBroodOn(game) || (game.flights || []).some(f => f.queens > QUEENS.room),
+    full: "No more workers' eggs are laid and nothing is bought. The brood hatches, food stays in the store, and the nest keeps twice as many winged queens. Those past the ordinary room live on food: the first eats what the colony earns in " + QUEENS.meal + " seconds, each one after twice the last. So the same food is worth more Stores or another queen, and never both. The colony stands still meanwhile, and an attack that breaks in takes " + PLUNDER.last + " queens instead of " + PLUNDER.queens + ". Called off, the queens past the ordinary room are lost. Many real colonies do it this way too: they raise only workers until they are large, then turn to queens and males almost at once." },
+
+  { id: "royaltable", group: "prestige", term: "The feeding table",
+    known: game => tableOpen(game) || tableLevels(game) > 0,
+    short: "What jelly is for once every royal upgrade is bought. It feeds the brood, and you say what the brood is raised for.",
+    done: game => tableLevels(game) > 0,
+    full: "Five lines without an end: " + TABLE_LINES.map(l => l.name).join(", ") + ". Brood Jelly feeds the first three, and a level in one of them makes the next of all three " + pct(TABLE.kinds.brood.growth - 1) + " dearer. Store Jelly feeds Broad Shoulders and Battle Jelly feeds Heavy Heads, each at a price of its own. Which is worth most depends on what holds the colony back: cheap eggs for a large colony, a quick brood for short flights, room for a species with a limit to its size, diggers and cheap buildings for a closed nest, strength where the enemies are too many. Nothing here works inside a trial. A new bloodline clears the table, and each level it held adds " + pct(TABLE.haplotype) + " to the genes." },
 
   { id: "resets", group: "prestige", term: "What a reset pays",
     known: game => (game.prestige.flightsTaken || 0) > 0,
