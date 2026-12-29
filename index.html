@@ -100,7 +100,7 @@
     <div class="readout-group">
       <div class="readout" id="readoutRoyalJelly" hidden><b id="valRoyalJelly">0</b><i>royal jelly</i></div>
       <div class="readout" id="readoutColonyAge"><b id="valTime">0s</b><i>colony age</i></div>
-      <div class="readout" id="readoutMatriline" hidden><b id="valMatriline">0s</b><i>matriline age</i></div>
+      <div class="readout" id="readoutMatriline" hidden><b id="valMatriline">0s</b><i>total age</i></div>
     </div>
   </div>
 </header>
@@ -205,8 +205,8 @@
     <button id="tabButton-upgrades">Upgrades<span class="badge" id="badge-upgrades" hidden></span></button>
     <button id="tabButton-combat" hidden>Combat</button>
     <button id="tabButton-achievements">Achievements<span class="badge" id="badge-achievements" hidden></span></button>
-    <button id="tabButton-prestige" hidden>Nuptial<span class="badge" id="badge-prestige" hidden></span></button>
-    <button id="tabButton-matriline" hidden>Matriline<span class="badge" id="badge-matriline" hidden></span></button>
+    <button id="tabButton-prestige" hidden>Flight<span class="badge" id="badge-prestige" hidden></span></button>
+    <button id="tabButton-matriline" hidden>Bloodline<span class="badge" id="badge-matriline" hidden></span></button>
     <button id="tabButton-supercolony" hidden>Supercolony</button>
     <button id="tabButton-challenges" hidden>Trials<span class="badge" id="badge-challenges" hidden></span></button>
     <button id="tabButton-library" hidden>Library<span class="badge" id="badge-library" hidden></span></button>
@@ -234,7 +234,7 @@
       <span class="tally" id="digDepth">At the surface</span>
       <span class="dim" id="digStratum"></span>
     </div>
-    <p class="dim" id="digIntro">Diggers work the shaft under the nest. Each one at a face in the workings mines food all the time, more the deeper they go, and every 10 cm turns something up: grubs, water, fungus, room. Lay them from the brood like any other caste.</p>
+    <p class="dim" id="digIntro">Diggers work the shaft under the nest. Each one with a place in the mine digs out food all the time, more the deeper they go, and every 10 cm turns something up: grubs, water, fungus, room. Lay them from the brood like any other caste.</p>
     <p class="raid-notice" id="digBarred" hidden></p>
     <div id="forkPanel" hidden>
       <h2>The shaft forks</h2>
@@ -257,7 +257,7 @@
     <p id="roomSpaces" hidden></p>
     <div id="roomList" class="build-list"></div>
     <div id="hallBox" hidden>
-      <h2>Unique buildings</h2>
+      <h2>Trial buildings</h2>
       <p class="dim">Each opens by clearing its trial once. It stands outside the map and has parts of its own, and every level of the trial you clear lets them go three levels higher.</p>
       <div id="hallList" class="build-list"></div>
     </div>
@@ -372,7 +372,7 @@
           <button id="mapFull" aria-pressed="false">Full screen</button>
         </div>
         <div class="map-levels" id="mapLevels"></div>
-        <canvas id="huntMap" class="hunt-map" role="img" aria-label="Map: press a cell to pick it"></canvas>
+        <canvas id="huntMap" class="hunt-map" role="img" aria-label="Map: press a region to pick it"></canvas>
         <p class="map-key dim"><span class="key-held"></span>held <span class="key-fog"></span>unexplored <span class="key-rival"></span>rival nest <span class="key-next"></span>next push <span class="key-fight"></span>fight<span id="foeKey" class="key-foe-item" hidden><i></i>the neighbour</span></p>
         <p class="map-key dim" id="dangerKey" hidden><span class="key-easy"></span>beatable <span class="key-fair"></span>close fight <span class="key-hard"></span>too strong <span class="key-deadly"></span>deadly <span class="key-unknown"></span>not scouted <span class="key-boss"></span>boss</p>
         <p class="dim" id="huntHint"></p>
@@ -450,7 +450,7 @@
 
     <div id="combatPanel-trade" hidden>
       <section id="exchangePanel" hidden>
-        <h2>The rendering pit</h2>
+        <h2>Food and protein trade</h2>
         <p class="dim" id="exchangeRate"></p>
         <div class="exchange-row">
           <label class="field inline">Trade
@@ -493,7 +493,7 @@
       <span class="dim" id="prestigeFlightTally">0 flights taken</span>
     </div>
     <div class="prestige-flight-box">
-      <h2>The Nuptial Flight</h2>
+      <h2>The Queen Flight</h2>
       <p id="prestigeDesc">
         When the colony reaches 1,000 ants, its winged queens take flight into the warm summer air to mate and found a new dynasty.
       </p>
@@ -508,7 +508,7 @@
       <p class="dim" id="queensPoints" hidden></p>
       <p class="dim">The first two always find different landing places. Each one after that finds a new place or joins a sister, and sisters found the next nest together.</p>
       <p class="flight-yield" id="flightYield"></p>
-      <button id="btnFlight" class="danger">Take the Nuptial Flight</button>
+      <button id="btnFlight" class="danger">Take the Queen Flight</button>
     </div>
     <div class="prestige-flight-box" id="scoreBox">
       <h2>Colony score</h2>
@@ -533,7 +533,7 @@
       <div class="super-grid" id="tableList"></div>
       <p class="dim" id="tableEnds"></p>
     </div>
-    <h2>Royal Lineage Adaptations</h2>
+    <h2>Royal upgrades</h2>
     <p class="lineage-done" id="lineageDone" hidden></p>
     <div id="prestigeUpgradeList"></div>
     <p class="dim" id="tableHint" hidden></p>
@@ -545,25 +545,25 @@
       <p class="dim" id="networkNote"></p>
     </div>
     <div class="panel-head">
-      <span class="tally" id="matHaploTally">0 Haplotype</span>
+      <span class="tally" id="matHaploTally">0 genes</span>
       <span class="dim" id="matSpeciesTally"></span>
       <span class="dim" id="matResetTally"></span>
     </div>
     <div class="prestige-flight-box" id="matResetBox">
-      <h2>The Matriline</h2>
+      <h2>A new bloodline</h2>
       <p id="matDesc"></p>
       <p class="flight-yield" id="matYield"></p>
       <p class="milestone" id="matGate"></p>
       <div id="matSpeciesPick" hidden>
-        <p class="dim">Choose what the line becomes. The choice holds for the whole matriline.</p>
+        <p class="dim">Choose what the line becomes. The choice holds for the whole bloodline.</p>
         <div id="matPickList"></div>
       </div>
-      <button id="btnMatriline" class="danger">Begin a new matriline</button>
+      <button id="btnMatriline" class="danger">Begin a new bloodline</button>
     </div>
     <div class="subtabs" id="matTabs"></div>
     <h2 id="matSpeciesHead">The species</h2>
     <div id="matSpeciesList"></div>
-    <h2 id="matUpgradeHead">Matriline adaptations</h2>
+    <h2 id="matUpgradeHead">Gene upgrades</h2>
     <p class="dim" id="matUpgradeNote"></p>
     <div id="matUpgradeList"></div>
   </section>
@@ -575,7 +575,7 @@
     </div>
     <p class="dim">Every nest is a whole colony that keeps running while you play another.</p>
     <ul class="super-nests" id="superNests"></ul>
-    <p class="dim" id="superResetNote" hidden>A nuptial flight, a trial or a new matriline ends only the colony in the nest you are playing. That nest keeps its ground and its traits, and the others keep running. Only the crossing ends them.</p>
+    <p class="dim" id="superResetNote" hidden>A queen flight, a trial or a new bloodline ends only the colony in the nest you are playing. That nest keeps its ground and its traits, and the others keep running. Only the sea crossing ends them.</p>
     <p id="kinNow"></p>
     <p id="kinComing" hidden></p>
     <h2>Send a daughter out</h2>
@@ -588,15 +588,15 @@
     <p id="superSummary"></p>
     <button id="superSend">Send her out</button>
     <div class="prestige-flight-box" id="crossBox">
-      <h2>The crossing</h2>
-      <p>A ship carries a queen and a few workers over the sea, and a new supercolony begins on the far shore. It ends every nest, the circles you have taken, and both layers below: Royal Jelly, the lineage and the royal table, then Haplotype, its adaptations, the studies, the finished species and their trial levels. It keeps kin scent, achievements, trial masteries and the automations they keep, instincts and trophies. Daughters can walk out on the new shore from the start.</p>
+      <h2>The sea crossing</h2>
+      <p>A ship carries a queen and a few workers over the sea, and a new supercolony begins on the far shore. It ends every nest, the circles you have taken, and both layers below: Royal Jelly, the royal upgrades and the feeding table, then the genes and what they bought, the studies, the finished species and their trial levels. It keeps family scent, achievements, trial masteries and the automations they keep, instincts and trophies. Daughters can walk out on the new shore from the start.</p>
       <p class="flight-yield" id="crossYield" hidden></p>
       <p class="milestone" id="crossGate"></p>
       <button id="btnCrossing" class="danger">Cross the sea</button>
     </div>
-    <h2>What the scent remembers</h2>
-    <p><span class="tally" id="kinTally">0 kin scent</span></p>
-    <p class="dim">Every nest of a supercolony carries one scent. Daughters leave it behind at a crossing, more for every ant they raised, and half as much when two lived on the same kind of ground. No reset takes the scent or what it bought.</p>
+    <h2>What family scent buys</h2>
+    <p><span class="tally" id="kinTally">0 family scent</span></p>
+    <p class="dim">Every nest of a supercolony carries one scent. Daughters leave it behind at a sea crossing, more for every ant they raised, and half as much when two lived on the same kind of ground. No reset takes the scent or what it bought.</p>
     <div class="super-grid" id="kinList"></div>
   </section>
 
@@ -680,16 +680,16 @@
     <div id="settingsPanel-automation" hidden>
       <section id="automationSection" hidden>
         <h2>Automation</h2>
-        <p class="dim">Bought with Royal Jelly on the Nuptial tab. Each one can be switched off here.</p>
+        <p class="dim">Bought with Royal Jelly on the Flight tab. Each one can be switched off here.</p>
         <div id="automationList"></div>
         <div id="ratioRow" hidden>
-          <p class="dim">Share of the colony each caste should hold. Standing Orders lays whichever caste sits furthest below its share, and a caste set to zero is never laid to meet a target.</p>
+          <p class="dim">Share of the colony each caste should hold. Caste Balance lays whichever caste sits furthest below its share, and a caste set to zero is never laid to meet a target.</p>
         <p class="dim">Once every share is met the surplus goes to <b>foragers</b>, so they are laid whether or not you give them one.</p>
-          <p class="dim ratio-guide">A share that works: <b>3% excavators, 5% nurses, 15% diggers, 8% soldiers</b>, and foragers for the rest. Soldiers under 7% win the early raids and lose the late ones, because monsters grow with every win and with the colony; over 10% never loses one and costs you the ants that would have fed it.</p>
+          <p class="dim ratio-guide">A share that works: <b>3% builders, 5% nurses, 15% diggers, 8% soldiers</b>, and foragers for the rest. Soldiers under 7% win the early raids and lose the late ones, because monsters grow with every win and with the colony; over 10% never loses one and costs you the ants that would have fed it.</p>
           <div class="ratios" id="ratioList"></div>
         </div>
       </section>
-      <p class="dim" id="automationLocked" hidden>Nothing is automated yet. The Royal Lineage sells it, on the Nuptial tab.</p>
+      <p class="dim" id="automationLocked" hidden>Nothing is automated yet. Royal upgrades sell it, on the Flight tab.</p>
     </div>
 
     <div id="settingsPanel-formulas" hidden>
@@ -702,7 +702,7 @@
       <h2>Colony record</h2>
       <div class="stats">
         <div>This colony<span id="statRunTime">0s</span></div>
-        <div>Matriline<span id="statPlaytime">0s</span></div>
+        <div>All colonies<span id="statPlaytime">0s</span></div>
         <div>Eggs hatched<span id="statHatched">0</span></div>
         <div>Ants exiled<span id="statExiled">0</span></div>
         <div>Eggs destroyed<span id="statCancelled">0</span></div>
@@ -712,7 +712,7 @@
         <div>Best flight<span id="statBestJelly">0</span></div>
         <div>Fastest to 1,000<span id="statBest1000">never</span></div>
         <div>Raids<span id="statRaids">0 won / 0 lost</span></div>
-        <div>Nuptial flights<span id="statFlights">0</span></div>
+        <div>Queen flights<span id="statFlights">0</span></div>
         <div>Royal Jelly gathered<span id="statJelly">0</span></div>
       </div>
       <h2>The chronicle</h2>
@@ -850,7 +850,7 @@
 
 <div class="modal" id="flightModal" hidden>
   <div class="modal-box flight-box">
-    <h2>Take the Nuptial Flight?</h2>
+    <h2>Take the Queen Flight?</h2>
     <p id="flightModalDetail"></p>
     <h3>Where she comes down</h3>
     <div id="landOffers" role="radiogroup" aria-label="Where she comes down"></div>

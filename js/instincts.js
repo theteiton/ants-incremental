@@ -28,7 +28,7 @@ export const INSTINCTS = [
   { id: "inst_combat", name: "Hard Carapace", cost: 20,
     desc: "Every generation is a little harder to break. Fighting strength ×1.5.",
     effect: { type: "combat", mult: 1.5 } },
-  { id: "inst_protein", name: "Rich Render", cost: 26,
+  { id: "inst_protein", name: "Rich Meat", cost: 26,
     desc: "The colony strips a corpse better than its mothers did. Protein ×1.5.",
     effect: { type: "protein", mult: 1.5 } },
   { id: "inst_hatch", name: "Quick Larvae", cost: 32,
@@ -44,7 +44,7 @@ export const INSTINCTS = [
     // Only the flight. It used to say "every reset" and to mean it, which let a
     // trial begin with a quarter of the bank -- and a trial that starts rich is
     // not a trial. The wording has to match what it does.
-    desc: "A daughter leaves with a full crop. A quarter of the colony's food goes with her on a nuptial flight. A trial and a matriline both begin with nothing, as they are meant to.",
+    desc: "A daughter leaves with a full crop. A quarter of the colony's food goes with her on a queen flight. A trial and a new bloodline both begin with nothing, as they are meant to.",
     effect: { type: "keepFood", share: 0.25 } }
 ];
 

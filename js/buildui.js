@@ -95,7 +95,7 @@ export function buildBuildings(list, render) {
       redraw();
     };
     watch(card, { title: ROOMS[kind].name, body: ROOMS[kind].text,
-      note: () => "Every level costs twice the last one. Excavators make all buildings cheaper: they save " +
+      note: () => "Every level costs twice the last one. Builders make all buildings cheaper: they save " +
         points(1 - excavatorMult(c.game || { ants: {} })) + " now.", warn: false });
     list.appendChild(card);
     cards[kind] = c;

@@ -32,7 +32,7 @@ export const HALLS = {
     parts: {
       cells: { name: "Foreign brood", pays: "captives", each: 0.001, say: x => "every won battle brings home workers, " + pct(x) + " of the colony, as far as there is room" },
       tribute: { name: "Tribute store", pays: "spoils", each: 0.03, say: x => "spoils of battle +" + pct(x) } } },
-  jars: { trial: "repletes", of: "The Repletes", name: "Living Larder", cost: 1.6e8, part: 5e7,
+  jars: { trial: "repletes", of: "The Living Jars", name: "Living Larder", cost: 1.6e8, part: 5e7,
     text: "Rows of workers hang from the ceiling, round as grapes and full of honey.",
     parts: {
       rows: { name: "Hanging rows", pays: "offline", each: 0.5, say: x => "the colony works " + (Math.round(x * 10) / 10) + " hours longer while you are away" },
@@ -42,7 +42,7 @@ export const HALLS = {
     parts: {
       pillars: { name: "Pillars", pays: "gallery", each: 0.02, say: x => "galleries hold " + pct(x) + " more" },
       keystone: { name: "Keystone", pays: "build", each: 0.03, say: x => "buildings cost " + less(x) + " less" } } },
-  vault: { trial: "barren", of: "Barren Brood", name: "Warm Vault", cost: 2e8, part: 6e7,
+  vault: { trial: "barren", of: "Cold Brood", name: "Warm Vault", cost: 2e8, part: 6e7,
     text: "Rotting leaves behind the walls keep it warm the whole year.",
     parts: {
       hearth: { name: "Leaf hearth", pays: "hatch", each: 0.04, say: x => "eggs develop " + pct(x) + " faster" },
@@ -53,12 +53,12 @@ export const HALLS = {
       wall: { name: "Wall", pays: "gate", each: 0.04, say: x => "strength at the gate +" + pct(x) },
       sally: { name: "Sally port", pays: "field", each: 0.03, say: x => "columns away from the nest fight " + pct(x) + " harder" },
       yard: { name: "Drill yard", pays: "learn", each: 0.05, say: x => "mutants and heroes learn " + pct(x) + " faster" } } },
-  habit: { trial: "sterile", of: "Sterile", name: "Hall of Habits", cost: 1.2e8, part: 4e7,
+  habit: { trial: "sterile", of: "Nothing Learned", name: "Hall of Habits", cost: 1.2e8, part: 4e7,
     text: "Every worker walks through it on the way out, and does what the one before her did.",
     parts: {
       trails: { name: "Worn trails", pays: "upgrades", each: 0.05, say: x => "upgrades cost " + less(x) + " less food" },
       rhythm: { name: "Digging rhythm", pays: "dig", each: 0.04, say: x => "the shaft goes down " + pct(x) + " faster" } } },
-  founders: { trial: "callow", of: "Nanitic Line", name: "Founders' Hall", cost: 2e8, part: 6e7,
+  founders: { trial: "callow", of: "Founders Only", name: "Founders' Hall", cost: 2e8, part: 6e7,
     text: "The first queen's first daughters lie here. The brood is carried past them once.",
     parts: {
       line: { name: "Old blood", pays: "birth", each: 0.05, say: x => "mutants hatch after " + less(x) + " fewer eggs" },

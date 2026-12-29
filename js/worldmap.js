@@ -36,7 +36,7 @@ const K = (id, name, w, fit, note) => ({ id, name, w, fit, note });
 // save already keeps of one stays in it, for the day the level opens.
 export const LEVELS = [
   { id: "doorstep", name: "Doorstep", span: "1 m", radius: 1, unlockAt: 0,
-    note: "The ground the colony can reach in a morning. This is where the Hunt is fought." },
+    note: "The ground the colony can reach in a morning. This is where the army fights for its first regions." },
   { id: "territory", name: "Territory", span: "30 m", radius: 30, unlockAt: 0,
     note: "Every stone and stem the colony's trails run past, and the trails of its neighbours.",
     kinds: [
