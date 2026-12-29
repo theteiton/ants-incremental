@@ -379,7 +379,7 @@ export const LIBRARY = [
 
   { id: "score", group: "prestige", term: "Colony score",
     known: game => runPeakCount(game, "population") >= 1000 || (game.prestige.royalJellyTotal || 0) > 0,
-    short: "What a colony was, in one figure. A queen flight pays one Royal Jelly for every ten points.",
+    short: "What a colony was, in one figure. A queen flight pays Royal Jelly for it: one for every ten points, and more for what the line has achieved.",
     done: game => (game.best && game.best.score || 0) > 0,
     full: "Three results are added up. Size is the ants. Strength is every enemy the colony has beaten, counted with its strength, at the nest, on the ground it holds and in the Territory; an attack on the nest that breaks in takes its own strength off again. Stores is the food put by, in minutes of what the colony earns at its best, and only what it gathered itself: food got for protein or taken from beaten enemies is left out. A colony that keeps its food in its own bodies is measured by how long its jars have stood full. Every winged queen after the first adds " + pct(SCORE.queen) + " to the sum. Twice the ants never bring twice the points, so a colony that has stopped growing fast is worth less for each hour it waits." },
 

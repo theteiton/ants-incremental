@@ -3,6 +3,7 @@
 // the colony and never writes to it. Every entry is one plain object; the
 // list is a bounded ring so a long x1000 run cannot fill the tab's memory.
 
+import { jellyInHand } from "./royaltable.js";
 import { CASTES, population, populationCap, foodPerSecond, isUnlocked,
   runPeakCount } from "./ants.js";
 import { combatPower, monsterPower, proteinPerSecond, raidsUnlocked } from "./raids.js";
@@ -92,7 +93,7 @@ export function snapshot(game) {
     held: huntUnlocked(game) ? heldCells(game).length : 0,
     circle: circlesTaken(game), bosses: bossesLeft(game),
     sectors: t ? heldCount(game) : 0, trophies: trophyCount(game),
-    jelly: num((game.prestige && game.prestige.royalJelly) || 0),
+    jelly: num(jellyInHand(game)),
     achLevel: game.achievementLevel || 0, challenge: game.challenge || null
   });
 }
@@ -131,8 +132,8 @@ export function observe(game, dt) {
   if (now.trophies !== prev.trophies) record(game, "trophies", { from: prev.trophies, to: now.trophies });
   if (now.sectors !== prev.sectors) record(game, now.sectors > prev.sectors ? "sector-taken" : "sector-lost",
     { from: prev.sectors, to: now.sectors });
-  if (now.flights > prev.flights) record(game, "flight", { flights: now.flights,
-    jelly: num((game.prestige && game.prestige.royalJelly) || 0) });
+  if (now.flights > prev.flights) record(game, "flight", { flights: now.flights, score: num(((game.flights || [])[0] || {}).score || 0),
+    jelly: num(jellyInHand(game)) });
   if (now.resets > prev.resets) record(game, "matriline", { resets: now.resets,
     species: (game.matriline && game.matriline.species) || null });
   if (now.challenge !== prev.challenge) record(game, now.challenge ? "trial-entered" : "trial-left",

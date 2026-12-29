@@ -48,7 +48,7 @@ export const SCORE = {
   queen: 0.1,          // what every queen after the first adds
   points: 10,          // points for one Royal Jelly
   jarFull: 0.9,        // jars this full count as full
-  jarMax: 600,         // seconds of full jars that count
+  jarMax: 1200,        // seconds of full jars that count
   look: 10             // seconds between two looks at the points an hour
 };
 
