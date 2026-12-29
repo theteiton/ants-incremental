@@ -162,6 +162,12 @@ console.log("=== WHAT A LOST ATTACK TAKES ===");
   }
   colony(4000); game.alates.growing = [{ p: 10, need: 20 }, { p: 90, need: 20 }];
   note(attack(false).took.growing === 1 && game.alates.growing[0].p === 10, "a growing queen is not taken when none is ready");
+  // it is said out loud, once for all of them
+  const M = await import("../js/moments.js");
+  colony(4000); giveQueen(3); G.openHunt();
+  for (let i = 0; i < 2; i++) { game.ants.soldier = 0; game.upgrades = {}; game.lossStreak = 0; game.hiding = false; game.ants.scout = 1; game.ants.soldier = 1; game.raidTimer = 0.01; G.tick(0.1); }
+  const said = M.momentState(game).list.find(m => m.k === "queenTaken");
+  note(said && said.a === 3 - Q.queensReady(game) && said.a > 0 && /winged queen/.test(M.momentKind("queenTaken").title(said)), "nobody said that a queen was taken: " + JSON.stringify(said));
   // held ground takes nothing, nor does a trial
   colony(4000); giveQueen(2); game.food = 8000; G.openHunt(); G.tick(0.1);
   const cell = game.hunt.cells.find(c => c.ring === 1);

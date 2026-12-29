@@ -24,7 +24,7 @@
 //   from    the colony's age when the count began: 0, or the matriline it stood
 //           through (game.js doMatrilineReset)
 //   best, bestAt, look  the most points for each hour of its life this colony has
-//           stood for, when that was, and when it was last looked at
+//           stood for since it could fly, when that was, and when it was last looked at
 //   old     it ran before there was a tally (oldTally)
 //
 // raids.js and territory.js write into it, so nothing here may be needed while
@@ -34,6 +34,8 @@ import { queensReady } from "./alates.js";
 import { eventFoodMult } from "./events.js";
 import { kinPay } from "./kin.js";
 import { landSurfaceMult, steadyLand } from "./landing.js";
+import { speciesFlightGate } from "./matriline.js";
+import { PRESTIGE_UNLOCK } from "./prestige.js";
 import { tableOpen } from "./royaltable.js";
 import { lineAnts } from "./supercolony.js";
 import { isWinter } from "./winter.js";
@@ -120,6 +122,8 @@ export function tallyTick(game, dt, rate) {
   const now = game.runTime || 0;
   if (now - t.look < SCORE.look) return;
   t.look = now;
+  // before it can fly there is nothing to wait with
+  if (lineAnts(game, population(game)) < speciesFlightGate(game, PRESTIGE_UNLOCK)) return;
   const hourly = scorePerHour(game, sheet(game));
   if (hourly >= t.best) { t.best = hourly; t.bestAt = now; }
 }

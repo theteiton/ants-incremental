@@ -2371,7 +2371,10 @@ function outsideTick(dt, background) {
       game.raidTimer -= dt;
       let guard = 0;
       while (game.raidTimer <= 0 && guard++ < 512) {
-        plans.afterFight(game, noteRaid(resolveRaidFor(game)));
+        const met = noteRaid(resolveRaidFor(game));
+        plans.afterFight(game, met);
+        const gone = met && met.took ? met.took.ready + met.took.growing : 0;
+        if (gone && !background) announce(game, "queenTaken", gone);
         game.raidTimer += raidInterval(game);
       }
     }

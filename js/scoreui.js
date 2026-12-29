@@ -12,7 +12,7 @@ import { QUEENS, lastBroodOn, lastMeal, lastRoom, queenRoom, queensGrowing, quee
 import { foodCap, foodPerSecond } from "./ants.js";
 import { PLUNDER } from "./raids.js";
 import { JELLY_KINDS, jellyInHand, kindInHand, tableOpen } from "./royaltable.js";
-import { colonyMinutes, scorePerHour, sheet } from "./score.js";
+import { scorePerHour, sheet } from "./score.js";
 import { LAND_NAMES } from "./landingui.js";
 
 const el = id => document.getElementById(id);
@@ -70,7 +70,7 @@ function buildSheet() {
 // tally keeps the most that has ever been.
 function hourText(s) {
   const now = scorePerHour(game, s), best = game.tally.best, ago = (game.runTime || 0) - game.tally.bestAt;
-  if (!(now > 0) || colonyMinutes(game) < 3) return "";
+  if (!(now > 0) || flightAnts() < flightGate(game)) return "";
   return "That is " + fmt(now) + " points for each hour this colony has lived. " + (ago < 90 || now >= best
     ? "It has never been more, so waiting still pays."
     : "It was " + fmt(best) + " " + fmtTime(ago) + " ago: since then waiting has cost more than it brought.");

@@ -115,6 +115,10 @@ defineMoment("groundLost", { adds: true, tab: "combat",
   text: (m, fmt) => "Something walked onto " + times(m.n, "it", "them") + (m.a > 0
     ? " and " + fmt(m.a) + times(m.a, " ant", " ants") + " posted there died."
     : ".") + " Guards posted on a region fight for it." });
+defineMoment("queenTaken", { adds: true, tab: "prestige",
+  title: m => m.a === 1 ? "A winged queen is lost" : m.a + " winged queens are lost",
+  text: m => "An attack broke into the nest and took " + times(m.a, "her", "them") + ", with a quarter of the food in the store. " +
+    "It never happens while the page is closed." });
 defineMoment("relic", { big: true, tab: "dig",
   title: m => "The diggers found something old: " + relic(m.a).name.toLowerCase(),
   text: m => relic(m.a).text });
