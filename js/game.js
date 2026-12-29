@@ -179,7 +179,7 @@ import { alatesTick, beginLast, cleanAlates, endLast, extraQueens, lastBroodOn, 
 import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, noteHomes } from "./kin.js";
 import { blankKinds, feedTable as feed, jellyInHand } from "./royaltable.js";
 import { beginWay } from "./ways.js";
-import { beginDanger, blankDanger, clampDanger, dangerLevel, dangerOpen, daughterDanger, keepDangerOpen, openByFlight, stepDown } from "./danger.js";
+import { beginDanger, blankDanger, dangerLevel, dangerOpen, dangerReach, daughterDanger, keepDangerOpen, openByFlight, stepDown } from "./danger.js";
 import { blankTally, recordFlight, setAside, sheet, steadyRate, tallyTick } from "./score.js";
 import { keptIds } from "./keepers.js";
 // real imports, not re-exports: these are USED in tick() below
@@ -1671,7 +1671,7 @@ export function doFlight(offer) {
 // The Danger of the next colony, and one level less for this one (danger.js).
 export function pickDanger(level) {
   const next = game.settings.next;
-  next.danger = clampDanger(game, level);
+  next.danger = Math.max(0, Math.min(dangerReach(game), Math.floor(level) || 0));
   save();
   return next.danger;
 }
@@ -1907,6 +1907,8 @@ export function doMatrilineReset(speciesId) {
     // here she counts afresh, and the old line's winged queens fly for no one.
     nest.since = { ants: 0, won: nest.raidsWon || 0 };
     nest.alates = blankGame().alates;
+    // what she dared was the old line's strength, and she starts again without it
+    nest.danger = blankDanger();
     // ...and neither what they beat nor what they put by is this line's
     nest.tally = Object.assign(blankTally(), { aside: (nest.food || 0) + ((nest.plan && nest.plan.saved) || 0),
       from: nest.runTime || 0, look: nest.runTime || 0 });

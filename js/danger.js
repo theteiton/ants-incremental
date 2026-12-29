@@ -36,7 +36,7 @@ export const DANGER = {
   opens: 5,       // the most levels one flight can open
   most: 99,
   toll: 6,        // "toll": what a won fight costs in soldiers, times
-  often: 2 / 3,   // "often": of the usual wait between attacks on the nest
+  often: 2 / 3,   // "first": of the usual wait between attacks on the nest
   frost: 360      // "frost": seconds of the first mild season (winter.js)
 };
 
@@ -46,17 +46,15 @@ export const DANGER = {
 // nothing in the simulations is not here (enemies that grow without an end, two at
 // once, more taken by a lost attack, no small attackers, a longer winter).
 export const DANGER_RULES = [
-  { id: "first", level: 1, name: "Nobody starts small",
-    text: () => "the first three attackers come at full strength. At Danger 0 they come at a quarter, a half and three quarters of it." },
+  { id: "first", level: 1, name: "No easy start",
+    text: () => "the first three attackers come at full strength, not at a quarter, a half and three quarters of it, and the wait between two attacks on the nest is a third shorter: 4 minutes instead of 6 for most ants." },
   { id: "bare", level: 3, name: "Nothing to eat on them",
     text: () => "beaten enemies leave protein and no food." },
   { id: "toll", level: 5, name: "Hard fights",
     text: () => "a won fight costs " + DANGER.toll + " times as many soldiers, at the nest and on the map. An army far stronger than the enemy still loses next to none." },
   { id: "poor", level: 8, name: "Barren ground",
     text: () => "the regions held around the nest give no bonus. What is beaten there still counts for Strength." },
-  { id: "often", level: 11, name: "No rest",
-    text: () => "the wait between two attacks on the nest is a third shorter, 4 minutes instead of 6 for most ants." },
-  { id: "frost", level: 15, name: "Early frost",
+  { id: "frost", level: 12, name: "Early frost",
     text: () => "the first autumn comes " + DANGER.frost / 60 + " minutes after the nest has 256 ants instead of 15, and winter comes after it." }
 ];
 export function ruleText(rule) { return rule.text(); }
@@ -118,6 +116,12 @@ export function dangerTop(game) {
 
 export function clampDanger(game, level) {
   return Math.min(dangerTop(game), whole(level));
+}
+
+// The highest level the next colony can be given: what is open, and what the
+// flight of this one opens on the way.
+export function dangerReach(game) {
+  return Math.max(dangerTop(game), dangerOpen(game) ? (game.danger && game.danger.opens) || 0 : 0);
 }
 
 // An attack on the nest is over. `margin` is how many times its strength the nest

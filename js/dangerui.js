@@ -6,7 +6,7 @@
 // stay under the finger while it is pressed up or down.
 import { game, pickDanger, stepDangerDown } from "./game.js";
 import { fmt, fmtFactor, setText } from "./panels.js";
-import { DANGER, DANGER_RULES, clampDanger, dangerFoe, dangerLevel, dangerOpen, dangerPay, dangerTop, foeAt,
+import { DANGER, DANGER_RULES, dangerFoe, dangerLevel, dangerOpen, dangerPay, dangerReach, dangerTop, foeAt,
   payAt, ruleText, rulesAt } from "./danger.js";
 
 const el = id => document.getElementById(id);
@@ -35,6 +35,7 @@ const ruleLine = r => r.name + ": " + ruleText(r);
 // ------------------------------------------------------------ the next colony
 
 const pickers = [];
+const picked = () => Math.min(dangerReach(game), game.settings.next.danger || 0);
 
 function buildPicker(box, redraw) {
   make(box, "h3", "", "Danger");
@@ -44,7 +45,7 @@ function buildPicker(box, redraw) {
   const more = make(head, "button", "", "+");
   less.setAttribute("aria-label", "Less Danger");
   more.setAttribute("aria-label", "More Danger");
-  const press = by => () => { pickDanger(clampDanger(game, game.settings.next.danger) + by); redraw(); };
+  const press = by => () => { pickDanger(picked() + by); redraw(); };
   less.onclick = press(-1);
   more.onclick = press(1);
   const most = make(box, "p");
@@ -71,10 +72,12 @@ function payLines(level) {
 }
 
 function mostText(level) {
-  const top = dangerTop(game);
-  return "Danger " + top + " is the highest open. " + (level < top ? "Any level can open more: " : "Clear it to open " + (top + 1) + ": ") +
-    "win " + DANGER.row + " attacks on the nest in a row, then fly. " +
-    "The flight opens the level above, or up to " + DANGER.opens + " more if the closest of the " + DANGER.row + " was won by far.";
+  const top = dangerTop(game), reach = dangerReach(game);
+  if (reach > top) return "Danger " + top + " is the highest open, and the flight of this colony opens " + reach + ": it has won " + DANGER.row + " attacks in a row.";
+  return "Danger " + top + " is the highest open. " + (level < top
+    ? "A lower level is cleared in the same way, and opens more only if its attacks were won by far."
+    : "Clear it to open " + (top + 1) + ": win " + DANGER.row + " attacks on the nest in a row, then fly. If the closest of the " + DANGER.row +
+      " was won by far, the flight opens one level for every × " + DANGER.foe + " of it, " + DANGER.opens + " at most.");
 }
 
 function nextText(level) {
@@ -83,10 +86,10 @@ function nextText(level) {
 }
 
 function renderPicker(p) {
-  const level = clampDanger(game, game.settings.next.danger);
+  const level = picked();
   setText(p.level, "Danger " + level);
   p.less.disabled = level <= 0;
-  p.more.disabled = level >= dangerTop(game);
+  p.more.disabled = level >= dangerReach(game);
   setText(p.most, mostText(level));
   p.cost(costLines(level));
   p.pay(payLines(level));

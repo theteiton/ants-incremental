@@ -927,7 +927,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .danger-pick button { width: 44px; min-height: 40px; font-size: 18px; line-height: 1; }
 .danger-pick b { min-width: 6.4em; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; }
 .danger-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0; font-size: 13px; line-height: 1.45; }
-.danger-sides ul { margin: 4px 0 0; padding-left: 1.2em; }
+.danger-sides ul { margin: 4px 0 0; padding-left: 1.2em; list-style: disc; }
 .danger-sides li { margin: 3px 0; }
 @media (max-width: 460px) { .danger-sides { grid-template-columns: minmax(0, 1fr); } }
 #flownList { margin: 6px 0 0; padding-left: 1.6em; font-size: 13px; line-height: 1.5; }

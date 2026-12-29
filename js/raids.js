@@ -484,7 +484,7 @@ export function raidUnlockAt(game) {
 export function raidInterval(game) {
   // a siege keeps its own clock whoever it has found
   if (siegeActive(game)) return SIEGE_INTERVAL;
-  return RAID_INTERVAL * (dangerRule(game, "often") ? DANGER.often : 1) * speciesRaidIntervalMult(game) * trialRaidInterval(game);
+  return RAID_INTERVAL * (dangerRule(game, "first") ? DANGER.often : 1) * speciesRaidIntervalMult(game) * trialRaidInterval(game);
 }
 
 export function raidsUnlocked(game) {
