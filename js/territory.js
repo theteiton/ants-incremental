@@ -26,6 +26,7 @@ import { WORLD_SECTORS, WORLD_RINGS } from "./worldmap.js";
 import { heroesFought } from "./mutants.js";
 import { tallyWin } from "./score.js";
 import { colonySleeps, isWinter, winterFoeMult } from "./winter.js";
+import { pushWait } from "./ways.js";
 import { foeHold, foeLostGround, stance, foe, foeSpeciesName } from "./rival.js";
 
 export const SORTIE_SECONDS = 150;       // how often the colony pushes outward, at first
@@ -95,7 +96,7 @@ export function reachable(game, index) {
 
 // seconds between pushes, longer the more the colony already holds
 export function sortieWait(game) {
-  return SORTIE_SECONDS + SORTIE_PER_HELD * heldCount(game);
+  return (SORTIE_SECONDS + SORTIE_PER_HELD * heldCount(game)) * pushWait(game);
 }
 
 export function heldCount(game) {

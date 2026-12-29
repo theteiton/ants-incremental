@@ -253,11 +253,20 @@ export function huntingSoldiers(game) {
 // nothing at all in protein, which made the march decision cheaper than it is.
 export const MARCH_HUNT_SHARE = 0.5;
 
+// soldiers out after prey, counted in plain ones; a column on the march brings
+// back half
+export function huntersOut(game) {
+  return (1 - marchShare(game) * (1 - MARCH_HUNT_SHARE)) * huntingSoldiers(game);
+}
+
 export function huntRate(game) {
   if (!hunting(game)) return 0;
-  const away = marchShare(game) * (1 - MARCH_HUNT_SHARE);
-  return (1 - away) * huntingSoldiers(game) * HUNT_PROTEIN_PER_SOLDIER *
-    (1 + effectTotal(game, "proteinYield")) *
+  return huntersOut(game) * HUNT_PROTEIN_PER_SOLDIER * huntBonus(game);
+}
+
+// everything that makes a hunt bring more
+export function huntBonus(game) {
+  return (1 + effectTotal(game, "proteinYield")) *
     passiveHunt(game) * speciesHuntMult(game) * instinctProtein(game) *
     trophySpeed(game) * trophyHunt(game) * territoryHuntMult(game) * boost(game, "protein");
 }

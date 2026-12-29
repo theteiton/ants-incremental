@@ -41,6 +41,7 @@ import { keepText } from "./keepers.js";
 import { TENDED_GAIN, gardenBeds, tended } from "./humid.js";
 import { aphidFood, aphidPlaces, herdersAtWork, excavatorMult, digMining, miningDiggers, minePlaces } from "./dig.js";
 import { scoutReach } from "./hunt.js";
+import { casteShares, outsidePay, preyPay, setCasteShares } from "./ways.js";
 
 // Runs to 10^63. The ladder used to stop at Qi and fall back to exponential
 // halfway through a long run, which reads as a different kind of number
@@ -350,9 +351,10 @@ function casteEffectText(id) {
     const each = combatPerCaste(game, id);
     const rank = rankOf(id);
     return fmt(held * each) + " fighting strength (" + fmt(each) + " each)" +
-      (rank.hunt > 0 ? " · hunts at " + fmt(rank.hunt * 100) + "%" : " · never hunts");
+      (rank.hunt > 0 ? " · hunts at " + fmt(rank.hunt * 100) + "%" : " · never hunts") +
+      (preyPay(game) > 0 && rank.hunt > 0 ? " · brings " + fmt(preyPay(game) * rank.hunt * casteFoodPerSecond(game, "forager")) + " food a second each" : "");
   }
-  const each = casteFoodPerSecond(game, id);
+  const each = casteFoodPerSecond(game, id) * (id === "forager" ? outsidePay(game) : 1);
   return held > 0 ? fmt(each * held) + "/s total (" + fmt(each) + " each)" + armed : "";
 }
 
@@ -530,9 +532,9 @@ function buildAutomation(handlers) {
     input.min = "0";
     input.max = "100";
     input.oninput = () => {
-      const ratios = Object.assign({}, game.settings.ratios);
+      const ratios = Object.assign({}, casteShares(game));
       ratios[id] = Math.max(0, Math.min(100, Math.floor(Number(input.value) || 0)));
-      setSetting("ratios", ratios);
+      setCasteShares(game, ratios);
       handlers.refresh();
     };
     const label = document.createElement("span");
@@ -555,7 +557,7 @@ function renderAutomation() {
   });
   el("automationSection").hidden = !any;
   el("ratioRow").hidden = !automationUnlocked(game, "autoRatio");
-  const ratios = game.settings.ratios || {};
+  const ratios = casteShares(game);
   layableCastes().forEach(id => {
     const ui = ratioRows[id];
     if (document.activeElement !== ui.input) ui.input.value = String(ratios[id] || 0);

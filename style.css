@@ -1297,6 +1297,14 @@ ul { list-style: none; margin: 0; padding: 0; }
 .land-offer i { font-style: normal; color: var(--dim); font-size: 12px; }
 .land-offer:hover:not(:disabled) { background: var(--hover); }
 .land-offer.picked { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.land-offer:disabled { cursor: default; opacity: 0.7; }
+/* the way of living (waysui.js): cards on the tab, buttons in the flight window */
+.way-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; margin: 8px 0 14px; }
+.way-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.way-chips .chip { padding: 7px 11px; }
+.way-chips .chip.picked { color: var(--text); border-color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+.way-detail { margin: 8px 0 14px; font-size: 13px; line-height: 1.45; }
+.way-now { margin: 0 0 12px; padding: 8px 12px; font-size: 13px; line-height: 1.45; background: var(--panel2); border-left: 3px solid var(--accent); border-radius: 6px; }
 
 /* ---------------------------------------------------------------- the Hunt */
 /* The map is the screen when the Hunt is open: as wide as the panel, square,

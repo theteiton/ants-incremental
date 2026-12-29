@@ -18,6 +18,7 @@ import {
   casteMultiplier,
   effectTotal,
   foodPerSecond,
+  preyFood,
   globalUpgradeMultiplier,
   foodPenalty,
   globalFoodMultiplier,
@@ -61,6 +62,7 @@ import {
   monsterWinGrowth,
   MONSTER_REFERENCE,
   foodPerProtein,
+  huntersOut,
   monsterPower,
   monsterRamp,
   raidRewards,
@@ -83,6 +85,7 @@ import { fmt, setText, fmtFactor, watch } from "./panels.js";
 import { renderInstincts } from "./achievements.js";
 import { rootFood, rootWorkers } from "./forks.js";
 import { queenBroodMult } from "./alates.js";
+import { herdPay, minePay, outsidePay, wayById } from "./ways.js";
 import { tableMult } from "./royaltable.js";
 import { STUDIES, studied, studyAwayHours, studyCombat, studyGarden, studyHatch } from "./research.js";
 import { roomBroodCap, aphidFood, roomPopCap, diggers, digMining, digFoodMult, entranceClosed, surfaceMult } from "./dig.js";
@@ -269,22 +272,27 @@ function sharedFoodFactor(game) {
   return globalFoodMultiplier(game) * foodPenalty(game);
 }
 
+const asWay = (game, pay) => [pay !== 1 && row("they live as " + wayById(game.way).name, "×" + f(pay))];
+
 function colonyFoodFormula(game) {
   const rows = [];
   for (const caste of ["nanitic", "forager", "excavator", "nurse", "soldier"]) {
-    const each = casteFoodPerSecond(game, caste);
+    // how the colony lives is a factor of its own under each source (ways.js)
+    const pay = caste === "forager" ? outsidePay(game) : 1;
+    const each = casteFoodPerSecond(game, caste) * pay;
     const held = game.ants[caste];
     if (held <= 0 || each <= 0) continue;
     rows.push(row(fmt(held) + " " + casteName(caste) + (held === 1 ? "" : "s") +
-      " at " + fmt(each) + "/s", fmt(held * each) + "/s"));
+      " at " + fmt(each) + "/s", fmt(held * each) + "/s", asWay(game, pay)));
   }
   if (bigBodies(game) > 0) {
-    rows.push(row("big foragers, gathering like " + fmt(bigBodies(game)) + " foragers", fmt(bigBodies(game) * casteFoodPerSecond(game, "forager")) + "/s"));
+    rows.push(row("big foragers, gathering like " + fmt(bigBodies(game)) + " foragers", fmt(bigBodies(game) * casteFoodPerSecond(game, "forager") * outsidePay(game)) + "/s", asWay(game, outsidePay(game))));
   }
+  if (preyFood(game) > 0) rows.push(row(fmt(huntersOut(game)) + " hunters bring prey", fmt(preyFood(game)) + "/s"));
   if (surfaceMult(game) !== 1) rows.push(row((entranceClosed(game) ? "entrance closed" : colonySleeps(game) ? "the colony sleeps" : isWinter(game) ? "winter" : surfaceMult(game) < 1 ? "river over its bank" : "rich river bank") +
     ": everything from outside", "×" + f(surfaceMult(game))));
-  if (diggers(game) > 0) rows.push(row(fmt(diggers(game)) + " diggers mining", fmt(digMining(game)) + "/s"));
-  if (aphidFood(game) > 0) rows.push(row("honeydew from the aphid barn", fmt(aphidFood(game)) + "/s"));
+  if (diggers(game) > 0) rows.push(row(fmt(diggers(game)) + " diggers mining", fmt(digMining(game)) + "/s", asWay(game, minePay(game))));
+  if (aphidFood(game) > 0) rows.push(row("honeydew from the aphid barn", fmt(aphidFood(game)) + "/s", asWay(game, herdPay(game))));
   if (rootFood(game) > 0) rows.push(row(fmt(rootWorkers(game)) + " foragers in the root hall" + (surfaceMult(game) < 1 ? "" : ", over what they gather outside"), fmt(rootFood(game)) + "/s"));
   if (storeRate(game) > 0) rows.push(row("out of the winter store", fmt(storeRate(game)) + "/s"));
   if (wingYield(game) > 0) rows.push(row("stripping a wing", fmt(wingYield(game)) + "/s"));

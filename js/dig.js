@@ -1,12 +1,12 @@
 import { casteFoodPerSecond, runPeakCount, effectTotal, foodCap, foodPerSecond, isUnlocked,
-  population, populationCap } from "./ants.js";
+  population, populationCap, soldierCount } from "./ants.js";
 import { EGG_PROTEIN_COST, homeDefence, monsterPower, raidsUnlocked } from "./raids.js";
 import { rosterFor } from "./hunt.js";
 import { inRoster, monsterById } from "./bestiary.js";
 import { sealedActive, singleQueen, speciesTrialScale } from "./challenges.js";
 import { nomadic } from "./matriline.js";
 import { nestFlooded, landDigSpeed, landExtraCrew, landFindMult, landMineMult, landRoomCostMult,
-  landSurfaceMult, spacesFree, steadyLand } from "./landing.js";
+  landSurfaceMult, outOfRock, spacesFree, steadyLand } from "./landing.js";
 import { AIR, airEgg, airFood, airHatch, airStrength, outerRooms, ownSpot, roomAt, settleRooms, spotOpen,
   withMove, withRoom } from "./humid.js";
 import { winterDigSpeed, winterMineMult, winterSurfaceMult } from "./winter.js";
@@ -20,6 +20,7 @@ import { tableMult } from "./royaltable.js";
 import { LAYER_EXP, teach } from "./mutants.js";
 import { boost } from "./boosts.js";
 import { hallBase, raiseHall } from "./halls.js";
+import { herdPay, herdsWatched, minePay, minePlacesMult, pasture, shutInWorker, wayOf, wayRoomPrice } from "./ways.js";
 
 // The shaft. Diggers, a caste of their own, dig straight down and mine, and whatever the ground holds turns up as they go: seeds, roots,
 // grubs, water, fungus, a chamber nobody is using, now and then something very
@@ -98,7 +99,7 @@ export const ROOMS = {
     text: "The way to the food is painted on its walls. Each level makes a rally bring 0.8% more, and up to 2.2% close to the entrance." },
   aphids: { name: "Aphid barn", base: 5, cost: 25000,
     names: ["Aphid barn", "Aphid byre", "Aphid halls", "Aphid quarter"],
-    unlock: game => runPeakCount(game, "population") >= 150,
+    unlock: game => wayOf(game) === "herd" || runPeakCount(game, "population") >= 150,
     text: "Aphids on living roots, milked for honeydew whether the entrance is open or not. Three levels double the places. A place with a herder at it brings four times as much. Best close to the surface." },
   larder: { name: "Larder", cost: 60000,
     names: ["Larder", "Cold larder", "Great larder"],
@@ -209,12 +210,12 @@ export function diggers(game) {
 
 export function mineMult(game) {
   const depth = (game.dig && game.dig.depth) || 0;
-  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth) * landMineMult(game) * winterMineMult(game);
+  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth) * landMineMult(game) * winterMineMult(game) * minePay(game);
 }
 
 export function minePlaces(game) {
   if (digBarred(game)) return 0;
-  return Math.round(places(game, "workings") * oldFaces(game));
+  return Math.round(places(game, "workings") * oldFaces(game) * minePlacesMult(game));
 }
 
 // diggers at a face; the rest wait for room
@@ -232,7 +233,7 @@ export function miningWorkers(game) {
 
 // how fast a shut-in forager mines, as a share of a digger
 export function shutInRate(game) {
-  return MINE.worker * shutInMult(game);
+  return shutInWorker(game, MINE.worker) * shutInMult(game);
 }
 
 // the crew at the face, counted in diggers
@@ -354,14 +355,21 @@ export function builderMult(game) {
 const HERDED = 4;
 export function aphidPlaces(game) {
   const n = (game.dig && game.dig.aphids) || 0;
-  return n > 0 && !digBarred(game) ? places(game, "aphids", n - 1) : 0;
+  return n > 0 && !digBarred(game) ? Math.round(places(game, "aphids", n - 1) * pasture(game, surfaceMult(game))) : 0;
 }
-export function herdersAtWork(game) { return Math.min(aphidPlaces(game), (game.ants && game.ants.herder) || 0); }
+// herds with a herder; among Herders (ways.js) also with a soldier to watch them
+export function herdersAtWork(game) {
+  return Math.min(aphidPlaces(game), (game.ants && game.ants.herder) || 0, herdsWatched(game, soldierCount(game)));
+}
 // honeydew a second: as a forager brings, once for every place and four times
 // where a herder stands. It comes from inside, so a closed entrance is no matter.
 export function aphidFood(game) {
   const n = aphidPlaces(game);
-  return n > 0 ? (n + (HERDED - 1) * herdersAtWork(game)) * casteFoodPerSecond(game, "forager") * boost(game, "aphid") : 0;
+  if (!(n > 0)) return 0;
+  const tended = herdersAtWork(game);
+  // a herd on open ground gives nothing with nobody beside it
+  const herds = wayOf(game) === "herd" ? HERDED * tended : n + (HERDED - 1) * tended;
+  return herds * casteFoodPerSecond(game, "forager") * boost(game, "aphid") * herdPay(game);
 }
 
 // -------------------------------------------------------- the unique buildings
@@ -418,7 +426,7 @@ export function grantRoomsForSave(game, read) {
 
 export function roomCost(game, kind) {
   const n = (game.dig && game.dig[kind]) || 0;
-  return ROOMS[kind].cost * Math.pow(PRICE_STEP, n) * landRoomCostMult(game) * builderMult(game) * (1 - paidShare(game, kind));
+  return ROOMS[kind].cost * Math.pow(PRICE_STEP, n) * landRoomCostMult(game) * builderMult(game) * wayRoomPrice(game, kind) * (1 - paidShare(game, kind));
 }
 
 // A colony that keeps its food in its own bodies (Honeypot, the Repletes) can
@@ -441,7 +449,7 @@ export function roomPayable(game, kind) {
 
 // in the hills a building takes one more space in the rock with every storey
 export function roomFits(game, kind) {
-  return !needsSpace((game.dig && game.dig[kind]) || 0) || spacesFree(game) >= 1;
+  return outOfRock(game, kind) || !needsSpace((game.dig && game.dig[kind]) || 0) || spacesFree(game) >= 1;
 }
 
 // What laying costs in the royal chambers' air, as a share of the plain price.
