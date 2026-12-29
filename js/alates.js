@@ -17,8 +17,12 @@
 //
 // The last brood is how a colony ends itself: the player stops the laying, what
 // is left of the brood hatches, food stays in the store, and the nest has room
-// for twice as many winged queens, fed with food where protein is short. Called
-// off, the queens past the ordinary room are lost.
+// for twice as many winged queens. Where protein is short they eat food, and
+// those past the ordinary room live on food alone: the first eats QUEENS.meal
+// seconds of what the colony earns, each one after twice the last, and she grows
+// as she is fed. So the food of these minutes goes into queens or into the
+// store, and the player says which. Called off, the queens past the ordinary
+// room are lost.
 //
 // Per nest, in the save as game.alates. A leaf: it imports only landing.js and
 // terrain.js, because ants.js reads it.
@@ -34,7 +38,10 @@ export const QUEENS = {
   protein: 20,     // what each of the first `room` eats; every one after costs twice the last
   share: 0.1,      // brood room each takes while she grows
   unfed: 0.25,     // how fast she grows on no protein at all
-  last: 2          // times the room there is in the last brood
+  last: 2,         // times the room there is in the last brood
+  meal: 40,        // seconds of the colony's food the first queen past the ordinary room eats,
+                   // each one after twice the last
+  slowest: 600     // seconds one of those takes on no food at all
 };
 
 function blank() {
@@ -92,6 +99,11 @@ export function queenProtein(n) {
   return QUEENS.protein * Math.pow(2, Math.max(0, n - QUEENS.room + 1));
 }
 
+// what the nth queen past the ordinary room eats, counted from 0, in seconds of food
+export function lastMeal(n) {
+  return QUEENS.meal * Math.pow(2, n);
+}
+
 export function nextQueenProtein(game) {
   return queenProtein(queensReady(game) + queensGrowing(game));
 }
@@ -124,12 +136,19 @@ export function queensAt(game, offer) {
 
 // ------------------------------------------------------------ raising them
 
-export function raiseQueens(game, count, pop, gate) {
-  const room = (lastBroodOn(game) ? lastRoom(pop, gate) : queenRoom(pop, gate)) - queensReady(game) - queensGrowing(game);
+// `earns` is the colony's best steady food rate, which those of the last brood
+// are measured in.
+export function raiseQueens(game, count, pop, gate, earns) {
+  const usual = queenRoom(pop, gate);
+  const room = (lastBroodOn(game) ? lastRoom(pop, gate) : usual) - queensReady(game) - queensGrowing(game);
   const n = Math.min(Math.floor(count), room);
   if (!(n > 0)) return 0;
   const a = state(game);
-  for (let i = 0; i < n; i++) a.growing.push({ p: 0, need: nextQueenProtein(game) });
+  for (let i = 0; i < n; i++) {
+    const past = queensReady(game) + queensGrowing(game) - usual;
+    a.growing.push(past < 0 ? { p: 0, need: nextQueenProtein(game) }
+      : { p: 0, need: Math.max(1, lastMeal(past) * (earns || 0)), food: true });
+  }
   // the places are rolled now and kept, so no reload draws better ones
   landingOffers(game);
   return n;
@@ -148,8 +167,9 @@ function choosePlace(game) {
 
 // `rate` is how fast brood develops here. Queens eat before the workers' brood
 // does. In the last brood what protein is short of is paid in food, at `price`
-// food for one protein. Returns the places of any that got their wings, newest last.
-export function alatesTick(game, dt, rate, price) {
+// food for one protein, and `spare` is what those past the ordinary room may eat of
+// the store. Returns the places of any that got their wings, newest last.
+export function alatesTick(game, dt, rate, price, spare) {
   const a = game.alates;
   const out = [];
   const last = lastBroodOn(game);
@@ -158,6 +178,13 @@ export function alatesTick(game, dt, rate, price) {
   for (const q of a.growing) {
     // never billed past the end, or a long step while away would eat for hours
     const step = Math.min(rate * dt, QUEENS.time - q.p);
+    if (q.food) {
+      const ate = Math.max(0, Math.min(spare || 0, game.food || 0, q.need * step / QUEENS.time));
+      game.food -= ate;
+      spare -= ate;
+      q.p += Math.max(QUEENS.time * ate / q.need, Math.min(step, QUEENS.time * dt / QUEENS.slowest));
+      continue;
+    }
     const want = q.need * step / QUEENS.time;
     const ate = Math.min(game.protein || 0, want);
     if (ate > 0) game.protein -= ate;
@@ -169,7 +196,7 @@ export function alatesTick(game, dt, rate, price) {
     q.p += rate * dt * (QUEENS.unfed + (1 - QUEENS.unfed) * fed);
   }
   a.growing = a.growing.filter(q => {
-    if (q.p < QUEENS.time) return true;
+    if (q.p < QUEENS.time - 1e-6) return true;
     const place = choosePlace(game);
     a.ready.push(place);
     out.push(place);
@@ -233,7 +260,7 @@ export function cleanAlates(data) {
   if (Array.isArray(data.ready)) out.ready = data.ready.filter(id => typeof id === "string").slice(0, 64);
   if (Array.isArray(data.growing)) {
     out.growing = data.growing.filter(q => q && Number.isFinite(q.p) && q.p >= 0 && Number.isFinite(q.need) && q.need >= 0)
-      .slice(0, 64).map(q => ({ p: q.p, need: q.need }));
+      .slice(0, 64).map(q => (q.food ? { p: q.p, need: q.need, food: true } : { p: q.p, need: q.need }));
   }
   if (Number.isFinite(data.last) && data.last > 0) out.last = data.last;
   if (Number.isFinite(data.founders) && data.founders >= 1) out.founders = Math.min(64, Math.floor(data.founders));

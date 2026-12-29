@@ -178,7 +178,7 @@ import { alatesTick, beginLast, cleanAlates, endLast, extraQueens, lastBroodOn, 
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
 import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, noteHomes } from "./kin.js";
 import { blankKinds, feedTable as feed, jellyInHand } from "./royaltable.js";
-import { blankTally, recordFlight, setAside, sheet, steadyNow, tallyTick } from "./score.js";
+import { blankTally, recordFlight, setAside, sheet, steadyRate, tallyTick } from "./score.js";
 import { keptIds } from "./keepers.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
@@ -1620,7 +1620,7 @@ export function endLastBrood() {
 }
 
 export function raiseQueens(count) {
-  const n = raise(game, Math.min(count, queenSpace()), flightAnts(), flightGate(game));
+  const n = raise(game, Math.min(count, queenSpace()), flightAnts(), flightGate(game), game.tally.rate || foodPerSecond(game));
   if (n) save();
   return n;
 }
@@ -2058,7 +2058,7 @@ export function tick(dt, background) {
   // (what the winter store pays out is paid by winterTick)
   const foodRate = foodPerSecond(game) - storeRate(game);
   const earned = (foodRate - wingRate) * dt + wingRate * wingSeconds;
-  const steady = steadyNow(game) ? foodRate : 0;
+  const steady = steadyRate(game, foodRate);
   game.food += earned;
   game.stats.foodEarned += earned;
   // The high-water mark of what this LINE can produce with nothing holding it
@@ -2135,7 +2135,7 @@ export function tick(dt, background) {
   eventTick(game, dt, background);
 
   const rate = hatchRate(game);
-  alatesTick(game, dt, rate, lastBroodOn(game) && exchangeReady(game) ? proteinPurchaseCost(game, 1) : 0);
+  queensTick(dt, rate);
   // Away, a step is close to a minute and the brood can turn over several times
   // in it. Laid and hatched once a step, a colony with food to spare raised one
   // brood where a watched one raised five.
@@ -2147,6 +2147,22 @@ export function tick(dt, background) {
   spillOver();
   tallyTick(game, dt, steady);
   outsideTick(dt, background);
+}
+
+// Winged queens are fed before the workers' brood. In the last brood they eat food
+// too, also what a colony of jars had no room for (overflow).
+function queensTick(dt, rate) {
+  if (!lastBroodOn(game)) { alatesTick(game, dt, rate); return; }
+  game.food += overflow;
+  overflow = 0;
+  const t = game.tally, had = game.food;
+  alatesTick(game, dt, rate, exchangeReady(game) ? proteinPurchaseCost(game, 1) : 0, had - t.aside);
+  t.spoils = Math.max(0, t.spoils - (had - game.food));
+  const holds = foodCap(game);
+  if (holds > 0 && game.food > holds) {
+    overflow = game.food - holds;
+    game.food = holds;
+  }
 }
 
 const MOST_BROODS = 10;

@@ -755,7 +755,7 @@ export function resolveRaid(game, cell, attacking) {
     game.food += reward.food;
     game.stats.foodEarned += reward.food;
     game.raidsWon++;
-    tallyWin(game, power);
+    tallyWin(game, power, reward.food);
     if (!region) game.lossStreak = 0;
     const heroes = region ? [] : heroesFought(game, { won, power, defence, boss, soldier, army: defence });
     game.stats.raidsWonTotal = (game.stats.raidsWonTotal || 0) + 1;

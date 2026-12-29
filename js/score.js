@@ -15,7 +15,10 @@
 //   beaten  strength of the enemies beaten, less that of the attacks lost
 //   rate    the best steady food rate it has had, in food a second
 //   aside   food in the store that does not count: got for protein, or carried
-//           over from another colony or another line. It is taken to be spent first
+//           over from another colony or another line
+//   spoils  food in the store that was taken from beaten enemies. They count as
+//           Strength already, and one boss can be worth an hour of food. The
+//           queens of the last brood may eat it
 //   full    seconds the jars have stood full, in a colony that keeps its food in
 //           its own bodies and could never hold a minute's worth
 //   best, bestAt  the most jelly an hour this colony has stood for, and when
@@ -27,7 +30,7 @@ import { achievementJellyBonus, foodCap, foodPerSecond, population } from "./ant
 import { queensReady } from "./alates.js";
 import { eventFoodMult } from "./events.js";
 import { kinPay } from "./kin.js";
-import { landSurfaceMult } from "./landing.js";
+import { landSurfaceMult, steadyLand } from "./landing.js";
 import { tableOpen } from "./royaltable.js";
 import { lineAnts } from "./supercolony.js";
 import { isWinter } from "./winter.js";
@@ -48,7 +51,7 @@ const num = x => (Number.isFinite(x) && x > 0 ? x : 0);
 // ------------------------------------------------------------- the tally
 
 export function blankTally() {
-  return { beaten: 0, rate: 0, aside: 0, full: 0, best: 0, bestAt: 0 };
+  return { beaten: 0, rate: 0, aside: 0, spoils: 0, full: 0, best: 0, bestAt: 0 };
 }
 
 function tally(game) {
@@ -75,8 +78,10 @@ export function oldTally(game) {
     beaten: SCORE.foe * Math.pow(points / SCORE.strength, 1 / SCORE.strengthPower) });
 }
 
-export function tallyWin(game, power) {
-  tally(game).beaten += num(power);
+export function tallyWin(game, power, food) {
+  const t = tally(game);
+  t.beaten += num(power);
+  t.spoils += num(food);
 }
 
 export function tallyLoss(game, power) {
@@ -89,19 +94,23 @@ export function setAside(game, food) {
   tally(game).aside += num(food);
 }
 
-// Can this second's food rate stand for what the colony earns? Not with a
-// rally, a wing, a flood, a rich bank, a visitor's gift or winter in it.
-export function steadyNow(game) {
-  return !(game.rallyTime > 0) && !(game.wingStrip > 0) && landSurfaceMult(game) === 1 &&
-    eventFoodMult(game) <= 1 && !isWinter(game);
+// What the colony earns on an ordinary day: `rate` is what it earns this second,
+// and a rally, a wing, a flood, a rich bank, winter and what a visitor left
+// running are taken out of it.
+export function steadyRate(game, rate) {
+  if (game.rallyTime > 0 || game.wingStrip > 0 || landSurfaceMult(game) !== 1 || isWinter(game)) {
+    rate = foodPerSecond(Object.assign({}, steadyLand(game), { rallyTime: 0, wingStrip: 0 }));
+  }
+  return rate / Math.max(1, eventFoodMult(game));
 }
 
-// Once a tick, when everything in it is paid. `rate` is the food rate it began
-// with, or 0 if that was not a steady one.
+// Once a tick, when everything in it is paid. `rate` is the steady food rate it
+// began with.
 export function tallyTick(game, dt, rate) {
   const t = tally(game);
   if (rate > t.rate) t.rate = rate;
   t.aside = Math.min(t.aside, Math.max(0, game.food));
+  t.spoils = Math.min(t.spoils, Math.max(0, game.food - t.aside));
   const holds = foodCap(game);
   if (holds > 0) t.full = game.food >= holds * SCORE.jarFull ? Math.min(SCORE.jarMax, t.full + dt) : 0;
 }
@@ -114,7 +123,7 @@ export function storeMinutes(game) {
   const t = game.tally || blankTally();
   if (foodCap(game) > 0) return t.full / 60;
   const rate = t.rate || foodPerSecond(game);
-  return rate > 0 ? Math.max(0, game.food + ((game.plan && game.plan.saved) || 0) - t.aside) / rate / 60 : 0;
+  return rate > 0 ? Math.max(0, game.food + ((game.plan && game.plan.saved) || 0) - t.aside - t.spoils) / rate / 60 : 0;
 }
 
 // Danger's part (another file fills this in).
