@@ -4,6 +4,7 @@ import { crowdMult, effectTotal, housedGuards, foodPerSecond, globalFoodMultipli
 import { territoryHuntMult, PATROL_LOSS, PATROL_BREAK_LOSS } from "./territory.js";
 import { digCombatMult, entranceClosed } from "./dig.js";
 import { heroBodies, heroesFought, loseMutants, mortalMutants } from "./mutants.js";
+import { dangerFoe, dangerRule, noteAttack, DANGER } from "./danger.js";
 import { eventAttackMult } from "./events.js";
 import { prestigeSoldierMult } from "./prestige.js";
 import { instinctCombat, instinctProtein } from "./instincts.js";
@@ -11,7 +12,7 @@ import {
   passiveCombat, passiveProtein, passiveHunt, passiveSalvage, speciesHuntMult,
   speciesLossMult, speciesRaidIntervalMult, speciesCapture, speciesCaptureDiggerMult, dulosis, nomadic
 } from "./matriline.js";
-import { masterySoldier, bestTrialLevel, siegeActive, siegeThreatScale, challengeFailed,
+import { masterySoldier, siegeActive, siegeThreatScale, challengeFailed,
   SIEGE_UNLOCK, SIEGE_INTERVAL, SIEGE_REFERENCE, SIEGE_BASE, SIEGE_LOSS_CAP,
   masteryLosses, masteryCapture,
   SIEGE_RAMP, speciesTrialScale, trialRaidInterval, trialThreat } from "./challenges.js";
@@ -265,59 +266,13 @@ export function huntRate(game) {
 
 // ---------------------------------------------------------- how hard raids are
 //
-// A colony that has mastered every trial outguns the next attacker by about 350
-// times, because the soldier mastery and the adaptation strength both compound
-// while the threat only follows the nest's size. Rather than cut what clearing
-// a trial pays -- the reward is earned, and taking it back is the wrong lever --
-// the ceiling comes off by choice.
-//
-// It is unlocked by clearing the Endless Siege once: the trial that teaches the
-// colony to fight is the one that lets it ask for a real fight.
-export const RAID_DIFFICULTIES = [
-  // A harder setting used to pay nothing at all -- it was a difficulty dial with
-  // no reward on the other side of it, which is why a playtester called the
-  // whole raid economy not worth the protein. What comes through the door is
-  // bigger, so what it is worth stripping is bigger: the spoils scale with the
-  // setting, and that is the trade.
-  { id: "sheltered", name: "Sheltered",
-    note: "The default. An attacker grows five per cent with each raid you win, and stops growing after twenty-five of them.",
-    capWins: true, seesMastery: 0, exponent: MONSTER_EXPONENT, spoils: 1 },
-  { id: "unchecked", name: "Unchecked",
-    note: "The growth per win never stops. Every victory makes the next attacker larger, for as long as you keep winning — and a larger corpse is worth more. Spoils × 1.5.",
-    capWins: false, seesMastery: 0, exponent: MONSTER_EXPONENT, spoils: 1.5 },
-  { id: "hunted", name: "Hunted",
-    note: "Uncapped, and what you have learned about fighting is known to whatever is coming. Everything Hardened Line pays you, it brings with it — and it is worth stripping for it. Spoils × 2.5.",
-    capWins: false, seesMastery: 1, exponent: MONSTER_EXPONENT, spoils: 2.5 },
-  // Hunted sees what Hardened Line taught you once; Relentless sees it and
-  // half again. At seesMastery 1 a fully mastered colony held a 5.18x margin
-  // and went 119W/0L over twelve hours -- the hardest setting in the game had
-  // never actually lost a raid, which makes it a label rather than a choice. At
-  // 1.5 the same colony sits at 0.95x and goes 112W/3L: it wins most of them
-  // and is genuinely broken into now and then. At 1.75 it collapses to 2W/3L.
-  // The exponent scales with how mastered you are, so a colony that has just
-  // cleared the siege once still enters at a 1.20x margin and 78W/0L.
-  { id: "relentless", name: "Relentless",
-    note: "As Hunted, and a larger nest draws far worse than it used to. There is no arrangement of ants that wins this comfortably — a colony that has mastered the trials will lose raids here.",
-    capWins: false, seesMastery: 1.5, exponent: 1.12, spoils: 4 }
-];
-
-export function raidDifficulty(game) {
-  const chosen = (game.settings && game.settings.raidDifficulty) || "sheltered";
-  if (!raidDifficultyUnlocked(game)) return RAID_DIFFICULTIES[0];
-  return RAID_DIFFICULTIES.find(d => d.id === chosen) || RAID_DIFFICULTIES[0];
-}
-
-// the trial that demands soldiers is the one that lets you ask for worse
-export function raidDifficultyUnlocked(game) {
-  return bestTrialLevel(game, "siege") > 0;
-}
+// One number for all of it: Danger (js/danger.js), picked at the landing. Asked
+// with `plain`, the ramp and the attacker answer what they would be at Danger 0.
 
 // what the colony's own record adds to the next attacker, capped
 export function monsterWinGrowth(game) {
   const wins = game.raidsWon || 0;
-  const counted = raidDifficulty(game).capWins
-    ? Math.min(wins, MONSTER_GROWTH_CAP) : wins;
-  return 1 + MONSTER_GROWTH * counted;
+  return 1 + MONSTER_GROWTH * Math.min(wins, MONSTER_GROWTH_CAP);
 }
 
 // one place decides the run-up, so the raid and the Formulas panel agree
@@ -325,7 +280,8 @@ export function raidRamp(game) {
   return siegeActive(game) ? SIEGE_RAMP : RAID_RAMP;
 }
 
-export function monsterRamp(game) {
+export function monsterRamp(game, plain) {
+  if (!plain && dangerRule(game, "first")) return 1;
   const ramp = raidRamp(game);
   const seen = raidsSeen(game);
   return seen < ramp.length ? ramp[seen] : 1;
@@ -342,17 +298,18 @@ export function monsterBase(game) {
   return siegeActive(game) ? SIEGE_BASE * siegeThreatScale(game) : MONSTER_BASE;
 }
 
-export function monsterPower(game) {
+export function monsterPower(game, plain) {
   const reference = monsterReference(game);
   const reach = Math.max(reference, runPeakCount(game, "population"));
-  const level = raidDifficulty(game);
-  // at the harder settings the attacker knows what the colony has learned
-  const learned = level.seesMastery > 0
-    ? Math.pow(masterySoldier(game), level.seesMastery) : 1;
-  return monsterBase(game) * Math.pow(reach / reference, level.exponent) *
-    monsterWinGrowth(game) * monsterRamp(game) * learned * trialThreat(game);
+  return monsterBase(game) * Math.pow(reach / reference, MONSTER_EXPONENT) *
+    monsterWinGrowth(game) * monsterRamp(game, plain) * trialThreat(game) * (plain ? 1 : dangerFoe(game));
 }
 
+// How many times harder everything out there is than it would be at Danger 0.
+// What it leaves behind is paid without this.
+export function hardness(game) {
+  return monsterPower(game) / monsterPower(game, true);
+}
 
 // ------------------------------------------------------------ the attackers
 //
@@ -415,7 +372,7 @@ export function rollModifier(monster) {
 // Only what lives in this run's land comes to the door (hunt.js rosterFor), and
 // anything Great or deeper comes with a name from the run's tongue.
 export function rollMonster(game) {
-  const choices = monsterChoices(monsterPower(game), rosterFor(game));
+  const choices = monsterChoices(monsterPower(game, true), rosterFor(game));
   const picked = choices[Math.floor(Math.random() * choices.length)];
   game.monster = picked.id;
   game.monsterMod = rollModifier(picked);
@@ -488,24 +445,19 @@ export function proteinPurchaseCost(game, n) {
   return exchangeReady(game) ? n * foodPerProtein(game) / EXCHANGE_RETURN : Infinity;
 }
 
-// what the chosen difficulty is worth stripping, so a harder setting is a trade
-// rather than a dare
-export function raidSpoils(game) {
-  return raidDifficulty(game).spoils || 1;
-}
-
 // The share of a raid's spoils that a creature beaten on held ground pays. With
 // a whole circle held one walks in every two minutes or so.
 export const STRAY_SPOILS = 0.25;
 
 export function raidRewards(game, power) {
-  const spoils = raidSpoils(game) * boost(game, "spoils");
+  const spoils = boost(game, "spoils");
+  power /= hardness(game);
   return {
     protein: Math.max(1, Math.round(power * PROTEIN_PER_POWER *
       (1 + effectTotal(game, "proteinYield")) * passiveProtein(game) *
       instinctProtein(game) * trophyProtein(game) *
       territoryProtein(game) * boost(game, "protein") * spoils)),
-    food: power * FOOD_PER_POWER * globalFoodMultiplier(game) * spoils
+    food: power * FOOD_PER_POWER * globalFoodMultiplier(game) * spoils * (dangerRule(game, "bare") ? 0 : 1)
   };
 }
 
@@ -532,7 +484,7 @@ export function raidUnlockAt(game) {
 export function raidInterval(game) {
   // a siege keeps its own clock whoever it has found
   if (siegeActive(game)) return SIEGE_INTERVAL;
-  return RAID_INTERVAL * speciesRaidIntervalMult(game) * trialRaidInterval(game);
+  return RAID_INTERVAL * (dangerRule(game, "often") ? DANGER.often : 1) * speciesRaidIntervalMult(game) * trialRaidInterval(game);
 }
 
 export function raidsUnlocked(game) {
@@ -586,7 +538,8 @@ function killSoldiers(game, toll) {
 export function winToll(game, defence, power) {
   if (!(defence > 0)) return 0;
   const closeness = Math.min(1, power / defence);
-  return Math.floor(soldierCount(game) * WIN_LOSS_SHARE * Math.pow(closeness, 3) / boost(game, "shield"));
+  return Math.floor(soldierCount(game) * WIN_LOSS_SHARE * Math.pow(closeness, 3) / boost(game, "shield") *
+    (dangerRule(game, "toll") ? DANGER.toll : 1));
 }
 
 // Surviving a raid makes veterans. Walked from the top down so an ant promoted
@@ -726,6 +679,7 @@ export function resolveRaid(game, cell, attacking) {
     : (region ? regionDefence(game, cell) : homeDefence(game));
   const won = defence >= power;
   const boss = !!(cell && cell.boss);
+  if (!cell) noteAttack(game, won, defence * monsterRamp(game) / power);
   const soldier = combatPerSoldier(game) * combatMultiplier(game);
   const name = cell ? cell.name || null : game.monsterName || null;
   const reward = raidRewards(game, power);

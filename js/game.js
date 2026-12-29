@@ -179,7 +179,7 @@ import { alatesTick, beginLast, cleanAlates, endLast, extraQueens, lastBroodOn, 
 import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, noteHomes } from "./kin.js";
 import { blankKinds, feedTable as feed, jellyInHand } from "./royaltable.js";
 import { beginWay } from "./ways.js";
-import { beginDanger, blankDanger, dangerLevel } from "./danger.js";
+import { beginDanger, blankDanger, clampDanger, dangerLevel, dangerOpen, daughterDanger, keepDangerOpen, openByFlight, stepDown } from "./danger.js";
 import { blankTally, recordFlight, setAside, sheet, steadyRate, tallyTick } from "./score.js";
 import { keptIds } from "./keepers.js";
 // real imports, not re-exports: these are USED in tick() below
@@ -305,7 +305,7 @@ function blankGame() {
       stickyInspector: false, awayReport: true, tutorial: true,
       broodScope: "waiting", broodDirection: "back", layAmount: 10,
       next: { way: null, danger: 0 },
-      notation: "suffix", raidDifficulty: "sheltered",
+      notation: "suffix",
       ratios: { forager: 0, excavator: 3, nurse: 5, soldier: 8, herder: 3, gardener: 2 } },
     seen: { upgrades: 0, tracks: null, library: 0, updates: "" },
     library: {},
@@ -321,7 +321,8 @@ function blankGame() {
     stats: { foodEarned: 0, eggsHatched: 0, playtime: 0, exiled: 0, proteinEarned: 0,
       raidsWonTotal: 0, eggsCancelled: 0, challengeLevels: 0, bestTrial: {},
       trained: 0, trainingDeaths: 0, speciesFlights: {}, speciesQueens: {}, awayReturns: 0,
-      flightsEver: 0, jellyEver: 0, peakHeld: 0, circlesEver: 0, deepestDig: 0 },
+      flightsEver: 0, jellyEver: 0, peakHeld: 0, circlesEver: 0, deepestDig: 0,
+      dangerTop: 0, dangerOpen: false },
     chronicle: [],
     nests: [],
     seat: null,
@@ -380,6 +381,7 @@ export const CHRONICLE_EVENTS = {
   land: e => "The queen came down " + (LAND_WORDS[e.a] || "somewhere new") + ".",
   rival: e => rivalStory(e.a, e.b),
   event: e => eventTold(e.a, e.b),
+  danger: e => "The line has shown what it can hold. Danger " + e.a + " is open to the next colony.",
   queens: e => e.a + " queens came down together and raised their first workers side by side. " +
     "Those are grown now, and one queen is left.",
   note: e => e.a
@@ -527,6 +529,7 @@ export function budNest(cellIndex, traitIds) {
   nest.ants.forager += kinParty(game);
   taken += kinParty(game);
   nest.winter = daughterWinter(game);
+  nest.danger = daughterDanger(game);
   clampGarrisons(game);
   settleDaughter(nest, spot.cell.area, spot.cell.ring, taken);
   spot.cell.nest = nest.seat.no;
@@ -1665,6 +1668,20 @@ export function doFlight(offer) {
   return earned;
 }
 
+// The Danger of the next colony, and one level less for this one (danger.js).
+export function pickDanger(level) {
+  const next = game.settings.next;
+  next.danger = clampDanger(game, level);
+  save();
+  return next.danger;
+}
+
+export function stepDangerDown() {
+  if (!stepDown(game)) return false;
+  save();
+  return true;
+}
+
 // What a flight pays, whatever ends the colony. A trial and a new matriline
 // begin from a colony that could fly as well, and ending it for nothing was a
 // trap: the same player flying first and entering second was paid.
@@ -1681,6 +1698,8 @@ function bankFlight() {
   game.prestige.royalJellyTotal = Math.round((game.prestige.royalJellyTotal + earned) * 100) / 100;
   game.prestige.flightsTaken += 1;
   chronicle("flight", earned.toFixed(2), Math.round(population(game)));
+  const opened = openByFlight(game);
+  if (opened && dangerOpen(game)) chronicle("danger", opened);
   // Lifetime totals the achievement tracks read instead of the resettable
   // fields. A matriline reset zeroes flightsTaken and royalJellyTotal, and
   // measured that cost 25 tiers -- 8 from the flights track and 17 from royal
@@ -1720,6 +1739,7 @@ function bankFlight() {
 // number, the home ground and the traits of this one, are the supercolony's:
 // only the crossing (below) takes them, and the circles with them.
 function refoundColony(extra, keepFood, offer) {
+  keepDangerOpen(game);
   const plan = plans.carryPlan(game);
   const bankedTier = circlesTaken(game);
   restSeat(game);
@@ -1897,6 +1917,8 @@ export function doMatrilineReset(speciesId) {
   // go on laying to a default measured for a different animal.
   const ratios = speciesRatios(m.species);
   if (ratios) game.settings.ratios = ratios;
+  // what the old line could hold says nothing about a line with nothing bought
+  game.settings.next.danger = 0;
   game.prestige = {
     royalJelly: keep,
     royalJellyTotal: 0,
@@ -1934,6 +1956,7 @@ export function doCrossing() {
   game.nests = [];
   game.seat = null;
   game.traits = [];
+  game.settings.next.danger = 0;
   refoundColony({ challenge: null, challenges: {}, research: cleanResearch(null) });
   game.hunt.tier = 0;
   game.stats.bestTrial = { past };
@@ -2280,12 +2303,12 @@ function outsideTick(dt, background) {
   // base strength is known.
   if (huntUnlocked(game) && game.hunt.baseCount === 0 && game.hunt.baseLeft === 0 &&
       !game.hunt.cells.some(c => c.held || c.monster)) {
-    seedBoard(game, monsterPower(game));
+    seedBoard(game, monsterPower(game, true));
   }
   if (huntUnlocked(game)) {
     // in winter nothing comes and nothing that is there stirs
     const breach = winter ? { breached: [] }
-      : huntTick(game, dt, monsterPower(game), undefined, spawnRate(game) * landSpawnMult(game));
+      : huntTick(game, dt, monsterPower(game, true), undefined, spawnRate(game) * landSpawnMult(game));
     for (const cell of breach.breached) {
       // a breach is a raid, resolved by whatever is not away with the march
       const met = noteRaid(resolveRaidFor(game, cell));

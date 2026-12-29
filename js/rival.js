@@ -157,7 +157,7 @@ export function foeShareTarget(game) {
 }
 
 function armsTarget(game) {
-  const raid = monsterPower(game);
+  const raid = monsterPower(game, true);     // what Danger adds is hers on top
   const edge = raid > 0 ? combatPower(game) / raid : 1;
   return Math.max(FOE.armsFloor, Math.pow(Math.max(0, edge), FOE.armsCurve));
 }

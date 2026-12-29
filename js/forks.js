@@ -1,5 +1,6 @@
 import { population, populationCap, casteFoodPerSecond, effectTotal, foodPerSecond } from "./ants.js";
 import { homeDefence, huntRate, monsterPower, raidsUnlocked } from "./raids.js";
+import { dangerFoe } from "./danger.js";
 import { LAYER_CM, burrower, digBarred, digSpeed, digState, diggers, eggsWorth, entranceClosed, giveFood,
   giveProtein, layerWork, miningDiggers, miningWorkers, note, surfaceMult } from "./dig.js";
 import { nestFlooded, steadyLand } from "./landing.js";
@@ -226,7 +227,7 @@ function arrive(game, d, deep, leg) {
   if (place.kind === "nest") place.of = OLD_NESTS[Math.floor(Math.random() * OLD_NESTS.length)];
   if (place.kind === "cavern") {
     place.beast = burrower(game).name;
-    place.power = Math.max(monsterPower(game) * FORKS.raid, homeDefence(game) * FORKS.beast);
+    place.power = Math.max(monsterPower(game) * FORKS.raid, homeDefence(game) * FORKS.beast * dangerFoe(game));
   }
   deep.places.push(place);
   note(d, cm, arrivalText(place));

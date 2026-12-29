@@ -19,6 +19,7 @@ import { creatureName } from "./names.js";
 import { colonySleeps, isWinter, winterFoeMult } from "./winter.js";
 import { bareField, groundRng, landGroundMult, landSeed } from "./landing.js";
 import { homeShare, sisterHomes } from "./kin.js";
+import { dangerRule } from "./danger.js";
 
 export const SECTORS = 6;
 export const RINGS = 5;
@@ -521,7 +522,8 @@ export function territoryOf(game, kind) {
   let held = homeGround(game.seat, kind);
   const kin = kinGround(game, kind);
   if (!h || !h.open) return 1 + held + kin;
-  for (const c of h.cells) {
+  // at some levels of Danger what the nest holds out there gives nothing
+  if (!dangerRule(game, "poor")) for (const c of h.cells) {
     if (!c.held || c.monster) continue;
     const area = areaById(c.area);
     if (area.kind !== kind) continue;

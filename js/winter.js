@@ -41,6 +41,7 @@
 // number is a first pick, not a settled one.
 
 import { habitatOf } from "./landing.js";
+import { DANGER, dangerRule } from "./danger.js";
 
 // exported so the balance sims can try other values. Times are in seconds.
 export const WINTER = {
@@ -171,7 +172,7 @@ export function winterTick(game, dt, env) {
   if (!env.turns || !(dt > 0)) return events;
   if (w.phase === "before") {
     w.phase = "mild";
-    w.clock = WINTER.first;
+    w.clock = dangerRule(game, "frost") ? DANGER.frost : WINTER.first;
   }
   let left = dt;
   let guard = 0;

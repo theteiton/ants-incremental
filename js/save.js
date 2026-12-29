@@ -5,7 +5,8 @@ import { cleanAlates } from "./alates.js";
 import { cleanPlan } from "./plans.js";
 import { cleanResearch } from "./research.js";
 import { cleanWay } from "./ways.js";
-import { cleanDanger } from "./danger.js";
+import { cleanDanger, dangerForSave } from "./danger.js";
+import { bestTrialLevel } from "./challenges.js";
 import { cleanKin } from "./kin.js";
 import { cleanKinds, cleanTable } from "./royaltable.js";
 import { cleanFlights, cleanTally, oldTally } from "./score.js";
@@ -391,6 +392,9 @@ export function applySave(game, fresh, data) {
     if (setBy.autoBuy === false) game.settings.autoBuild = false;
   }
   game.kin = cleanKin(data.kin);
+  // Danger took the place of the raid settings. A running colony stands at 0
+  // (cleanDanger); what the line had dared before says which levels are open.
+  if (!(data.stats && "dangerTop" in data.stats)) dangerForSave(game, bestTrialLevel(game, "siege") > 0);
   // mutants, and the Big Foragers of a save from before them; each nest its own
   settleMutants(game);
   if (Array.isArray(game.nests)) for (const n of game.nests) if (n && typeof n === "object") settleMutants(game, n);
