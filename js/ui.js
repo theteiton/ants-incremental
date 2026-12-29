@@ -2280,6 +2280,8 @@ function renderRaid() {
         "Foragers, excavators and nurses can be armed by the Combat adaptations and they do fight — " +
         "but only a soldier keeps the nest open. With none of them the colony shuts regardless of " +
         "how much strength the rest of it has.";
+    const took = tookText(game.lastRaid && game.lastRaid.took);
+    if (took) el("raidReport").textContent += " The attack broke in." + took;
     return;
   }
 
