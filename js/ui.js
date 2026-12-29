@@ -27,6 +27,10 @@ import {
   WING_STRIP_TIME,
   broodStage, broodFedShare,
   maxMarches, achievementSpawnBonus, achievementSpawnUnlocked, ACHIEVEMENT_SPAWN_RATE, ACHIEVEMENT_SPAWN_UNLOCK} from "./ants.js";
+import { buildScore, jellyTally, paysText, renderScore } from "./scoreui.js";
+import { sheet } from "./score.js";
+import { jellyInHand } from "./royaltable.js";
+import { setAway } from "./raids.js";
 import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
 import { nests as nestList } from "./supercolony.js";
 import { keptByTrials, keptIds } from "./keepers.js";
@@ -118,8 +122,6 @@ import {
   proteinUnlocked,
   flightAnts,
   flightReady,
-  jellyPerHour,
-  flightReward,
   setSetting,
   markSeen,
   queenTitle,
@@ -2304,8 +2306,15 @@ function renderRaid() {
     const broke = raidWho(last);
     el("raidReport").textContent =
       broke + " broke through. Lost " + (toll || "nothing") +
-      ". Salvaged " + fmt(last.protein) + " protein.";
+      "." + tookText(last.took) + " Salvaged " + fmt(last.protein) + " protein.";
   }
+}
+
+// what an attack that broke in took along, beside the ants it killed (raids.js)
+function tookText(took) {
+  if (!took) return "";
+  const queens = took.ready + took.growing;
+  return " It took " + fmt(took.food) + " food" + (queens ? " and " + queens + (took.ready ? " winged queen" : " growing queen") + (queens > 1 ? "s" : "") : "") + ".";
 }
 
 // "The Wolf Spider", or for a named one "Krazhik, the Monitor Lizard,"
@@ -2462,6 +2471,7 @@ function renderBadges() {
 const prestigeCards = {};
 
 function buildPrestige(onChange) {
+  buildScore(render);
   const list = el("prestigeUpgradeList");
   PRESTIGE_UPGRADES.forEach(upgrade => {
     const card = document.createElement("button");
@@ -2492,12 +2502,12 @@ function buildPrestige(onChange) {
   buildQueens();
   el("btnFlight").onclick = () => {
     if (!flightReady()) return;
-    const earned = flightReward();
+    const result = sheet(game);
     el("flightModalDetail").textContent =
       "Disperse your colony of " + fmt(population(game)) + " ants to take flight into the summer air. " +
       (game.since ? fmt(flightAnts()) + " of them were raised in this line, and she is paid for those. " : "") +
-      "You will earn +" + fmt(earned) + " Royal Jelly to enhance your future colonies." + flightNestsText() + " " +
-      "Achievements and peak records stay for good. The Royal Lineage stays until a new matriline.";
+      "Its colony score is " + fmt(result.score) + ", and it pays " + paysText(result) + "." + flightNestsText() + " " +
+      "Achievements and peak records stay for good. The royal upgrades stay until a new bloodline.";
     offerLands();
     el("flightModal").hidden = false;
   };
@@ -2515,23 +2525,20 @@ function buildPrestige(onChange) {
 
 function renderPrestige() {
   const p = game.prestige || { royalJelly: 0, royalJellyTotal: 0, flightsTaken: 0 };
-  el("prestigeJellyTally").textContent = fmt(p.royalJelly) + " Royal Jelly";
+  setText(el("prestigeJellyTally"), jellyTally());
   el("prestigeFlightTally").textContent = (p.flightsTaken || 0) + " flights taken (" + fmt(p.royalJellyTotal || 0) + " total earned)";
 
   const pop = flightAnts();
   const ready = flightReady();
-  const projected = flightReward();
   el("btnFlight").disabled = !ready;
   renderQueens();
-  const perHour = jellyPerHour(projected, game.runTime || 0);
+  renderScore();
   // the gate, not the flat figure: a species with a hard ceiling is held to half
   // of it, and a tab saying 1,000 while the button unlocks at 700 is worse than
   // no number at all
   const gate = flightGate(game);
   el("flightYield").textContent = ready
-    ? "Colony is mature (" + fmt(pop) + " / " + fmt(gate) + " ants" + inLine() + ") — taking flight now yields +" +
-      fmt(projected) + " Royal Jelly" +
-      (perHour > 0 ? ", which is " + fmt(perHour) + " an hour for this colony so far." : ".")
+    ? "Colony is mature (" + fmt(pop) + " / " + fmt(gate) + " ants" + inLine() + "). A flight now pays " + paysText(sheet(game)) + "."
     : activeChallenge(game)
       ? "The queen cannot fly out of a trial. Claim or abandon " +
         activeChallenge(game).name + " on the Trials tab first."
@@ -2552,7 +2559,7 @@ function renderPrestige() {
       " adaptations are hers. The Trials tab is open: her daughters can now establish colonies " +
       "under conditions that should kill them, and every level cleared strengthens every colony " +
       "founded afterwards. " +
-      "Royal Jelly now goes to the royal table, above.";
+      "Jelly now goes to the feeding table, above.";
   }
   renderTable();
 
@@ -2771,8 +2778,8 @@ function render() {
   setText(el("valProteinRate"), fmt((entranceClosed(game) ? 0 : isWinter(game) ? huntRate(game) * winterSurfaceMult(game) : proteinPerSecond(game)) + deepProtein(game)) + "/s");
 
   const p = game.prestige || {};
-  setHidden(el("readoutRoyalJelly"), !prestigeUnlocked(game) && !(p.royalJelly > 0));
-  setText(el("valRoyalJelly"), fmt(p.royalJelly || 0));
+  setHidden(el("readoutRoyalJelly"), !prestigeUnlocked(game) && !(jellyInHand(game) > 0));
+  setText(el("valRoyalJelly"), fmt(jellyInHand(game)));
 
   setText(el("valTime"), fmtTime(game.runTime || 0));
   // the line of queens, shown only once there is more than one of them --
@@ -3991,11 +3998,14 @@ function catchUp() {
   const elapsed = Math.min(Math.max(0, (now - lastFrame) / 1000) * devScale(), offlineCapSeconds(game));
   lastFrame = now;
   const step = Math.max(devScale() > 1 ? 1 : 0.25, elapsed / 600);
+  // a page nobody can see is a closed page to whatever attacks (raids.js plunder)
+  setAway(!!document.hidden || elapsed > 60 * devScale());
   for (let done = 0; done < elapsed; done += step) {
     const dt = Math.min(step, elapsed - done);
     tick(dt);
     devAfterTick(game, dt);
   }
+  setAway(false);
 }
 function frame() {
   catchUp();

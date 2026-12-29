@@ -1,21 +1,24 @@
 // What each reset ends and pays, the crossing, and the two places that pay is
 // spent: the royal table on the Nuptial tab (royaltable.js) and the kin scent on
 // the Supercolony tab (kin.js). Rules live there and in game.js; this file only shows them.
-import { game, buyKin, doCrossing, feedTable, flightAnts, flightGate, flightReady, flightReward, trialElsewhere } from "./game.js";
+import { game, buyKin, doCrossing, feedTable, flightAnts, flightGate, flightReady, trialElsewhere } from "./game.js";
 import { fmt, setClass, setText } from "./panels.js";
 import { challengeActive, challengeById } from "./challenges.js";
 import { automationUnlocked, PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
 import { nestCount, nests, SUPER_SPECIES_NEEDED } from "./supercolony.js";
 import { AREAS, kinGround } from "./hunt.js";
 import { nestName, worth } from "./superpanel.js";
+import { kindsText, paysText } from "./scoreui.js";
+import { sheet } from "./score.js";
 import { trialAsking, trialConfirmed } from "./trialcards.js";
-import { TABLE, TABLE_LINES, tableCost, tableLevel, tableLevels, tableMultAt, tableOpen } from "./royaltable.js";
+import { TABLE, TABLE_LINES, JELLY_KINDS, tablePurse, tableCost, tableLevel, tableLevels, tableMultAt, tableOpen } from "./royaltable.js";
 import { KIN, KIN_LINES, crossingReady, homeShareAt, kinCost, kinLevel, kinMaxed, scentEarned, scentReport,
   sisterHomes, speciesShare } from "./kin.js";
 
 const el = id => document.getElementById(id);
 const hide = (node, value) => { if (node && node.hidden !== value) node.hidden = value; };
 const percent = x => Math.round(x * 100) + "%";
+const tenths = x => Math.round(x * 1000) / 10 + "%";
 
 function listed(words) {
   return words.length < 2 ? words.join("") : words.slice(0, -1).join(", ") + " and " + words[words.length - 1];
@@ -52,7 +55,7 @@ export function renderEndNotes() {
   const away = trialElsewhere();
   const trial = away
     ? nestName(away) + " is in " + ((challengeById(away.challenge) || {}).name || "a trial") + ". The line runs one trial at a time."
-    : endNote("Entering a trial", " and pays " + fmt(flightReward()) + " Royal Jelly");
+    : endNote("Entering a trial", " and pays " + paysText(sheet(game)));
   hide(el("trialEnds"), !trial);
   setText(el("trialEnds"), trial);
 }
@@ -111,7 +114,7 @@ const TABLE_WORDS = {
   egg: m => "eggs " + percent(1 - 1 / m) + " cheaper",
   pace: m => "+" + percent(m - 1) + " speed",
   room: m => "+" + percent(m - 1) + " room",
-  dig: m => "+" + percent(m - 1) + " mined and dug",
+  dig: m => "+" + percent(m - 1) + " mined and dug, buildings " + percent(1 - 1 / m) + " cheaper",
   fight: m => "+" + percent(m - 1) + " strength"
 };
 
@@ -121,7 +124,7 @@ function step(level, words) {
 }
 
 export function tableAffordable() {
-  return tableOpen(game) && game.prestige.royalJelly >= tableCost(game) ? 1 : 0;
+  return tableOpen(game) && TABLE_LINES.some(l => tablePurse(game, l.id) >= tableCost(game, l.id)) ? 1 : 0;
 }
 
 export function renderTable() {
@@ -133,21 +136,19 @@ export function renderTable() {
   hide(el("tableBox"), !open);
   hide(el("tableHint"), open || !(game.prestige.flightsTaken > 0));
   if (!open) {
-    setText(el("tableHint"), "After these comes the royal table, where Royal Jelly feeds the brood without an end. " +
+    setText(el("tableHint"), "After these comes the feeding table, where three kinds of jelly feed the brood without an end. " +
       left + (left === 1 ? " adaptation" : " adaptations") + " to go.");
     return;
   }
-  setText(el("tableNote"), "Royal Jelly now feeds the brood. Pick what this line is raised for: every level, in any of the five, makes the next one " +
-    percent(TABLE.growth - 1) + " dearer." +
+  setText(el("tableNote"), "Every flight now pays three kinds of jelly, one for each result, and each kind feeds its own lines. In hand: " + kindsText() + "." +
     (challengeActive(game) ? " Nothing here works inside a trial, like the rest of the lineage." : ""));
-  setText(el("tableEnds"), "A new matriline clears the table and starts the prices over. " +
-    (levels ? "Its " + levels + (levels === 1 ? " level adds " : " levels add ") + percent(levels * TABLE.haplotype) +
-      " to the Haplotype that matriline pays." : "Each level adds " + percent(TABLE.haplotype) + " to the Haplotype that matriline pays."));
-  const cost = tableCost(game);
+  setText(el("tableEnds"), "A new bloodline clears the table and starts the prices over. " +
+    (levels ? "Its " + levels + (levels === 1 ? " level adds " : " levels add ") + tenths(levels * TABLE.haplotype) +
+      " to the genes that bloodline pays." : "Each level adds " + tenths(TABLE.haplotype) + " to the genes that bloodline pays."));
   for (const line of TABLE_LINES) {
     const level = tableLevel(game, line.id);
     fill(tableCards[line.id], line, level, step(level, n => TABLE_WORDS[line.id](tableMultAt(line.id, n))),
-      cost, game.prestige.royalJelly, "Royal Jelly", false);
+      tableCost(game, line.id), tablePurse(game, line.id), JELLY_KINDS.find(k => k.id === line.kind).name, false);
   }
 }
 

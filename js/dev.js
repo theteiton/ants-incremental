@@ -5,6 +5,7 @@
 // the colony.
 
 import { SAVE_KEY, LOCK_KEY } from "./save.js";
+import { setAway } from "./raids.js";
 
 const SCALE_KEY = "ants_dev_scale";
 export const DEV_PRESETS = [1, 10, 100, 1000];
@@ -168,7 +169,9 @@ export async function mountDevPanel({ game, save, tick, lastAway }) {
       const until = performance.now() + 30;
       while (ff.left > 0 && performance.now() < until) {
         const dt = Math.min(ff.step, ff.left);
+        setAway(true);      // nobody sees the time that is skipped
         tick(dt);
+        setAway(false);
         devAfterTick(game, dt);
         ff.left -= dt;
       }

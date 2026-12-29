@@ -18,8 +18,8 @@
 import { PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
 
 // exported so the balance sims can try other values; every number is Claude's
-export const TABLE = { haplotype: 0.02,
-  kinds: { brood: { base: 8, growth: 1.2 }, battle: { base: 6, growth: 1.3 }, store: { base: 3, growth: 1.3 } } };
+export const TABLE = { haplotype: 0.015,
+  kinds: { brood: { base: 8, growth: 1.2 }, battle: { base: 10, growth: 1.6 }, store: { base: 8, growth: 1.6 } } };
 
 export const JELLY_KINDS = [
   { id: "brood", name: "Brood Jelly", from: "Size" },

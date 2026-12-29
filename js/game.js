@@ -202,7 +202,7 @@ export { CHALLENGES, CHALLENGE_MAX_LEVEL, CHALLENGE_REWARD_STEP,
   activeChallenge, challengeActive, challengeById, challengeDebuff, challengeDebuffAt,
   challengeLevel, challengeLevelsTotal, challengeReward,
   challengesUnlocked } from "./challenges.js";
-export { PRESTIGE_UPGRADES, PRESTIGE_UNLOCK, AUTOMATIONS, prestigeUpgradeOwned, jellyPerHour, automationUnlocked } from "./prestige.js";
+export { PRESTIGE_UPGRADES, PRESTIGE_UNLOCK, AUTOMATIONS, prestigeUpgradeOwned, automationUnlocked } from "./prestige.js";
 
 export const QUEEN_RESERVES = 100;
 // How far back the bottleneck readout looks. A single frame's answer flickers
@@ -1648,7 +1648,6 @@ export function landingOffers() {
 export function doFlight(offer) {
   if (!flightReady()) return 0;
   const earned = bankFlight();
-  if (offer) game.flights[0].land = offer.habitat;
   const together = queensAt(game, offer);
   refoundColony(null, true, offer);
   foundTogether(game, together);
@@ -1668,7 +1667,7 @@ function bankFlight() {
     for (const kind in have) have[kind] = Math.round((have[kind] + result.kinds[kind]) * 100) / 100;
     game.prestige.kinds = have;
   } else game.prestige.royalJelly = Math.round((game.prestige.royalJelly + earned) * 100) / 100;
-  recordFlight(game, result);
+  recordFlight(game, result, { land: habitatOf(game) });
   game.prestige.royalJellyTotal = Math.round((game.prestige.royalJellyTotal + earned) * 100) / 100;
   game.prestige.flightsTaken += 1;
   chronicle("flight", earned.toFixed(2), Math.round(population(game)));
@@ -1879,7 +1878,8 @@ export function doMatrilineReset(speciesId) {
     nest.since = { ants: 0, won: nest.raidsWon || 0 };
     nest.alates = blankGame().alates;
     // ...and neither what they beat nor what they put by is this line's
-    nest.tally = Object.assign(blankTally(), { aside: (nest.food || 0) + ((nest.plan && nest.plan.saved) || 0) });
+    nest.tally = Object.assign(blankTally(), { aside: (nest.food || 0) + ((nest.plan && nest.plan.saved) || 0),
+      from: nest.runTime || 0, look: nest.runTime || 0 });
   }
   refoundColony({ challenge: null, research: cleanResearch(null) });
   // A species whose optimum shares differ from the generic ones says so, and

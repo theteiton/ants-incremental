@@ -21,7 +21,10 @@
 //           queens of the last brood may eat it
 //   full    seconds the jars have stood full, in a colony that keeps its food in
 //           its own bodies and could never hold a minute's worth
-//   best, bestAt  the most jelly an hour this colony has stood for, and when
+//   from    the colony's age when the count began: 0, or the matriline it stood
+//           through (game.js doMatrilineReset)
+//   best, bestAt, look  the most points for each hour of its life this colony has
+//           stood for, when that was, and when it was last looked at
 //   old     it ran before there was a tally (oldTally)
 //
 // raids.js and territory.js write into it, so nothing here may be needed while
@@ -43,7 +46,8 @@ export const SCORE = {
   queen: 0.1,          // what every queen after the first adds
   points: 10,          // points for one Royal Jelly
   jarFull: 0.9,        // jars this full count as full
-  jarMax: 600          // seconds of full jars that count
+  jarMax: 600,         // seconds of full jars that count
+  look: 10             // seconds between two looks at the points an hour
 };
 
 const num = x => (Number.isFinite(x) && x > 0 ? x : 0);
@@ -51,7 +55,7 @@ const num = x => (Number.isFinite(x) && x > 0 ? x : 0);
 // ------------------------------------------------------------- the tally
 
 export function blankTally() {
-  return { beaten: 0, rate: 0, aside: 0, spoils: 0, full: 0, best: 0, bestAt: 0 };
+  return { beaten: 0, rate: 0, aside: 0, spoils: 0, full: 0, from: 0, best: 0, bestAt: 0, look: 0 };
 }
 
 function tally(game) {
@@ -113,6 +117,23 @@ export function tallyTick(game, dt, rate) {
   t.spoils = Math.min(t.spoils, Math.max(0, game.food - t.aside));
   const holds = foodCap(game);
   if (holds > 0) t.full = game.food >= holds * SCORE.jarFull ? Math.min(SCORE.jarMax, t.full + dt) : 0;
+  const now = game.runTime || 0;
+  if (now - t.look < SCORE.look) return;
+  t.look = now;
+  const hourly = scorePerHour(game, sheet(game));
+  if (hourly >= t.best) { t.best = hourly; t.bestAt = now; }
+}
+
+// how long this colony has worked for its score, in minutes
+export function colonyMinutes(game) {
+  return Math.max(0, (game.runTime || 0) - ((game.tally && game.tally.from) || 0)) / 60;
+}
+
+// Points for each hour of the colony's life, the figure that says whether waiting
+// still pays. Nothing in its first minute, which divides by next to nothing.
+export function scorePerHour(game, s) {
+  const minutes = colonyMinutes(game);
+  return minutes > 1 ? s.score * 60 / minutes : 0;
 }
 
 // ------------------------------------------------------------- the sheet
@@ -175,7 +196,7 @@ export const FLIGHTS_KEPT = 10;
 export function recordFlight(game, s, extra) {
   const entry = Object.assign({ size: tenth(s.size), strength: tenth(s.strength), stores: tenth(s.stores),
     queens: s.queens, danger: 0, way: null, land: null, score: tenth(s.score), jelly: s.jelly,
-    minutes: tenth((game.runTime || 0) / 60), auto: false }, extra);
+    minutes: tenth(colonyMinutes(game)), auto: false }, extra);
   game.flights = [entry].concat(Array.isArray(game.flights) ? game.flights : []).slice(0, FLIGHTS_KEPT);
   if (!s.old) game.best.score = Math.max(game.best.score || 0, entry.score);
   return entry;

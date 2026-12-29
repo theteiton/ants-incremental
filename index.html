@@ -58,6 +58,8 @@
   "./js/rivalui.js": "./js/rivalui.js?v=20261228b",
   "./js/royaltable.js": "./js/royaltable.js?v=20261228b",
   "./js/save.js": "./js/save.js?v=20261228b",
+  "./js/score.js": "./js/score.js?v=20261228b",
+  "./js/scoreui.js": "./js/scoreui.js?v=20261228b",
   "./js/species.js": "./js/species.js?v=20261228b",
   "./js/sprites.js": "./js/sprites.js?v=20261228b",
   "./js/supercolony.js": "./js/supercolony.js?v=20261228b",
@@ -508,8 +510,25 @@
       <p class="flight-yield" id="flightYield"></p>
       <button id="btnFlight" class="danger">Take the Nuptial Flight</button>
     </div>
+    <div class="prestige-flight-box" id="scoreBox">
+      <h2>Colony score</h2>
+      <div id="scoreSheet"></div>
+      <p id="scorePays"></p>
+      <p class="dim" id="scoreHour"></p>
+      <p class="dim">Strength counts every enemy beaten, wherever it was; an attack on the nest that breaks in takes its own strength off again, with a quarter of the food in the store and a winged queen. Nothing is taken while the page is closed or out of sight. Stores counts what the colony gathered itself: food got for protein or taken from beaten enemies is left out.</p>
+      <div id="lastBox" hidden>
+        <h3>The last brood</h3>
+        <p id="lastState"></p>
+        <p class="dim" id="lastMeal"></p>
+        <button id="btnLast">Begin the last brood</button>
+      </div>
+      <div id="flownBox" hidden>
+        <h3>The last flights</h3>
+        <ol id="flownList"></ol>
+      </div>
+    </div>
     <div id="tableBox" hidden>
-      <h2>The royal table</h2>
+      <h2>The feeding table</h2>
       <p class="dim" id="tableNote"></p>
       <div class="super-grid" id="tableList"></div>
       <p class="dim" id="tableEnds"></p>

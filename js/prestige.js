@@ -87,13 +87,6 @@ function prestigeSumEffect(game, type) {
 // moment and not from peakPopulation: that survives the reset, so paying out on
 // it let a player fly repeatedly with no ants and collect every time.
 
-// what an hour of this colony is currently worth in jelly, so a player can see
-// whether to fly now or push on
-export function jellyPerHour(reward, runTime) {
-  if (!(runTime > 60)) return 0;
-  return reward / (runTime / 3600);
-}
-
 // automation is the thing the flight actually sells, so it is bought with
 // jelly rather than handed over by a flight count
 export function automationUnlocked(game, key) {
