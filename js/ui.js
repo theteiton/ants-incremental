@@ -1,3 +1,5 @@
+import { buildWays, renderWays } from "./waysui.js";
+import { buildDanger, renderDanger } from "./dangerui.js";
 import {
   broodCapacity,
   CASTES,
@@ -2474,6 +2476,8 @@ const prestigeCards = {};
 
 function buildPrestige(onChange) {
   buildScore(render);
+  buildWays(render);
+  buildDanger(render);
   const list = el("prestigeUpgradeList");
   PRESTIGE_UPGRADES.forEach(upgrade => {
     const card = document.createElement("button");
@@ -2535,6 +2539,8 @@ function renderPrestige() {
   el("btnFlight").disabled = !ready;
   renderQueens();
   renderScore();
+  renderWays();
+  renderDanger();
   // the gate, not the flat figure: a species with a hard ceiling is held to half
   // of it, and a tab saying 1,000 while the button unlocks at 700 is worse than
   // no number at all

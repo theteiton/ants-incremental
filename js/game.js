@@ -178,6 +178,8 @@ import { alatesTick, beginLast, cleanAlates, endLast, extraQueens, lastBroodOn, 
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
 import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, noteHomes } from "./kin.js";
 import { blankKinds, feedTable as feed, jellyInHand } from "./royaltable.js";
+import { beginWay } from "./ways.js";
+import { beginDanger, blankDanger, dangerLevel } from "./danger.js";
 import { blankTally, recordFlight, setAside, sheet, steadyRate, tallyTick } from "./score.js";
 import { keptIds } from "./keepers.js";
 // real imports, not re-exports: these are USED in tick() below
@@ -245,6 +247,9 @@ function blankGame() {
     alates: cleanAlates(null),
     // what the colony score is counted from (score.js)
     tally: blankTally(),
+    // how it lives and how hard it has it, both picked at the landing (ways.js, danger.js)
+    way: null,
+    danger: blankDanger(),
     // the orders the player left for this nest (plans.js), and what the line has learned (research.js)
     plan: cleanPlan(null),
     research: cleanResearch(null),
@@ -299,6 +304,7 @@ function blankGame() {
       autoShed: true, autoBuy: true, autoBuild: true, autoLay: true, autoRatio: true, autoRank: false, foodReserve: 0,
       stickyInspector: false, awayReport: true, tutorial: true,
       broodScope: "waiting", broodDirection: "back", layAmount: 10,
+      next: { way: null, danger: 0 },
       notation: "suffix", raidDifficulty: "sheltered",
       ratios: { forager: 0, excavator: 3, nurse: 5, soldier: 8, herder: 3, gardener: 2 } },
     seen: { upgrades: 0, tracks: null, library: 0, updates: "" },
@@ -431,7 +437,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "mutants", "mu
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "nextCaste", "traits",
   "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "winter", "seat", "events", "alates",
-  "challenge", "plan", "since", "tally"];
+  "challenge", "plan", "since", "tally", "way", "danger"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -1652,6 +1658,9 @@ export function doFlight(offer) {
   const together = queensAt(game, offer);
   refoundColony(null, true, offer);
   foundTogether(game, together);
+  // what was picked for the next colony is this one's from here on
+  beginWay(game, game.settings.next.way);
+  beginDanger(game, game.settings.next.danger);
   if (habitatOf(game)) chronicle("land", habitatOf(game));
   return earned;
 }
@@ -1668,7 +1677,7 @@ function bankFlight() {
     for (const kind in have) have[kind] = Math.round((have[kind] + result.kinds[kind]) * 100) / 100;
     game.prestige.kinds = have;
   } else game.prestige.royalJelly = Math.round((game.prestige.royalJelly + earned) * 100) / 100;
-  recordFlight(game, result, { land: habitatOf(game) });
+  recordFlight(game, result, { land: habitatOf(game), way: game.way, danger: dangerLevel(game) });
   game.prestige.royalJellyTotal = Math.round((game.prestige.royalJellyTotal + earned) * 100) / 100;
   game.prestige.flightsTaken += 1;
   chronicle("flight", earned.toFixed(2), Math.round(population(game)));

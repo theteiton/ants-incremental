@@ -26,6 +26,10 @@
   "./js/eventsui.js": "./js/eventsui.js?v=20261228b",
   "./js/forks.js": "./js/forks.js?v=20261228b",
   "./js/forksui.js": "./js/forksui.js?v=20261228b",
+  "./js/ways.js": "./js/ways.js?v=20261228b",
+  "./js/waysui.js": "./js/waysui.js?v=20261228b",
+  "./js/danger.js": "./js/danger.js?v=20261228b",
+  "./js/dangerui.js": "./js/dangerui.js?v=20261228b",
   "./js/game.js": "./js/game.js?v=20261228b",
   "./js/halls.js": "./js/halls.js?v=20261228b",
   "./js/homeground.js": "./js/homeground.js?v=20261228b",
@@ -527,6 +531,12 @@
         <ol id="flownList"></ol>
       </div>
     </div>
+    <div class="prestige-flight-box" id="nextBox" hidden>
+      <h2>The next colony</h2>
+      <div id="nextWay"></div>
+      <div id="nextDanger"></div>
+    </div>
+    <div class="prestige-flight-box" id="wingsBox" hidden></div>
     <div id="tableBox" hidden>
       <h2>The feeding table</h2>
       <p class="dim" id="tableNote"></p>
@@ -855,6 +865,8 @@
     <h3>Where she comes down</h3>
     <div id="landOffers" role="radiogroup" aria-label="Where she comes down"></div>
     <p class="dim" id="landMissed" hidden></p>
+    <div id="modalWay" hidden></div>
+    <div id="modalDanger" hidden></div>
     <div class="modal-actions">
       <button id="flightCancel">Cancel</button>
       <button id="flightConfirm" class="danger">Take Flight</button>
