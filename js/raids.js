@@ -381,6 +381,8 @@ import { cellPower, marchShare, territoryStrength, territoryProtein,
   garrisonedGuards, clampGarrisons, holdPressure, clearBase, rosterFor,
   NAMED_GRADE, BOSS_REWARD, postedWorkers } from "./hunt.js";
 import { creatureName } from "./names.js";
+import { tallyLoss, tallyWin } from "./score.js";
+import { lastBroodOn, loseQueens } from "./alates.js";
 import { startRegion } from "./worldmap.js";
 import { awardTrophy, trophyStrength, trophyProtein, trophySpeed, trophyHunt,
   trophySalvage, trophyCapture } from "./trophies.js";
@@ -668,6 +670,24 @@ function takeCaptives(game) {
   return Math.max(0, n);
 }
 
+// What an attack on the nest that broke in takes with it, beside the ants it
+// kills: food out of the store and winged queens, who are why anything breaks
+// in at all. Only while somebody is there to see it: nothing is taken while the
+// page is closed (game.js load()), and nothing in a trial, which has its own rules.
+export const PLUNDER = { food: 0.25, queens: 1, last: 2 };
+
+let away = false;
+export function setAway(on) { away = !!on; }
+export function isAway() { return away; }
+
+function plunder(game) {
+  if (away || game.challenge) return null;
+  const food = Math.round((game.food || 0) * PLUNDER.food);
+  game.food -= food;
+  const queens = loseQueens(game, lastBroodOn(game) ? PLUNDER.last : PLUNDER.queens);
+  return { food, ready: queens.ready, growing: queens.growing };
+}
+
 export function resolveRaid(game, cell, attacking) {
   // A cell fights with its own creature and its own strength; the timer's raid
   // uses whatever is currently rolled. Either way the modifier is what decides
@@ -735,6 +755,7 @@ export function resolveRaid(game, cell, attacking) {
     game.food += reward.food;
     game.stats.foodEarned += reward.food;
     game.raidsWon++;
+    tallyWin(game, power);
     if (!region) game.lossStreak = 0;
     const heroes = region ? [] : heroesFought(game, { won, power, defence, boss, soldier, army: defence });
     game.stats.raidsWonTotal = (game.stats.raidsWonTotal || 0) + 1;
@@ -781,13 +802,15 @@ export function resolveRaid(game, cell, attacking) {
   game.protein += salvage;
   game.stats.proteinEarned = (game.stats.proteinEarned || 0) + salvage;
   game.raidsLost++;
+  const took = cell ? null : plunder(game);
+  if (!cell) tallyLoss(game, power);
   // a held region that falls fought alone; the nest's army never met it, so it
   // is no defeat of the nest and does not count towards going to ground
   if (!region) game.lossStreak = (game.lossStreak || 0) + 1;
   const heroes = region ? [] : heroesFought(game, { won, power, defence, boss, soldier, army: defence });
   // a lost breach leaves the ground to whatever took it
   game.lastRaid = { won: false, power, defence, protein: salvage, food: 0, dead, promoted: {},
-    monster: which, mod: mod.id, trophy: null, name, boss, heroes };
+    monster: which, mod: mod.id, trophy: null, name, boss, heroes, took };
   if (!cell) rollMonster(game);
   return game.lastRaid;
 }

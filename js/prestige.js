@@ -83,26 +83,9 @@ function prestigeSumEffect(game, type) {
   return total;
 }
 
-export const JELLY_SCALE = 3;
-export const JELLY_EXPONENT = 0.8;
-
-// Earned from the colony standing at the moment of the flight, not from
-// peakPopulation -- that survives the reset, so paying out on it let a player
-// flight repeatedly with no ants and collect every time.
-//
-// The payout is deliberately not floored. Under sqrt-and-floor every flight
-// paid exactly 1 whatever the colony did: tripling a run from 1,000 to 3,000
-// ants moved the raw value from 1.00 to 1.73 and still rounded to 1, so
-// pushing a run was punished and the whole tree took 35 identical flights.
-// `past`: raids won before the line this flight is for
-export function royalJellyEarned(game, population, jellyBonus, gate, past) {
-  if (population < (gate || PRESTIGE_UNLOCK)) return 0;
-  const raw = JELLY_SCALE *
-    Math.pow(population / PRESTIGE_UNLOCK, JELLY_EXPONENT) *
-    (1 + Math.max(0, (game.raidsWon || 0) - (past || 0)) / 20) *
-    (jellyBonus || 1);
-  return Math.max(1, Math.round(raw * 10) / 10);
-}
+// What a flight pays is worked out in score.js, from the colony standing at that
+// moment and not from peakPopulation: that survives the reset, so paying out on
+// it let a player fly repeatedly with no ants and collect every time.
 
 // what an hour of this colony is currently worth in jelly, so a player can see
 // whether to fly now or push on

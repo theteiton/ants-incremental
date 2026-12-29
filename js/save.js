@@ -5,14 +5,17 @@ import { cleanAlates } from "./alates.js";
 import { cleanPlan } from "./plans.js";
 import { cleanResearch } from "./research.js";
 import { cleanKin } from "./kin.js";
-import { cleanTable } from "./royaltable.js";
+import { cleanKinds, cleanTable } from "./royaltable.js";
+import { cleanFlights, cleanTally, oldTally } from "./score.js";
 import { cleanRooms } from "./humid.js";
 import { settleMutants } from "./mutants.js";
 import { cleanHalls } from "./halls.js";
 
-export const SAVE_KEY = "ants_save_v9";
-export const LEGACY_SAVE_KEYS = ["ants_save_v8", "ants_save_v7", "ants_save_v6", "ants_save_v5", "ants_save_v4", "ants_save_v3", "ants_save_v2", "ants_save_v1"];
-export const SAVE_VERSION = 9;
+// v9 was the last before the colony score. It is read once and never written
+// again, so going back to the version before finds the colony as it was.
+export const SAVE_KEY = "ants_save_v10";
+export const LEGACY_SAVE_KEYS = ["ants_save_v9", "ants_save_v8", "ants_save_v7", "ants_save_v6", "ants_save_v5", "ants_save_v4", "ants_save_v3", "ants_save_v2", "ants_save_v1"];
+export const SAVE_VERSION = 10;
 export const LOCK_KEY = "ants_lock";
 
 // the tab the player most recently opened owns the save; older tabs go quiet
@@ -157,6 +160,15 @@ export function migrate(data) {
     data.trophies = {};
     data.trophyKills = {};
     data.version = 9;
+  }
+  if (data.version === 9) {
+    // The colony score. Royal Jelly in hand stays plain and fits any line of the
+    // table, nothing has been flown for a score yet, and a colony that is running
+    // gets its tally when it is loaded (applySave), as its ants are needed for it.
+    if (data.prestige) data.prestige.kinds = { brood: 0, battle: 0, store: 0 };
+    data.flights = [];
+    data.best = Object.assign({}, data.best, { score: 0 });
+    data.version = 10;
   }
   return data;
 }
@@ -308,6 +320,13 @@ export function applySave(game, fresh, data) {
   if (Array.isArray(game.nests)) {
     for (const n of game.nests) if (n && typeof n === "object") n.since = cleanSince(n.since);
   }
+  // ...and the same for what its score is counted from. A nest without one was
+  // running before there was a score (score.js oldTally).
+  game.tally = data.tally ? cleanTally(data.tally) : oldTally(game);
+  if (Array.isArray(game.nests)) {
+    for (const n of game.nests) if (n && typeof n === "object") n.tally = n.tally ? cleanTally(n.tally) : oldTally(n);
+  }
+  game.flights = cleanFlights(data.flights);
   // the orders a player left are a nest's own, what was studied is the line's
   game.plan = cleanPlan(data.plan);
   if (Array.isArray(game.nests)) {
@@ -321,7 +340,7 @@ export function applySave(game, fresh, data) {
   game.peakCastes = Object.assign({}, data.peakCastes || {});
   game.runTime = typeof data.runTime === "number" ? data.runTime : (data.stats && data.stats.playtime) || 0;
   game.peakUpgrades = Object.assign({ all: 0, colony: 0, combat: 0, deepest: 0 }, data.peakUpgrades || {});
-  game.best = Object.assign({ population: 0, jelly: 0, timeTo1000: 0 }, data.best || {});
+  game.best = Object.assign({ population: 0, jelly: 0, timeTo1000: 0, score: 0 }, data.best || {});
   const savedRun = data.run;
   game.run = savedRun && typeof savedRun === "object"
     ? { peakPopulation: savedRun.peakPopulation || 0,
@@ -352,7 +371,8 @@ export function applySave(game, fresh, data) {
     royalJellyTotal: savedPrestige.royalJellyTotal || 0,
     flightsTaken: savedPrestige.flightsTaken || 0,
     upgrades: Array.isArray(savedPrestige.upgrades) ? savedPrestige.upgrades : [],
-    table: cleanTable(savedPrestige.table)
+    table: cleanTable(savedPrestige.table),
+    kinds: cleanKinds(savedPrestige.kinds)
   };
   // Building used to come with Nest Memory. A save from then keeps both, and
   // whoever had the buying switched off has the building off as well.

@@ -16,6 +16,7 @@
 // The orders belong to a nest (NEST_KEYS), what has been learned to the line
 // (research.js).
 
+import { lastBroodOn } from "./alates.js";
 import { foodCap, foodPerSecond } from "./ants.js";
 import { attackerPower, homeDefence, inHiding, raidsUnlocked } from "./raids.js";
 import { holdPressure } from "./hunt.js";
@@ -406,7 +407,8 @@ export function planTick(game, dt, earned, background) {
     placesTick(game, p);
     waysTick(game, p);
   }
-  stepsTick(game, p, earned);
+  // in the last brood the food stays in the store (alates.js)
+  if (!lastBroodOn(game)) stepsTick(game, p, earned);
 }
 
 // what waits on the Plans tab: nothing under study, nothing to follow, and something to learn

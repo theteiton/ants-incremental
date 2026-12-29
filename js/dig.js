@@ -345,7 +345,7 @@ export function guardPosts(game) {
 export const TUNE = { saves: 0.11, flown: 0.25 };
 export const excavatorMult = game => 1 / (1 + TUNE.saves * Math.sqrt((game.ants && game.ants.excavator) || 0));
 export function builderMult(game) {
-  return excavatorMult(game) / boost(game, "build") *
+  return excavatorMult(game) / boost(game, "build") / tableMult(game, "dig") *
     ((game.prestige && game.prestige.flightsTaken) > 0 ? TUNE.flown : 1);
 }
 

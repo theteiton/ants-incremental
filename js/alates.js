@@ -15,6 +15,11 @@
 // like any other. So the queens cost time in this colony and give it back in
 // the next, and nothing they bring piles up from flight to flight.
 //
+// The last brood is how a colony ends itself: the player stops the laying, what
+// is left of the brood hatches, food stays in the store, and the nest has room
+// for twice as many winged queens, fed with food where protein is short. Called
+// off, the queens past the ordinary room are lost.
+//
 // Per nest, in the save as game.alates. A leaf: it imports only landing.js and
 // terrain.js, because ants.js reads it.
 
@@ -28,11 +33,12 @@ export const QUEENS = {
   time: 240,       // seconds of brood time each; hatch bonuses shorten it like any egg's
   protein: 20,     // what each of the first `room` eats; every one after costs twice the last
   share: 0.1,      // brood room each takes while she grows
-  unfed: 0.25      // how fast she grows on no protein at all
+  unfed: 0.25,     // how fast she grows on no protein at all
+  last: 2          // times the room there is in the last brood
 };
 
 function blank() {
-  return { ready: [], growing: [], founders: 1 };
+  return { ready: [], growing: [], founders: 1, last: 0 };
 }
 
 function state(game) {
@@ -50,9 +56,19 @@ export function queensGrowing(game) {
   return (game.alates && game.alates.growing.length) || 0;
 }
 
-// queens past the first three, each worth one more species point at a flight
-export function extraQueens(game) {
-  return Math.max(0, queensReady(game) - QUEENS.room);
+// queens past the first three, each worth one more species point at a flight.
+// Those only the last brood has room for bring none: `room` is the ordinary one.
+export function extraQueens(game, room) {
+  return Math.max(0, Math.min(queensReady(game), room) - QUEENS.room);
+}
+
+export function lastBroodOn(game) {
+  return !!(game.alates && game.alates.last > 0);
+}
+
+// what the last brood has room for, ready and growing together
+export function lastRoom(pop, gate) {
+  return queenRoom(pop, gate) * QUEENS.last;
 }
 
 export function queensFrom(gate) {
@@ -80,9 +96,10 @@ export function nextQueenProtein(game) {
   return queenProtein(queensReady(game) + queensGrowing(game));
 }
 
-// what growing queens leave of the brood room
+// What growing queens leave of the brood room. In the last brood nothing new is
+// laid, so they lie where the workers' brood has already hatched.
 export function queenBroodMult(game) {
-  const n = queensGrowing(game);
+  const n = lastBroodOn(game) ? 0 : queensGrowing(game);
   return n ? Math.pow(1 - QUEENS.share, n) : 1;
 }
 
@@ -108,7 +125,7 @@ export function queensAt(game, offer) {
 // ------------------------------------------------------------ raising them
 
 export function raiseQueens(game, count, pop, gate) {
-  const room = queenRoom(pop, gate) - queensReady(game) - queensGrowing(game);
+  const room = (lastBroodOn(game) ? lastRoom(pop, gate) : queenRoom(pop, gate)) - queensReady(game) - queensGrowing(game);
   const n = Math.min(Math.floor(count), room);
   if (!(n > 0)) return 0;
   const a = state(game);
@@ -130,10 +147,13 @@ function choosePlace(game) {
 }
 
 // `rate` is how fast brood develops here. Queens eat before the workers' brood
-// does. Returns the places of any that got their wings, newest last.
-export function alatesTick(game, dt, rate) {
+// does. In the last brood what protein is short of is paid in food, at `price`
+// food for one protein. Returns the places of any that got their wings, newest last.
+export function alatesTick(game, dt, rate, price) {
   const a = game.alates;
   const out = [];
+  const last = lastBroodOn(game);
+  if (last && dt > 0) a.last += dt;
   if (!a || !a.growing.length || !(dt > 0) || !(rate > 0)) return out;
   for (const q of a.growing) {
     // never billed past the end, or a long step while away would eat for hours
@@ -141,7 +161,11 @@ export function alatesTick(game, dt, rate) {
     const want = q.need * step / QUEENS.time;
     const ate = Math.min(game.protein || 0, want);
     if (ate > 0) game.protein -= ate;
-    const fed = want > 0 ? ate / want : 1;
+    let fed = want > 0 ? ate / want : 1;
+    if (last && fed < 1 && price > 0) {
+      const paid = Math.min(game.food || 0, (want - ate) * price);
+      if (paid > 0) { game.food -= paid; fed += paid / price / want; }
+    }
     q.p += rate * dt * (QUEENS.unfed + (1 - QUEENS.unfed) * fed);
   }
   a.growing = a.growing.filter(q => {
@@ -152,6 +176,40 @@ export function alatesTick(game, dt, rate) {
     return false;
   });
   return out;
+}
+
+// ------------------------------------------------------------ the last brood
+
+export function beginLast(game) {
+  const a = state(game);
+  if (!(a.last > 0)) a.last = 1e-3;
+}
+
+// Takes `n` queens away, one with wings first and otherwise the one furthest on.
+// Returns how many of each went.
+export function loseQueens(game, n) {
+  const a = game.alates, out = { ready: 0, growing: 0 };
+  while (a && n-- > 0) {
+    if (a.ready.length) { a.ready.pop(); out.ready++; }
+    else if (a.growing.length) {
+      a.growing.sort((x, y) => x.p - y.p).pop();
+      out.growing++;
+    }
+  }
+  return out;
+}
+
+// Called off: the nest goes back to its ordinary room, and those it has none for
+// are gone, the ones still growing first. Returns how many.
+export function endLast(game, pop, gate) {
+  if (!lastBroodOn(game)) return 0;
+  const a = game.alates, room = Math.max(queenRoom(pop, gate), 0);
+  const gone = Math.max(0, a.ready.length + a.growing.length - room);
+  a.last = 0;
+  a.growing.sort((x, y) => y.p - x.p);
+  a.growing.length = Math.max(0, a.growing.length - gone);
+  a.ready.length = Math.min(a.ready.length, room);
+  return gone;
 }
 
 // She comes down, with every sister who picked the same place.
@@ -177,6 +235,7 @@ export function cleanAlates(data) {
     out.growing = data.growing.filter(q => q && Number.isFinite(q.p) && q.p >= 0 && Number.isFinite(q.need) && q.need >= 0)
       .slice(0, 64).map(q => ({ p: q.p, need: q.need }));
   }
+  if (Number.isFinite(data.last) && data.last > 0) out.last = data.last;
   if (Number.isFinite(data.founders) && data.founders >= 1) out.founders = Math.min(64, Math.floor(data.founders));
   return out;
 }

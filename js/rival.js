@@ -30,6 +30,7 @@ import { territory, neighbours, touchesHome, reachable, heldCount, offence, patr
   sprayCut, remember, TERRITORY_BASE, TERRITORY_RING, PATROL_LOSS, PATROL_BREAK_LOSS } from "./territory.js";
 import { SPECIES } from "./species.js";
 import { winterFoeMult } from "./winter.js";
+import { tallyWin } from "./score.js";
 import { creatureName, seededRng } from "./names.js";
 
 export const FOE = {
@@ -269,7 +270,7 @@ function arrive(game, f) {
   const defence = patrolDefence(game);
   const won = defence >= power && defence > 0;
   const dead = patrolToll(game, power, defence, won);
-  if (won) f.timer = FOE.arriveRetry;
+  if (won) { f.timer = FOE.arriveRetry; tallyWin(game, power); }
   else settle(game, f, rim);
   return { kind: "foe-rim", foe: f.name, won, cell: rim, power, defence, dead };
 }
@@ -371,6 +372,7 @@ export function foeRaid(game) {
   const event = { kind: "foe-raid", foe: f.name, won, cell: index, power, defence, dead };
   f.mass = 0;
   if (won) {
+    tallyWin(game, power);
     f.lost++;
     f.spent = Math.min(FOE.spentMax, (f.spent || 0) + FOE.spentBeaten);
     f.ants = Math.round(f.ants * 0.95);

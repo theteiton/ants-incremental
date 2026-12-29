@@ -3,7 +3,6 @@ import { HALLS, HALL_IDS, hallBuilt, hallOpen, partLevel, partTop } from "./hall
 import { gardenBeds, tended as bedsTended } from "./humid.js";
 import { ROOM_KINDS, byInstalments, aphidPlaces, buildHall, hallPrice } from "./dig.js";
 import {
-  achievementJellyBonus,
   CASTES,
   EGG_TIME,
   eggCost,
@@ -67,7 +66,8 @@ import {
   proteinSaleValue,
   proteinPurchaseCost,
   huntRate,
-  resolveRaid as resolveRaidFor
+  resolveRaid as resolveRaidFor,
+  setAway
 } from "./raids.js";
 import { achievementLevelFor, levelPoints as levelPointsFor, totalTiers, totalXp,
   xpForLevel } from "./achievements.js";
@@ -114,8 +114,7 @@ import {
   PRESTIGE_UNLOCK,
   PRESTIGE_UPGRADES,
   prestigeStartingReserves,
-  prestigeUpgradeOwned,
-  royalJellyEarned
+  prestigeUpgradeOwned
 } from "./prestige.js";
 import {
   applySave,
@@ -175,10 +174,11 @@ import { cleanLanding, habitatOf, LAND_WORDS, landAt, landTick, landingOffers as
 import { territoryTick, territoryOpen, territory, heldCount as sectorsHeld } from "./territory.js";
 import { couldHold, homeGroundTick, settleColumn } from "./homeground.js";
 import { rivalTick, rivalStory } from "./rival.js";
-import { alatesTick, cleanAlates, extraQueens, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
+import { alatesTick, beginLast, cleanAlates, endLast, extraQueens, lastBroodOn, lastRoom, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
-import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, kinPay, noteHomes } from "./kin.js";
-import { feedTable as feed } from "./royaltable.js";
+import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, noteHomes } from "./kin.js";
+import { blankKinds, feedTable as feed, jellyInHand } from "./royaltable.js";
+import { blankTally, recordFlight, setAside, sheet, steadyNow, tallyTick } from "./score.js";
 import { keptIds } from "./keepers.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
@@ -202,7 +202,7 @@ export { CHALLENGES, CHALLENGE_MAX_LEVEL, CHALLENGE_REWARD_STEP,
   activeChallenge, challengeActive, challengeById, challengeDebuff, challengeDebuffAt,
   challengeLevel, challengeLevelsTotal, challengeReward,
   challengesUnlocked } from "./challenges.js";
-export { PRESTIGE_UPGRADES, PRESTIGE_UNLOCK, AUTOMATIONS, royalJellyEarned, prestigeUpgradeOwned, jellyPerHour, automationUnlocked } from "./prestige.js";
+export { PRESTIGE_UPGRADES, PRESTIGE_UNLOCK, AUTOMATIONS, prestigeUpgradeOwned, jellyPerHour, automationUnlocked } from "./prestige.js";
 
 export const QUEEN_RESERVES = 100;
 // How far back the bottleneck readout looks. A single frame's answer flickers
@@ -243,6 +243,8 @@ function blankGame() {
     since: null,
     // the winged queens raised for the next flight (alates.js)
     alates: cleanAlates(null),
+    // what the colony score is counted from (score.js)
+    tally: blankTally(),
     // the orders the player left for this nest (plans.js), and what the line has learned (research.js)
     plan: cleanPlan(null),
     research: cleanResearch(null),
@@ -306,7 +308,9 @@ function blankGame() {
     instincts: [],
     runTime: 0,
     run: { peakPopulation: 0, peakCastes: {}, peakStrength: 0, foodEarned: 0, broodFull: 0 },
-    best: { population: 0, jelly: 0, timeTo1000: 0 },
+    best: { population: 0, jelly: 0, timeTo1000: 0, score: 0 },
+    // the last flights of the line, newest first (score.js)
+    flights: [],
     peakUpgrades: { all: 0, colony: 0, combat: 0, deepest: 0 },
     stats: { foodEarned: 0, eggsHatched: 0, playtime: 0, exiled: 0, proteinEarned: 0,
       raidsWonTotal: 0, eggsCancelled: 0, challengeLevels: 0, bestTrial: {},
@@ -316,7 +320,7 @@ function blankGame() {
     nests: [],
     seat: null,
     traits: [],
-    prestige: { royalJelly: 0, royalJellyTotal: 0, flightsTaken: 0, upgrades: [], table: {} },
+    prestige: { royalJelly: 0, royalJellyTotal: 0, flightsTaken: 0, upgrades: [], table: {}, kinds: blankKinds() },
     // what the supercolony's nests left behind, and what it bought (kin.js)
     kin: cleanKin(null),
     lastSave: Date.now()
@@ -427,7 +431,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "mutants", "mu
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "nextCaste", "traits",
   "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "winter", "seat", "events", "alates",
-  "challenge", "plan", "since"];
+  "challenge", "plan", "since", "tally"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -748,6 +752,8 @@ const AUTO_LAY_BATCH = 64;
 
 // `again`: later broods of one long step, which only look at what is full
 function runAutomation(dt, again) {
+  // in the last brood the food stays in the store: nothing is bought or laid
+  if (lastBroodOn(game)) return;
   if (automationOn("autoBuild")) autoRooms(again);
   if (automationOn("autoBuy")) {
     // every unlocked adaptation it can afford, not only ones owned before.
@@ -834,6 +840,7 @@ export function broodSpace() {
 // The queen lays only so fast (dig.js), so no more can go in at once than she
 // has ready, whatever the room.
 export function broodSlots(casteId) {
+  if (lastBroodOn(game)) return 0;
   return Math.max(0, Math.min(Math.floor(queenEggs(game)), nestSlots()));
 }
 
@@ -1013,6 +1020,7 @@ export function dismissTutorial() {
 
 export function colonyBottleneck() {
   if (!game.wingsShed || game.emerged === 0) return null;
+  if (lastBroodOn(game)) return { key: "last", text: "The last brood. No more workers' eggs are laid, and the food stays in the store." };
   const run = game.run || {};
   const full = Math.round(Math.min(1, run.broodFull || 0) * 100);
   // The cap and the space are read several times below and autoCaste() walks
@@ -1230,6 +1238,7 @@ export function sellProtein(amount) {
   const food = proteinSaleValue(game, n);
   game.protein -= n;
   game.food += food;
+  setAside(game, food);
   return n;
 }
 
@@ -1578,7 +1587,36 @@ export function flightReady() {
 // Winged queens (alates.js). Never in a trial, where nobody can fly.
 export function queenSpace() {
   if (challengeActive(game) || !game.wingsShed) return 0;
-  return Math.max(0, queenRoom(flightAnts(), flightGate(game)) - queensReady(game) - queensGrowing(game));
+  return Math.max(0, queensMost() - queensReady(game) - queensGrowing(game));
+}
+
+// how many winged queens the nest can keep now, ready and growing together
+export function queensMost() {
+  return (lastBroodOn(game) ? lastRoom : queenRoom)(flightAnts(), flightGate(game));
+}
+
+// The last brood (alates.js). From the second colony on, once the colony is
+// large enough to fly. It ends with the flight, or the player calls it off.
+export function lastBroodOpen() {
+  return !challengeActive(game) && game.wingsShed && (game.stats.flightsEver || 0) > 0 &&
+    !lastBroodOn(game) && flightAnts() >= flightGate(game);
+}
+
+export function startLastBrood() {
+  if (!lastBroodOpen()) return false;
+  beginLast(game);
+  touchBrood();
+  save();
+  return true;
+}
+
+// returns how many queens the nest has no room for any more
+export function endLastBrood() {
+  if (!lastBroodOn(game)) return 0;
+  const gone = endLast(game, flightAnts(), flightGate(game));
+  touchBrood();
+  save();
+  return gone;
 }
 
 export function raiseQueens(count) {
@@ -1594,8 +1632,7 @@ export function flightLands() {
 // Only the nest being played flies. Her sisters belong to the layer above, so
 // they stand, and each is paid for once: when her own colony flies.
 export function flightReward() {
-  return royalJellyEarned(game, flightAnts(), achievementJellyBonus(game) * kinPay(game), flightGate(game),
-    game.since ? game.since.won : 0);
+  return flightAnts() >= flightGate(game) ? sheet(game).jelly : 0;
 }
 
 // The three places she could come down, kept until she goes (landing.js).
@@ -1611,6 +1648,7 @@ export function landingOffers() {
 export function doFlight(offer) {
   if (!flightReady()) return 0;
   const earned = bankFlight();
+  if (offer) game.flights[0].land = offer.habitat;
   const together = queensAt(game, offer);
   refoundColony(null, true, offer);
   foundTogether(game, together);
@@ -1622,9 +1660,15 @@ export function doFlight(offer) {
 // begin from a colony that could fly as well, and ending it for nothing was a
 // trap: the same player flying first and entering second was paid.
 function bankFlight() {
-  const earned = flightReward();
+  const result = sheet(game);
+  const earned = result.jelly;
   // keep the running totals clean: the payout carries one decimal now
-  game.prestige.royalJelly = Math.round((game.prestige.royalJelly + earned) * 100) / 100;
+  if (result.kinds) {
+    const have = Object.assign(blankKinds(), game.prestige.kinds);
+    for (const kind in have) have[kind] = Math.round((have[kind] + result.kinds[kind]) * 100) / 100;
+    game.prestige.kinds = have;
+  } else game.prestige.royalJelly = Math.round((game.prestige.royalJelly + earned) * 100) / 100;
+  recordFlight(game, result);
   game.prestige.royalJellyTotal = Math.round((game.prestige.royalJellyTotal + earned) * 100) / 100;
   game.prestige.flightsTaken += 1;
   chronicle("flight", earned.toFixed(2), Math.round(population(game)));
@@ -1647,7 +1691,7 @@ function bankFlight() {
   flown[line] = (flown[line] || 0) + 1;
   game.stats.speciesFlights = flown;
   const extra = Object.assign({}, game.stats.speciesQueens || {});
-  extra[line] = (extra[line] || 0) + extraQueens(game);
+  extra[line] = (extra[line] || 0) + extraQueens(game, queenRoom(flightAnts(), flightGate(game)));
   game.stats.speciesQueens = extra;
   return earned;
 }
@@ -1683,6 +1727,7 @@ function refoundColony(extra, keepFood, offer) {
     peakStrength: game.peakStrength,
     peakUpgrades: game.peakUpgrades,
     best: game.best,
+    flights: game.flights,
     stats: game.stats,
     settings: game.settings,
     seen: game.seen,
@@ -1713,6 +1758,8 @@ function refoundColony(extra, keepFood, offer) {
   // rather than carried in `surviving`, because it is a share of what was
   // standing and not a field that persists.
   game.food = keptFood;
+  // ...and it was put by in the colony before, so this one's score does not count it
+  setAside(game, keptFood);
   // A fresh board on fresh ground, and the tiers already taken carried across.
   // The board reopens straight away for a line that has already flown -- the
   // ground is new, but knowing there IS ground is not something a colony
@@ -1813,7 +1860,7 @@ export function doMatrilineReset(speciesId) {
   // next matriline's gate is measured against, so it resets to nothing and the
   // gate is genuinely re-earned. The achievement track reads stats.jellyEver
   // instead, so zeroing it costs no tiers.
-  const keep = Math.round((game.prestige.royalJelly || 0) * jellyKept(game) * 10) / 10;
+  const keep = Math.round(jellyInHand(game) * jellyKept(game) * 10) / 10;
   const inherited = inheritedPrestige(game);
   const m = game.matriline;
 
@@ -1831,6 +1878,8 @@ export function doMatrilineReset(speciesId) {
     // here she counts afresh, and the old line's winged queens fly for no one.
     nest.since = { ants: 0, won: nest.raidsWon || 0 };
     nest.alates = blankGame().alates;
+    // ...and neither what they beat nor what they put by is this line's
+    nest.tally = Object.assign(blankTally(), { aside: (nest.food || 0) + ((nest.plan && nest.plan.saved) || 0) });
   }
   refoundColony({ challenge: null, research: cleanResearch(null) });
   // A species whose optimum shares differ from the generic ones says so, and
@@ -1843,7 +1892,9 @@ export function doMatrilineReset(speciesId) {
     royalJellyTotal: 0,
     flightsTaken: 0,
     upgrades: inherited.filter(id => id !== "autoShed"),
-    table: {}
+    table: {},
+    // what was kept is plain again and fits any line
+    kinds: blankKinds()
   };
   return earned;
 }
@@ -2007,6 +2058,7 @@ export function tick(dt, background) {
   // (what the winter store pays out is paid by winterTick)
   const foodRate = foodPerSecond(game) - storeRate(game);
   const earned = (foodRate - wingRate) * dt + wingRate * wingSeconds;
+  const steady = steadyNow(game) ? foodRate : 0;
   game.food += earned;
   game.stats.foodEarned += earned;
   // The high-water mark of what this LINE can produce with nothing holding it
@@ -2083,7 +2135,7 @@ export function tick(dt, background) {
   eventTick(game, dt, background);
 
   const rate = hatchRate(game);
-  alatesTick(game, dt, rate);
+  alatesTick(game, dt, rate, lastBroodOn(game) && exchangeReady(game) ? proteinPurchaseCost(game, 1) : 0);
   // Away, a step is close to a minute and the brood can turn over several times
   // in it. Laid and hatched once a step, a colony with food to spare raised one
   // brood where a watched one raised five.
@@ -2093,6 +2145,7 @@ export function tick(dt, background) {
     hatchTick(dt / broods, rate);
   }
   spillOver();
+  tallyTick(game, dt, steady);
   outsideTick(dt, background);
 }
 
@@ -2377,9 +2430,13 @@ export function load() {
     trophies: trophyCount(game), winters: game.winter.times, slept: game.winter.sleptAll,
     plan: Object.assign({}, game.plan.did) };
   const step = Math.max(1, elapsed / 600);
-  for (let done = 0; done < elapsed; done += step) {
-    tick(Math.min(step, elapsed - done));
-  }
+  // nights are safe: an attack that breaks in kills as ever and takes nothing
+  setAway(true);
+  try {
+    for (let done = 0; done < elapsed; done += step) {
+      tick(Math.min(step, elapsed - done));
+    }
+  } finally { setAway(false); }
   if (elapsed >= 60) {
     // a persisted count, so the library can say whether this colony has ever
     // actually come back to a working nest rather than guessing from playtime

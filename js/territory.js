@@ -24,6 +24,7 @@ import { groundWon } from "./hunt.js";
 import { SOLDIER_RANKS, SPECIALISTS, population, populationCap } from "./ants.js";
 import { WORLD_SECTORS, WORLD_RINGS } from "./worldmap.js";
 import { heroesFought } from "./mutants.js";
+import { tallyWin } from "./score.js";
 import { colonySleeps, isWinter, winterFoeMult } from "./winter.js";
 import { foeHold, foeLostGround, stance, foe, foeSpeciesName } from "./rival.js";
 
@@ -253,6 +254,7 @@ export function sortie(game, index) {
   }
   cell.held = true;
   cell.lost = false;
+  tallyWin(game, power);
   heroesFought(game, { won: true, power, defence: strength, army: strength, soldier: combatPerSoldier(game) * combatMultiplier(game) });
   if (t.pick === index) t.pick = null;
   const event = { kind: "sortie", won: true, cell: index, power, strength, dead, captured, rival };
@@ -287,6 +289,7 @@ export function rivalRaid(game, roll) {
   let lost = 0;
   const won = defence >= power && defence > 0;
   if (won) {
+    tallyWin(game, power);
     lost = Math.floor(patrollers * PATROL_LOSS * Math.pow(Math.min(1, power / defence), 3));
   } else {
     const shortfall = power > 0 ? Math.min(1, (power - defence) / power) : 1;
