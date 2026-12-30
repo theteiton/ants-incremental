@@ -94,7 +94,7 @@ async function speed(n) {
 }
 async function load(n) {
   const p = doc().getElementById("devPanel");
-  if (!p.querySelector("select")) p.querySelector("button").click();
+  if (![...p.querySelectorAll("option")].some(o => o.textContent.startsWith(n + "."))) p.querySelector("button").click();
   for (let i = 0; i < 50 && ![...p.querySelectorAll("option")].some(o => o.textContent.startsWith(n + ".")); i++) await sleep(100);
   const s = [...p.querySelectorAll("select")].find(s => [...s.options].some(o => o.textContent.startsWith(n + ".")));
   if (!s) return "no such save";
