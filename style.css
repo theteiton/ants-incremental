@@ -1712,6 +1712,22 @@ body.map-open { overflow: hidden; }
 
 /* What a finger has to hit. The boxes keep their look and get the room round
    them; the small buttons and lists get their height. */
+:root[data-screen="compact"] .toggle,
+:root[data-screen="compact"] #autoRankRow,
+:root[data-screen="compact"] .field.inline:has(> input[type="checkbox"]) { min-height: 40px; align-items: center; }
+:root[data-screen="compact"] input[type="checkbox"] { width: 20px; height: 20px; flex: none; }
+:root[data-screen="compact"] .tutorial button,
+:root[data-screen="compact"] .event-strip button,
+:root[data-screen="compact"] .exile-button,
+:root[data-screen="compact"] .cancel-eggs,
+:root[data-screen="compact"] .subtabs button,
+:root[data-screen="compact"] .caste-choice { min-height: 38px; }
+:root[data-screen="compact"] .field.inline select,
+:root[data-screen="compact"] .ratio-field input,
+:root[data-screen="compact"] .hunt-controls select,
+:root[data-screen="compact"] .lay-amount input { min-height: 38px; }
+:root[data-screen="compact"] .mutant-kind summary,
+:root[data-screen="compact"] #traitPoolBox summary { min-height: 40px; line-height: 40px; }
 @media (hover: none) {
   .toggle, #autoRankRow, .field.inline:has(> input[type="checkbox"]) { min-height: 40px; align-items: center; }
   input[type="checkbox"] { width: 20px; height: 20px; flex: none; }
