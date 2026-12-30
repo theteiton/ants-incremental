@@ -8,7 +8,7 @@ iframe { border: 0; background: #fff; display: block; flex: none; }
 #cmd { width: 100%; box-sizing: border-box; font: inherit; }
 pre { white-space: pre-wrap; margin: 4px; }
 </style>
-<div id="stage" aria-hidden="true"><iframe id="f" title="game"></iframe></div>
+<div id="stage"></div>
 <div id="side"><input id="cmd" aria-label="commands"><pre id="log">ready</pre></div>
 <script>
 // Plays the game by pressing what is on its screen, at any screen size.
@@ -16,7 +16,10 @@ pre { white-space: pre-wrap; margin: 4px; }
 // | click2 (no cover check) | at <css> 0.4 0.6 (press a point of a canvas) | text <css> | scroll <css> | top | head
 // | js <expression with g = game> | set <css> <value> | list (what can be pressed) | until <seconds> <expression>
 const q = new URLSearchParams(location.search);
-const f = document.getElementById("f"), log = document.getElementById("log"), cmd = document.getElementById("cmd");
+// in a closed root, so that the browser tool's own page text leaves the game out
+const f = document.createElement("iframe"); f.style.cssText = "border:0;background:#fff;display:block";
+document.getElementById("stage").attachShadow({ mode: "closed" }).append(f);
+const log = document.getElementById("log"), cmd = document.getElementById("cmd");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let errs = [];
 const doc = () => f.contentDocument, win = () => f.contentWindow;
