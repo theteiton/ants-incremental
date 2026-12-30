@@ -702,7 +702,7 @@ function renderBrood() {
     const on = game.settings.feedBrood !== false;
     el("feedBrood").checked = on;
     el("feedBroodLabel").textContent = on
-      ? "Feed the brood protein — " + fmt(feedableEggs()) + " eggs can hatch twice as fast"
+      ? "Feed the brood protein — " + fmt(feedableEggs()) + (feedableEggs() === 1 ? " egg can" : " eggs can") + " hatch twice as fast"
       : "Feed the brood protein — off, eggs cost food only";
   }
 

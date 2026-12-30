@@ -98,7 +98,7 @@ export function buildBuildings(list, render) {
   for (const kind of ROOM_KINDS) {
     const card = document.createElement("section");
     card.className = "build-card";
-    card.innerHTML = '<div class="build-what"><b></b> <span class="build-level"></span><p class="build-now"></p></div><button></button>';
+    card.innerHTML = '<div class="build-what"><div><b></b> <span class="build-level"></span></div><p class="build-now"></p></div><button></button>';
     const c = { card, name: card.querySelector("b"), level: card.querySelector(".build-level"),
       now: card.querySelector(".build-now"), button: card.querySelector("button") };
     c.button.onclick = () => {
@@ -206,7 +206,7 @@ export function buildHalls(list, render) {
     const h = HALLS[id];
     const card = document.createElement("section");
     card.className = "build-card hall-card";
-    card.innerHTML = '<div class="build-what"><b></b> <span class="build-level"></span><p class="build-now"></p></div><button></button>';
+    card.innerHTML = '<div class="build-what"><div><b></b> <span class="build-level"></span></div><p class="build-now"></p></div><button></button>';
     const c = { card, name: card.querySelector("b"), level: card.querySelector(".build-level"),
       text: card.querySelector(".build-now"), up: card.querySelector("button"), rows: {} };
     c.up.onclick = () => { raiseUnique(id); render(); };
