@@ -32,6 +32,7 @@ async function open() {
   hook();
   for (let i = 0; i < 100 && !doc().getElementById("devPanel"); i++) await sleep(100);
   await sleep(300);
+  doc().getElementById("devPanel").style.display = "none";
 }
 function hook() {
   const w = win();
@@ -89,7 +90,6 @@ async function speed(n) {
   await sleep(100);
   const i = p.querySelector("input[aria-label='Clock speed']"); i.value = n;
   [...p.querySelectorAll("button")].find(b => b.textContent === "Set").click();
-  await sleep(50); p.querySelector("button").click();
   return "speed " + n;
 }
 async function load(n) {
@@ -103,7 +103,7 @@ async function load(n) {
   [...p.querySelectorAll("button")].find(b => b.textContent === "Load").click();
   await Promise.race([done, sleep(8000)]);
   for (let i = 0; i < 100 && !doc().getElementById("devPanel"); i++) await sleep(100);
-  await sleep(400);
+  await sleep(400); doc().getElementById("devPanel").style.display = "none";
   return "loaded " + s.value;
 }
 async function one(c) {
@@ -118,6 +118,7 @@ async function one(c) {
   if (k === "click") { const r = press(find(a)); await sleep(80); return a + ": " + r; }
   if (k === "click2") { const r = press(find(a), false); await sleep(80); return a + ": " + r; }
   if (k === "at") { const [s, x, y] = a.split(" "); return "at " + a + ": " + press(doc().querySelector(s), false, +x, +y); }
+  if (k === "buy") { const got = []; for (let i = 0; i < 30; i++) { const b = [...doc().querySelectorAll(a || "#upgradeList .upgrade, #prestigeUpgradeList .upgrade")].filter(shown).find(b => !b.disabled && !b.classList.contains("locked") && !b.classList.contains("owned")); if (!b) break; const w = words(b).slice(0, 28), r = press(b); await sleep(60); got.push(w + (r.startsWith("ok") ? "" : " " + r)); if (!r.startsWith("ok")) break; } return "bought: " + (got.join(", ") || "nothing"); }
   if (k === "text") { const e = [...doc().querySelectorAll(a)].filter(shown); return e.length ? e.map(x => x.innerText.replace(/\s*\n\s*/g, " / ").trim()).join("\n") : a + ": nothing shown"; }
   if (k === "scroll") { const e = doc().querySelector(a); if (e) e.scrollIntoView({ block: "start" }); return ""; }
   if (k === "by") { win().scrollBy(0, Number(a)); return ""; }
