@@ -276,7 +276,7 @@ export const ACHIEVEMENT_TRACKS = [
     thresholds: ladder(10, 25e6, 2.97) },
 
   { id: "upgrades", name: "Upgrades bought", unit: "upgrades",
-    desc: "Every level bought across all twelve upgrade lines.",
+    desc: "Every level bought across all upgrade lines.",
     value: g => ownedIn(g, null),
     thresholds: upgradeSteps(BRANCH_TOTALS.all) },
 

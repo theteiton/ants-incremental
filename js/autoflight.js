@@ -28,7 +28,7 @@ export const WINGS = {
   queens: 6,                                   // what the orders start with
   most: 30,
   sizes: [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000],   // times the size a flight needs
-  size: 10,
+  size: 5,
   young: 600, fine: 2                          // away, a colony younger than this is run in steps this short
 };
 export const WINGS_LANDS = ["river", "hills", "farmland"];

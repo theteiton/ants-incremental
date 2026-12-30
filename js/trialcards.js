@@ -95,7 +95,7 @@ const DECIDES = {
   blight: "When you carry out the sick. Each time costs at least 2 ants in 100, and waiting costs more.",
   dulosis: "Win every raid. The diggers each one brings make the only new room there is, and the workers need a free place to bring in food.",
   repletes: "The goal is food standing in the nest, so stop laying and building once the ants can hold it.",
-  sealed: "Who gets the places. About one forager in a long run hatches as a giant, so sending common ones away makes room for more tries.",
+  sealed: "Who gets the places. Big foragers are rare and worth many places, so sending common ants away leaves room for more tries.",
   barren: "Brood rooms and hatching speed. Food is not what is short.",
   siege: "The share of soldiers, set in Settings under Automation. The usual 8% holds the first few attacks only.",
   sterile: "Which adaptations you hold. Nothing gives a level back.",

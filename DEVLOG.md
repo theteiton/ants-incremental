@@ -15,6 +15,31 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.6.0.0 — 30 December 2026
+
+**A flight is scored on three things.** Size, Strength and Stores, times the
+winged queens and the Danger. The old pay grew 5% for each won raid without an
+end, so the longest run always paid most: whole games of four hours paid best
+with a flight every two hours. Now 20 to 30 minutes do, and first flights pay
+about what they did. The three results pay Brood, Battle and Store Jelly.
+
+**Danger replaces the four raid settings.** One number for a colony's life. The
+old hardest setting more than doubled the colony, because stronger enemies left
+more food; now what they leave is counted as at level 0. The best level is
+neither the lowest nor the highest: about 5 for a line that has just finished
+its lineage, 6 to 7 after five trials, about 20 for a mastered one.
+
+**Ways of living.** Four of them, each a rule and not a rate. Over 6 maps and
+four lands no way is best on two thirds for a second colony or a finished
+lineage. For a line with trials Miners are close to it.
+
+**Automatic flights need hatched queens.** The colony raises the number it was
+told and flies when they are ready. A night of eight hours brings about 450 jelly
+an hour where a player at the same line makes about 550 and more with Danger.
+
+**Tried and dropped:** new names for everything. Teiton: "keep legacy names, it's
+cool looking name".
+
 ## 0.5.0.1 — 28 December 2026 (preview, not released)
 
 **Nests that stand through a matriline are paid only for ants raised after it.**

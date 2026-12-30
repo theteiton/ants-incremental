@@ -316,7 +316,7 @@ console.log("=== JELLY SELLS THE BUILDING, TRIALS KEEP THE AUTOMATIONS ===");
   note(!G.automationOn("autoBuild") && G.automationUnlocked(game, "autoBuy"), "building comes without being bought");
   // none cleared, one cleared, all cleared: through a matriline and a crossing
   for (const [trials, want] of [[{}, []], [{ barren: 1 }, ["prestige_10"]],
-    [Object.fromEntries(KP.KEEPERS.map(k => [k.trial, 1])), automations]]) {
+    [Object.fromEntries(KP.KEEPERS.map(k => [k.trial, 1])), automations.concat(["prestige_15"])]]) {
     fresh(trials);
     game.prestige.royalJellyTotal = 500;
     note(G.doMatrilineReset("atta") > 0, "no matriline");

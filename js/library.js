@@ -323,7 +323,7 @@ export const LIBRARY = [
     known: () => true,
     short: "An adaptation with levels rather than a single purchase. Each level costs more and does more.",
     done: game => levelsOwned(game, null) > 0,
-    full: "There are twelve lines across the Colony and Combat branches, holding twenty-nine defined levels between them. Most were once separate one-off upgrades that turned out to be the same upgrade at a bigger number." },
+    full: "There are " + UPGRADES.length + " lines across the Colony and Combat branches, with levels on most of them. Most were once separate one-off upgrades that turned out to be the same upgrade at a bigger number." },
 
   { id: "maxlevel", group: "upgrades", term: "Max level",
     known: game => levelsOwned(game, null) > 0,
@@ -336,7 +336,7 @@ export const LIBRARY = [
     known: game => runPeakCount(game, "population") >= 500,
     short: "At a thousand ants the queen takes wing. The colony disperses and a daughter founds the next one.",
     done: game => (game.prestige.flightsTaken || 0) > 0,
-    full: "It pays Royal Jelly based on the colony standing at the moment of the flight, so pushing further genuinely pays more. In a supercolony every nest large enough is paid for, and every nest ends. Food, ants, brood, bought adaptations and the raid record all reset; achievements, peaks, jelly and the Royal Lineage do not." },
+    full: "It pays by the colony score: Size, Strength and Stores as they stand at the moment of the flight, times the winged queens and the Danger. A longer run scores more and earns less by the hour once growth slows, so the best moment is somewhere in between. Only the nest being played flies; the other nests of a supercolony stand. Food, ants, brood, bought adaptations and the raid record all reset; achievements, peaks, jelly and the Royal Lineage do not." },
 
   { id: "queens", group: "prestige", term: "Winged queens",
     known: game => runPeakCount(game, "population") >= queensFrom(PRESTIGE_UNLOCK) || queensReady(game) + queensGrowing(game) > 0,
@@ -664,6 +664,18 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.6.0.0", name: "Ways to live",
+    changes: [
+      "Every flight has a colony score: Size, Strength and Stores, times the winged queens and the Danger. The Nuptial tab writes it out line by line and keeps the last ten flights.",
+      "It replaces the old pay, where waiting for more won raids always paid most. First flights pay about what they did.",
+      "With the lineage complete the score pays three kinds of Royal Jelly: Brood, Battle and Store Jelly. Each buys its own lines of the royal table, and plain jelly still buys any.",
+      "The last brood, from the second colony on: end the growth, let the brood hatch, and put the food into more winged queens or into the store.",
+      "Danger, from the royal table on: one number for the next colony, from 0 up. Every level makes all enemies 1.4 times as strong and pays 10% more, and some levels change a rule. Win three attacks in a row and fly to open the next. It takes the place of the four raid settings.",
+      "Ways of living, from the second colony on: Gatherers, Miners, Hunters or Herders, picked for one colony at its landing. Each has a rule of its own.",
+      "Automatic flights, for 40 Brood Jelly: set how many winged queens to hatch, and the colony flies when they are ready, also while you are away. A flight by itself pays its jelly and does not count as a flight.",
+      "An attack that breaks into the nest takes a quarter of the food and a winged queen. Never while the page is closed.",
+      "A new game begins with diggers in the shares of Standing Orders. If yours has none, about 15% works well."
+    ] },
   { version: "0.5.0.1", name: "Paid for new ants",
     changes: [
       "A nest that stands through a new matriline pays Royal Jelly only for ants it raised after it, and it flies once those are enough. Three large nests used to buy the whole lineage back within two minutes.",
