@@ -32,6 +32,7 @@ async function open() {
 }
 function hook() {
   const w = win();
+  doc().documentElement.setAttribute("aria-hidden", "true"); doc().body.setAttribute("aria-hidden", "true");
   if (w.__hooked) return; w.__hooked = true;
   w.addEventListener("error", e => errs.push(e.message + " " + (e.filename || "").split("/").pop() + ":" + e.lineno));
   w.addEventListener("unhandledrejection", e => errs.push("promise " + e.reason));
