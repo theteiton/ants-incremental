@@ -59,7 +59,7 @@ function dangerWhat() {
 const LINES = [
   { id: "size", name: "Size", what: s => many(s.ants, "ant") + (game.since ? " raised in this line" : ""), points: s => fmt(s.size) },
   { id: "strength", name: "Strength", what: s => fmt(s.beaten) + " of enemy strength beaten", points: s => fmt(s.strength) },
-  { id: "stores", name: "Stores", what: s => foodCap(game) > 0 ? "the jars have stood full for " + fmtTime(s.minutes * 60) : fmtFactor(s.minutes) + " minutes of food put by", points: s => fmt(s.stores) },
+  { id: "stores", name: "Stores", what: s => foodCap(game) > 0 ? "the jars have stood full for " + fmtTime(s.minutes * 60) : fmtFactor(Math.round(s.minutes * 10) / 10) + " minutes of food put by", points: s => fmt(s.stores) },
   { id: "queens", name: "Queens", what: s => s.queens ? many(s.queens, "winged queen") + " ready" : "nobody has wings yet", points: s => "× " + fmtFactor(s.queenMult) },
   { id: "danger", name: "Danger", what: dangerWhat, points: s => "× " + fmtFactor(s.danger) },
   { id: "score", name: "Colony score", what: () => (game.best.score > 0 ? "best so far " + fmt(game.best.score) : "no flight has set one yet"), points: s => fmt(s.score) }

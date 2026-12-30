@@ -18,7 +18,7 @@ import { WAY, WAYS, herdsWatched, minePay, outsidePay, preyPay, regionsHeld, way
 const el = id => document.getElementById(id);
 const hide = (node, value) => { if (node && node.hidden !== value) node.hidden = value; };
 const x = n => "× " + (Math.round(n * 100) / 100);
-const pct = n => Math.round(n * 100) + "%";
+const pct = n => Math.round(n * 1000) / 10 + "%";
 const down = cm => cm < 100 ? cm + " cm" : cm / 100 + " m";
 const REST = () => "Every other source of food pays " + pct(WAY.other) + ".";
 
@@ -61,7 +61,7 @@ export function sharesText(id) {
   const main = used.sort((a, b) => s[b] - s[a]).map(k => Math.round(s[k]) + "% " + CASTES[k].name.toLowerCase() + "s");
   const rest = "the rest foragers";
   return automationUnlocked(game, "autoRatio")
-    ? "Standing Orders have shares of their own for it: " + main.join(", ") + ", " + rest + ". You can change them in Settings, and yours are kept for colonies without a way."
+    ? "Standing Orders have shares of their own for it: " + main.join(", ") + ", " + rest + "."
     : "Lay about " + main.slice(0, 3).join(", ") + ", " + rest + ".";
 }
 
@@ -73,7 +73,7 @@ export function nextWay() {
 
 const CHOICES = [null].concat(WAYS.map(w => w.id));
 const cards = [], chips = [];
-let detail = null;
+let detail = null, ownShares = null;
 
 function make(parent, tag, className, text) {
   const node = document.createElement(tag);
@@ -102,6 +102,7 @@ export function buildWays(redraw) {
   const box = el("nextWay");
   make(box, "h3", "", "Way of living");
   make(box, "p", "dim", "What the next colony lives on, from its landing to its flight.");
+  ownShares = make(box, "p", "dim", "The shares each way lays by can be changed in Settings once it is picked; your own are kept for colonies without a way.");
   const list = group(box, "way-list");
   for (const id of CHOICES) {
     const t = WAY_TEXT[id || "none"], node = option(list, "land-offer way-card", id, redraw);
@@ -134,6 +135,7 @@ export function renderWays() {
   hide(el("nextWay"), !open);
   hide(el("modalWay"), !open);
   if (!open) return;
+  hide(ownShares, !automationUnlocked(game, "autoRatio"));
   const now = nextWay();
   mark(cards, now);
   mark(chips, now);
