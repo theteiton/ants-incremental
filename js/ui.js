@@ -1586,7 +1586,7 @@ function renderHunt() {
     : (entranceClosed(game)
       ? "The entrance is closed, so nothing marches out. Open it in the Dig tab to send the army. "
       : colonySleeps(game) ? "The colony sleeps until the thaw, so nothing marches out. "
-      : "Point at a cell to choose where to send the army. ") + dangerSummary());
+      : "Pick a cell to choose where to send the army. ") + dangerSummary());
 
   // War Parties buys more than one column, so this is a list now. Each says
   // where it is and what it took with it; the last line says what is left at
@@ -2657,7 +2657,7 @@ function renderChallenges() {
   el("challengeIntro").textContent = running ? "" :
     "A trial founds a new colony under conditions that should kill it. The Royal Lineage's " +
     "automation comes along, its multipliers do not; achievements and upgrades work as normal. " +
-    "Point at a trial for the details. Entering one leaves this colony behind, and abandoning one costs the " +
+    "Pick a trial for the details. Entering one leaves this colony behind, and abandoning one costs the " +
     "trial's colony and nothing else. What a trial asks grows with what the line has learned in the others." +
     // Trial clears are per species now, so a new line starts these ladders from
     // nothing -- and is not meant to climb all of them. Which masteries this
@@ -3664,7 +3664,7 @@ el("huntSend").onclick = () => {
 };
 el("huntRecall").onclick = () => { recallMarch(game); render(); };   // all of them
 mountRival(game, render);
-mountWinter(render, () => { mapLevel = 0; selectTab("combat"); selectCombatTab("hunt"); });
+mountWinter(render, () => { mapLevel = 0; selectTab("combat"); selectCombatTab("hunt"); }, resetSteady);
 el("territoryPick").onclick = () => {
   const pick = mapPicks[1] ?? -1;
   if (pick >= 0) setTerritoryPick(game, pick);

@@ -664,6 +664,16 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.6.0.1", name: "Room on the phone",
+    changes: [
+      "On a phone the numbers at the top shrink to one row while you scroll, the menu takes two rows, and one notice shows at a time, just over the menu. Held sideways, or on a small tablet, the tab and the colony stand side by side.",
+      "Every ant's text has the whole width of the list on a narrow screen, and buttons and boxes are large enough for a finger.",
+      "The season strip says when the entrance is still closed after winter, with a button to open it.",
+      "In the Hills the colony cuts the room it is short of by itself and keeps the last three spaces for galleries. Automatic flights there took hours, and take minutes now.",
+      "The four ways of living are closer to each other: Miners and Herders start faster, Miners lead less in an old line, and what is not the way's own pays half instead of two fifths.",
+      "The Royal Lineage lasts a flight or two longer: 61 jelly for all of it instead of 46, with Standing Orders cheaper than before.",
+      "Old texts said that workers cannot fight without Combat adaptations. Every ant fights; the adaptations make them better at it."
+    ] },
   { version: "0.6.0.0", name: "Ways to live",
     changes: [
       "Every flight has a colony score: Size, Strength and Stores, times the winged queens and the Danger. The Nuptial tab writes it out line by line and keeps the last ten flights.",

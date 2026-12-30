@@ -84,9 +84,11 @@ function winterState(w) {
   return { name: "Winter", bar, act: canShut() ? "close" : null, map: huntUnlocked(game), text: start + "." + (huntUnlocked(game) ? pay : "") };
 }
 
-let openMap = () => {};
-export function mountWinter(render, toMap) {
+let openMap = () => {}, letGo = () => {};
+export function mountWinter(render, toMap, release) {
   openMap = toMap;
+  // the strip gives its held height back when a press empties it
+  letGo = release;
   el("seasonMap").onclick = () => openMap();
   el("seasonSave").onchange = event => { setSaving(game, event.target.checked); render(); };
 }
@@ -118,6 +120,6 @@ export function renderWinter() {
   setHidden(button, !st.act);
   if (st.act) {
     setText(button, st.act === "open" ? "Open the entrance" : "Close the entrance");
-    button.onclick = () => { setEntrance(st.act === "close"); };
+    button.onclick = () => { setEntrance(st.act === "close"); letGo(strip); };
   }
 }

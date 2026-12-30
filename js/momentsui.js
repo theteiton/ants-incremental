@@ -3,13 +3,13 @@ import { closeMoment, closeMomentsFor, momentKind, momentState } from "./moments
 import { fmt, setText } from "./panels.js";
 
 // The corner where the big moments are told (moments.js decides what is one).
-// The newest three stand. A small one leaves after a while; a big one folds to
+// The newest two stand. A small one leaves after a while; a big one folds to
 // its title when a newer one comes or after a while, so that it covers little,
 // and stays until it is closed or its tab is opened. The compact screen has room
 // for one, the newest, for half as long; and it is not told in passing what the
 // tab already open shows.
 
-const SHOWN = 3;
+const SHOWN = 2;
 const STANDS_FOR = 12000;
 const COMPACT_STANDS_FOR = 6000;
 const root = document.documentElement;

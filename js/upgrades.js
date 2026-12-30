@@ -621,7 +621,7 @@ function ownedEffect(upgrade) {
   if (type === "broodSlots" || type === "naniticSlots") {
     return "Brood of " + fmt(broodCapacity(game)) + " eggs at once, " + fmt(broodCapacity(without)) + " without it";
   }
-  if (type === "layRate") return "The queen lays " + f(layRate(without) * 60, layRate(game) * 60) + " a minute";
+  if (type === "layRate") return "The queen lays " + fmt(layRate(game) * 60) + " eggs a minute, " + fmt(layRate(without) * 60) + " without it";
   const now = foodPerSecond(game);
   const bare = foodPerSecond(without);
   if (now > 0 && bare > 0 && Math.abs(now - bare) / now > 0.0005) {
