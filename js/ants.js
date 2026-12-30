@@ -37,7 +37,7 @@ import { bigBodies, bigMouths } from "./mutants.js";
 
 export const CASTES = {
   nanitic: {
-    name: "Founder",
+    name: "Nanitic",
     unlockAt: 0,
     layable: false,
     role: "Undersized first generation, fed on the queen's wing muscle. Forages hard, tends the brood, and fades."
@@ -49,7 +49,7 @@ export const CASTES = {
     role: "Gathers food."
   },
   excavator: {
-    name: "Builder",
+    name: "Excavator",
     unlockAt: 16,
     layable: true,
     role: "Builds. The more there are, the cheaper every building in the nest."
@@ -407,7 +407,7 @@ export const UPGRADES = [
     effect: { type: "casteFlat", caste: "nanitic" }, mastery: "food",
     levels: [
       { name: "Callow Cuticle", cost: 30, req: { caste: "nanitic", count: 1 }, add: 0.9,
-        desc: "Thin-shelled founders forage twice as hard." },
+        desc: "Thin-shelled nanitics forage twice as hard." },
       { name: "Hunger of the First", cost: 120, req: { caste: "nanitic", count: 2 }, add: 1.2,
         desc: "The first generation works itself to the bone." }
     ] },
@@ -425,7 +425,7 @@ export const UPGRADES = [
     effect: { type: "naniticSlots" },
     levels: [
       { name: "Living Larder", cost: 500, req: { caste: "nanitic", count: 3 }, add: 0.5,
-        desc: "Founders store food in their own crops, and feed the brood from it. Each founder tends half a chamber more." },
+        desc: "Nanitics store food in their own crops, and feed the brood from it. Each founder tends half a chamber more." },
       { name: "Borrowed Time", cost: 1200, req: { caste: "nanitic", count: 4 }, add: 1,
         desc: "They will not live to see the colony they build. They spend what time they have on it. Each founder tends a full chamber more." }
     ] },
@@ -439,15 +439,15 @@ export const UPGRADES = [
         desc: "Sharper mandibles cut faster. Forager food +75%." },
       { name: "Aphid Herding", cost: 8000, req: { caste: "forager", count: 35 }, add: 1,
         desc: "Milked aphids yield honeydew. Forager food +100%." },
-      { name: "Nothing Wasted", cost: 25000, req: { caste: "forager", count: 90 }, add: 1.5,
-        desc: "Every crumb is carried home. Forager food +150%." },
+      { name: "Deep Middens", cost: 25000, req: { caste: "forager", count: 90 }, add: 1.5,
+        desc: "Nothing edible is wasted. Forager food +150%." },
       { name: "Trunk Trails", cost: 70000, req: { caste: "forager", count: 150 }, add: 2,
         desc: "Cleared highways speed every trip. Forager food +200%." },
       { name: "Canopy Routes", cost: 400000, req: { caste: "forager", count: 400 }, add: 3,
         desc: "The colony harvests the whole tree. Forager food +300%." }
     ] },
 
-  { id: "excavator", name: "Wider galleries", branch: "colony",
+  { id: "excavator", name: "Excavation", branch: "colony",
     effect: { type: "galleryRoom" },
     levels: [
       { name: "Loose Soil", cost: 1200, req: { caste: "excavator", count: 3 }, add: 0.1,
@@ -486,7 +486,7 @@ export const UPGRADES = [
 
   // The queen lays only so fast (dig.js). This line, with the royal chamber,
   // is what raises it.
-  { id: "queen_laying", name: "Egg laying", branch: "colony",
+  { id: "queen_laying", name: "The queen", branch: "colony",
     effect: { type: "layRate" },
     levels: [
       { name: "Fat Body Reserves", cost: 3000, req: { caste: "population", count: 100 }, add: 0.5,
@@ -508,7 +508,7 @@ export const UPGRADES = [
     effect: { type: "combatExcavator" }, mastery: "soldier",
     levels: [
       { name: "Gallery Wardens", cost: 120000, req: { caste: "excavator", count: 20 }, add: 10,
-        desc: "Builders block the tunnels with their bodies. Every one of them fights 10 harder." }
+        desc: "Diggers block the tunnels with their bodies. Every excavator fights 10 harder." }
     ] },
 
   { id: "combat_nurse", name: "Brood Defenders", branch: "combat", afterFirstRaid: true,

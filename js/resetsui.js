@@ -61,7 +61,7 @@ export function renderEndNotes() {
 }
 
 export function matrilineEnds() {
-  const note = endNote("A new bloodline", ", one more towards its genes");
+  const note = endNote("A new matriline", ", one more toward the Haplotype");
   if (!note || !standing()) return note;
   const trying = trialElsewhere();
   return note.slice(0, -1) + ", and they become the new species too. A flight from one of them will pay only for ants raised from then on." +
@@ -136,15 +136,15 @@ export function renderTable() {
   hide(el("tableBox"), !open);
   hide(el("tableHint"), open || !(game.prestige.flightsTaken > 0));
   if (!open) {
-    setText(el("tableHint"), "After these comes the feeding table, where three kinds of jelly feed the brood without an end. " +
-      left + (left === 1 ? " royal upgrade" : " royal upgrades") + " to go.");
+    setText(el("tableHint"), "After these comes the royal table, where three kinds of jelly feed the brood without an end. " +
+      left + (left === 1 ? " adaptation" : " adaptations") + " to go.");
     return;
   }
   setText(el("tableNote"), "Every flight now pays three kinds of jelly, one for each result, and each kind feeds its own lines. In hand: " + kindsText() + "." +
-    (challengeActive(game) ? " Nothing here works inside a trial, like the rest of the royal upgrades." : ""));
-  setText(el("tableEnds"), "A new bloodline clears the table and starts the prices over. " +
+    (challengeActive(game) ? " Nothing here works inside a trial, like the rest of the lineage." : ""));
+  setText(el("tableEnds"), "A new matriline clears the table and starts the prices over. " +
     (levels ? "Its " + levels + (levels === 1 ? " level adds " : " levels add ") + tenths(levels * TABLE.haplotype) +
-      " to the genes that bloodline pays." : "Each level adds " + tenths(TABLE.haplotype) + " to the genes that bloodline pays."));
+      " to the Haplotype that matriline pays." : "Each level adds " + tenths(TABLE.haplotype) + " to the Haplotype that matriline pays."));
   for (const line of TABLE_LINES) {
     const level = tableLevel(game, line.id);
     fill(tableCards[line.id], line, level, step(level, n => TABLE_WORDS[line.id](tableMultAt(line.id, n))),
@@ -156,11 +156,11 @@ export function renderTable() {
 
 const KIN_WORDS = {
   back: n => n + (n === 1 ? " daughter returns" : " daughters return"),
-  ways: n => Math.min(PRESTIGE_UPGRADES.length, n * 3) + " royal upgrades bought",
+  ways: n => Math.min(PRESTIGE_UPGRADES.length, n * 3) + " adaptations known",
   home: n => percent(homeShareAt(n)) + " shared",
   party: n => "+" + n * 50 + " workers",
   gate: n => "+" + n * 5 + "% strength for each sister nest",
-  air: n => "+" + n * 20 + "% Royal Jelly and genes"
+  air: n => "+" + n * 20 + "% Royal Jelly and Haplotype"
 };
 
 function sharedNow() {
@@ -176,7 +176,7 @@ function crossingYield() {
   if (!list.length) return "";
   const share = speciesShare(game);
   const finished = game.matriline.finished.length;
-  return "Crossing now would pay " + fmt(scentEarned(game)) + " family scent. " + listed(list.map(d => d.scent > 0
+  return "Crossing now would pay " + fmt(scentEarned(game)) + " kin scent. " + listed(list.map(d => d.scent > 0
     ? "Nest " + d.no + " leaves " + fmt(d.scent)
     : "Nest " + d.no + " leaves nothing yet (" + fmt(d.raised) + " of " + fmt(KIN.from) + " ants raised)")) + "." +
     (share > 1 ? " With " + finished + " species finished it is " + percent(share - 1) + " more." : "");
@@ -215,13 +215,13 @@ function comingText() {
   if (!n) return "";
   const who = n === 1 ? "One daughter of the last supercolony is" : n + " daughters of the last supercolony are";
   return who + " looking for this nest. " + (challengeActive(game) ? "None comes into a trial."
-    : !automationUnlocked(game, "autoLay") ? "They wait until Automatic Laying is owned, because a nest nobody plays needs it."
+    : !automationUnlocked(game, "autoLay") ? "They wait until Brood Instinct is owned, because a nest nobody plays needs it."
       : (n === 1 ? "She arrives" : "The next arrives") + " when a nest you play reaches " + fmt(KIN.backAt * nestCount(game)) + " ants.");
 }
 
 export function renderKin() {
   const kin = game.kin;
-  setText(el("kinTally"), fmt(kin.scent) + " family scent");
+  setText(el("kinTally"), fmt(kin.scent) + " kin scent");
   const alone = !nests(game).length;
   setText(el("kinNow"), alone ? "Two nests or more share a part of their home ground with each other, the best of each kind once."
     : sharedNow());
@@ -236,6 +236,6 @@ export function renderKin() {
     // sharing starts above nothing, so its first level names both figures
     const gain = maxed ? "Now " + words(level) + "."
       : line.id === "home" ? "Now " + words(level) + ", then " + words(level + 1) + "." : step(level, words);
-    fill(kinCards[line.id], line, level, gain, kinCost(game, line.id), kin.scent, "family scent", maxed);
+    fill(kinCards[line.id], line, level, gain, kinCost(game, line.id), kin.scent, "kin scent", maxed);
   }
 }

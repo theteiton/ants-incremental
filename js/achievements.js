@@ -236,8 +236,8 @@ export const ACHIEVEMENT_TRACKS = [
     value: g => peakOf(g, "forager"),
     thresholds: grown(5, 350000, 1.32) },
 
-  { id: "excavator", name: "Builders", unit: "builders",
-    desc: "The most builders the colony has held at once.",
+  { id: "excavator", name: "Excavators", unit: "excavators",
+    desc: "The most diggers the colony has held at once.",
     value: g => peakOf(g, "excavator"),
     thresholds: grown(3, 8000, 1.32) },
 
@@ -276,24 +276,24 @@ export const ACHIEVEMENT_TRACKS = [
     thresholds: ladder(10, 25e6, 2.97) },
 
   { id: "upgrades", name: "Upgrades bought", unit: "upgrades",
-    desc: "Every level bought across all twelve upgrades.",
+    desc: "Every level bought across all twelve upgrade lines.",
     value: g => ownedIn(g, null),
     thresholds: upgradeSteps(BRANCH_TOTALS.all) },
 
   { id: "upgrades_colony", name: "Colony upgrades", unit: "colony upgrades",
-    desc: "Levels bought on the Colony side.",
+    desc: "Adaptations from the Colony branch.",
     value: g => ownedIn(g, "colony"),
     thresholds: upgradeSteps(BRANCH_TOTALS.colony) },
 
   { id: "upgrades_combat", name: "Combat upgrades", unit: "combat upgrades",
-    desc: "Levels bought on the Combat side.",
+    desc: "Adaptations from the Combat branch.",
     value: g => ownedIn(g, "combat"),
     thresholds: upgradeSteps(BRANCH_TOTALS.combat) },
 
   // flights and royal jelly keep their old tops. They are prestige-grind tracks
   // rather than colony-size ones, and shortening them would have taken a tier
   // back from anyone who had already gone past.
-  { id: "flights", name: "Queen flights", unit: "flights",
+  { id: "flights", name: "Nuptial flights", unit: "flights",
     desc: "Times the queen has taken wing and founded a new colony.",
     // lifetime, because a matriline reset zeroes flightsTaken
     value: g => Math.max((g.stats && g.stats.flightsEver) || 0,
@@ -333,8 +333,8 @@ export const ACHIEVEMENT_TRACKS = [
   // and the trophy wall -- and not one of the twenty-three tracks looked at any
   // of them. All three read lifetime figures, because a flight refounds the
   // colony at zero ants and a track must never lose a tier to a reset.
-  { id: "held", name: "Ground held", unit: "regions",
-    desc: "The most of the map this line has held at once. Thirty regions to a circle.",
+  { id: "held", name: "Ground held", unit: "cells",
+    desc: "The most of the board this line has held at once. Thirty cells to a circle.",
     value: g => (g.stats && g.stats.peakHeld) || 0,
     thresholds: ladder(1, CELLS, 1.35) },
 
@@ -348,13 +348,13 @@ export const ACHIEVEMENT_TRACKS = [
     value: g => trophyCount(g),
     thresholds: ladder(1, 49, 1.3) },
 
-  { id: "deepest", name: "Highest upgrade", unit: "levels",
-    desc: "The highest level reached on any single upgrade.",
+  { id: "deepest", name: "Deepest adaptation", unit: "levels",
+    desc: "The highest level reached on any single upgrade line.",
     value: g => Math.max((g.peakUpgrades && g.peakUpgrades.deepest) || 0,
       deepestUpgradeLevel(g)),
     thresholds: ladder(1, 20, 1.3) },
 
-  { id: "matriline", name: "Total age", unit: "hours",
+  { id: "matriline", name: "Matriline age", unit: "hours",
     desc: "Hours across every colony in the line, not just the one standing.",
     value: g => (g.stats && g.stats.playtime || 0) / 3600,
     thresholds: ladder(1, 300, 1.7) },
@@ -527,7 +527,7 @@ const trackRows = {};
 const ACH_TABS = [
   { id: "tracks", name: "Tracks" },
   { id: "bonuses", name: "Bonuses" },
-  { id: "pools", name: "Creatures" }
+  { id: "pools", name: "Pools" }
 ];
 let achTab = "tracks";
 
@@ -546,14 +546,14 @@ const BONUS_BOXES = [
       " a level — you are at " +
       game.achievementLevel + " = ×" + fmt(achievementJellyBonus(game)),
     value: game => "×" + fmt(achievementJellyBonus(game)) + " Royal Jelly",
-    note: "Multiplies what every queen flight pays." },
+    note: "Multiplies what every nuptial flight pays." },
   // The first achievement bonus that is not another multiplier on growth, and
   // the only one with a gate. It answers a problem that only exists very late:
   // a colony that outguns the whole board and marches without stopping still
   // cannot finish a circle, because the ground offers a new creature every 110
   // seconds. Below the unlock level it pays nothing and says so.
   { id: "spawn", name: "Restless ground", locked: game => !achievementSpawnUnlocked(game),
-    desc: "A line that has hunted long enough finds quarry faster. Creatures come to the map sooner.",
+    desc: "A line that has hunted long enough finds quarry faster. Creatures come to the board sooner.",
     value: game => achievementSpawnUnlocked(game)
       ? "×" + fmt(achievementSpawnBonus(game)) + " spawn rate"
       : "locked until level " + ACHIEVEMENT_SPAWN_UNLOCK,
@@ -561,7 +561,7 @@ const BONUS_BOXES = [
       ACHIEVEMENT_SPAWN_UNLOCK + " — you are at " + game.achievementLevel +
       " = ×" + fmt(achievementSpawnBonus(game)),
     note: game => achievementSpawnUnlocked(game)
-      ? "Creatures reach the map sooner. The trophy wall speeds it too."
+      ? "Creatures reach the board sooner. The trophy wall speeds it too."
       : "Locked until achievement level " + ACHIEVEMENT_SPAWN_UNLOCK + "." },
   { id: "hatch", name: "Warm brood",
     desc: "Levels also shorten how long an egg takes to develop.",
@@ -604,14 +604,14 @@ const UNLOCK_BOXES = [
       ? FLIGHT_MULT + "× every mutant trait" : "Locked",
     note: game => flightMult(game) > 1
       ? "The trait of every mutant is worth " + FLIGHT_MULT + " times what it was, and a Big Forager's own body gathers " + TUNE.flightBody + " times as much. The line has also seen a nest built: buildings cost a quarter."
-      : "Locked until your first queen flight." },
-  { id: "autoshed", name: "Sheds by herself",
+      : "Locked until your first nuptial flight." },
+  { id: "autoshed", name: "Instinct to shed",
     desc: "She has landed before. She sheds her wings on touching down, and strips them for food without being told.",
     unlocked: () => autoShedUnlocked(),
     value: () => autoShedUnlocked() ? (autoShedOn() ? "On" : "Off") : "Locked",
     note: () => autoShedUnlocked()
       ? "Unlocked — she sheds on landing and strips each wing for food by herself. Turn it off under Automation in Settings."
-      : "Locked until your first queen flight." }
+      : "Locked until your first nuptial flight." }
 ];
 
 const bonusBoxes = {};
@@ -680,8 +680,8 @@ function poolNote(game, pool) {
   const lines = [found + " of " + pool.members.length + " beaten, " +
     poolKills(game, pool.id) + " kills in all."];
   if (roster) lines.push(roster.pools.has(pool.id)
-    ? "This group lives in the land you stand on now."
-    : "This group is not in the land you stand on now. Another run may have it.");
+    ? "This pool lives in the land you stand on now."
+    : "This pool is not in the land you stand on now. Another run may have it.");
   if (pool.split) lines.push("It never lives whole in one land, so finishing it takes more than one run.");
   if (POOL_TIER_XP > 0) lines.push("Each member beaten pays " + POOL_TIER_XP + " XP.");
   return lines.join(" ");
@@ -701,7 +701,7 @@ function buildPools(game) {
     row.querySelector("b").textContent = pool.name;
     const pips = row.querySelector(".track-pips");
     pool.members.forEach(() => pips.appendChild(document.createElement("i")));
-    watch(row, { title: pool.name, body: "A group of creatures. It grows with every member you beat.",
+    watch(row, { title: pool.name, body: "A pool of creatures. It grows with every member you beat.",
       note: () => poolNote(game, pool) });
     poolRows[pool.id] = { row, pips, tier: row.querySelector(".track-tier"),
       kinds: row.querySelector(".pool-kinds") };
@@ -712,7 +712,7 @@ function buildPools(game) {
 function renderPools(game) {
   const roster = rosterFor(game);
   setText(el("poolIntro"), poolsComplete(game) + " of " + POOLS.length +
-    " groups complete. Every land holds different creatures, so some groups take several runs.");
+    " pools complete. Every land holds different creatures, so some pools take several runs.");
   for (const pool of POOLS) {
     const ui = poolRows[pool.id];
     if (!ui) continue;
@@ -815,7 +815,7 @@ function buildInstincts() {
       title: instinct.name,
       body: instinct.desc,
       note: instinct.cost + " achievement points, kept for good — a flight, a " +
-        "trial and a new bloodline all keep it." });
+        "matriline and a trial all keep it." });
   }
 }
 

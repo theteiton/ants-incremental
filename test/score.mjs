@@ -104,7 +104,7 @@ console.log("=== THREE KINDS OF JELLY ===");
   const price = D.roomCost(game, "gallery");
   note(G.feedTable("dig") && G.feedTable("dig") && near(D.roomCost(game, "gallery") * T.tableMultAt("dig", 2), price), "Broad Shoulders does not make a building cheaper");
   note(near(game.prestige.kinds.store, 100 - K.store.base - Math.round(K.store.base * K.store.growth)), "store jelly left " + game.prestige.kinds.store);
-  note(near(T.tableHaplotype(game), 1 + 3 * T.TABLE.haplotype), "the genes do not count every level");
+  note(near(T.tableHaplotype(game), 1 + 3 * T.TABLE.haplotype), "the Haplotype do not count every level");
 }
 
 console.log("=== THE LAST BROOD ===");

@@ -143,7 +143,7 @@ function renderNests() {
     for (const caste in nest.ants) ants += nest.ants[caste] || 0;
     setText(row.parts.figures, fmt(ants) + " ants, " + fmtTime(nest.runTime || 0) + " old" +
       (nest.challenge ? ", in " + (challengeById(nest.challenge) || {}).name : "") +
-      (nest.hiding && (nest.raidsWon || nest.raidsLost) ? ", hiding" : ""));
+      (nest.hiding && (nest.raidsWon || nest.raidsLost) ? ", gone to ground" : ""));
     hide(row.parts.go, index < 0);
   });
   setText(el("superTally"), networkNests() + (networkNests() === 1 ? " nest" : " nests"));

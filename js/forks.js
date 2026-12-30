@@ -35,7 +35,7 @@ export const WAYS = {
     offers: "Ends at water or at roots: protein, or work for foragers that goes on with the entrance closed.",
     finds: { seep: 30, grubs: 30, fungus: 20, cicada: 20 } },
   old: { name: "The old way", hint: "The wall gives too easily, and it smells of ants that are not here any more.",
-    offers: "Ends in a nest or in a mine another colony left: room, stores, or more places to mine.",
+    offers: "Ends in a nest or in workings another colony left: room, stores, or more places to mine.",
     finds: { midden: 35, chamber: 30, seeds: 15, relic: 10, grubs: 10 } },
   dark: { name: "The dark way", hint: "Dry, silent, and something moves when the digging stops.",
     offers: "Ends at something alive: strength, relics and protein, paid for in soldiers.",
@@ -44,13 +44,13 @@ export const WAYS = {
 
 export const PLACES = {
   stream: { way: "wet", name: "Underground stream",
-    gives: "Diggers and shut-in foragers with no place in the mine fish here for protein, and every fungus garden adds 2 points more food." },
+    gives: "Diggers and shut-in foragers with no place at a face fish here for protein, and every fungus garden adds 2 points more food." },
   roots: { way: "wet", name: "Root hall",
     gives: "Foragers tend root aphids here at two and a half times what they gather outside, whether the entrance is open or closed." },
   nest: { way: "old", name: "Abandoned nest",
     gives: "Move in for room, or strip it for food." },
-  faces: { way: "old", name: "Old mine",
-    gives: "A mine another colony cut: more places to dig." },
+  faces: { way: "old", name: "Old workings",
+    gives: "Faces another colony cut: more places to mine." },
   cavern: { way: "dark", name: "Held cavern",
     gives: "Something lives here that never comes up. Beating it is worth a relic, protein and lasting strength." },
   termites: { way: "dark", name: "Termite galleries",
@@ -242,7 +242,7 @@ function arrivalText(place) {
   if (place.kind === "stream") return "Water, running in the dark. The way ends at an underground stream.";
   if (place.kind === "roots") return "The roof is all roots, and the roots are crowded with pale aphids.";
   if (place.kind === "nest") return "Galleries, dry and swept. Nobody has lived in this nest of " + place.of + " for a long time.";
-  if (place.kind === "faces") return "An old mine, cut by ants and left. The walls are still sound.";
+  if (place.kind === "faces") return "Old workings, cut by ants and left. The faces are still sound.";
   if (place.kind === "cavern") return "The floor drops away into a cavern. A blind " + place.beast + " lives here and has never seen the surface.";
   return "The wall opens on termite galleries, warm and full of traffic.";
 }

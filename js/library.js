@@ -43,12 +43,12 @@ export const LIBRARY_GROUPS = [
   { id: "castes", name: "The castes" },
   { id: "colony", name: "Running a colony" },
   { id: "combat", name: "Combat" },
-  { id: "upgrades", name: "Upgrades" },
-  { id: "prestige", name: "Queen flights" },
+  { id: "upgrades", name: "Adaptations" },
+  { id: "prestige", name: "The lineage" },
   { id: "trials", name: "The trials" },
-  { id: "hunt", name: "The map" },
+  { id: "hunt", name: "The Hunt" },
   { id: "dig", name: "Underground" },
-  { id: "matriline", name: "Bloodlines" }
+  { id: "matriline", name: "The matriline" }
 ];
 
 const held = (game, caste) => peakCasteCount(game, caste) > 0;
@@ -79,21 +79,21 @@ export const LIBRARY = [
   // all, which is exactly the fault the library was built to fix.
   { id: "territory", group: "hunt", term: "Held ground",
     known: game => huntUnlocked(game),
-    short: "The ground around the nest, thirty regions of it. Ground the colony holds feeds it — and held ground counts as the nest, so anything walking into it starts a battle where it stands.",
+    short: "The ground around the nest, thirty cells of it. Ground the colony holds feeds it — and held ground counts as the nest, so anything walking into it starts a battle where it stands.",
     done: game => heldCells(game).length > 0,
-    full: "This is what makes the army worth its food. The colony spends about four fifths of everything it gathers on foragers and a sixth on soldiers, and until there was ground to hold, the soldiers bought nothing the colony grows on. Every held region pays what that ground is good for, and the regions further out pay more because they cost more to take. The army takes all thirty by itself, one column at a time. Once every one of them is held at the same moment the Territory opens, and it stays open even if a region falls later. Nothing appears on ground the colony holds: what wants it has to walk in, and with the whole circle held it comes over the edge of the map. The map itself was called the Hunt before this update." },
+    full: "This is what makes the army worth its food. The colony spends about four fifths of everything it gathers on foragers and a sixth on soldiers, and until there was ground to hold, the soldiers bought nothing the colony grows on. Every held cell pays what that ground is good for, and the deeper cells pay more because they cost more to take. The army takes all thirty by itself, one column at a time. Once every one of them is held at the same moment the Territory opens, and it stays open even if a region falls later. Nothing appears on ground the colony holds: what wants it has to walk in, and with the whole circle held it comes over the edge of the map." },
 
   { id: "area", group: "hunt", term: "Terrain",
     known: game => huntUnlocked(game),
-    short: "Every region is a kind of place, rolled when the circle is built. What holding it pays is what that ground is actually good for.",
+    short: "Every cell is a kind of place, rolled when the circle is built. What holding it pays is what that ground is actually good for.",
     done: game => heldCells(game).length > 2,
-    full: "There are " + AREAS.length + " kinds — foraging ground, aphid pasture, seed bed, carrion field, refuse heap, stony ridge, deep loam and warm seep — paying into food, protein, a cheaper egg, fighting strength, room and brood. The weights lean hard towards the food kinds on purpose: a colony is food-bound sixty minutes out of sixty, so a map full of loam would be a map full of nothing. Which region to take is a decision as well as how far out to go." },
+    full: "There are " + AREAS.length + " kinds — foraging ground, aphid pasture, seed bed, carrion field, midden, stony ridge, deep loam and warm seep — paying into food, protein, a cheaper egg, fighting strength, room and brood. The weights lean hard towards the food kinds on purpose: a colony is food-bound sixty minutes out of sixty, so a board full of loam would be a board full of nothing. Which cell to take is a decision as well as how far out to go." },
 
   { id: "march", group: "hunt", term: "The march",
     known: game => huntUnlocked(game),
-    short: "Sending part of the army out to clear a region. A colony that is left alone sends its own, and the soldiers sent cannot defend the nest while they are gone.",
+    short: "Sending part of the army out to clear a cell. A colony that is left alone sends its own, and the soldiers sent cannot defend the nest while they are gone.",
     done: game => !!(game.hunt && game.hunt.march),
-    full: "That is the decision the map exists to create: push out to grow, or hold back to survive. A detachment fights with what was sent and travels for a time set by how far out the region is, so a deep push is a long window with a thin nest behind it. They keep hunting while they are away, but at half the rate — they are marching and fighting rather than working a trail." },
+    full: "That is the decision the board exists to create: push out to grow, or hold back to survive. A detachment fights with what was sent and travels for a time set by how far out the cell is, so a deep push is a long window with a thin nest behind it. They keep hunting while they are away, but at half the rate — they are marching and fighting rather than working a trail." },
 
   { id: "garrison", group: "hunt", term: "Garrison",
     known: game => huntUnlocked(game),
@@ -103,9 +103,9 @@ export const LIBRARY = [
 
   { id: "circle", group: "hunt", term: "A whole circle",
     known: game => huntUnlocked(game),
-    short: "All thirty regions round the nest held at once, a metre each way. It opens the Territory, and it counts for this line through every flight and new bloodline.",
+    short: "All thirty regions round the nest held at once, a metre each way. It opens the Territory, and it counts for this line through every flight and new matriline.",
     done: game => circlesTaken(game) > 0,
-    full: "The circle stays on the map, held and guarded, and the army looks further out. Each nest can take one. It pays by the ground itself while you live there, and after a queen flight it goes on paying food, until a sea crossing leaves it behind. What it pays goes as the square root of how many there are, so the first is worth the most. The next nest starts on fresh ground that is as hard for its size as this was, with stranger creatures on it." },
+    full: "The circle stays on the map, held and guarded, and the army looks further out. Each nest can take one. It pays by the ground itself while you live there, and after a nuptial flight it goes on paying food, until a crossing leaves it behind. What it pays goes as the square root of how many there are, so the first is worth the most. The next nest starts on fresh ground that is as hard for its size as this was, with stranger creatures on it." },
 
   { id: "trophy", group: "hunt", term: "Trophies",
     known: game => huntUnlocked(game),
@@ -130,25 +130,25 @@ export const LIBRARY = [
     known: () => true,
     short: "The one ant every colony is built from. She lands already mated, sheds her wings, and never flies again.",
     done: game => game.wingsShed,
-    full: "Everything the colony becomes comes out of her. There is exactly one, always — and when she takes the queen flight it is her daughter who founds the next nest. The line in this game is all of them together, mother to daughter." },
+    full: "Everything the colony becomes comes out of her. There is exactly one, always — and when she takes the nuptial flight it is her daughter who founds the next nest, which is why the line of them is called a matriline." },
 
-  { id: "nanitic", group: "castes", term: "Founder",
+  { id: "nanitic", group: "castes", term: "Nanitic",
     known: () => true,
     short: "The founding generation. Undersized, fed on the queen's dissolved flight muscle, and not built to last.",
     done: game => held(game, "nanitic"),
-    full: "They work at six times a forager's rate and halve every twenty minutes as the muscle runs out, so the opening is a race to raise a real workforce before the founders are spent. They also hatch at double speed and each one tends a brood chamber. A founding generation really does work itself to death on borrowed reserves — that part is not a balance quirk, it is what happens. She was called the Nanitic before this update. That is her name in the books." },
+    full: "They work at six times a forager's rate and halve every twenty minutes as the muscle runs out, so the opening is a race to raise a real workforce before the founders are spent. They also hatch at double speed and each one tends a brood chamber. A founding generation really does work itself to death on borrowed reserves — that part is not a balance quirk, it is what happens." },
 
   { id: "forager", group: "castes", term: "Forager",
     known: () => true,
     short: "Gathers food, which is what everything else is bought with.",
     done: game => held(game, "forager"),
-    full: "The backbone of the colony and the caste every other one exists to support. Rallying drives them onto the trails for triple food. Every forager fights at a quarter of a strength from the day she hatches, and the Combat upgrades add to that. While the entrance is closed they cannot go out, so they take any free place in the mine instead." },
+    full: "The backbone of the colony and the caste every other one exists to support. Rallying drives them onto the trails for triple food. Every forager fights at a quarter of a strength from the day she hatches, and the Combat adaptations add to that. While the entrance is closed they cannot go out, so they mine in any free place at the working faces instead." },
 
   { id: "bigforager", group: "castes", term: "Mutant",
     known: game => held(game, "mutant"),
     short: "A rare ant born with a trait of her own. Any egg can hatch one, and she is not counted with her kind.",
     done: game => peakCasteCount(game, "mutant") >= 2,
-    full: "Every hatch without a mutant makes the next one likelier until it is certain, and each mutant makes the one after her rarer. Worker mutants earn a point of experience for every second they live, twice as much while their kind is hard at work, and a good deal at once when a building is raised or a layer dug. A newborn's bonus grows by a quarter of itself with every level. At level ten she can be raised a rank for protein: her bonus keeps all it had and goes on from there, and she learns one more trait. The first queen flight makes every trait worth three times as much, and the body of a Big Forager gathers fifteen times as much, which carries a young colony. When a raid is lost the least grown of them fall first." },
+    full: "Every hatch without a mutant makes the next one likelier until it is certain, and each mutant makes the one after her rarer. Worker mutants earn a point of experience for every second they live, twice as much while their kind is hard at work, and a good deal at once when a building is raised or a layer dug. A newborn's bonus grows by a quarter of itself with every level. At level ten she can be raised a rank for protein: her bonus keeps all it had and goes on from there, and she learns one more trait. The first nuptial flight makes every trait worth three times as much, and the body of a Big Forager gathers fifteen times as much, which carries a young colony. When a raid is lost the least grown of them fall first." },
 
   { id: "traitpool", group: "castes", term: "Trait pool",
     known: game => held(game, "mutant"),
@@ -174,11 +174,11 @@ export const LIBRARY = [
     done: game => held(game, "gardener"),
     full: "The garden has four beds at its first level and twice as many every three levels. With a gardener at each of them it pays half as much again, and with fewer it pays that share of it. More gardeners than beds add nothing." },
 
-  { id: "excavator", group: "castes", term: "Builder",
+  { id: "excavator", group: "castes", term: "Excavator",
     known: game => isUnlocked(game, "excavator"),
-    short: "Builds. The more builders there are, the less every building costs.",
+    short: "Builds. The more excavators there are, the less every building costs.",
     done: game => held(game, "excavator"),
-    full: "They hold no room themselves: the gallery does. What they save goes with the square root of their number, so four times as many save twice as much, and a small share of the colony is enough. In the hills they cut a little rock too. She was called the Excavator before this update." },
+    full: "They hold no room themselves: the gallery does. What they save goes with the square root of their number, so four times as many save twice as much, and a small share of the colony is enough. In the hills they cut a little rock too." },
 
   { id: "nurse", group: "castes", term: "Nurse",
     known: game => isUnlocked(game, "nurse"),
@@ -190,7 +190,7 @@ export const LIBRARY = [
     known: game => isUnlocked(game, "soldier"),
     short: "Fights the things that attack the nest, and hunts between attacks for protein.",
     done: game => held(game, "soldier"),
-    full: "Soldiers fight from birth at twenty-five strength each. Every other caste fights a little, a worker about a hundredth of a soldier, and the Combat upgrades make them fight harder. Between raids the soldiers are out hunting and come home in the last thirty seconds before an attack — workers never leave, which is why the colony only ever fights defensively." },
+    full: "Soldiers fight from birth at twenty-five strength each. Every other caste fights a little, a worker about a hundredth of a soldier, and the Combat adaptations make them fight harder. Between raids the soldiers are out hunting and come home in the last thirty seconds before an attack — workers never leave, which is why the colony only ever fights defensively." },
 
   { id: "major", group: "castes", term: "Major",
     known: game => held(game, "major") || held(game, "soldier"),
@@ -219,7 +219,7 @@ export const LIBRARY = [
 
   { id: "food", group: "colony", term: "Food",
     known: () => true,
-    short: "The main currency. Foragers bring it in, and eggs and most upgrades are paid for with it.",
+    short: "The main currency. Foragers bring it in, and eggs and most adaptations are paid for with it.",
     done: game => game.stats.foodEarned > 1000,
     full: "Every food rate in the game has the same shape: a base that upgrades add flat amounts to, multiplied by everything that scales the whole thing. The Formulas panel in Settings shows that shape with live numbers, so you can see exactly which multiplier your rate is coming from." },
 
@@ -227,26 +227,26 @@ export const LIBRARY = [
     known: game => raidsUnlocked(game) || game.protein > 0,
     short: "The second resource. It comes off the things that attack the nest, and off what the soldiers hunt between attacks.",
     done: game => game.stats.proteinEarned > 100,
-    full: "Protein feeds the brood so eggs develop twice as fast, buys the Combat upgrades, trains soldiers into higher grades, and pays for upgrade levels past their designed top. It can also be traded for food on the Trade page of the Combat tab, at a rate read from what the colony actually earns. That trade was called the rendering pit before this update." },
+    full: "Protein feeds the brood so eggs develop twice as fast, buys the Combat adaptations, trains soldiers into higher grades, and pays for upgrade levels past their designed top. It can also be traded for food in the rendering pit, at a rate read from what the colony actually earns." },
 
   { id: "supercolony", group: "matriline", term: "Supercolony",
     known: game => Array.isArray(game.matriline && game.matriline.finished) &&
       game.matriline.finished.length >= 1,
     short: "The line starts adding instead of starting over. A daughter walks out to ground you hold and founds a nest of her own, and both keep running.",
     done: game => nestList(game).length > 0,
-    full: "This is budding rather than a queen flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. A flight, a trial or a new bloodline ends only the colony in the nest you play: the nest keeps its ground and its traits, and the others run on. After a new bloodline each of the others flies with the ants it has raised since, and is paid for those. Only the sea crossing ends them." },
+    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. A flight, a trial or a new matriline ends only the colony in the nest you play: the nest keeps its ground and its traits, and the others run on. After a new matriline each of the others flies with the ants it has raised since, and is paid for those. Only the crossing ends them." },
 
-  { id: "kinscent", group: "matriline", term: "Family scent",
+  { id: "kinscent", group: "matriline", term: "Kin scent",
     known: game => nestList(game).length > 0 || game.kin.total > 0,
-    short: "What makes many nests one supercolony. While they stand they share ground, and at a sea crossing the daughters leave it behind.",
+    short: "What makes many nests one supercolony. While they stand they share ground, and at a crossing the daughters leave it behind.",
     done: game => game.kin.total > 0,
-    full: "Each nest gets " + Math.round(homeShareAt(0) * 100) + "% of what her sisters' home ground pays them, the best of each kind of ground once, so nests on different ground are worth more to each other. The sea crossing ends them all. A daughter who raised " + KIN.from + " ants of her own then leaves scent: 1 for that, 2.8 for ten times as many, and half as much if a sister on the same kind of ground did better. It is spent at the bottom of the Supercolony tab, mostly on what the next supercolony starts with. No reset takes the scent or what it bought. In a real supercolony every nest carries the same scent on its skin, and that is why they do not fight. It was called kin scent, and five of the things it buys were called Followed Home, Old Ways, Larger Party, One Scent at the Gate and Kin in the Air before this update." },
+    full: "Each nest gets " + Math.round(homeShareAt(0) * 100) + "% of what her sisters' home ground pays them, the best of each kind of ground once, so nests on different ground are worth more to each other. The crossing ends them all. A daughter who raised " + KIN.from + " ants of her own then leaves scent: 1 for that, 2.8 for ten times as many, and half as much if a sister on the same kind of ground did better. It is spent at the bottom of the Supercolony tab, mostly on what the next supercolony starts with. No reset takes the scent or what it bought. In a real supercolony every nest carries the same scent on its skin, and that is why they do not fight." },
 
-  { id: "crossing", group: "matriline", term: "The sea crossing",
+  { id: "crossing", group: "matriline", term: "The crossing",
     known: game => game.kin.crossings > 0 || (nestList(game).length > 0 && game.matriline.finished.length >= 2),
-    short: "The reset of the supercolony, and the only thing that ends its nests. It pays in family scent.",
+    short: "The reset of the supercolony, and the only thing that ends its nests. It pays in kin scent.",
     done: game => game.kin.crossings > 0,
-    full: "It asks for two species finished in this supercolony and one daughter who has raised " + KIN.from + " ants of her own. Every species finished past the second adds " + Math.round(KIN.species * 100) + "% to the scent. On the far shore the line begins again with nothing but its scent, except that daughters can walk out from the start. Argentine ants really did cross like this, in the soil of potted plants and in cargo, and the supercolonies of Europe, California and Japan still treat one another as sisters. It was called just the crossing before this update." },
+    full: "It asks for two species finished in this supercolony and one daughter who has raised " + KIN.from + " ants of her own. Every species finished past the second adds " + Math.round(KIN.species * 100) + "% to the scent. On the far shore the line begins again with nothing but its scent, except that daughters can walk out from the start. Argentine ants really did cross like this, in the soil of potted plants and in cargo, and the supercolonies of Europe, California and Japan still treat one another as sisters." },
 
   { id: "nursery", group: "colony", term: "Egg, larva, pupa",
     known: game => game.eggs.length > 0 || game.stats.eggsHatched > 0,
@@ -264,7 +264,7 @@ export const LIBRARY = [
     known: () => true,
     short: "The colony carries on while the tab is shut — but only for so long, and it tells you how long when you come back.",
     done: game => (game.stats.awayReturns || 0) > 0,
-    full: "Time away is fed through the same tick the game runs on, so nothing about it is a separate calculation. It is capped at eight hours: away for thirty against that cap is twenty-two hours the colony did not work, and the report on your return says exactly that rather than only what it gathered. Crop Reserve, banked by finishing the Honeypot ant, and the Full Crop instinct both lengthen the cap. A tab left open in the background is credited the same way and is not capped separately." },
+    full: "Time away is fed through the same tick the game runs on, so nothing about it is a separate calculation. It is capped at eight hours: away for thirty against that cap is twenty-two hours the colony did not work, and the report on your return says exactly that rather than only what it gathered. Crop Reserve, banked by finishing Myrmecocystus, and the Full Crop instinct both lengthen the cap. A tab left open in the background is credited the same way and is not capped separately." },
 
   { id: "eggprice", group: "colony", term: "Egg price",
     known: () => true,
@@ -276,7 +276,7 @@ export const LIBRARY = [
     known: () => true,
     short: "The queen drives the foragers onto the trails: triple forager food for thirty seconds, then ninety to recover.",
     done: game => (game.stats.playtime || 0) > 300,
-    full: "The one thing a hand can do to the food rate. Worked steadily it holds about one and a half times an idler's output. Big Foragers ride on it because they gather like several foragers; the founders do not, because they are not out on the trails to be called back." },
+    full: "The one thing a hand can do to the food rate. Worked steadily it holds about one and a half times an idler's output. Big Foragers ride on it because they gather like several foragers; the founding nanitics do not, because they are not out on the trails to be called back." },
 
   { id: "exile", group: "colony", term: "Exiling",
     known: game => held(game, "forager"),
@@ -289,19 +289,19 @@ export const LIBRARY = [
     known: game => raidsUnlocked(game),
     short: "Something finds the nest and attacks it. Win and it is stripped for protein and food; lose and ants die.",
     done: game => raidsSeen(game) > 0,
-    full: "Losses fall in a fixed order — soldiers first, then foragers, mutants, founders, nurses, and builders last. A won raid still costs soldiers, scaled by how close it was: overmatch and you walk away nearly whole." },
+    full: "Losses fall in a fixed order — soldiers first, then foragers, mutants, nanitics, nurses, and excavators last. A won raid still costs soldiers, scaled by how close it was: overmatch and you walk away nearly whole." },
 
   { id: "strength", group: "combat", term: "Fighting strength",
     known: game => raidsUnlocked(game),
     short: "What the colony can field against the next attacker. Hold more than it has and you win.",
     done: game => (game.peakStrength || 0) > 0,
-    full: "Every ant fights. Soldiers fight hardest; every other caste brings a small strength of its own from the day it hatches: a forager, founder or digger a quarter, a nurse a half, a builder two and a half, a scout five. The Combat upgrades add to those once the colony has survived its first attack, and guard chambers add a tenth each. The Combat tab breaks the total down by caste." },
+    full: "Every ant fights. Soldiers fight hardest; every other caste brings a small strength of its own from the day it hatches: a forager, nanitic or digger a quarter, a nurse a half, an excavator two and a half, a scout five. The Combat adaptations add to those once the colony has survived its first attack, and guard chambers add a tenth each. The Combat tab breaks the total down by caste." },
 
-  { id: "hiding", group: "combat", term: "Hiding",
+  { id: "hiding", group: "combat", term: "Going to ground",
     known: game => raidsUnlocked(game),
     short: "With no soldiers left, or after three straight defeats, the nest shuts. Nothing attacks, and foraging halves. A held region that falls is not a defeat of the nest.",
     done: game => (game.raidsLost || 0) > 0,
-    full: "This exists so a beaten colony is not ground to nothing. Before it, losing the last soldier began a spiral the colony could not escape. Half food for safety is a trade rather than a wall — and inside the Endless Siege it does not apply at all, which is what makes that trial endless. This was called going to ground before this update." },
+    full: "This exists so a beaten colony is not ground to nothing. Before it, losing the last soldier began a spiral the colony could not escape. Half food for safety is a trade rather than a wall — and inside the Endless Siege it does not apply at all, which is what makes that trial endless." },
 
   { id: "veterancy", group: "combat", term: "Veterancy",
     known: game => raidsSeen(game) > 0,
@@ -316,28 +316,28 @@ export const LIBRARY = [
     full: "Ten per cent are lost making Majors, twenty making Supermajors, thirty-five making Guards. Training is worth doing on a comfortable cushion and dangerous on a thin one — inside a siege, where a single defeat ends the run, thinning your own line at the wrong moment loses it." },
 
   // ----------------------------------------------------------- adaptations
-  { id: "line", group: "upgrades", term: "Upgrade",
+  { id: "line", group: "upgrades", term: "Upgrade line",
     known: () => true,
-    short: "Something the colony learns for food, in levels rather than a single purchase. Each level costs more and does more.",
+    short: "An adaptation with levels rather than a single purchase. Each level costs more and does more.",
     done: game => levelsOwned(game, null) > 0,
-    full: "There are twelve across the Colony and Combat branches, holding twenty-nine defined levels between them. Upgrades bought with food are lost at a flight. Royal upgrades are bought with Royal Jelly and gene upgrades with genes, and those last longer. All three were called adaptations, and an upgrade with levels a line, before this update. Wider galleries was called Excavation, Egg laying was called The queen, and the level Nothing Wasted was called Deep Middens, before this update." },
+    full: "There are twelve lines across the Colony and Combat branches, holding twenty-nine defined levels between them. Most were once separate one-off upgrades that turned out to be the same upgrade at a bigger number." },
 
   { id: "maxlevel", group: "upgrades", term: "Max level",
     known: game => levelsOwned(game, null) > 0,
-    short: "How far an upgrade can currently be pushed. Clearing a trial raises it on every upgrade that trial pays into.",
+    short: "How far a line can currently be pushed. Clearing a trial raises it on every line that trial pays into.",
     done: game => challengeLevelsTotal(game) > 0,
-    full: "Drought raises the three food upgrades, Endless Siege the four combat ones. Levels past an upgrade's designed top cost protein as well as food, and are deliberately worth less than the level they repeat — at full strength they were a global multiplier large enough to be a different game." },
+    full: "Drought raises the three food lines, Endless Siege the four combat ones. Levels past a line's designed top cost protein as well as food, and are deliberately worth less than the level they repeat — at full strength they were a global multiplier large enough to be a different game." },
 
   // ------------------------------------------------------------ prestige
-  { id: "flight", group: "prestige", term: "Queen flight",
+  { id: "flight", group: "prestige", term: "Nuptial flight",
     known: game => runPeakCount(game, "population") >= 500,
     short: "At a thousand ants the queen takes wing. The colony disperses and a daughter founds the next one.",
     done: game => (game.prestige.flightsTaken || 0) > 0,
-    full: "It pays Royal Jelly based on the colony standing at the moment of the flight, so pushing further genuinely pays more. In a supercolony every nest large enough is paid for, and every nest ends. Food, ants, brood, bought upgrades and the raid record all reset; achievements, peaks, jelly and the royal upgrades do not. It was called the nuptial flight before this update. That is its name in the books." },
+    full: "It pays Royal Jelly based on the colony standing at the moment of the flight, so pushing further genuinely pays more. In a supercolony every nest large enough is paid for, and every nest ends. Food, ants, brood, bought adaptations and the raid record all reset; achievements, peaks, jelly and the Royal Lineage do not." },
 
   { id: "queens", group: "prestige", term: "Winged queens",
     known: game => runPeakCount(game, "population") >= queensFrom(PRESTIGE_UNLOCK) || queensReady(game) + queensGrowing(game) > 0,
-    short: "The flight needs at least one, and the colony raises them on the Flight tab from half the flight's size on.",
+    short: "The flight needs at least one, and the colony raises them on the Nuptial tab from half the flight's size on.",
     done: game => queensReady(game) > 0,
     full: "A larva becomes a queen by being fed far past what a worker gets. Each eats protein ahead of the brood and takes a tenth of the brood room while she grows. There is room for " + QUEENS.room + ", and for one more each time the colony doubles past the flight's size; from the fourth on, each eats twice what the last did. Those not used are gone with the colony, and entering a trial loses them too." },
 
@@ -349,9 +349,9 @@ export const LIBRARY = [
 
   { id: "landing", group: "prestige", term: "Where she lands",
     known: game => runPeakCount(game, "population") >= 1000 || habitatOf(game) !== null,
-    short: "Every queen flight has three places to come down, and the winged queens find them. Each kind of land has one rule of its own.",
+    short: "Every nuptial flight has three places to come down, and the winged queens find them. Each kind of land has one rule of its own.",
     done: game => habitatOf(game) !== null,
-    full: "Each offer is a real land, already rolled, so what is said about its ground and its creatures is what will be there. The three stay the same until she flies. The rule lasts as long as the colony does, and the line at the top of the page says what the land is doing. The first colony, a trial and the start of a new bloodline stand on ordinary land with no rule." },
+    full: "Each offer is a real land, already rolled, so what is said about its ground and its creatures is what will be there. The three stay the same until she flies. The rule lasts as long as the colony does, and the line at the top of the page says what the land is doing. The first colony, a trial and the start of a new matriline stand on ordinary land with no rule." },
 
   { id: "river", group: "prestige", term: "Riverbank",
     known: game => habitatOf(game) === "river",
@@ -363,7 +363,7 @@ export const LIBRARY = [
     known: game => habitatOf(game) === "hills",
     short: "The nest is cut into rock. A building needs a space for every three levels, and only a deeper shaft opens more.",
     done: game => habitatOf(game) === "hills" && spacesFree(game) < 1 && (game.dig.depth || 0) > 0,
-    full: "There are " + HILLS.spaces + " spaces at the start and one more for every 10 cm. Digging takes " + HILLS.work + " times the work, so diggers decide how large this nest can be, and the mine, which holds the diggers, uses up spaces of its own. Automatic Building starts a new space only for the gallery, when the nest is full; what every other space becomes is yours to choose. The levels that need no new space it raises like anywhere else. Diggers mine " + HILLS.mine + " times as much, buildings cost half, and relics and empty chambers turn up twice as often. Builders cut a little too." },
+    full: "There are " + HILLS.spaces + " spaces at the start and one more for every 10 cm. Digging takes " + HILLS.work + " times the work, so diggers decide how large this nest can be, and working faces, which hold the diggers, use up spaces of their own. Builders' Instinct starts a new space only for the gallery, when the nest is full; what every other space becomes is yours to choose. The levels that need no new space it raises like anywhere else. Diggers mine " + HILLS.mine + " times as much, buildings cost half, and relics and empty chambers turn up twice as often. Excavators cut a little too." },
 
   { id: "farmland", group: "prestige", term: "Farmland",
     known: game => habitatOf(game) === "farmland",
@@ -373,21 +373,21 @@ export const LIBRARY = [
 
   { id: "jelly", group: "prestige", term: "Royal Jelly",
     known: game => (game.prestige.royalJellyTotal || 0) > 0 || runPeakCount(game, "population") >= 500,
-    short: "What a queen flight pays. It buys the royal upgrades, and no flight takes it back.",
+    short: "What a nuptial flight pays. It buys the Royal Lineage, and no flight takes it back.",
     done: game => (game.prestige.royalJellyTotal || 0) > 0,
-    full: "Fourteen royal upgrades to spend it on. Eight make the next colony stronger, five sell automation, and the last one opens the Trials. Clearing trials keeps the automation through every later reset. Once all fourteen are bought it comes in three kinds and goes to the feeding table, which has no end. The fourteen were called the Royal Lineage before this update. Good Harvest, Good Site, Born Soldiers and Queen's Presence were called Royal Lineage, Chamber Instinct, Martial Lineage and Queen Sovereignty before this update." },
+    full: "Fourteen adaptations to spend it on. Eight make the next colony stronger, five sell automation, and the last one opens the Trials. Clearing trials keeps the automation through every later reset. Once all fourteen are bought it comes in three kinds and goes to the royal table, which has no end." },
 
   { id: "score", group: "prestige", term: "Colony score",
     known: game => runPeakCount(game, "population") >= 1000 || (game.prestige.royalJellyTotal || 0) > 0,
-    short: "What a colony was, in one figure. A queen flight pays Royal Jelly for it: one for every ten points, and more for what the line has achieved.",
+    short: "What a colony was, in one figure. A nuptial flight pays Royal Jelly for it: one for every ten points, and more for what the line has achieved.",
     done: game => (game.best && game.best.score || 0) > 0,
     full: "Three results are added up. Size is the ants. Strength is every enemy the colony has beaten, counted with its strength, at the nest, on the ground it holds and in the Territory; an attack on the nest that breaks in takes its own strength off again. Stores is the food put by, in minutes of what the colony earns at its best, and only what it gathered itself: food got for protein or taken from beaten enemies is left out. A colony that keeps its food in its own bodies is measured by how long its jars have stood full. Every winged queen after the first adds " + pct(SCORE.queen) + " to the sum. Twice the ants never bring twice the points, so a colony that has stopped growing fast is worth less for each hour it waits." },
 
   { id: "threejellies", group: "prestige", term: "Brood, Battle and Store Jelly",
     known: game => tableOpen(game),
-    short: "Once every royal upgrade is bought, each result of a flight pays a jelly of its own: Size Brood Jelly, Strength Battle Jelly, Stores Store Jelly.",
+    short: "Once the lineage is complete, each result of a flight pays a jelly of its own: Size Brood Jelly, Strength Battle Jelly, Stores Store Jelly.",
     done: game => tableLevels(game) > 0,
-    full: "Each kind feeds its own lines at the feeding table, so what you want next says what the colony should be when it flies. Plain Royal Jelly that is left over fits any line and is only used when the right kind runs out. A new bloodline that keeps a share of the jelly keeps it of all kinds, and gets it as plain Royal Jelly." },
+    full: "Each kind feeds its own lines at the royal table, so what you want next says what the colony should be when it flies. Plain Royal Jelly that is left over fits any line and is only used when the right kind runs out. A new matriline that keeps a share of the jelly keeps it of all kinds, and gets it as plain Royal Jelly." },
 
   { id: "lastbrood", group: "prestige", term: "The last brood",
     known: game => (game.stats.flightsEver || 0) > 0,
@@ -395,46 +395,46 @@ export const LIBRARY = [
     done: game => lastBroodOn(game) || (game.flights || []).some(f => f.queens > QUEENS.room),
     full: "No more workers' eggs are laid and nothing is bought. The brood hatches, food stays in the store, and the nest keeps twice as many winged queens. Those past the ordinary room live on food: the first eats what the colony earns in " + QUEENS.meal + " seconds, each one after twice the last. So the same food is worth more Stores or another queen, and never both. The colony stands still meanwhile, and an attack that breaks in takes " + PLUNDER.last + " queens instead of " + PLUNDER.queens + ". Called off, the queens past the ordinary room are lost. Many real colonies do it this way too: they raise only workers until they are large, then turn to queens and males almost at once." },
 
-  { id: "royaltable", group: "prestige", term: "The feeding table",
+  { id: "royaltable", group: "prestige", term: "The royal table",
     known: game => tableOpen(game) || tableLevels(game) > 0,
-    short: "What jelly is for once every royal upgrade is bought. It feeds the brood, and you say what the brood is raised for.",
+    short: "What jelly is for once every adaptation is bought. It feeds the brood, and you say what the brood is raised for.",
     done: game => tableLevels(game) > 0,
-    full: "Five lines without an end: " + TABLE_LINES.map(l => l.name).join(", ") + ". Brood Jelly feeds the first three, and a level in one of them makes the next of all three " + pct(TABLE.kinds.brood.growth - 1) + " dearer. Store Jelly feeds Broad Shoulders and Battle Jelly feeds Heavy Heads, each at a price of its own. Which is worth most depends on what holds the colony back: cheap eggs for a large colony, a quick brood for short flights, room for a species with a limit to its size, diggers and cheap buildings for a closed nest, strength where the enemies are too many. Nothing here works inside a trial. A new bloodline clears the table, and each level it held adds " + pct(TABLE.haplotype) + " to the genes. It was called the royal table before this update." },
+    full: "Five lines without an end: " + TABLE_LINES.map(l => l.name).join(", ") + ". Brood Jelly feeds the first three, and a level in one of them makes the next of all three " + pct(TABLE.kinds.brood.growth - 1) + " dearer. Store Jelly feeds Broad Shoulders and Battle Jelly feeds Heavy Heads, each at a price of its own. Which is worth most depends on what holds the colony back: cheap eggs for a large colony, a quick brood for short flights, room for a species with a limit to its size, diggers and cheap buildings for a closed nest, strength where the enemies are too many. Nothing here works inside a trial. A new matriline clears the table, and each level it held adds " + pct(TABLE.haplotype) + " to the Haplotype." },
 
   { id: "resets", group: "prestige", term: "What a reset pays",
     known: game => (game.prestige.flightsTaken || 0) > 0,
     short: "Resets come in tiers. A higher one ends everything below it, and a lower one never touches what is above.",
     done: game => tableOpen(game),
-    full: "First the queen flight. It ends the colony in one nest and pays Royal Jelly. A trial ends the same and pays a level: a bonus while the bloodline lasts, and a mastery no reset takes. Entering a trial or a new bloodline from a colony that could fly counts as that flight first. Second the new bloodline. It also ends the jelly, the royal upgrades and the feeding table, and pays genes. Third the sea crossing. It also ends every nest, the circles, the genes with all they bought, the finished species and the trial levels, and pays family scent. Achievements, masteries, instincts, trophies and what scent bought stand above every tier." },
+    full: "First the nuptial flight. It ends the colony in one nest and pays Royal Jelly. A trial ends the same and pays a level: a bonus while the line lasts, and a mastery no reset takes. Entering a trial or a new matriline from a colony that could fly counts as that flight first. Second the new matriline. It also ends the jelly, the lineage and the royal table, and pays Haplotype. Third the crossing. It also ends every nest, the circles, the Haplotype with all it bought, the finished species and the trial levels, and pays kin scent. Achievements, masteries, instincts, trophies and what scent bought stand above every tier." },
 
   // The layer took the bare name in 0.2.0.0, so the older entry -- which is
   // about the clock in the header rather than about the layer -- keeps its own
   // id. Two entries sharing one id means the second silently shadows the first
   // in the index and the discovered count is wrong by one.
-  { id: "matrilineAge", group: "prestige", term: "Total age",
+  { id: "matrilineAge", group: "prestige", term: "Matriline age",
     known: game => (game.prestige.flightsTaken || 0) > 0,
-    short: "How long the whole line has lived: every queen, mother to daughter. The clock that never resets.",
+    short: "The whole line of queens, mother to daughter. The clock that never resets.",
     done: game => (game.stats.playtime || 0) > 7200,
-    full: "Colony age resets with every flight; the total age does not, and no new bloodline or sea crossing takes it back either. The line is every colony you have had, one after the other. This clock was called matriline age before this update." },
+    full: "Colony age resets with every flight; the matriline does not. The word is deliberate — ant colonies really are matrilineal, every worker descending from the queen and each new nest founded by her daughter. It is not a bloodline: ants have hemolymph, which is not red and not carried in vessels." },
 
   { id: "automation", group: "prestige", term: "Automation",
     known: game => PRESTIGE_UPGRADES.some(u => u.effect.type === "automation" && prestigeUpgradeOwned(game, u)),
     short: "The colony doing for itself what you were doing by hand. Bought with jelly, never given.",
     done: game => PRESTIGE_UPGRADES.filter(u => u.effect.type === "automation" && prestigeUpgradeOwned(game, u)).length >= 2,
-    full: "Nothing is automated before the first flight. Even afterwards, nothing exiles an ant or destroys an egg on your behalf — both are irreversible, and an automated mistake there is the kind you cannot see happening. The five that are sold were called Nest Memory, Builders' Instinct, Brood Instinct, Standing Orders and Granary Instinct before this update. They are now Automatic Upgrades, Automatic Building, Automatic Laying, Caste Balance and Food Saving." },
+    full: "Nothing is automated before the first flight. Even afterwards, nothing exiles an ant or destroys an egg on your behalf — both are irreversible, and an automated mistake there is the kind you cannot see happening." },
 
   // -------------------------------------------------------------- trials
   { id: "trial", group: "trials", term: "Trial",
     known: game => challengesUnlocked(game),
     short: "A colony founded on purpose under conditions that should kill it. Claim it or abandon it; you lose only the colony.",
     done: game => challengeLevelsTotal(game) > 0,
-    full: "Bought automation comes with you and the strength of the royal upgrades does not, and everything earned on the Achievements tab still pays. Each trial asks for the thing it is about: most ask for a colony of a size, the Blight counts only the healthy, Sealed Nest and Founders Only ask for what one colony can gather, the Living Jars for food standing in the nest, and Endless Siege for fifteen attacks held without losing one. A goal once met stays met until you claim it. Every species has one more trial, which is hers alone. The Living Jars, Cold Brood, Nothing Learned, Founders Only and the Lost Bacteria were called the Repletes, Barren Brood, Sterile, the Nanitic Line and Aposymbiotic before this update." },
+    full: "The lineage's automation comes with you and its strength does not, and everything earned on the Achievements tab still pays. Each trial asks for the thing it is about: most ask for a colony of a size, the Blight counts only the healthy, Sealed Nest and the Nanitic Line ask for what one colony can gather, the Repletes for food standing in the nest, and Endless Siege for fifteen attacks held without losing one. A goal once met stays met until you claim it. Every species has one more trial, which is hers alone." },
 
   { id: "mastery", group: "trials", term: "Mastery",
     known: game => challengesUnlocked(game),
     short: "What clearing a trial pays, permanently. Each trial gives back the thing it took away.",
     done: game => challengeLevelsTotal(game) > 0,
-    full: "A mastery is earned once and held for good, by every bloodline that comes after \u2014 clearing a trial unlocks its bonus and does nothing else, so a new species keeps everything the last one learned. Drought pays food as Deep Cisterns, Sealed Nest pays population cap as Hollowed Earth, Cold Brood pays brood as Warm Chambers, Endless Siege pays soldier strength as Hardened Line — all four double per level cleared. Nothing Learned pays Learned by Heart, which raises the max level of every upgrade and makes each level a quarter stronger; Founders Only pays Long Burning, which stops the founders dying of old age and makes each of them better at everything. Every one of them applies inside trials as well as outside, or the ladder would stall at its second rung. Brood Thieves, which the Slave-Maker pays, was called Dulotic Instinct before this update." },
+    full: "A mastery is earned once and held for good, by every line the matriline ever becomes \u2014 clearing a trial unlocks its bonus and does nothing else, so a new species keeps everything the last one learned. Drought pays food as Deep Cisterns, Sealed Nest pays population cap as Hollowed Earth, Barren Brood pays brood as Warm Chambers, Endless Siege pays soldier strength as Hardened Line — all four double per level cleared. Sterile pays Learned by Heart, which raises the max level of every upgrade line and makes each level a quarter stronger; the Nanitic Line pays Long Burning, which stops the founders dying of old age and makes each of them better at everything. Every one of them applies inside trials as well as outside, or the ladder would stall at its second rung." },
 
   { id: "softcap", group: "trials", term: "Softcap",
     known: game => (game.achievementPoints || 0) > 40,
@@ -443,114 +443,114 @@ export const LIBRARY = [
     full: "No ladder ends any more, because a track that finishes is a bar that pays nothing for the rest of the run. The softcap is what stops one number running away with the rest: the growth-driven tracks police themselves, but exiling ants and destroying eggs are free and repeatable, and could otherwise be farmed for tiers forever." },
 
   // ------------------------------------------------------------ matriline
-  { id: "matriline", group: "matriline", term: "Bloodline",
+  { id: "matriline", group: "matriline", term: "Matriline",
     known: game => matrilineVisible(game),
-    short: "The line of queens while it is one species. A colony ends with a flight; a bloodline ends when the line becomes something else.",
+    short: "The line of queens itself. A colony ends with a flight; a matriline ends when the line becomes something else.",
     done: game => matrilineCount(game) > 0,
-    full: "Beginning one clears the Royal Jelly and everything it ever bought \u2014 every royal upgrade \u2014 and commits the line to a single species for the whole run. What survives is only what the gene upgrades have bought the right to inherit, which is why the first of them are the ones that make a second bloodline bearable. In real colonies it runs from mother to daughter: every worker descends from the queen, and each nest is founded by her daughter. That is why it was called the matriline before this update." },
+    full: "Beginning one clears everything the Royal Lineage ever gave you \u2014 the jelly, every adaptation \u2014 and commits the line to a single species for the whole run. What survives is only what the matriline tree has bought the right to inherit, which is why its first purchases are the ones that make a second matriline bearable. Colonies really are matrilineal: every worker descends from the queen, and each nest is founded by her daughter." },
 
   { id: "species", group: "matriline", term: "Species",
     known: game => matrilineVisible(game),
     short: "What the line becomes. Six real subfamilies, each with a half that rewrites the game and a half that pays for ever.",
     done: game => SPECIES.some(s => speciesFinished(game, s.id)),
-    full: "The active half rewrites a mechanic and runs only while you are playing that species. The passive half is a plain modifier and pays at full strength for ever once the species is finished, whichever bloodline you play next. So no bloodline is ever wasted and no choice is ever regretted: what a run buys is another permanent passive, and what it costs is only the time. Finishing one takes twenty points \u2014 two for a trial level cleared as it, one for a queen flight as it, four for each of its own two upgrades \u2014 so the trials are the fast road and never the only one. Raiding Habit was called Raiding Instinct before this update." },
+    full: "The active half rewrites a mechanic and runs only while you are playing that species. The passive half is a plain modifier and pays at full strength for ever once the species is finished, whichever line you play next. So no matriline is ever wasted and no choice is ever regretted: what a run buys is another permanent passive, and what it costs is only the time. Finishing one takes twenty points \u2014 two for a trial level cleared as it, one for a nuptial flight as it, four for each of its own two adaptations \u2014 so the trials are the fast road and never the only one." },
 
   { id: "instinct", group: "matriline", term: "Instinct",
     known: game => (game.achievementPoints || 0) > 8,
     short: "Permanent traits bought with achievement tiers. Nothing here unlocks on its own \u2014 you spend the points by clicking.",
     done: game => (game.instincts || []).length > 0,
-    full: "Every tier the line has ever earned is one point, and all eight instincts draw on the same pool, so buying one leaves fewer for the others. Spending never lowers your achievement level \u2014 the level is what the tiers scored, and this is what the same tiers can be spent on besides. Nothing here is ever lost: an instinct is held through a queen flight, a new bloodline and a trial alike, which makes it the only thing in the game that only ever grows. Four of the eight move the growth loop \u2014 population cap, brood chambers, hatch speed \u2014 which is the part of the game every other permanent reward turned out not to touch. Rich Meat was called Rich Render before this update." },
+    full: "Every tier the line has ever earned is one point, and all eight instincts draw on the same pool, so buying one leaves fewer for the others. Spending never lowers your achievement level \u2014 the level is what the tiers scored, and this is what the same tiers can be spent on besides. Nothing here is ever lost: an instinct is held through a nuptial flight, a matriline and a trial alike, which makes it the only thing in the game that only ever grows. Four of the eight move the growth loop \u2014 population cap, brood chambers, hatch speed \u2014 which is the part of the game every other permanent reward turned out not to touch." },
 
-  { id: "haplotype", group: "matriline", term: "Genes",
+  { id: "haplotype", group: "matriline", term: "Haplotype",
     known: game => matrilineVisible(game),
-    short: "What a new bloodline pays. They buy the gene upgrades, and nothing else spends them.",
+    short: "What a matriline pays. It buys the matriline tree, and nothing else spends it.",
     done: game => haplotype(game) > 0,
-    full: "Genes are what passes down a line of queens, so they are what the next bloodline can start with. They are paid on what the last one did rather than on the colony standing at the end of it: the flights it took and the trial levels it cleared. They were called Haplotype before this update. That is a set of genes inherited together. Inherited Shedding, Building, Laying, Balance, Saving, Trials and Jelly were called Inherited Instinct, Memory, Brood, Orders, Granary and Hardship, and Retained Royalty before this update. Nest Finders was called Scouts, and Fuller Jars was called Fuller Repletes, before this update." },
+    full: "A haplotype is a set of alleles inherited together, and mitochondrial haplotypes are how a matriline is actually traced in biology \u2014 so it is the accurate word for what passes down a line of queens. It is paid on what the matriline did rather than on the colony standing at the end of it: the flights it took and the trial levels it cleared." },
 
   { id: "garden", group: "matriline", term: "Fungus garden",
     known: game => gardenActive(game) || speciesFinished(game, "atta"),
-    short: "A Leafcutter does not eat what she carries. Foragers bring leaves, and only the garden turns leaves into food.",
+    short: "Atta does not eat what she carries. Foragers bring leaves, and only the garden turns leaves into food.",
     done: game => speciesFinished(game, "atta"),
-    full: "Gathering more leaves than the garden can turn over wastes the rest, and what widens the garden is nurses rather than foragers \u2014 so the thing the colony is short of stops being food. That is the whole reason the species exists: measured on an ordinary colony a day in, foragers carry 84.6% of all food and ten of the twelve upgrades move the rate by nothing at all." },
+    full: "Gathering more leaves than the garden can turn over wastes the rest, and what widens the garden is nurses rather than foragers \u2014 so the thing the colony is short of stops being food. That is the whole reason the species exists: measured on an ordinary colony a day in, foragers carry 84.6% of all food and ten of the twelve adaptation lines move the rate by nothing at all." },
 
   // ------------------------------------------------------------- underground
   { id: "digger", group: "castes", term: "Digger",
     known: game => isUnlocked(game, "digger"),
-    short: "Works the shaft under the nest. A digger with a place in the mine digs out food all the time and deepens the shaft; she never goes outside.",
+    short: "Works the shaft under the nest. A digger at a working face mines food all the time and deepens the shaft; she never goes outside.",
     done: game => held(game, "digger"),
-    full: "A digger mines 0.6 of a forager's food at the surface, rising with depth to 1.6. She only mines where there is a place for her in the mine; diggers past the places wait for room. Each one also fights at a quarter of a strength. Her eggs are priced on their own curve, so a share of diggers is a cheap way to add ants." },
+    full: "A digger mines 0.6 of a forager's food at the surface, rising with depth to 1.6. She only mines where there is a place for her at the working faces; diggers past the places wait for room. Each one also fights at a quarter of a strength. Her eggs are priced on their own curve, so a share of diggers is a cheap way to add ants." },
 
   { id: "scout", group: "castes", term: "Scout",
     known: game => isUnlocked(game, "scout"),
     short: "Ranges out over the ground around the nest and brings back how strong each creature on it is. Fights at five, harder than any worker.",
     done: game => held(game, "scout"),
-    full: "The Doorstep's first ring is always seen. Every ring past it needs more scouts — 5 for the second, 10 for the third, doubling each ring — and a creature beyond what the scouts reach shows grey as not scouted, with its strength hidden. The Map page of the Combat tab says how far the scouts see and how many more the next ring needs." },
+    full: "The Doorstep's first ring is always seen. Every ring past it needs more scouts — 5 for the second, 10 for the third, doubling each ring — and a creature beyond what the scouts reach shows grey as not scouted, with its strength hidden. The Hunt tab says how far the scouts see and how many more the next ring needs." },
 
   { id: "shaft", group: "dig", term: "The shaft",
     known: game => digUnlocked(game),
     short: "The tunnel the diggers cut straight down under the nest. Every 10 cm turns something up.",
     done: game => ((game.dig && game.dig.depth) || 0) > 0,
-    full: "Each layer takes more work than the last. What comes up depends on the soil: seeds, roots and grubs near the top; water seeps, wild fungus, empty chambers and old refuse heaps lower down; deep enough, a relic that helps the colony for the rest of the run, or the burrow of something that fights back. The Dig tab keeps the last few finds. Everything underground belongs to this run and this nest." },
+    full: "Each layer takes more work than the last. What comes up depends on the soil: seeds, roots and grubs near the top; water seeps, wild fungus, empty chambers and old middens lower down; deep enough, a relic that helps the colony for the rest of the run, or the burrow of something that fights back. The Dig tab keeps the last few finds. Everything underground belongs to this run and this nest." },
 
-  { id: "workings", group: "dig", term: "The mine",
+  { id: "workings", group: "dig", term: "Working faces",
     known: game => isUnlocked(game, "digger"),
     short: "Places cut into the shaft wall where ants can mine. Only as many ants mine at once as there are places.",
     done: game => ((game.dig && game.dig.workings) || 0) > 0,
-    full: "The mine starts with 10 places, and three levels double them. Diggers take the places first and mine at their full rate. While the entrance is closed the foragers take whatever places are left and mine at 35% of a digger's rate. A digger with no place waits, so more diggers than places adds nothing until the mine is raised. It was called the working faces before this update." },
+    full: "The faces start with 10 places, and three levels double them. Diggers take the places first and mine at their full rate. While the entrance is closed the foragers take whatever places are left and mine at 35% of a digger's rate. A digger with no place waits, so more diggers than places adds nothing until the faces are raised." },
 
   { id: "rooms", group: "dig", term: "Buildings",
     known: game => digUnlocked(game),
     short: "There is one of each building, and it grows by levels. The Dig tab marks the one holding the colony back.",
     done: game => { const d = game.dig || {}; return ["gallery", "brood", "royal", "workings", "garden", "guard"].some(k => (d[k] || 0) > 0); },
-    full: "Every level costs twice the last. A building that gives places holds a quarter more with each level, so three levels double it, and it gets a new name: the gallery holds the ants, the brood room the eggs that develop at once, the royal chamber the queen's laying, the mine the miners. A building that gives a percentage adds the same amount each level: the fungus garden, from 50 cm down, " + pct(AIR.garden.base) + " to " + pct(AIR.garden.base + AIR.garden.gain) + " of all food, and the guard chamber, once attacks begin, " + pct(AIR.guard.base) + " to " + pct(AIR.guard.base + AIR.guard.gain) + " of fighting strength. The guard chamber also has posts: soldiers who live there take no room in the gallery and fight half as hard again at the gate, the strongest first. Builders make every building cheaper, and a line that has flown once pays a quarter of every price. All but the mine stand on a spot of the nest map, and you choose which. Automatic Building raises what is holding the colony back, and the garden and the guards when they are cheap. Where nothing can be dug — Sealed Nest, a column on the march — there are no buildings." },
+    full: "Every level costs twice the last. A building that gives places holds a quarter more with each level, so three levels double it, and it gets a new name: the gallery holds the ants, the brood room the eggs that develop at once, the royal chamber the queen's laying, the working faces the miners. A building that gives a percentage adds the same amount each level: the fungus garden, from 50 cm down, " + pct(AIR.garden.base) + " to " + pct(AIR.garden.base + AIR.garden.gain) + " of all food, and the guard chamber, once attacks begin, " + pct(AIR.guard.base) + " to " + pct(AIR.guard.base + AIR.guard.gain) + " of fighting strength. The guard chamber also has posts: soldiers who live there take no room in the gallery and fight half as hard again at the gate, the strongest first. Excavators make every building cheaper, and a line that has flown once pays a quarter of every price. All but the working faces stand on a spot of the nest map, and you choose which. Builders' Instinct raises what is holding the colony back, and the garden and the guards when they are cheap. Where nothing can be dug — Sealed Nest, a column on the march — there are no buildings." },
 
   { id: "wantspots", group: "dig", term: "The later buildings",
     known: game => ["scent", "aphids", "larder", "granary", "midden", "yard", "masons"].some(k => roomOpen(game, k)),
     short: "Seven buildings the colony can live without. Each does one thing well, and each asks for another kind of spot.",
     done: game => ["scent", "aphids", "larder", "granary", "midden", "yard", "masons"].some(k => ((game.dig && game.dig[k]) || 0) > 0),
-    full: "The scent hall makes a rally bring more and wants to be near the entrance. The aphid barn gives honeydew, best close to the surface. The larder brings more protein and likes it fairly dry, the granary lets the colony work longer while you are away and likes it dry. The compost heap makes the ground of every other building worth more, most of all next to the garden. The training yard makes mutants and heroes learn faster next to the guard chamber, and the masons' yard makes building cheaper next to stone. All of them at once cost more than a young colony has, so the choice is which comes first. The compost heap was called the midden before this update." },
+    full: "The scent hall makes a rally bring more and wants to be near the entrance. The aphid barn gives honeydew, best close to the surface. The larder brings more protein and likes it fairly dry, the granary lets the colony work longer while you are away and likes it dry. The midden makes the ground of every other building worth more, most of all next to the garden. The training yard makes mutants and heroes learn faster next to the guard chamber, and the masons' yard makes building cheaper next to stone. All of them at once cost more than a young colony has, so the choice is which comes first." },
 
-  { id: "uniquehalls", group: "dig", term: "Trial building",
+  { id: "uniquehalls", group: "dig", term: "Unique building",
     known: game => anyHallOpen(game) || (game.stats.flightsEver || 0) > 0,
     short: "Nine buildings that no digging finds. Each is opened by clearing its trial once.",
     done: game => HALL_IDS.some(id => hallBuilt(game, id)),
-    full: "A trial building stands outside the map and takes no spot. It is put up once in every colony, and then its two or three parts are raised by themselves, each level at twice the price of the last. A part can go three levels for every level of its trial the line has cleared, so the fifth clear of a trial still opens something. Where nothing can be dug they give nothing. They were called unique buildings before this update." },
+    full: "A unique building stands outside the map and takes no spot. It is put up once in every colony, and then its two or three parts are raised by themselves, each level at twice the price of the last. A part can go three levels for every level of its trial the line has cleared, so the fifth clear of a trial still opens something. Where nothing can be dug they give nothing." },
 
   { id: "laying", group: "dig", term: "The queen's laying",
     known: game => !!game.wingsShed,
     short: "The queen lays only so many eggs a minute — 30 at first. She banks up to a minute's worth while nobody lays.",
     done: game => ((game.dig && game.dig.royal) || 0) > 0 || upgradeLevel(game, "queen_laying") > 0,
-    full: "This is a real limit in a real nest: a queen's body can only make so many eggs. Three levels of the royal chamber double it, and the upgrade Egg laying raises it by half, then double, then triple. The Brood panel says how many she has ready. When she has none and the nest still has room, she is what is holding the colony back. Where nothing can be dug the limit does not apply. Eggs also cost more in a large nest: from 2,000 ants up their price rises with the number of ants, because the food has to be carried further, until it is a little over twice the plain price at 4,500." },
+    full: "This is a real limit in a real nest: a queen's body can only make so many eggs. Three levels of the royal chamber double it, and the adaptation line The queen raises it by half, then double, then triple. The Brood panel says how many she has ready. When she has none and the nest still has room, she is what is holding the colony back. Where nothing can be dug the limit does not apply. Eggs also cost more in a large nest: from 2,000 ants up their price rises with the number of ants, because the food has to be carried further, until it is a little over twice the plain price at 4,500." },
 
   { id: "entrance", group: "dig", term: "Closing the entrance",
     known: game => !!(game.dig && game.dig.research) || closeResearchReady(game),
     short: "From 1 m down the colony can learn to seal its own door. While it is closed, nothing attacks the nest and nothing goes out.",
     done: game => !!(game.dig && game.dig.research),
-    full: "Closed, no raid finds the nest, no column marches and the Territory is not pushed. Nothing is gathered outside and soldiers do not hunt, so the colony lives on what it mines: the diggers in the mine and the foragers in whatever places are left. Held regions outside still fight for themselves. It can be opened and closed whenever the colony wants, for as long as it wants. A closed nest is safe but grows more slowly than one that goes out." },
+    full: "Closed, no raid finds the nest, no column marches and the Territory is not pushed. Nothing is gathered outside and soldiers do not hunt, so the colony lives on what it mines: the diggers at the faces and the foragers in whatever places are left. Held regions outside still fight for themselves. It can be opened and closed whenever the colony wants, for as long as it wants. A closed nest is safe but grows more slowly than one that goes out." },
 
   { id: "forks", group: "dig", term: "Forks in the shaft",
     known: game => ((game.dig && game.dig.depth) || 0) >= 20,
     short: "From 2 m down the shaft forks every 30 cm. You choose one of two ways, and each ends at a place the colony keeps.",
     done: game => !!(game.dig && game.dig.deep && (game.dig.deep.places || []).length),
-    full: "The two ways are always of different kinds. The wet way ends at an underground stream, where ants with no place fish for protein and every fungus garden pays more, or at a root hall, where foragers tend aphids whether the entrance is open or closed. The old way ends at an abandoned nest, to move into or strip, or at an old mine with more places. The dark way ends at a cavern held by something that never comes up, or at termite galleries, a war that turns soldiers into Majors and costs some of them. Enough scouts tell which place waits at the end. A fork waits as long as it has to: the diggers go on mining and loosen rock meanwhile, up to half of the way. The old mine was called old workings before this update." },
+    full: "The two ways are always of different kinds. The wet way ends at an underground stream, where ants with no place fish for protein and every fungus garden pays more, or at a root hall, where foragers tend aphids whether the entrance is open or closed. The old way ends at an abandoned nest, to move into or strip, or at old workings with places to mine. The dark way ends at a cavern held by something that never comes up, or at termite galleries, a war that turns soldiers into Majors and costs some of them. Enough scouts tell which place waits at the end. A fork waits as long as it has to: the diggers go on mining and loosen rock meanwhile, up to half of the way." },
 
   { id: "plan", group: "dig", term: "The plan",
     known: game => plansOpen(game),
     short: "Orders the colony follows while you are away: what to build and study, which way to take at the forks, what to do with the places below and when to shut the door.",
     done: game => studied(game, "trails") > 0,
-    full: "Trail marks, the first study, opens it. The plan sets aside a tenth, a quarter or half of what is gathered until the first line that can go ahead is paid for; laying and automatic building never touch that store. A line that has to wait is passed over. Each fork uses up one entry of the list of ways, and if the way it names is not offered the crew takes the next one listed. What the plan does not say waits for you: it lays no eggs, buys no upgrades and never flies. The plan stays as you wrote it when a queen flies, and the new colony starts it from the top." },
+    full: "Trail marks, the first study, opens it. The plan sets aside a tenth, a quarter or half of what is gathered until the first line that can go ahead is paid for; laying and automatic building never touch that store. A line that has to wait is passed over. Each fork uses up one entry of the list of ways, and if the way it names is not offered the crew takes the next one listed. What the plan does not say waits for you: it lays no eggs, buys no adaptations and never flies. The plan stays as you wrote it when a queen flies, and the new colony starts it from the top." },
 
   { id: "studies", group: "dig", term: "Studies",
     known: game => plansOpen(game),
     short: "What the colony learns, one thing at a time. A study is paid for in food when it begins and then takes time, whether you watch or not.",
     done: game => STUDIES.some(s => studied(game, s.id) > 0),
-    full: "The Plans tab opens at 1 m down. A study costs a set number of seconds of what the colony gathers with its entrance open, so it is never cheaper on a bad day. What is learned survives a queen flight and a trial; a new bloodline starts from nothing. Inside a trial the orders still work, but the extra food, speed and strength are quiet." },
+    full: "The Plans tab opens at 1 m down. A study costs a set number of seconds of what the colony gathers with its entrance open, so it is never cheaper on a bad day. What is learned survives a nuptial flight and a trial; a new matriline starts from nothing. Inside a trial the orders still work, but the extra food, speed and strength are quiet." },
 
   { id: "doorants", group: "dig", term: "Door ants",
     known: game => studied(game, "doors") > 0 || (plansOpen(game) && raidsUnlocked(game)),
     short: "Ants with plug-shaped heads that shut the entrance by themselves once a fight around the nest is lost.",
     done: game => studied(game, "doors") > 0,
-    full: "Turtle ants and some carpenter ants really do close their nests this way. After a lost attack on the nest, or lost ground next to it, the entrance shuts and no attack finds the nest. The guards come in too, so ground held outside stands without them until the door opens; what falls is retaken after that. It opens again when the nest would win the next fight, or after the time you set, because a shut nest gathers nothing outside. A nest that is hiding after three defeats is not attacked anyway, so there the door opens after a minute. Close or open it by hand and the door ants leave it as you put it." },
+    full: "Turtle ants and some carpenter ants really do close their nests this way. After a lost attack on the nest, or lost ground next to it, the entrance shuts and no attack finds the nest. The guards come in too, so ground held outside stands without them until the door opens; what falls is retaken after that. It opens again when the nest would win the next fight, or after the time you set, because a shut nest gathers nothing outside. A nest that has gone to ground after three defeats is not attacked anyway, so there the door opens after a minute. Close or open it by hand and the door ants leave it as you put it." },
   { id: "damp", group: "dig", term: "Damp ground",
     known: game => digUnlocked(game),
     short: "Every spot in the ground has its own damp, and every building likes a different one.",
@@ -561,13 +561,13 @@ export const LIBRARY = [
     known: game => digUnlocked(game),
     short: "The picture at the top of the Dig tab: the nest from the side, with the shaft, the buildings and their levels, and ants at work.",
     done: game => ((game.dig && game.dig.depth) || 0) > 0,
-    full: "The dots are a picture of the colony, not a count. Diggers shuffle along the mine at the bottom; foragers walk up the shaft and out over the grass while the entrance is open, and stay in the galleries or mine while it is closed; nurses stay with the brood, the queen in her chamber, soldiers by the door. The blue in each spot stands as high as the spot is damp. Tap a spot to build there or to move what stands on it. Below 2 m it shows the last ways dug, the places they ended at, and a short stub for each way left alone." },
+    full: "The dots are a picture of the colony, not a count. Diggers shuffle along the working faces at the bottom; foragers walk up the shaft and out over the grass while the entrance is open, and stay in the galleries or mine while it is closed; nurses stay with the brood, the queen in her chamber, soldiers by the door. The blue in each spot stands as high as the spot is damp. Tap a spot to build there or to move what stands on it. Below 2 m it shows the last ways dug, the places they ended at, and a short stub for each way left alone." },
 
   { id: "tier", group: "trials", term: "Tier and level",
     known: () => true,
     short: "A tier is one rung of one achievement track. Tiers pay XP, and XP buys achievement levels.",
     done: game => (game.achievementLevel || 0) > 0,
-    full: "A tier is worth its own depth — the first rung of a track pays 1 XP and the ninth pays 9 — because the first is a formality and the last is a grind. Each level costs more XP than the one before it, so the ladder throttles itself rather than needing a cap. Every level makes the whole colony gather more. The Creatures page, one track for each group of them, was called Pools before this update." }
+    full: "A tier is worth its own depth — the first rung of a track pays 1 XP and the ninth pays 9 — because the first is a formality and the last is a grind. Each level costs more XP than the one before it, so the ladder throttles itself rather than needing a cap. Every level makes the whole colony gather more." }
 ];
 
 const INDEX = {};

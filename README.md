@@ -10,9 +10,9 @@ Every release is listed in [DEVLOG.md](DEVLOG.md).
 
 You play a mated queen who has already landed. Her first act is to shed her wings, which frees a finite pool of body reserves — 100 units, and she will never get more. Those reserves buy her first eggs.
 
-She shed four wings, so the first four workers to emerge are the **founders** (nanitics, in the books) — and the wings themselves survive the shed as something to work on. Strip one and it yields food over ten seconds; they are the only food that exists before the first workers are out.
+She shed four wings, so the first four workers to emerge are **nanitics** — and the wings themselves survive the shed as something to work on. Strip one and it yields food over ten seconds; they are the only food that exists before the first workers are out.
 
-Founders are undersized but not feeble. They are fed on the queen's dissolved flight muscle, so they work at six times a forager's rate and **halve every twenty minutes** as it runs out. The founding phase is a race to raise a real workforce before the founders are spent. They also hatch at double speed and each one tends a brood chamber, which is what a founding generation is actually for. They die at two hours, by which point they produce almost nothing.
+Nanitics are undersized but not feeble. They are fed on the queen's dissolved flight muscle, so they work at six times a forager's rate and **halve every twenty minutes** as it runs out. The founding phase is a race to raise a real workforce before the founders are spent. They also hatch at double speed and each one tends a brood chamber, which is what a founding generation is actually for. They die at two hours, by which point they produce almost nothing.
 
 From there you choose what each egg becomes.
 
@@ -21,7 +21,7 @@ From there you choose what each egg becomes.
 | Caste | Role | Unlocks at |
 |---|---|---|
 | Forager | Gathers food, the main currency | start |
-| Builder | Makes every building cheaper | 16 ants |
+| Excavator | Digs chambers, raising the population cap | 16 ants |
 | Nurse | Tends the brood, so more eggs develop at once | 64 ants |
 | Soldier | Fights raids, and hunts between them for protein | 256 ants |
 | Major / Supermajor / Guard | Trained soldier grades — each fights harder and hunts worse | Units menu |
@@ -33,7 +33,7 @@ Castes differ in kind, not degree — none is a strictly better version of anoth
 
 **Exiling** sends ants of a caste away for good, with no refund. It is blocked when it would strand the colony above its own population cap.
 
-When the nest is full, the next level of the gallery on the Dig tab makes more room.
+When the nest is full only excavators can be laid: they dig the chambers they will occupy, which is how a capped colony grows again.
 
 ### The brood
 
@@ -43,7 +43,7 @@ Only a few eggs develop at once — the rest queue. Nurses widen the brood, whic
 
 From 256 ants a monster attacks every six minutes. Soldiers fight hard from birth; every other caste fights at nothing until the **Combat** upgrades arm them, and that branch only appears once you have survived your first attack. The first three raids come at a quarter, half and three quarters strength, so there is room to react.
 
-Win and the corpse is stripped for **protein** and a burst of food. Lose and ants die — soldiers first, then foragers, with builders last — capped at a fifth of the colony.
+Win and the corpse is stripped for **protein** and a burst of food. Lose and ants die — soldiers first, then foragers, with excavators last so the population cap survives — capped at a fifth of the colony.
 
 Between raids the soldiers are out hunting, bringing protein back every second, and they come home when an attack is close. Protein feeds the brood: while it lasts each egg hatches twice as fast, and it buys a branch of upgrades that food cannot.
 
@@ -51,7 +51,7 @@ Ignoring soldiers entirely is slow and bloody rather than fatal — a colony can
 
 ### Upgrades
 
-**Upgrades** with levels across two branches, **Colony** and **Combat**, shown as sub-tabs. The trials can push them past their defined top. Every upgrade is listed at all times: locked ones say exactly what they still need, and available ones show what they will do to your *current* rates rather than a percentage that reads larger than it is.
+Twelve upgrade **lines** with levels across two branches, **Colony** and **Combat**, shown as sub-tabs — 29 defined levels, and lines that the trials can push past their defined top. Every upgrade is listed at all times: locked ones say exactly what they still need, and available ones show what they will do to your *current* rates rather than a percentage that reads larger than it is.
 
 Every rate in the game is built the same way — a base that upgrades add flat amounts to, multiplied by whatever scales the whole thing — and hovering an upgrade shows that formula with live numbers, naming the one factor it moves:
 
@@ -79,32 +79,32 @@ Measured under strong simulated play, so a human runs slower:
 
 ## Interface
 
-The tabs open as the colony grows — Ants, Dig, Plans, Upgrades, Combat, Achievements, Flight, Bloodline, Supercolony, Trials, Library, Settings. On a wide screen it is two columns: everything you watch and press on the left (queen, brood, inspector), the tab you are reading on the right. Eggs can be laid from any tab.
+Eight tabs — Ants, Upgrades, Combat, Achievements, Nuptial, Trials, Library, Settings. On a wide screen it is two columns: everything you watch and press on the left (queen, brood, inspector), the tab you are reading on the right. Eggs can be laid from any tab.
 
-A **stats bar** across the top carries four ruled groups — resources, colony, combat, Royal Jelly and age — and every readout explains itself when you point at it.
+A **stats bar** across the top carries four ruled groups — resources, colony, combat, lineage — and every readout explains itself when you point at it.
 
 The **inspector** explains whatever the mouse is pointing at, including what it still needs, and keeps showing the last thing you pointed at. Press **E** to open it full size; the notes get long, and moving the mouse toward the panel would swap what it is showing before you arrived.
 
-The **Formulas** panel in Settings lists every layer the colony runs on, each as a total with its factors stacked underneath. Factors are named by kind — upgrades, achievements, trials, royal upgrades — and expand to the individual sources behind each one.
+The **Formulas** panel in Settings lists every layer the colony runs on, each as a total with its factors stacked underneath. Factors are named by kind — upgrades, achievements, trials, lineage — and expand to the individual sources behind each one.
 
 Every caste has a pixel sprite drawn in JavaScript onto a canvas. Three themes (dark, light, soil) live in Settings, along with the queen's name, save export and import, and a hard reset.
 
-## The queen flight
+## Prestige: The Nuptial Flight
 
-At **500 ants**, the **Flight** tab unlocks and the colony can raise winged queens. With **1,000 ants** and at least one winged queen she can fly. Taking flight releases winged alates to mate and start a new royal dynasty:
+At **500 ants**, the **Nuptial** tab unlocks and the colony can raise winged queens. With **1,000 ants** and at least one winged queen she can fly. Taking flight releases winged alates to mate and start a new royal dynasty:
 - Earns **Royal Jelly** scaled by population and raids won.
 - Resets live food, ants, brood, queen wings, and colony upgrades.
-- Retains all achievements, peak records, Royal Jelly, and the **royal upgrades** bought with it.
+- Retains all achievements, peak records, Royal Jelly, and **Royal Lineage adaptations** (prestige upgrades).
 
-Fourteen royal upgrades. Eight make the next colony stronger; five sell **automation** — the colony buying its own upgrades, raising its own buildings, laying into free slots, holding a caste balance you set, and keeping a food reserve back. Nothing is automated before the first flight.
+Thirteen adaptations. Eight make the next colony stronger; four sell **automation** — the colony buying its own upgrades, laying into free slots, holding a caste balance you set, and keeping a food reserve back. Nothing is automated before the first flight.
 
 ## The Trials
 
-The last royal upgrade opens a tab. A **trial** founds a colony under conditions that should kill it — bought automation comes with her, the strength of the royal upgrades does not, and everything earned on the Achievements tab still pays.
+The last adaptation opens a tab. A **trial** founds a colony under conditions that should kill it — the lineage's automation comes with her, its strength does not, and everything earned on the Achievements tab still pays.
 
 **Drought** starves the colony to a fraction of its usual food and asks for 600 ants anyway. **Endless Siege** attacks from 16 ants every ninety seconds, asks you to win fifteen raids, and ends the run on a single defeat — clearing it once opens the **Units** menu, where soldiers are trained into Majors, Supermajors and Phragmotic Guards. Each trial asks for the thing it is about, and each pays back the thing it took: a compounding buff from the trial itself, plus a permanent doubling from its own achievement. Both apply everywhere, inside trials as well as outside.
 
-Sealed Nest seals the cap, Cold Brood freezes the chambers, Nothing Learned denies you upgrades, and Founders Only makes every daughter a founder who burns out the faster the more of them there are.
+All six are playable now: Sealed Nest seals the cap, Barren Brood freezes the chambers, Sterile denies you adaptations, and the Nanitic Line makes every daughter a founder who burns out the faster the more of them there are.
 
 ## Running it locally
 
@@ -143,4 +143,4 @@ Only one tab writes the save. The most recently opened tab owns it and older one
 
 ## Not built yet
 
-See [ROADMAP.md](ROADMAP.md).
+Prestige layers beyond the first. A competent player finishes the Royal Lineage in about five hours and then has Drought to climb, so that is the current edge of the game.

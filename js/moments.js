@@ -92,17 +92,17 @@ defineMoment("trialLost", { big: true, tab: "challenges",
   text: () => "This colony cannot meet the goal any more. Give it up on the Trials tab to try again." });
 defineMoment("species", { big: true, tab: "matriline",
   title: m => speciesName(m.a) + " is finished",
-  text: () => "What she knows is kept by every bloodline from now on. The next one can begin another species." });
+  text: () => "What she knows is kept by every line from now on. Another matriline can begin another species." });
 defineMoment("supercolony", { big: true, tab: "supercolony",
   title: () => "The Supercolony is open",
   text: () => "A daughter can walk out and found a second nest that runs beside this one." });
 defineMoment("map", { big: true, tab: "combat",
   title: m => "The " + levelName(m.a) + " is open",
   text: m => (m.a === "territory" ? "All the ground round the nest was held at once, so the army looks further out." :
-    "The nest is big enough to see further out.") + " The new map is on the Map page." });
+    "The nest is big enough to see further out.") + " The new map is on the Hunt page." });
 defineMoment("mapAgain", { tab: "combat",
   title: m => "The " + levelName(m.a) + " is open again",
-  text: () => "New land, and it is on the Map page." });
+  text: () => "New land, and it is on the Hunt page." });
 defineMoment("territoryFull", { big: true, tab: "combat",
   title: () => "The whole Territory is yours",
   text: m => "All " + m.a + " sectors are held." });

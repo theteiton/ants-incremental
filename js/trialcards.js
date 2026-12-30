@@ -59,12 +59,12 @@ const RULES = {
   },
   siege: L => "Attacks from " + fmt(SIEGE_UNLOCK) + " ants on, one every " + SIEGE_INTERVAL + " seconds, at ×" +
     fmt(siegeThreatScaleAt(L)) + " strength on this attempt. A defeat costs up to " + pct(SIEGE_LOSS_CAP) +
-    " of the colony, and the nest cannot hide.",
+    " of the colony, and the nest cannot go to ground.",
   sterile: L => {
     const allowed = STERILE_ALLOWANCE[top(L)];
-    return (allowed > 0 ? "The colony may hold only " + allowed + " bought upgrade levels on this attempt."
-      : "No bought upgrade takes hold at all on this attempt.") +
-      " Automatic Upgrades does not run here, so every upgrade is yours to choose. Rooms do not count as levels.";
+    return (allowed > 0 ? "The colony may hold only " + allowed + " bought adaptation levels on this attempt."
+      : "No bought adaptation takes hold at all on this attempt.") +
+      " Nest Memory does not run here, so every adaptation is yours to choose. Rooms do not count as levels.";
   },
   callow: L => "Every egg hatches as a founder, whatever you lay, and founders fade as the queen's reserves run out. " +
     "Each one makes all the others fade " + pct(CALLOW_CROWDING * Math.pow(CALLOW_SCALE, top(L))) +
@@ -79,7 +79,7 @@ const RULES = {
     fmt(haltedThreatAt(L)) + " stronger. A column cannot dig.",
   sp_myrmecocystus: L => "Each living ant holds " + pct(trialScaleAt("sp_myrmecocystus", L) * masteryCrop(game)) +
     " of the food she should on this attempt. Whatever is gathered beyond that is lost.",
-  sp_polyergus: L => "On this attempt only " + pct(trialScaleAt("sp_polyergus", L)) + " of raids bring home the builders " +
+  sp_polyergus: L => "On this attempt only " + pct(trialScaleAt("sp_polyergus", L)) + " of raids bring home the diggers " +
     "who make room for more, and the rest of the catch is " + pct(trialScaleAt("sp_polyergus", L) * masterySabre(game)) +
     " of the usual. Attacks come more often."
 };
@@ -93,19 +93,19 @@ function columnRoom(level) {
 const DECIDES = {
   drought: "Rallies, and food spent on what pays it back soonest.",
   blight: "When you carry out the sick. Each time costs at least 2 ants in 100, and waiting costs more.",
-  dulosis: "Win every raid. The builders each one brings make the only new room there is, and the workers need a free place to bring in food.",
+  dulosis: "Win every raid. The diggers each one brings make the only new room there is, and the workers need a free place to bring in food.",
   repletes: "The goal is food standing in the nest, so stop laying and building once the ants can hold it.",
   sealed: "Who gets the places. About one forager in a long run hatches as a giant, so sending common ones away makes room for more tries.",
   barren: "Brood rooms and hatching speed. Food is not what is short.",
   siege: "The share of soldiers, set in Settings under Automation. The usual 8% holds the first few attacks only.",
-  sterile: "Which upgrades you hold. Nothing gives a level back.",
+  sterile: "Which adaptations you hold. Nothing gives a level back.",
   callow: "When to stop laying. Past a point every new founder costs more than she brings, and automatic laying does not know it.",
   sp_atta: "Nurses widen the garden. More foragers only bring more leaves to rot.",
   sp_solenopsis: "What each egg becomes. There are never enough of them.",
   sp_camponotus: "Soldiers hunt protein, so the brood grows as fast as they can feed it.",
   sp_eciton: "The share of soldiers in a column that cannot grow.",
   sp_myrmecocystus: "The goal is food standing in the nest, so stop laying and building once the ants can hold it.",
-  sp_polyergus: "Win every raid: the few builders they bring make the only new room there is."
+  sp_polyergus: "Win every raid: the few diggers they bring make the only new room there is."
 };
 
 export function trialRule(challenge, level) {
@@ -126,7 +126,7 @@ const PAYS = {
   cap: s => "× " + s + " room in the nest",
   brood: s => "× " + s + " brood slots",
   soldier: s => "× " + s + " soldier strength",
-  upgrades: s => "every upgrade one level higher and × " + s + " as strong",
+  upgrades: s => "every adaptation one level deeper and × " + s + " as strong",
   garden: s => "× " + s + " garden, for the Leafcutter",
   queens: s => "× " + s + " of the many-queened nest's extra room, for the Fire ant",
   symbiont: s => pct(1 - s) + " less protein to feed the brood",
@@ -141,7 +141,7 @@ function keeps(challenge, held) {
   const k = keeperOf(challenge.id);
   if (!k) return "";
   return held > 0 ? " It keeps " + k.name + " running through every reset."
-    : " The first level also keeps " + k.name + " running through every reset, a new bloodline and a sea crossing included.";
+    : " The first level also keeps " + k.name + " running through every reset, a new matriline and a crossing included.";
 }
 
 export function trialPays(challenge) {
@@ -150,11 +150,11 @@ export function trialPays(challenge) {
   const deeper = m.type === "upgrades" ? [] : linesWithMastery(m.type).map(l => l.name);
   const level = challengeLevel(game, challenge.id);
   const held = bestTrialLevel(game, challenge.id);
-  return "Pays " + m.name + ": " + words + (deeper.length ? ", and " + listNames(deeper) + " one level higher" : "") +
+  return "Pays " + m.name + ": " + words + (deeper.length ? ", and " + listNames(deeper) + " one level deeper" : "") +
     ". Kept for good by every species." + keeps(challenge, held) +
-    (held > level ? " An earlier bloodline already holds " + held + (held === 1 ? " level" : " levels") +
+    (held > level ? " An earlier line already holds " + held + (held === 1 ? " level" : " levels") +
       " of it, so it pays again from attempt " + (held + 1) + "." : "") +
-    " Each level also pays this bloodline × " + CHALLENGE_REWARD_STEP + " food" +
+    " Each level also pays this line × " + CHALLENGE_REWARD_STEP + " food" +
     (game.matriline && game.matriline.species ? " and 2 points towards finishing " + speciesName(game.matriline.species) : "") + ".";
 }
 
@@ -167,7 +167,7 @@ export function trialRunning(challenge, level) {
   if (challenge.id === "barren") return "the brood at × " + pct(Math.pow(BARREN_SCALE, top(level))) + " speed";
   if (challenge.id === "sealed") return "the nest sealed at " + fmt(populationCap(game)) + " ants";
   if (challenge.id === "sterile") {
-    return levelsOwned(game) + " of " + STERILE_ALLOWANCE[top(level)] + " upgrade levels used";
+    return levelsOwned(game) + " of " + STERILE_ALLOWANCE[top(level)] + " adaptation levels used";
   }
   if (challenge.id === "callow") return "founders fading " + fmt(callowCrowding(game, game.ants.nanitic)) + " times as fast for the crowd";
   if (challenge.id === "repletes" || challenge.id === "sp_myrmecocystus") return "room for " + fmt(foodCap(game)) + " food";
@@ -211,7 +211,7 @@ export function trialDetail(challenge) {
   lines.push("  · A line that has learned more from the other trials is asked for more.");
   lines.push("", "IF YOU CLEAR IT", "  · " + trialPays(challenge));
   lines.push("  · The trials bonus goes from × " + fmt(challengeReward(game)) + " to × " +
-    fmt(challengeReward(game) * CHALLENGE_REWARD_STEP) + " food, for this bloodline.");
+    fmt(challengeReward(game) * CHALLENGE_REWARD_STEP) + " food, for this line.");
   if (level + 1 >= CHALLENGE_MAX_LEVEL) lines.push("  · That is the last level: the trial would be mastered.");
   return lines.join("\n");
 }

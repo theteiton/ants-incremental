@@ -1,4 +1,4 @@
-// The colony score on the Flight tab: what the colony is worth now, line by
+// The colony score on the Nuptial tab: what the colony is worth now, line by
 // line, the last brood, and the flights behind it. Rules in score.js, alates.js
 // and royaltable.js; this file only shows them, and every figure comes from
 // sheet(), which is also what a flight pays.
@@ -82,7 +82,7 @@ function renderSheet() {
     setText(rows[line.id].what, line.what(s));
     setText(rows[line.id].points, line.points(s));
   }
-  // there is no Danger to choose before the feeding table is open
+  // there is no Danger to choose before the royal table is open
   hide(rows.danger.row, !(s.danger !== 1 || tableOpen(game)));
   setText(el("scorePays"), "It pays " + paysText(s) + ": one for every ten points, × " + fmtFactor(s.line) + " for what the line knows." +
     (s.old ? " This colony began before scores were kept, so it is paid in plain Royal Jelly and sets no record." : ""));

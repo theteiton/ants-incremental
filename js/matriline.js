@@ -120,26 +120,26 @@ export function haplotypeEarned(game, more) {
 // passive at once. A SPECIES branch strengthens one species' active and is the
 // third road to finishing it.
 export const MATRILINE_UPGRADES = [
-  { id: "mat_shed", name: "Inherited Shedding", cost: 2, group: "inheritance",
+  { id: "mat_shed", name: "Inherited Instinct", cost: 2, group: "inheritance",
     desc: "She sheds and strips her wings without being asked, in every colony the line founds.",
     effect: { type: "inherit", prestige: "autoShed" } },
-  { id: "mat_buy", name: "Inherited Building", cost: 4, group: "inheritance",
-    desc: "Automatic Upgrades and Automatic Building survive a new bloodline. The colony buys and builds what it can afford.",
+  { id: "mat_buy", name: "Inherited Memory", cost: 4, group: "inheritance",
+    desc: "Nest Memory and Builders' Instinct survive the matriline. The colony buys and builds what it can afford.",
     effect: { type: "inherit", prestige: "prestige_9", also: "prestige_14" } },
-  { id: "mat_lay", name: "Inherited Laying", cost: 5, group: "inheritance",
-    desc: "Automatic Laying survives a new bloodline. The chambers stay full without being told.",
+  { id: "mat_lay", name: "Inherited Brood", cost: 5, group: "inheritance",
+    desc: "Brood Instinct survives the matriline. The chambers stay full without being told.",
     effect: { type: "inherit", prestige: "prestige_10" } },
-  { id: "mat_ratio", name: "Inherited Balance", cost: 7, group: "inheritance",
-    desc: "Caste Balance survives a new bloodline. The caste balance holds itself.",
+  { id: "mat_ratio", name: "Inherited Orders", cost: 7, group: "inheritance",
+    desc: "Standing Orders survives the matriline. The caste balance holds itself.",
     effect: { type: "inherit", prestige: "prestige_11" } },
-  { id: "mat_reserve", name: "Inherited Saving", cost: 6, group: "inheritance",
-    desc: "Food Saving survives a new bloodline. The food you are saving stays saved.",
+  { id: "mat_reserve", name: "Inherited Granary", cost: 6, group: "inheritance",
+    desc: "Granary Instinct survives the matriline. The food you are saving stays saved.",
     effect: { type: "inherit", prestige: "prestige_12" } },
-  { id: "mat_trials", name: "Inherited Trials", cost: 9, group: "inheritance",
-    desc: "The Trials survive a new bloodline, so it can enter one without buying the door again.",
+  { id: "mat_trials", name: "Inherited Hardship", cost: 9, group: "inheritance",
+    desc: "The Trials survive the matriline, so a new line can enter one without buying the door again.",
     effect: { type: "inherit", prestige: "prestige_13" } },
-  { id: "mat_jelly", name: "Inherited Jelly", cost: 10, group: "inheritance",
-    desc: "Half the Royal Jelly the bloodline ever banked survives into the next one.",
+  { id: "mat_jelly", name: "Retained Royalty", cost: 10, group: "inheritance",
+    desc: "Half the Royal Jelly the line ever banked survives the matriline reset.",
     effect: { type: "keepJelly", share: 0.5 } },
 
   { id: "mat_express_1", name: "Expression", cost: 8, group: "expression",
@@ -204,8 +204,8 @@ export const MATRILINE_UPGRADES = [
     desc: "The front runs ahead of the column. Something finds you more often still.",
     effect: { type: "active", key: "raidIntervalNode", mult: 0.7 } },
 
-  { id: "mat_myr_1", name: "Fuller Jars", cost: 4, group: "species", species: "myrmecocystus",
-    desc: "Each living jar hangs heavier. The colony holds half again as much food per ant.",
+  { id: "mat_myr_1", name: "Fuller Repletes", cost: 4, group: "species", species: "myrmecocystus",
+    desc: "Each replete hangs heavier. The colony holds half again as much food per ant.",
     effect: { type: "active", key: "foodCapMult", mult: 1.5, also: { key: "eggCostMult", mult: 0.8 } } },
   { id: "mat_myr_2", name: "Deep Cellar", cost: 9, group: "species", species: "myrmecocystus",
     desc: "A chamber given over entirely to the hanging. Triple what the colony can hold.",
@@ -214,7 +214,7 @@ export const MATRILINE_UPGRADES = [
     desc: "Every ant in the nest hangs a little heavier. Double again what the colony can hold.",
     effect: { type: "active", key: "foodCapMult", mult: 2, also: { key: "eggCostMult", mult: 0.8 } } },
   { id: "mat_myr_4", name: "Overflow", cost: 22, group: "species", species: "myrmecocystus",
-    desc: "What will not fit is turned into protein rather than lost. This goes for all food above the store.",
+    desc: "What will not fit is rendered rather than lost. Food gathered above the store becomes protein.",
     effect: { type: "active", key: "overflowProtein", mult: 1 } },
 
   { id: "mat_pol_1", name: "Sabre Mandibles", cost: 4, group: "species", species: "polyergus",
@@ -223,7 +223,7 @@ export const MATRILINE_UPGRADES = [
   { id: "mat_pol_2", name: "Propaganda Pheromone", cost: 9, group: "species", species: "polyergus",
     desc: "The defenders scatter rather than fight. Captures double again.",
     effect: { type: "active", key: "captureMult", mult: 2 } },
-  { id: "mat_pol_3", name: "Nest Finders", cost: 15, group: "species", species: "polyergus",
+  { id: "mat_pol_3", name: "Scouts", cost: 15, group: "species", species: "polyergus",
     desc: "She finds the next nest before the last one is cold. Raids come sooner.",
     effect: { type: "active", key: "raidIntervalNode", mult: 0.8 } },
   // 1.5 rather than 2, and Scouts at 0.8 rather than 0.7. The two compound --
@@ -233,7 +233,7 @@ export const MATRILINE_UPGRADES = [
   // growth is still linear in raids won, which is her identity; the slope is
   // what needed cutting.
   { id: "mat_pol_4", name: "Callow Raid", cost: 22, group: "species", species: "polyergus",
-    desc: "She takes the builders as well as the workers, so the nest itself keeps growing.",
+    desc: "She takes the diggers as well as the workers, so the nest itself keeps growing.",
     effect: { type: "active", key: "captureDiggerMult", mult: 1.5 } }
 ];
 

@@ -118,8 +118,8 @@ function placeRows(game) {
     "Each fungus garden gives " + Math.round(FORKS.garden * list.length * 100) + " points more food.");
   add("roots", some("roots"), list => title("Root hall", list) + fmt(rootWorkers(game)) + " of " + fmt(rootPlaces(game)) +
     " places worked by foragers, +" + fmt(rootFood(game)) + " food/s" + (entranceClosed(game) ? "." : " over what they gather outside."));
-  add("faces", some("faces"), list => title("Old mine", list) + "+" + Math.round(FORKS.faces * list.length *
-    (game.dig.deep.relics.indexOf("lamp") >= 0 ? 1.5 : 1) * 100) + "% places in the mine.");
+  add("faces", some("faces"), list => title("Old workings", list) + "+" + Math.round(FORKS.faces * list.length *
+    (game.dig.deep.relics.indexOf("lamp") >= 0 ? 1.5 : 1) * 100) + "% places at the working faces.");
   add("in", some("nest", "in"), list => title("Old nest moved into", list) + "room for " + fmt(list.reduce((n, p) => n + (p.got || 0), 0)) + " more ants.");
   add("stripped", some("nest", "stripped"), list => title("Old nest stripped", list) + "nothing left.");
   add("won", some("cavern", "won"), list => title("Cavern cleared", list) + "fighting strength +" + Math.round(FORKS.strength * list.length * 100) + "%.");

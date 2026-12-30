@@ -27,7 +27,7 @@ export function queensWanted() {
 
 // A nest that stood through a matriline flies with the ants it raised since.
 export function inLine() {
-  return game.since ? " raised in this bloodline" : "";
+  return game.since ? " raised in this line" : "";
 }
 
 // what stands between the colony and the flight when it is not its size

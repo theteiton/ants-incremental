@@ -78,10 +78,10 @@ export const ROOMS = {
     names: ["Royal chamber", "Royal hall", "Court", "Palace", "Great palace"],
     unlock: game => !singleQueen(game),
     text: "Where the queen lays. Three levels double how many eggs she can lay." },
-  workings: { name: "Mine", base: MINE_PLACES, cost: 1500,
-    names: ["Mine", "Long mine", "Wide mine", "Deep mine", "Great mine"],
+  workings: { name: "Working faces", base: MINE_PLACES, cost: 1500,
+    names: ["Working faces", "Long faces", "Mine", "Deep mine", "Great mine"],
     unlock: game => isUnlocked(game, "digger"),
-    text: "Places cut into the shaft wall. Three levels double how many ants can mine at once." },
+    text: "Faces cut into the shaft wall. Three levels double how many ants can mine at once." },
   garden: { name: "Fungus garden", cost: 40000,
     names: ["Fungus garden", "Fungus terraces", "Fungus hall", "Fungus forest"],
     unlock: game => ((game.dig && game.dig.depth) || 0) >= GARDEN_DEPTH,
@@ -108,8 +108,8 @@ export const ROOMS = {
     names: ["Granary", "Deep granary", "Great granary"],
     unlock: game => runPeakCount(game, "population") >= 400,
     text: "Seeds bitten so they cannot sprout. Each level lets the colony work 6 minutes longer while you are away, and up to 21 in dry ground." },
-  midden: { name: "Compost heap", cost: 80000,
-    names: ["Compost heap", "Deep compost", "Great compost"],
+  midden: { name: "Midden", cost: 80000,
+    names: ["Midden", "Deep midden", "Great midden"],
     unlock: game => ((game.dig && game.dig.garden) || 0) >= 3,
     text: "A heap that warms and feeds the ground around it. Each level makes what every other building gets from its spot worth 0.4% more, and 1.6% when the heap lies next to the garden." },
   yard: { name: "Training yard", cost: 120000,
@@ -626,7 +626,7 @@ function openLayer(game, d, depth) {
     giveFood(game, amount);
     const what = kind === "seeds" ? "A cache of seeds some other ant buried and forgot"
       : kind === "tuber" ? "A swollen root, soft enough to cut"
-      : "An old refuse heap, rotted down to something a larva can eat";
+      : "An old midden, rotted down to something a larva can eat";
     note(d, cm, what + ": +{n} food.", amount);
   } else if (kind === "grubs" || kind === "cicada") {
     const eggs = eggsWorth(game, kind === "grubs" ? 0.03 : 0.06, depth) * boost(game, "finds");

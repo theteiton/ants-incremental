@@ -480,7 +480,7 @@ function renderQueen() {
     el("queenText").textContent =
       (foundingQueens(game) > 1 ? foundingQueens(game) + " queens came down together, and their wing muscles are" : "Her wing muscles are") +
       " being metabolised into eggs. The first " + foundingGeneration(game) +
-      " workers will emerge as undersized founders whatever caste is chosen — nothing else will feed this brood.";
+      " workers will emerge as undersized nanitics whatever caste is chosen — nothing else will feed this brood.";
   } else if (game.ants.nanitic > 0) {
     const span = naniticLifespan(game);
     const left = Math.max(0, span - (game.runTime || 0));
@@ -488,11 +488,11 @@ function renderQueen() {
       "The first workers have emerged. Her reserves no longer matter; the colony feeds her now. " +
       (isFinite(span)
         // Long Burning: cleared once, the founders never age out again
-        ? "The founders die of old age in " + fmtTime(left) + "."
-        : "The founders will not die of old age — this line has burned before.");
+        ? "The founding nanitics die of old age in " + fmtTime(left) + "."
+        : "The founding nanitics will not die of old age — this line has burned before.");
   } else if (game.naniticsDied) {
     el("queenText").textContent =
-      "The founders have died of old age. The colony they raised carries on without them.";
+      "The founding nanitics have died of old age. The colony they raised carries on without them.";
   } else {
     el("queenText").textContent =
       "The first workers have emerged. Her reserves no longer matter; the colony feeds her now.";
@@ -504,15 +504,15 @@ function renderQueen() {
 // stayed hidden until you had already met it.
 const MILESTONES = [
   { at: CASTES.excavator.unlockAt,
-    text: "Builders, who make every building cheaper, and the Dig tab, where the colony builds." },
+    text: "Excavators, who make every building cheaper, and the Dig tab, where the colony builds." },
   { at: CASTES.nurse.unlockAt,
     text: "Nurses, who tend the brood so every egg develops faster." },
   { at: CASTES.soldier.unlockAt,
     text: "Soldiers — and the first monster at the gate." },
   { at: queensFrom(PRESTIGE_UNLOCK),
-    text: "Winged queens, who are raised for the queen flight." },
+    text: "Winged queens, who are raised for the nuptial flight." },
   { at: PRESTIGE_UNLOCK,
-    text: "the Queen Flight: she takes wing, and the colony begins again on Royal Jelly." }
+    text: "the Nuptial Flight: she takes wing, and the colony begins again on Royal Jelly." }
 ];
 
 // The four wings are the only thing to do before the first nanitics emerge, and
@@ -558,34 +558,34 @@ function milestoneText() {
   const lineage = PRESTIGE_UPGRADES.filter(u => prestigeUpgradeOwned(game, u)).length;
   if (lineage < PRESTIGE_UPGRADES.length) {
     return (flightAnts() < gate ? "A flight from this nest needs " + fmt(gate) + " ants" + inLine() + ", and there are " + fmt(flightAnts()) + "."
-      : queensReady(game) ? "The flight is open." : "The colony is large enough to fly, once a winged queen is raised on the Flight tab.") +
-      " Next are the royal upgrades — " + lineage + " of " +
-      PRESTIGE_UPGRADES.length + " bought, and the last of them opens the Trials.";
+      : queensReady(game) ? "The flight is open." : "The colony is large enough to fly, once a winged queen is raised on the Nuptial tab.") +
+      " Next is the Royal Lineage — " + lineage + " of " +
+      PRESTIGE_UPGRADES.length + " adaptations bought, and the last of them opens the Trials.";
   }
   // only before the first matriline: once a line has begun, the gate is for
   // the NEXT reset and the line in hand is what the player is working on
   if (!matrilineCount(game) && (!matrilineVisible(game) || !matrilineReady(game))) {
     const need = matrilineJellyNeeded(game);
     const have = jellyBanked(game);
-    return "All royal upgrades are bought. Next is a new bloodline, at " + fmt(need) +
+    return "The lineage is complete. Next is the Matriline, at " + fmt(need) +
       " Royal Jelly gathered in all — " + fmt(have) + " so far. Every trial level the line " +
       "masters takes three off that figure.";
   }
   const line = currentSpecies(game);
   if (line === GENERIC) {
-    return "The Bloodline tab is open. Begin one, and the line commits to a species for the whole run.";
+    return "The Matriline is open. Begin one, and the line commits to a species for the whole run.";
   }
   const done = SPECIES.filter(s => speciesFinished(game, s.id)).length;
   const points = speciesPoints(game, line);
   if (points < SPECIES_TARGET) {
-    return "This bloodline is " + speciesName(line) + " — " + points + " of " + SPECIES_TARGET +
+    return "This line is " + speciesName(line) + " — " + points + " of " + SPECIES_TARGET +
       " points towards finishing her, and " + done + " of " + SPECIES.length +
       " species finished. A trial level as her is worth two, a flight one and one more for every winged queen past the third.";
   }
   if (done < SPECIES.length) {
     const sc = superProgress();
     return speciesName(line) + " is finished — " + done + " of " + SPECIES.length +
-      " species banked. Begin another bloodline to commit to the next one." +
+      " species banked. Begin another matriline to commit to the next one." +
       (sc.have < sc.need ? " Finish " + sc.need + " and the Supercolony tab opens." : "");
   }
   return "Every species is finished and every milestone this line has is behind her. " +
@@ -766,7 +766,7 @@ function renderCombatBar() {
   el("valFighters").textContent = fmt(defence);
   el("valThreat").textContent = fmt(threat);
   el("valRaidIn").textContent = challengeFailed(game) ? "trial lost"
-    : hidden ? "hiding" : isWinter(game) ? "after winter" : fmtTime(left);
+    : hidden ? "gone to ground" : isWinter(game) ? "after winter" : fmtTime(left);
   el("readoutFighters").classList.toggle("losing", defence < threat);
   el("readoutRaidIn").classList.toggle("imminent", soon);
 }
@@ -1576,7 +1576,7 @@ function renderHunt() {
     : (entranceClosed(game)
       ? "The entrance is closed, so nothing marches out. Open it in the Dig tab to send the army. "
       : colonySleeps(game) ? "The colony sleeps until the thaw, so nothing marches out. "
-      : "Point at a region to choose where to send the army. ") + dangerSummary());
+      : "Point at a cell to choose where to send the army. ") + dangerSummary());
 
   // War Parties buys more than one column, so this is a list now. Each says
   // where it is and what it took with it; the last line says what is left at
@@ -1758,7 +1758,7 @@ function renderFighters() {
   none.hidden = rows.length > 0;
   if (rows.length === 0) {
     none.textContent = "Nothing in the colony can fight. Soldiers fight from birth; " +
-      "every other caste needs the Combat upgrades before it will stand.";
+      "every other caste needs the Combat adaptations before it will stand.";
   }
 }
 
@@ -1774,7 +1774,7 @@ function renderExchange() {
   const rate = foodPerProtein(game);
   el("exchangeRate").textContent =
     "One protein is worth " + fmt(rate) + " food at what the colony earns right now. " +
-    "The trade keeps a cut both ways — you get " + Math.round(EXCHANGE_RETURN * 100) +
+    "The pit keeps a cut both ways — you get " + Math.round(EXCHANGE_RETURN * 100) +
     "% of that trading either direction, so there is nothing to be made going round in a circle.";
   const n = exchangeAmount();
   const canSell = n > 0 && n <= Math.floor(game.protein);
@@ -1796,7 +1796,7 @@ function renderExchange() {
 const COMBAT_TABS = [
   { id: "overview", name: "Overview" },
   { id: "units", name: "Units" },
-  { id: "hunt", name: "Map" },
+  { id: "hunt", name: "Hunt" },
   { id: "trophies", name: "Trophies" },
   { id: "trade", name: "Trade" }
 ];
@@ -2028,7 +2028,7 @@ function renderUnits() {
       (lastTraining.lost > 0 ? ", " + fmt(lastTraining.lost) + " did not survive it" : ", none lost") +
       " — " + fmt(lastTraining.spent) + " protein.");
   }
-  record.push(fmt(game.stats.trained || 0) + " promoted in this bloodline, " +
+  record.push(fmt(game.stats.trained || 0) + " promoted in this matriline, " +
     fmt(game.stats.trainingDeaths || 0) + " lost to it.");
   el("trainRecord").textContent = record.join(" ");
   el("trainNote").textContent = "Protein banked: " + fmt(game.protein) +
@@ -2205,7 +2205,7 @@ function renderRaid() {
   el("tradeLocked").hidden = !el("exchangePanel").hidden;
   if (!el("tradeLocked").hidden) {
     el("tradeLocked").textContent =
-      "The trade opens once the colony is hunting and raiding — it prices protein " +
+      "The rendering pit opens once the colony is hunting and raiding — it prices protein " +
       "against what the colony earns right now, and with nothing coming in there is no price.";
   }
   el("combatTally").textContent = fmt(game.raidsWon || 0) +
@@ -2243,8 +2243,8 @@ function renderRaid() {
     : hidden
     ? beaten
       ? "The nest is shut. After " + HIDING_LOSS_STREAK +
-        " straight defeats the colony is hiding — nothing is coming while it stays that way."
-      : "The nest is shut. With no soldiers left the colony is hiding — nothing is coming while it stays that way."
+        " straight defeats the colony has gone to ground — nothing is coming while it stays that way."
+      : "The nest is shut. With no soldiers left the colony has gone to ground — nothing is coming while it stays that way."
     : winter
       ? "Nothing attacks in winter. The next attack comes " + fmtTime(left) + " after the thaw."
     : soon
@@ -2263,7 +2263,7 @@ function renderRaid() {
   if (!notice.hidden) {
     notice.textContent =
       "The colony has been attacked. Workers cannot fight until you teach them how — " +
-      "the Combat upgrades on the Upgrades tab arm your foragers, builders and nurses. " +
+      "the Combat upgrades on the Upgrades tab arm your foragers, diggers and nurses. " +
       "Soldiers hunt between attacks and come home when one is close.";
   }
 
@@ -2279,7 +2279,7 @@ function renderRaid() {
         "you field " + fmt(defence) + " now."
       : "Foraging is half what it was — the workers keep to cover and will not range far. " +
         "Lay a soldier and the colony opens up again; the next attack is a full six minutes away. " +
-        "Foragers, builders and nurses can be armed by the Combat upgrades and they do fight — " +
+        "Foragers, excavators and nurses can be armed by the Combat adaptations and they do fight — " +
         "but only a soldier keeps the nest open. With none of them the colony shuts regardless of " +
         "how much strength the rest of it has.";
     const took = tookText(game.lastRaid && game.lastRaid.took);
@@ -2511,9 +2511,9 @@ function buildPrestige(onChange) {
     const result = sheet(game);
     el("flightModalDetail").textContent =
       "Disperse your colony of " + fmt(population(game)) + " ants to take flight into the summer air. " +
-      (game.since ? fmt(flightAnts()) + " of them were raised in this bloodline, and she is paid for those. " : "") +
+      (game.since ? fmt(flightAnts()) + " of them were raised in this line, and she is paid for those. " : "") +
       "Its colony score is " + fmt(result.score) + ", and it pays " + paysText(result) + "." + flightNestsText() + " " +
-      "Achievements and peak records stay for good. The royal upgrades stay until a new bloodline.";
+      "Achievements and peak records stay for good. The Royal Lineage stays until a new matriline.";
     offerLands();
     el("flightModal").hidden = false;
   };
@@ -2551,23 +2551,23 @@ function renderPrestige() {
       ? "The queen cannot fly out of a trial. Claim or abandon " +
         activeChallenge(game).name + " on the Trials tab first."
       : noQueenText() || "Colony needs " + fmt(gate) + " ants" + inLine() + " to take flight (currently " + fmt(pop) + ")." +
-        (game.since ? " The ones who stood here before this bloodline do not count." : "");
+        (game.since ? " The ones who stood here before the matriline do not count." : "");
 
   // the tree is finite, and running out of it should read as the edge of what
   // is built rather than as something broken
   const owned = PRESTIGE_UPGRADES.filter(u => prestigeUpgradeOwned(game, u)).length;
   const complete = owned === PRESTIGE_UPGRADES.length;
   el("prestigeOwnedTally").textContent =
-    owned + " / " + PRESTIGE_UPGRADES.length + " royal upgrades" +
+    owned + " / " + PRESTIGE_UPGRADES.length + " adaptations" +
     (complete ? "" : " (" + (PRESTIGE_UPGRADES.length - owned) + " left)");
   el("lineageDone").hidden = !complete;
   if (complete) {
     el("lineageDone").textContent =
-      "All " + PRESTIGE_UPGRADES.length +
-      " royal upgrades are hers. The Trials tab is open: her daughters can now establish colonies " +
+      "The lineage is complete — all " + PRESTIGE_UPGRADES.length +
+      " adaptations are hers. The Trials tab is open: her daughters can now establish colonies " +
       "under conditions that should kill them, and every level cleared strengthens every colony " +
       "founded afterwards. " +
-      "Jelly now goes to the feeding table, above.";
+      "Jelly now goes to the royal table, above.";
   }
   renderTable();
 
@@ -2657,8 +2657,8 @@ function renderChallenges() {
       (soldierMastery > 1 ? " — and × " + fmt(soldierMastery) + " soldier strength from Hardened Line" : "")
     : "no reward held yet";
   el("challengeIntro").textContent = running ? "" :
-    "A trial founds a new colony under conditions that should kill it. The automation " +
-    "of the royal upgrades comes along, their multipliers do not; achievements and upgrades work as normal. " +
+    "A trial founds a new colony under conditions that should kill it. The Royal Lineage's " +
+    "automation comes along, its multipliers do not; achievements and upgrades work as normal. " +
     "Point at a trial for the details. Entering one leaves this colony behind, and abandoning one costs the " +
     "trial's colony and nothing else. What a trial asks grows with what the line has learned in the others." +
     // Trial clears are per species now, so a new line starts these ladders from
@@ -2939,15 +2939,15 @@ function renderDig() {
   let crewText;
   if (n <= 0 && workers <= 0) crewText = "No diggers yet. Pick Digger in the brood to lay some.";
   else {
-    crewText = fmt(atFace) + " of " + fmt(n) + " diggers in the mine" +
+    crewText = fmt(atFace) + " of " + fmt(n) + " diggers at a face" +
       (workers > 0 ? " and " + fmt(workers) + " foragers mining at " + Math.round(shutInRate(game) * 100) + "% of their rate" : "") +
-      ", " + fmt(digMining(game)) + "/s in all. " + fmt(minePlaces(game)) + " places in the mine" +
+      ", " + fmt(digMining(game)) + "/s in all. " + fmt(minePlaces(game)) + " places at the working faces" +
       (fish > 0 ? "; " + fmt(fish) + " more fish the stream below" : "") +
       (n > atFace + fish ? "; the other " + fmt(n - atFace - fish) + " diggers wait for room." : ".");
   }
   if (!barred && nestFlooded(game)) crewText = "The lower rooms are under water. Nothing hatches and nobody mines or digs until it drains, in " + fmtTime(game.landing.wet) + ".";
   else if (!barred && colonySleeps(game)) crewText += " The colony sleeps, so they work at half their rate until the thaw.";
-  else if (!barred && n <= 0 && landExtraCrew(game) > 0) crewText += " Until then the builders cut the rock, slowly.";
+  else if (!barred && n <= 0 && landExtraCrew(game) > 0) crewText += " Until then the excavators cut the rock, slowly.";
   setText(el("digCrew"), crewText);
   const need = nextLayerWork(game);
   setWidth(el("digProgress"), Math.min(100, 100 * d.work / need).toFixed(1) + "%");
@@ -3006,14 +3006,11 @@ let matPick = null;
 // "line" is the matriline itself -- the reset, the overview and the tree that
 // every species shares. Each species then has its own tab holding only its own
 // adaptations, which is what keeps their buffs from reading as one pile.
-// a figure of genes, which can be one
-const geneCount = n => fmt(n) + (n === 1 ? " gene" : " genes");
-
 let matSubTab = "line";
 
 function buildMatrilineTabs() {
   const bar = el("matTabs");
-  const tabs = [{ id: "line", name: "All species" }].concat(
+  const tabs = [{ id: "line", name: "The line" }].concat(
     SPECIES.map(s => ({ id: s.id, name: s.name })));
   for (const tab of tabs) {
     const button = document.createElement("button");
@@ -3052,7 +3049,7 @@ function buildMatriline() {
       note: () => "WHILE YOU ARE PLAYING IT\n  · " + s.activeText +
         "\n\nONCE IT IS FINISHED, FOR GOOD\n  · " + s.passiveName + " — " + s.passiveText +
         "\n\nFINISHING IT\n  · " + SPECIES_TARGET + " points. A trial level as this species is worth " +
-        "2, a queen flight as it is worth 1 and one more for every winged queen past the third, and each of its two upgrades is worth 4 — " +
+        "2, a nuptial flight as it is worth 1 and one more for every winged queen past the third, and each of its two adaptations is worth 4 — " +
         "so the trials are the fast road and the flights are the patient one, and neither is forced.",
       warn: false });
   }
@@ -3083,7 +3080,7 @@ function buildMatriline() {
       cost: card.querySelector(".upgrade-cost")
     };
     watch(card, { title: u.name, body: u.desc,
-      note: () => "COSTS\n  · " + geneCount(u.cost) +
+      note: () => "COSTS\n  · " + u.cost + " Haplotype" +
         (u.species ? "\n\nCOUNTS TOWARDS\n  · Finishing " + speciesName(u.species) +
           ", worth 4 of the " + SPECIES_TARGET + " points it needs." : ""),
       warn: false });
@@ -3112,39 +3109,39 @@ function renderMatriline() {
   el("matResetBox").hidden = !onLine;
   el("matSpeciesHead").textContent = onLine ? "The species" : speciesName(matSubTab);
   el("matUpgradeHead").textContent = onLine
-    ? "Gene upgrades" : speciesName(matSubTab) + " upgrades";
+    ? "Matriline adaptations" : speciesName(matSubTab) + " adaptations";
   el("matUpgradeNote").textContent = onLine
     ? "Held by the line itself, whichever species it becomes."
-    : "Held by " + speciesName(matSubTab) + " through every new bloodline, and paying only while she is the one " +
-      "being played \u2014 which is why one species' upgrades never turn up in another's.";
-  el("matHaploTally").textContent = geneCount(haplotype(game));
-  el("matSpeciesTally").textContent = "this bloodline: " + speciesName(line);
+    : "Held by " + speciesName(matSubTab) + " through every new matriline, and paying only while she is the one " +
+      "being played \u2014 which is why one species' adaptations never turn up in another's.";
+  el("matHaploTally").textContent = fmt(haplotype(game)) + " Haplotype";
+  el("matSpeciesTally").textContent = "this line: " + speciesName(line);
   el("matResetTally").textContent = matrilineCount(game) === 1
-    ? "1 bloodline behind her" : fmt(matrilineCount(game)) + " bloodlines behind her";
+    ? "1 matriline behind her" : fmt(matrilineCount(game)) + " matrilines behind her";
 
   const ready = matrilineReady(game);
   const needed = matrilineJellyNeeded(game);
   el("matDesc").textContent =
-    "A queen's daughter founds the next colony; her daughters found the next bloodline. " +
-    "Beginning one clears the jelly and everything it ever bought — the royal " +
-    "upgrades, all of them — and commits the line to one species for the whole run. " +
-    "What survives is what the gene upgrades below have bought the right to inherit" +
+    "A queen's daughter founds the next colony; her daughters found the next line. " +
+    "Beginning a matriline clears everything the Royal Lineage ever gave you — the jelly, " +
+    "the adaptations, all of it — and commits the line to one species for the whole run. " +
+    "What survives is what the matriline tree below has bought the right to inherit" +
     (keptByTrials(game).length ? ", and what the trials keep: " + keptByTrials(game).map(k => k.name).join(", ") + "."
       : ". One level of the right trial keeps an automation for good.");
 
   const last = flightReady() ? 1 : 0;
   const earned = haplotypeEarned(game, last);
   el("matYield").textContent = ready
-    ? "Beginning one now would pay " + geneCount(earned) + " — " +
+    ? "Beginning one now would pay " + fmt(earned) + " Haplotype — " +
       fmt(matrilineFlights(game) + last) + (matrilineFlights(game) + last === 1 ? " flight and " : " flights and ") +
       fmt(matrilineTrialLevels(game)) + (matrilineTrialLevels(game) === 1 ? " trial level" : " trial levels") +
-      " behind this bloodline. " + matrilineEnds()
+      " behind this line. " + matrilineEnds()
     : "";
   el("matGate").textContent = ready
     ? "Ready. Choose what the line becomes."
     : !lineageComplete(game)
-    ? "Every royal upgrade has to be bought first."
-    : "All royal upgrades are bought. " + fmt(jellyBanked(game)) + " of " + fmt(needed) +
+    ? "The Royal Lineage has to be complete first — every adaptation bought."
+    : "The lineage is complete. " + fmt(jellyBanked(game)) + " of " + fmt(needed) +
       " Royal Jelly gathered in all. Every trial level the line has ever mastered cuts " +
       "that figure by " + 3 + ", so clearing trials is the fast road here and never the only one.";
 
@@ -3155,8 +3152,8 @@ function renderMatriline() {
   setText(button, !matPick
     ? "Choose a species first"
     : trialAsking(button)
-    ? "Really begin as " + speciesName(matPick) + "? This clears the royal upgrades."
-    : "Begin a bloodline as " + speciesName(matPick));
+    ? "Really begin as " + speciesName(matPick) + "? This clears the lineage."
+    : "Begin a matriline as " + speciesName(matPick));
 
   for (const s of SPECIES) {
     const ui = speciesCards[s.id];
@@ -3173,11 +3170,11 @@ function renderMatriline() {
     setText(ui.passive, s.passiveName + (finished ? " (paying) — " : " (once finished) — ") +
       s.passiveText);
     setText(ui.progress, finished
-      ? "Banked at full strength, whichever species the line becomes next" + (superOpen() ? ", until a sea crossing." : ".")
+      ? "Banked at full strength, whichever species the line becomes next" + (superOpen() ? ", until a crossing." : ".")
       : points + " of " + SPECIES_TARGET + " points — " +
         speciesTrialLevels(game, s.id) + " trial levels, " +
         speciesFlights(game, s.id) + " flights worth " + speciesFlightPoints(game, s.id) + ", " +
-        speciesBranchOwned(game, s.id) + " of " + speciesBranch(s.id).length + " upgrades.");
+        speciesBranchOwned(game, s.id) + " of " + speciesBranch(s.id).length + " adaptations.");
     if (ui.pick) {
       ui.pick.classList.toggle("active", matPick === s.id);
       setText(ui.pick, s.name + (finished ? " ✓" : ""));
@@ -3194,7 +3191,7 @@ function renderMatriline() {
     const kept = u.effect.type === "inherit" && keptIds(game).indexOf(u.effect.prestige) >= 0 &&
       (!u.effect.also || keptIds(game).indexOf(u.effect.also) >= 0);
     setText(ui.desc, u.desc + (kept && !owned ? " The trials already keep this." : ""));
-    setText(ui.cost, owned ? "bought" : geneCount(u.cost));
+    setText(ui.cost, owned ? "bought" : fmt(u.cost) + " Haplotype");
     ui.cost.classList.toggle("affordable", !owned && afford);
     ui.cost.classList.toggle("owned-tag", owned);
     ui.card.classList.toggle("owned", owned);
@@ -3241,7 +3238,7 @@ function buildAwayReport() {
 function awayFigures(away) {
   const rows = [];
   rows.push(["Food gathered", () => "+" + fmt(away.food)]);
-  if (away.protein > 0.5) rows.push(["Protein gathered", () => "+" + fmt(away.protein)]);
+  if (away.protein > 0.5) rows.push(["Protein rendered", () => "+" + fmt(away.protein)]);
   if (away.hatched > 0) rows.push(["Ants hatched", () => fmt(away.hatched)]);
   const grew = away.popAfter - away.popBefore;
   if (grew !== 0) {
@@ -3301,9 +3298,9 @@ function openAwayReport(away) {
   }
   el("awayBottleneck").textContent = away.hiding
     ? (game.ants.soldier > 0
-      ? "The nest went into hiding while you were gone \u2014 after " + HIDING_LOSS_STREAK +
+      ? "She went to ground while you were gone \u2014 after " + HIDING_LOSS_STREAK +
         " straight defeats, so nothing is attacking and foraging is halved."
-      : "The nest went into hiding while you were gone \u2014 there are no soldiers, so nothing is attacking and foraging is halved.")
+      : "She went to ground while you were gone \u2014 there are no soldiers, so nothing is attacking and foraging is halved.")
     : "";
   awayRows.forEach((ui, i) => {
     const figure = figures[i];
@@ -3814,15 +3811,15 @@ function buildReadoutHelp() {
     ["valRate", "Food per second", "What the whole colony brings home.",
       () => "Every caste's output multiplied by everything that scales it. Settings has the full breakdown under Formulas."],
     ["valProtein", "Protein", "Meat off the things that attack the nest.",
-      () => "Spent on the Combat upgrades, and on feeding the brood so eggs develop twice as fast. " + fmt(game.protein) + " banked."],
+      () => "Spent on the Combat adaptations, and on feeding the brood so eggs develop twice as fast. " + fmt(game.protein) + " banked."],
     ["valProteinRate", "Protein per second", "Hunting, plus each raid's share.",
       () => "Soldiers hunt between attacks and come home when one is close. Raids pay their protein in a lump, counted here across the six minutes between them."],
     ["valPop", "Population", "Every ant alive, against the room the nest has.",
-      () => "The gallery on the Dig tab is the room. Raise it when the nest is full; builders make it cheaper."],
+      () => "The gallery on the Dig tab is the room. Raise it when the nest is full; excavators make it cheaper."],
     ["valEggs", "Eggs incubating", "Everything laid and not yet hatched.",
       () => "Only the tended ones develop; the rest queue behind them. See details in the brood panel."],
     ["valFighters", "Fighters", "What the colony can field.",
-      () => "Soldiers fight from birth. Every other caste needs the Combat upgrades first. The Combat tab breaks it down by caste."],
+      () => "Soldiers fight from birth. Every other caste needs the Combat adaptations first. The Combat tab breaks it down by caste."],
     ["valThreat", "Next attacker", "How strong the next monster is.",
       () => {
         const m = currentMonster(game);
@@ -3830,12 +3827,12 @@ function buildReadoutHelp() {
           "\n\nStrength scales with the largest this colony has been, and grows with every raid you win.";
       }],
     ["valRaidIn", "Attack in", "Time until the next monster arrives.",
-      () => "Soldiers hunt while it is far off and come home in the last thirty seconds. With no soldiers at all the colony hides and nothing comes."],
-    ["valRoyalJelly", "Royal Jelly", "What a queen flight pays.",
-      () => "Spent on the royal upgrades, which survive every flight."],
+      () => "Soldiers hunt while it is far off and come home in the last thirty seconds. With no soldiers at all the colony goes to ground and nothing comes."],
+    ["valRoyalJelly", "Royal Jelly", "What a nuptial flight pays.",
+      () => "Spent on the Royal Lineage, which survives every flight."],
     ["valTime", "Colony age", "How long this colony has stood.",
-      () => "It resets with every queen flight. The founders measure their lives against it."],
-    ["valMatriline", "Total age", "Every colony in the line, added up.",
+      () => "It resets with every nuptial flight. The founding nanitics measure their lives against it."],
+    ["valMatriline", "Matriline", "Every colony in the line, added up.",
       () => "This one never resets. It is the whole line of queens, not the nest standing now."]
   ];
   for (const [id, title, body, note] of help) {

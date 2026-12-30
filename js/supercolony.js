@@ -63,7 +63,7 @@ export const TRAITS = [
 
   { id: "tr_ground", name: "Broad Holding", kind: "food", mult: 1.2,
     desc: "This nest has taken and kept more ground than it needs. The trails run further out.",
-    earn: "hold 15 regions at once", count: g => heldPeak(g), need: 15 },
+    earn: "hold 15 cells at once", count: g => heldPeak(g), need: 15 },
 
   { id: "tr_veteran", name: "Standing Army", kind: "combat", mult: 1.3,
     desc: "A garrison that has never been relieved. Soldiers raised here are worth more.",

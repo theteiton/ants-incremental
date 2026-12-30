@@ -95,7 +95,7 @@ export const SPECIES = [
     flavour: "She carries a bacterium in her gut that makes protein out of waste, and she cuts her chambers from wood. Camponotus, in the books.",
     activeText: "Blochmannia recycles nitrogen, so feeding the brood costs half the protein it did. Chambers are cut rather than dug, so the galleries hold half again as many ants, and the founding generation burns twice as slowly.",
     passiveName: "Endosymbiont",
-    passiveText: "The gut bacterium stays in the line. Every raid gives more protein.",
+    passiveText: "The gut bacterium stays in the line. Every raid renders more protein.",
     passive: { kind: "proteinYield", mult: 1.5 },
     active: { proteinCostMult: 0.5, excavatorCapMult: 1.5, naniticHalflifeMult: 2 }
   },
@@ -132,7 +132,7 @@ export const SPECIES = [
     latin: "Polyergus",
     flavour: "Her mandibles are sabres. They are very good for fighting and no good at all for work, so the work is done by somebody else's daughters. Polyergus, in the books.",
     activeText: "Dulosis: the queen lays nothing but soldiers. Every worker in the nest is brood taken from a raid you won, so the only way this colony grows is by winning.",
-    passiveName: "Raiding Habit",
+    passiveName: "Raiding Instinct",
     passiveText: "The line keeps the habit of taking. Even a raid you lose is stripped for far more.",
     passive: { kind: "salvage", mult: 1.6 },
     active: { dulosis: true, capture: 0.10 }
