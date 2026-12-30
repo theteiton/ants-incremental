@@ -1,3 +1,4 @@
+import { cleanFights } from "./fights.js";
 import { RAID_INTERVAL } from "./raids.js";
 import { cleanLanding } from "./landing.js";
 import { cleanWinter } from "./winter.js";
@@ -345,6 +346,10 @@ export function applySave(game, fresh, data) {
     for (const n of game.nests) if (n && typeof n === "object") n.tally = n.tally ? cleanTally(n.tally) : oldTally(n);
   }
   game.flights = cleanFlights(data.flights);
+  game.fights = cleanFights(data.fights);
+  if (Array.isArray(game.nests)) {
+    for (const n of game.nests) if (n && typeof n === "object") n.fights = cleanFights(n.fights);
+  }
   // the orders a player left are a nest's own, what was studied is the line's
   game.plan = cleanPlan(data.plan);
   if (Array.isArray(game.nests)) {

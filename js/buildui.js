@@ -1,11 +1,14 @@
-// The list of buildings on the Dig tab: one card each, with its level, what it
-// does now, what the next level makes of it and what that costs.
+// The list of buildings on the Dig tab: one low card each, with its level, what
+// the next level makes of it and what that costs. The whole text is in the
+// inspector and on the nest map.
 //
 // It reads dig.js and humid.js and writes only through game.js.
 
 import { fmt, watch } from "./panels.js";
-import { broodCapacity, population, populationCap } from "./ants.js";
-import { buildRoom, queenBound, raiseUnique } from "./game.js";
+import { broodCapacity, foodPerSecond, population, populationCap } from "./ants.js";
+import { lastBroodOn } from "./alates.js";
+import { ORDERS, ORDER_IDS, buildGoal, buildOrder, choiceName, choices, nextBuild } from "./builders.js";
+import { EASY, TRIFLE, automationUnlocked, buildRoom, queenBound, raiseUnique, setBuildOrder, setSetting } from "./game.js";
 import { ROOMS, ROOM_KINDS, aphidFood, aphidPlaces, excavatorMult, hallPrice, digBarred, diggers, guardPosts, layRate, minePlaces, roomCost,
   roomFits, roomOpen, roomPayable, byInstalments } from "./dig.js";
 import { buildingName } from "./buildings.js";
@@ -22,6 +25,8 @@ export function raised(game, kind) {
   return with1;
 }
 
+const rise = (a, b) => "+" + points(a) + " → +" + points(b);
+
 export function shortName(kind) { return ROOMS[kind].name.toLowerCase(); }
 
 function pays(game, kind) {
@@ -31,20 +36,25 @@ function pays(game, kind) {
 
 // What a building does at the level it has, in figures. `value` is compared to
 // tell whether a level changes anything.
+// `brief` is the same for a card: what a level makes of it, before and after.
 const DOES = {
-  gallery: { read: g => populationCap(g), say: x => "room for " + fmt(x) + " ants" },
-  brood: { read: g => broodCapacity(g), say: x => fmt(x) + " eggs at once" },
-  royal: { read: g => layRate(g) * 60, say: x => fmt(x) + " eggs a minute" },
-  workings: { read: g => minePlaces(g), say: x => fmt(x) + " places to mine" },
-  garden: { read: g => pays(g, "garden"), say: x => "all food +" + points(x) },
-  guard: { read: g => pays(g, "guard"), say: (x, g) => "strength +" + points(x) + ", " + fmt(guardPosts(g)) + " posts" },
-  scent: { read: g => pays(g, "scent"), say: x => "rallied foragers bring " + points(x) + " more" },
-  aphids: { read: g => aphidPlaces(g), say: (x, g) => fmt(x) + " places for herders, " + fmt(aphidFood(g)) + " food a second with those here now" },
-  larder: { read: g => pays(g, "larder"), say: x => "protein +" + points(x) },
-  granary: { read: g => pays(g, "granary"), say: x => fmt(Math.round(x * 60)) + " more minutes of work while you are away" },
-  midden: { read: g => pays(g, "midden"), say: x => "what buildings get from their ground +" + points(x) },
-  yard: { read: g => pays(g, "yard"), say: x => "mutants and heroes learn " + points(x) + " faster" },
-  masons: { read: g => pays(g, "masons"), say: x => "buildings cost " + points(1 - 1 / (1 + x)) + " less" }
+  gallery: { read: g => populationCap(g), say: x => "room for " + fmt(x) + " ants", brief: (a, b) => "room for " + fmt(a) + " → " + fmt(b) + " ants" },
+  brood: { read: g => broodCapacity(g), say: x => fmt(x) + " eggs at once", brief: (a, b) => fmt(a) + " → " + fmt(b) + " eggs at once" },
+  royal: { read: g => layRate(g) * 60, say: x => fmt(x) + " eggs a minute", brief: (a, b) => fmt(a) + " → " + fmt(b) + " eggs a minute" },
+  workings: { read: g => minePlaces(g), say: x => fmt(x) + " places to mine", brief: (a, b) => fmt(a) + " → " + fmt(b) + " places to mine" },
+  garden: { read: g => pays(g, "garden"), say: x => "all food +" + points(x), brief: (a, b) => "all food " + rise(a, b) },
+  guard: { read: g => pays(g, "guard"), say: (x, g) => "strength +" + points(x) + ", " + fmt(guardPosts(g)) + " posts",
+    brief: (a, b, g, then) => "strength " + rise(a, b) + ", " + fmt(guardPosts(g)) + " → " + fmt(guardPosts(then)) + " posts" },
+  scent: { read: g => pays(g, "scent"), say: x => "rallied foragers bring " + points(x) + " more", brief: (a, b) => "rallies " + rise(a, b) },
+  aphids: { read: g => aphidPlaces(g), say: (x, g) => fmt(x) + " places for herders, " + fmt(aphidFood(g)) + " food a second with those here now",
+    brief: (a, b) => fmt(a) + " → " + fmt(b) + " places for herders" },
+  larder: { read: g => pays(g, "larder"), say: x => "protein +" + points(x), brief: (a, b) => "protein " + rise(a, b) },
+  granary: { read: g => pays(g, "granary"), say: x => fmt(Math.round(x * 60)) + " more minutes of work while you are away",
+    brief: (a, b) => fmt(Math.round(a * 60)) + " → " + fmt(Math.round(b * 60)) + " more minutes while you are away" },
+  midden: { read: g => pays(g, "midden"), say: x => "what buildings get from their ground +" + points(x), brief: (a, b) => "from the ground " + rise(a, b) },
+  yard: { read: g => pays(g, "yard"), say: x => "mutants and heroes learn " + points(x) + " faster", brief: (a, b) => "learning " + rise(a, b) },
+  masons: { read: g => pays(g, "masons"), say: x => "buildings cost " + points(1 - 1 / (1 + x)) + " less",
+    brief: (a, b) => "buildings cost " + points(1 - 1 / (1 + a)) + " → " + points(1 - 1 / (1 + b)) + " less" }
 };
 
 export function doesNow(game, kind) { return DOES[kind].say(DOES[kind].read(game), game); }
@@ -86,16 +96,16 @@ export function buildBuildings(list, render) {
   for (const kind of ROOM_KINDS) {
     const card = document.createElement("section");
     card.className = "build-card";
-    card.innerHTML = '<div class="build-head"><b></b><span class="build-level"></span></div>' +
-      '<p class="build-now"></p><p class="build-next dim"></p><button></button>';
+    card.innerHTML = '<div class="build-what"><b></b> <span class="build-level"></span><p class="build-now"></p></div><button></button>';
     const c = { card, name: card.querySelector("b"), level: card.querySelector(".build-level"),
-      now: card.querySelector(".build-now"), next: card.querySelector(".build-next"), button: card.querySelector("button") };
+      now: card.querySelector(".build-now"), button: card.querySelector("button") };
     c.button.onclick = () => {
       if (AIR[kind] && !levelOf(c.game, kind)) startPlacing(kind); else buildRoom(kind);
       redraw();
     };
     watch(card, { title: ROOMS[kind].name, body: ROOMS[kind].text,
-      note: () => "Every level costs twice the last one. Excavators make all buildings cheaper: they save " +
+      note: () => (c.game && levelOf(c.game, kind) ? "Now " + [doesNow(c.game, kind), airNow(c.game, kind)].filter(Boolean).join("; ") + ". " : "") +
+        "Every level costs twice the last one. Excavators make all buildings cheaper: they save " +
         points(1 - excavatorMult(c.game || { ants: {} })) + " now.", warn: false });
     list.appendChild(card);
     cards[kind] = c;
@@ -117,17 +127,13 @@ export function renderBuildings(game) {
     const n = levelOf(game, kind);
     const back = holdsBack(game, kind);
     if (c.back !== back) { c.back = back; c.card.classList.toggle("wanted", back); }
-    put(c.name, buildingName(ROOMS[kind], Math.max(1, n)));
     // the grown name on its own hides which building it is, and the map uses the plain one
-    const plain = shortName(kind), grownName = buildingName(ROOMS[kind], Math.max(1, n)).toLowerCase();
-    put(c.level, (plain !== grownName ? plain + ", " : "") + (n ? "level " + n : "not built") + (back ? " · holds the colony back" : ""));
-    put(c.now, n ? "Now " + [doesNow(game, kind), airNow(game, kind)].filter(Boolean).join("; ") + "."
-      : ROOMS[kind].text);
-    const then = raised(game, kind);
-    const next = buildingName(ROOMS[kind], n + 1);
-    put(c.next, "Level " + (n + 1) + (n && next !== buildingName(ROOMS[kind], n) ? ", " + next.toLowerCase() : "") + ": " + doesNow(then, kind) + ".");
-    put(c.button, (n ? "Raise it · " : "Place it · ") + costLine(game, kind));
-    if (!n && !AIR[kind]) put(c.button, "Build it · " + costLine(game, kind));
+    const plain = shortName(kind), grownName = buildingName(ROOMS[kind], Math.max(1, n));
+    put(c.name, grownName);
+    put(c.level, (plain !== grownName.toLowerCase() ? plain + ", " : "") + (n ? "level " + n : "not built") + (back ? " · needed now" : ""));
+    const does = DOES[kind], then = raised(game, kind);
+    put(c.now, n || !AIR[kind] || ["gallery", "brood", "royal"].includes(kind) ? does.brief(does.read(game), does.read(then), game, then) : ROOMS[kind].short);
+    put(c.button, (n ? "Raise · " : AIR[kind] ? "Place · " : "Build · ") + costLine(game, kind));
     const off = !roomPayable(game, kind) || !roomFits(game, kind);
     // the first level can be placed on the map before it can be paid for
     const wait = n || !AIR[kind] ? off : false;
@@ -135,70 +141,128 @@ export function renderBuildings(game) {
   }
 }
 
+// ----------------------------------------------------------- building by itself
+
+const auto = {};
+export function buildAuto(node, render) {
+  for (const id of ["buildAuto", "buildAutoOn", "buildAutoLocked", "buildOrder", "buildOrderText", "buildNext"]) auto[id] = node(id);
+  for (const id of ORDER_IDS) {
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = ORDERS[id].name;
+    auto.buildOrder.appendChild(option);
+  }
+  auto.buildAutoOn.onchange = event => { setSetting("autoBuild", event.target.checked); render(); };
+  auto.buildOrder.onchange = event => { setBuildOrder(event.target.value); render(); };
+}
+
+const easyFor = c => ["brood", "royal", "workings"].includes(c.kind) ? TRIFLE : EASY;
+const seconds = n => n < 10 ? Math.ceil(n * 10) / 10 : Math.round(n);
+
+// What it builds next, in a line. Nothing is ever left out for good, so what is
+// said here is the whole of it: the next one, or what everything waits for.
+export function nextLine(game) {
+  if (lastBroodOn(game)) return "The last brood is on, so the food stays in the store and nothing is built.";
+  const list = choices(game);
+  // built only while the rock has room for it (landing.js)
+  const waits = ROOM_KINDS.some(k => roomOpen(game, k) && !list.some(c => c.kind === k)) ? " The rest waits for space in the rock." : "";
+  if (!list.length) return "Nothing can be built now." + waits;
+  if (buildOrder(game) !== "need") {
+    const c = nextBuild(game), goal = buildGoal(game, c);
+    const put = Math.min(100, Math.floor(100 * ((game.dig && game.dig.put) || 0) / goal));
+    return "Next: " + choiceName(c) + ", " + fmt(c.cost) + " food, " + put + "% put by." + waits;
+  }
+  const short = list.find(c => c.kind && holdsBack(game, c.kind));
+  if (short) return "Next: " + choiceName(short) + ", because the colony is short of it, " + fmt(short.cost) + " food." + waits;
+  const rate = foodPerSecond(game);
+  const c = list.filter(x => x.kind !== "gallery").sort((a, b) => a.cost - b.cost)[0];
+  if (!c || !(rate > 0)) return "Next: the gallery, once the nest is nine tenths full." + waits;
+  return "Nothing is short. Cheapest: " + choiceName(c) + ", " + seconds(c.cost / rate) + " seconds of food. It is built below " + easyFor(c) + "." + waits;
+}
+
+export function renderAuto(game) {
+  const barred = !!digBarred(game), has = automationUnlocked(game, "autoBuild");
+  hide(auto.buildAuto, barred || !has);
+  hide(auto.buildAutoLocked, barred || has || !((game.stats.flightsEver || 0) > 0));
+  if (barred) return;
+  if (!has) { put(auto.buildAutoLocked, "Builders' Instinct, for Royal Jelly on the Nuptial tab, builds and raises these by itself."); return; }
+  const on = game.settings.autoBuild !== false, id = buildOrder(game);
+  if (auto.buildAutoOn.checked !== on) auto.buildAutoOn.checked = on;
+  if (auto.buildOrder.value !== id) auto.buildOrder.value = id;
+  if (auto.buildOrder.disabled !== !on) auto.buildOrder.disabled = !on;
+  put(auto.buildOrderText, ORDERS[id].text);
+  put(auto.buildNext, on ? nextLine(game) : "Off. You raise every building by hand.");
+}
+
 // ------------------------------------------------------- the unique buildings
 
 const halls = {};
+const locks = {};
 export function buildHalls(list, render) {
+  const locked = document.getElementById("hallLockedList");
   for (const id of HALL_IDS) {
     const h = HALLS[id];
     const card = document.createElement("section");
     card.className = "build-card hall-card";
-    const head = document.createElement("div");
-    head.className = "build-head";
-    const name = document.createElement("b"), level = document.createElement("span");
-    level.className = "build-level";
-    head.append(name, level);
-    const text = document.createElement("p");
-    const up = document.createElement("button");
-    up.onclick = () => { raiseUnique(id); render(); };
-    const parts = document.createElement("div");
-    parts.className = "hall-parts";
-    card.append(head, text, parts, up);
-    const rows = {};
+    card.innerHTML = '<div class="build-what"><b></b> <span class="build-level"></span><p class="build-now"></p></div><button></button>';
+    const c = { card, name: card.querySelector("b"), level: card.querySelector(".build-level"),
+      text: card.querySelector(".build-now"), up: card.querySelector("button"), rows: {} };
+    c.up.onclick = () => { raiseUnique(id); render(); };
     for (const part in h.parts) {
-      const row = document.createElement("div");
-      const line = document.createElement("p"), button = document.createElement("button");
+      const row = document.createElement("div"), line = document.createElement("p"), button = document.createElement("button");
+      row.className = "hall-part";
       button.onclick = () => { raiseUnique(id, part); render(); };
       row.append(line, button);
-      parts.appendChild(row);
-      rows[part] = { line, button };
+      card.appendChild(row);
+      c.rows[part] = { row, line, button };
     }
+    watch(card, { title: h.name, body: h.text, note: () => "It opens with the trial " + h.of + ".", warn: false });
     list.appendChild(card);
-    halls[id] = { card, name, level, text, up, parts, rows };
+    halls[id] = c;
+    const li = locks[id] = document.createElement("li");
+    li.textContent = h.name + ": clear " + h.of + " once. " + Object.values(h.parts).map(p => p.name).join(", ") + ".";
+    if (locked) locked.appendChild(li);
   }
 }
 
 export function renderHalls(game, box) {
-  // the block shows with the first trial open to the colony, so what they are
-  // for can be seen before one is cleared
+  // the block shows from the first flight on, so what the trials are for can be
+  // seen before one is cleared; what is locked stays folded away in one line
   const show = !digBarred(game) && (anyHallOpen(game) || (game.stats.flightsEver || 0) > 0);
   hide(box, !show);
   if (!show) return;
+  const shut = HALL_IDS.filter(id => !hallOpen(game, id));
+  hide(document.getElementById("hallIntro"), shut.length === HALL_IDS.length);
+  hide(document.getElementById("hallLocked"), !shut.length);
+  put(document.getElementById("hallLockedHead"), shut.length === HALL_IDS.length ? "Nine buildings, each opened by clearing its trial once"
+    : shut.length + " more " + (shut.length === 1 ? "opens" : "open") + " by clearing a trial once");
   for (const id of HALL_IDS) {
     const h = HALLS[id], c = halls[id];
     if (!c) continue;
     const open = hallOpen(game, id), built = hallBuilt(game, id);
+    hide(locks[id], open);
+    hide(c.card, !open);
+    if (!open) continue;
     put(c.name, h.name);
-    put(c.level, !open ? "locked" : built ? "parts to level " + partTop(game, id) : "not built");
-    put(c.text, open ? h.text : "Clear the trial " + h.of + " once to build it. " +
-      Object.values(h.parts).map(p => p.name).join(", ") + ".");
-    if (c.locked !== !open) { c.locked = !open; c.card.classList.toggle("locked", !open); }
-    hide(c.up, !open || built);
-    if (open && !built) {
+    put(c.level, built ? "parts to level " + partTop(game, id) : "not built");
+    put(c.text, h.text);
+    hide(c.text, built);
+    hide(c.up, built);
+    if (!built) {
       const cost = hallPrice(game, id);
-      put(c.up, "Build it · " + fmt(cost) + " food");
+      put(c.up, "Build · " + fmt(cost) + " food");
       if (c.up.disabled !== game.food < cost) c.up.disabled = game.food < cost;
     }
-    hide(c.parts, !built);
-    if (!built) continue;
     for (const part in c.rows) {
       const p = h.parts[part], row = c.rows[part], n = partLevel(game, id, part), top = n >= partTop(game, id);
+      hide(row.row, !built);
+      if (!built) continue;
       put(row.line, p.name + ", level " + n + (n ? ": " + p.say(p.each * n) : "") + ". " +
         (top ? "Clear " + h.of + " again for " + LEVELS_PER_CLEAR + " more levels." : "Next: " + p.say(p.each * (n + 1)) + "."));
       hide(row.button, top);
       if (top) continue;
       const cost = hallPrice(game, id, part);
-      put(row.button, "Raise it · " + fmt(cost) + " food");
+      put(row.button, "Raise · " + fmt(cost) + " food");
       if (row.button.disabled !== game.food < cost) row.button.disabled = game.food < cost;
     }
   }

@@ -349,9 +349,24 @@ button.danger { background: var(--danger); color: #fff; }
 .fighter-row span { font-size: 12px; color: var(--dim); white-space: nowrap; text-align: right; }
 .fighter-row i { font-style: normal; font-size: 13px; color: var(--good); white-space: nowrap; text-align: right; }
 .raid-scales b.losing { color: var(--danger); }
-/* two lines, four on a phone: what the usual report of a fight takes */
-.raid-report { font-size: 14px; margin: 0; line-height: 1.5; min-height: 3em; }
-@media (max-width: 699px) { .raid-report { min-height: 6em; } .raid-hunt { min-height: 3em; } }
+.raid-report { font-size: 14px; margin: 0; line-height: 1.5; }
+.raid-report:empty { display: none; }
+/* what comes and what the army does by itself, over every part of the Combat tab */
+.combat-now { padding: 8px 11px; margin-bottom: 10px; font-size: 13px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px; background: var(--panel2); }
+.combat-now p { margin: 0; line-height: 1.4; }
+.combat-now p + p { margin-top: 3px; }
+/* what runs by itself, what is the player's, and the last fights */
+.combat-rows { margin-bottom: 14px; }
+.combat-row { display: flex; align-items: center; gap: 6px 12px; padding: 7px 0; font-size: 13px; border-bottom: 1px solid var(--line); }
+.combat-row[hidden] { display: none; }
+.combat-row > div { flex: 1 1 0; min-width: 0; }
+.combat-row p, #fightLog p { margin: 1px 0 0; line-height: 1.4; color: var(--dim); }
+.combat-row button { flex: 0 0 auto; min-height: 40px; min-width: 116px; padding: 6px 10px; font-size: 13px; }
+.combat-row label { flex: 0 0 auto; margin: 0; min-height: 40px; }
+#fightLog { list-style: none; margin: 0 0 14px; padding: 0; font-size: 13px; }
+.fight { padding: 6px 0 6px 10px; margin-bottom: 4px; border-left: 3px solid var(--good); }
+.fight.lost { border-left-color: var(--danger); }
+.fight[hidden] { display: none; }
 
 .away {
   margin: 12px 20px 0;
@@ -384,7 +399,6 @@ button.danger { background: var(--danger); color: #fff; }
 }
 .subtabs button.active { color: var(--text); border-color: var(--accent); }
 
-.raid-hunt { font-size: 14px; margin: 10px 0 0; color: var(--good); }
 .exchange-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .exchange-row input { width: 110px; }
 .raid-notice {
@@ -952,7 +966,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 
 /* Rows that wrap and keep their tallest height (ui.js, holdSteady): the spare
    room stays under the lines instead of spreading between them. */
-.land-strip, .panel-head, .upgrade-head, .build-head, .mutant-head, .species-head,
+.land-strip, .panel-head, .upgrade-head, .mutant-head, .species-head,
 .lay-buttons, .hunt-controls, .train-row, .exchange-row, .study-acts, .nest-acts,
 .subtabs, .tabs, #casteChoice, .formula-parts { align-content: flex-start; }
 
@@ -1611,23 +1625,27 @@ body.map-open { overflow: hidden; }
 .nest-card [hidden] { display: none; }
 .nest-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .nest-acts button { min-height: 40px; padding: 8px 12px; font-size: 13px; text-align: left; }
-.build-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; margin: 8px 0 14px; }
+.build-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; margin: 8px 0 14px; }
 .build-card {
-  display: flex; flex-direction: column; gap: 6px; padding: 12px; font-size: 13px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 7px 8px 7px 11px; font-size: 13px;
   border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 6px; background: var(--panel2);
 }
-.build-card[hidden] { display: none; }
+.build-card[hidden], .build-card [hidden] { display: none; }
 .build-card.wanted { border-left-color: var(--accent); }
-.build-card p { margin: 0; line-height: 1.45; }
-.build-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; align-items: baseline; }
-.build-head b { font-size: 14px; }
+.build-card p { margin: 0; line-height: 1.35; }
+.build-what { flex: 1 1 0; min-width: 0; }
+.build-what b { font-size: 14px; }
 .build-level { font-size: 12px; color: var(--dim); }
 .build-card.wanted .build-level { color: var(--accent); }
-.build-card button { margin-top: auto; min-height: 40px; }
-.hall-card.locked { opacity: .75; }
-.hall-parts { display: flex; flex-direction: column; gap: 10px; }
-.hall-parts[hidden] { display: none; }
-.hall-parts button { width: 100%; margin-top: 4px; }
+.build-card button { flex: 0 0 auto; min-height: 40px; min-width: 128px; max-width: 46%; padding: 6px 10px; font-size: 13px; }
+.hall-part { flex: 1 0 100%; display: flex; align-items: center; gap: 4px 10px; }
+.hall-part p { flex: 1 1 0; min-width: 0; }
+#hallLocked summary { cursor: pointer; min-height: 40px; line-height: 40px; font-size: 13px; }
+.build-auto { padding: 10px 12px; margin: 8px 0; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); }
+.build-auto[hidden] { display: none; }
+.build-auto p { margin: 4px 0 0; }
+.build-auto-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.build-auto-row label { margin: 0; }
 /* the mutants' window on the Ants tab */
 #mutantBox { margin-top: 18px; }
 #rankAll { display: block; margin: 10px 0; }

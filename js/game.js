@@ -155,6 +155,7 @@ import { aphidFood, digMining, digTick, entranceClosed, researchClose as researc
 import { grown, needsSpace } from "./buildings.js";
 import { oldNest } from "./oldnest.js";
 import * as forks from "./forks.js";
+import { buildOrder, buildTick, releaseBuildStore, ORDERS as BUILD_ORDERS } from "./builders.js";
 import * as plans from "./plans.js";
 import { cleanPlan } from "./plans.js";
 import { cleanResearch } from "./research.js";
@@ -270,6 +271,8 @@ function blankGame() {
     raidsLost: 0,
     lossStreak: 0,
     lastRaid: null,
+    // the last fights of this nest, newest first (fights.js)
+    fights: [],
     monster: null,
     monsterName: null,
     emerged: 0,
@@ -306,7 +309,7 @@ function blankGame() {
     queenName: "",
     settings: { exileEnabled: true, hideLocked: false, hideOwned: false, theme: "atlas", screen: "auto",
       upgradeFilter: "all", upgradeSort: "default", feedBrood: true,
-      autoShed: true, autoBuy: true, autoBuild: true, autoLay: true, autoRatio: true, autoRank: false, foodReserve: 0,
+      autoShed: true, autoBuy: true, autoBuild: true, autoLay: true, autoRatio: true, autoRank: false, foodReserve: 0, buildOrder: "need",
       stickyInspector: false, awayReport: true, tutorial: true,
       broodScope: "waiting", broodDirection: "back", layAmount: 10,
       next: { way: null, danger: 0 }, wayShares: {}, wings: blankWings(),
@@ -453,7 +456,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "mutants", "mu
   "upgrades", "runTime", "run", "hunt", "wings", "wingStrip", "wingsShed",
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "nextCaste", "traits",
-  "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "winter", "seat", "events", "alates",
+  "lastRaid", "fights", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "winter", "seat", "events", "alates",
   "challenge", "plan", "since", "tally", "way", "kills", "danger"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
@@ -786,7 +789,10 @@ const AUTO_LAY_BATCH = 64;
 function runAutomation(dt, again) {
   // in the last brood the food stays in the store: nothing is bought or laid
   if (lastBroodOn(game)) return;
-  if (automationOn("autoBuild")) autoRooms(again);
+  if (automationOn("autoBuild")) {
+    if (buildOrder(game) === "need") autoRooms(again);
+    else buildInOrder();
+  } else releaseBuildStore(game);
   if (automationOn("autoBuy")) {
     // every unlocked adaptation it can afford, not only ones owned before.
     // This runs ahead of laying on purpose: upgrades get first claim on the
@@ -1467,7 +1473,11 @@ export const restartPlanWays = () => { plans.restartWays(game); save(); };
 // While the nest or the brood is full nothing can be laid, so the food for a
 // dear level gathers by itself; what is not pressing is bought only when it
 // costs less than EASY seconds of food.
-const EASY = 20;
+export const EASY = 20;
+// ...and the brood room, the royal chamber and the working faces, which used to
+// wait until they were the limit, below this. A colony short of food never fills
+// its brood, so it kept a queen in a bare hole at a price of nothing.
+export const TRIFLE = 5;
 const HILLS_CUT = new Set(["brood", "royal", "workings"]);
 
 // What laying ran into on the tick before. Asked for only before laying, the
@@ -1494,6 +1504,25 @@ function autoRaise(kind) {
   return putUp(kind);
 }
 
+// The orders a player can pick (builders.js). `gathered` is what came in over this
+// step: it is shared out once, however many broods the step is cut into.
+let gathered = 0;
+function buildInOrder() {
+  const idle = game.wingsShed && game.emerged > 0 && (nestSlots() <= 0 || game.eggs.length >= broodCapacity(game) || queenBound());
+  const built = buildTick(game, gathered, idle);
+  gathered = 0;
+  for (let i = 0; i < built; i++) teach(game, "excavator", BUILD_EXP);
+}
+
+export function setBuildOrder(id) {
+  if (!BUILD_ORDERS[id]) return false;
+  // what was put by for one order goes back before the next one looks
+  releaseBuildStore(game);
+  setSetting("buildOrder", id);
+  save();
+  return true;
+}
+
 function hillsCut(kind) {
   return !onLand(game, "hills") || outOfRock(game, kind) || !needsSpace(game.dig[kind] || 0) ||
     HILLS_CUT.has(kind) && spacesFree(game) > HILLS_KEEP;
@@ -1518,7 +1547,8 @@ function autoRooms(pressing) {
   // the barn holds Herders back as the mine does everybody
   if (game.way === "herd" && cut("aphids") && herdsWanted()) autoRaise("aphids");
   if (pressing) return;
-  const easy = foodPerSecond(game) * EASY;
+  const rate = foodPerSecond(game), easy = rate * EASY;
+  for (const kind of ["brood", "royal", "workings"]) if (roomOpen(game, kind) && cut(kind) && roomCost(game, kind) < rate * TRIFLE && !byInstalments(game, kind)) putUp(kind);
   // never in parts: that would eat the store the eggs are laid from
   for (const kind of ROOM_KINDS.slice(4)) if (roomOpen(game, kind) && cut(kind) && roomCost(game, kind) < easy && !byInstalments(game, kind)) putUp(kind);
   for (const id of HALL_IDS) {
@@ -1535,7 +1565,7 @@ function autoRooms(pressing) {
 const WAY_HOLD = 45;
 function saveForWay() {
   const kind = game.way === "mine" ? "workings" : game.way === "herd" ? "aphids" : null;
-  if (!kind || digBarred(game) || byInstalments(game, kind) || !automationOn("autoBuild")) return false;
+  if (!kind || digBarred(game) || byInstalments(game, kind) || !automationOn("autoBuild") || buildOrder(game) !== "need") return false;
   if (!roomOpen(game, kind) || !hillsCut(kind)) return false;
   const full = kind === "aphids" ? herdsWanted() : diggers(game) > minePlaces(game);
   return full && roomCost(game, kind) < foodPerSecond(game) * WAY_HOLD;
@@ -2304,6 +2334,7 @@ export function tick(dt, background) {
   // before, which is exactly what the flight is meant to sell.
   if (autoShedOn() && stripReady()) stripWing();
   plans.planTick(game, dt, earned + paid, background);
+  gathered = earned + paid;
   runAutomation(dt);
   sampleBottleneck(dt);
   digTick(game, dt);
@@ -2470,7 +2501,11 @@ function outsideTick(dt, background) {
       }
     }
     // and the army in the field, which fights with only what was sent
-    marchTick(game, dt, (cell, march) => noteRaid(settleColumn(game, cell, march, resolveRaidFor(game, cell, true))));
+    marchTick(game, dt, (cell, march) => {
+      const fight = noteRaid(settleColumn(game, cell, march, resolveRaidFor(game, cell, true)));
+      if (fight && march && march.auto && game.fights[0]) game.fights[0].auto = true;
+      return fight;
+    });
     // The high-water mark of ground held, which a reset must never walk back.
     // Counted rather than filtered: heldCells() allocates an array every tick
     // and only its length was ever wanted.

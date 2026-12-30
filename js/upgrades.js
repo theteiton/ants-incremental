@@ -940,9 +940,10 @@ export function renderUpgrades() {
   markSeen("upgrades", affordableUpgrades());
 }
 
-export function affordableUpgrades() {
+export function affordableUpgrades(branch) {
   let ready = 0;
   for (const upgrade of UPGRADES) {
+    if (branch && upgrade.branch !== branch) continue;
     if (upgradeMaxed(game, upgrade) || !upgradeUnlocked(game, upgrade)) continue;
     if (canAfford(game, upgrade)) ready++;
   }
