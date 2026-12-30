@@ -14,6 +14,7 @@ import { PLUNDER } from "./raids.js";
 import { JELLY_KINDS, jellyInHand, kindInHand, tableOpen } from "./royaltable.js";
 import { scorePerHour, sheet } from "./score.js";
 import { LAND_NAMES } from "./landingui.js";
+import { DANGER, dangerLevel, dangerOpen, payAt } from "./danger.js";
 
 const el = id => document.getElementById(id);
 const hide = (node, value) => { if (node && node.hidden !== value) node.hidden = value; };
@@ -47,12 +48,19 @@ export function jellyTally() {
 
 // ------------------------------------------------------------- the sheet
 
+// "Danger 4", and what is missing for all of it
+function dangerWhat() {
+  const level = dangerLevel(game), best = game.danger.best;
+  return "Danger " + level + (level && best < DANGER.row
+    ? ", " + best + " of " + DANGER.row + " attacks in a row won; with all, × " + fmtFactor(payAt(level)) : "");
+}
+
 const LINES = [
   { id: "size", name: "Size", what: s => many(s.ants, "ant") + (game.since ? " raised in this line" : ""), points: s => fmt(s.size) },
   { id: "strength", name: "Strength", what: s => fmt(s.beaten) + " of enemy strength beaten", points: s => fmt(s.strength) },
   { id: "stores", name: "Stores", what: s => foodCap(game) > 0 ? "the jars have stood full for " + fmtTime(s.minutes * 60) : fmtFactor(s.minutes) + " minutes of food put by", points: s => fmt(s.stores) },
   { id: "queens", name: "Queens", what: s => s.queens ? many(s.queens, "winged queen") + " ready" : "nobody has wings yet", points: s => "× " + fmtFactor(s.queenMult) },
-  { id: "danger", name: "Danger", what: () => "", points: s => "× " + fmtFactor(s.danger) },
+  { id: "danger", name: "Danger", what: dangerWhat, points: s => "× " + fmtFactor(s.danger) },
   { id: "score", name: "Colony score", what: () => (game.best.score > 0 ? "best so far " + fmt(game.best.score) : "no flight has set one yet"), points: s => fmt(s.score) }
 ];
 const rows = {};
@@ -82,8 +90,8 @@ function renderSheet() {
     setText(rows[line.id].what, line.what(s));
     setText(rows[line.id].points, line.points(s));
   }
-  // there is no Danger to choose before the royal table is open
-  hide(rows.danger.row, !(s.danger !== 1 || tableOpen(game)));
+  // there is no Danger to choose before it opens (danger.js)
+  hide(rows.danger.row, !(s.danger !== 1 || dangerOpen(game)));
   setText(el("scorePays"), "It pays " + paysText(s) + ": one for every ten points, × " + fmtFactor(s.line) + " for what the line knows." +
     (s.old ? " This colony began before scores were kept, so it is paid in plain Royal Jelly and sets no record." : ""));
   setText(el("scoreHour"), hourText(s));

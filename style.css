@@ -922,6 +922,14 @@ ul { list-style: none; margin: 0; padding: 0; }
 .score-row.total { border-bottom: 0; font-weight: 600; }
 .score-points { text-align: right; font-variant-numeric: tabular-nums; }
 .score-row.total .score-points { color: var(--good); }
+/* Danger: the two buttons stand over everything that changes with the level */
+.danger-pick { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.danger-pick button { width: 44px; min-height: 40px; font-size: 18px; line-height: 1; }
+.danger-pick b { min-width: 6.4em; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; }
+.danger-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0; font-size: 13px; line-height: 1.45; }
+.danger-sides ul { margin: 4px 0 0; padding-left: 1.2em; list-style: disc; }
+.danger-sides li { margin: 3px 0; }
+@media (max-width: 460px) { .danger-sides { grid-template-columns: minmax(0, 1fr); } }
 #flownList { margin: 6px 0 0; padding-left: 1.6em; font-size: 13px; line-height: 1.5; }
 #flownList b { margin-right: 8px; font-variant-numeric: tabular-nums; }
 .flight-yield {
@@ -1091,8 +1099,6 @@ ul { list-style: none; margin: 0; padding: 0; }
   min-height: 3em;
 }
 
-.raid-difficulty { display: flex; flex-direction: column; gap: 5px; margin: 4px 0 14px; }
-.raid-difficulty .dim { max-width: 62ch; line-height: 1.5; }
 
 /* What the colony is short of, under the brood slots. Toned by which constraint
    is binding: a wall the player has hit reads as a warning, a colony with room

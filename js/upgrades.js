@@ -68,6 +68,7 @@ import {
   SOLDIER_COMBAT,
   BASE_COMBAT
 } from "./raids.js";
+import { dangerFoe, dangerLevel } from "./danger.js";
 import {
   PRESTIGE_UPGRADES,
   prestigeUpgradeOwned,
@@ -386,7 +387,8 @@ function monsterFormula(game) {
     row("× nest size", "×" + f(Math.pow(reach / MONSTER_REFERENCE, MONSTER_EXPONENT))),
     row("× your wins", "×" + f(monsterWinGrowth(game)) +
       ((game.raidsWon || 0) > MONSTER_GROWTH_CAP ? " (capped)" : "")),
-    ramp < 1 && row("× ramp", "×" + f(ramp))
+    ramp < 1 && row("× ramp", "×" + f(ramp)),
+    dangerLevel(game) > 0 && row("× Danger " + dangerLevel(game), "×" + f(dangerFoe(game)))
   ]);
 }
 

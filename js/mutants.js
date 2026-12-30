@@ -12,6 +12,7 @@
 // page. The sums (mutantSum) are read by ants.js, dig.js, raids.js and hunt.js.
 
 import { boost } from "./boosts.js";
+import { dangerFoe } from "./danger.js";
 import { barrenActive, sealedActive, callowActive, bestTrialLevel } from "./challenges.js";
 
 export const RANKS = [
@@ -316,7 +317,7 @@ export function heroesFought(game, fight) {
   const there = mutantsOf(game).filter(m => isHero(m) && !wounded(game, m));
   if (!there.length) return [];
   const { won, power, defence, boss, soldier, army } = fight;
-  const hard = Math.max(0.15, Math.min(1.5, defence > 0 ? power / defence : 1.5));
+  const hard = Math.max(0.15, Math.min(1.5, defence > 0 ? power / dangerFoe(game) / defence : 1.5));
   const out = [];
   for (const m of there) {
     const arm = HERO_BODY * worthOf(m) * soldier;

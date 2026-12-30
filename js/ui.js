@@ -1,5 +1,6 @@
 import { buildWays, renderWays } from "./waysui.js";
-import { buildDanger, renderDanger } from "./dangerui.js";
+import { buildDanger, raidDangerText, renderDanger } from "./dangerui.js";
+import { dangerRule } from "./danger.js";
 import {
   broodCapacity,
   CASTES,
@@ -43,10 +44,9 @@ import { buildSuper, renderSuper } from "./superpanel.js";
 import { buildResets, flightNestsText, matrilineEnds, renderEndNotes, renderKin, renderTable, tableAffordable }
   from "./resetsui.js";
 import { combatPerCaste, combatPower, hunting, huntRate, inHiding, HIDING_LOSS_STREAK,
-  attackerPower, monsterPower, regionDefence, guardsPerRegion, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
+  attackerPower, monsterPower, raidInterval, regionDefence, guardsPerRegion, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
-  currentMonster, monsterById, RAID_DIFFICULTIES, raidDifficulty,
-  raidDifficultyUnlocked } from "./raids.js";
+  currentMonster, monsterById } from "./raids.js";
 import {
   affordableEggs,
   affordableProtein,
@@ -1501,7 +1501,7 @@ function renderHunt() {
     (start ? "The nest stands in " + start.name.toLowerCase() + ". " : "") +
     held + " of " + CELLS + " regions held, " + LEVELS[0].span + " each way" +
     (circles > 0 ? ", " + circles + (circles === 1 ? " circle" : " circles") + " taken for good" : "") +
-    " — ground is worth x" + fmtFactor(huntTerritory(game)) + " food. " +
+    " — ground is worth x" + fmtFactor(huntTerritory(game)) + " food" + (dangerRule(game, "poor") ? ", as the regions held give nothing at this Danger" : "") + ". " +
     there + (there === 1 ? " thing is" : " things are") + " out there.");
 
   renderMapLevels();
@@ -2170,38 +2170,12 @@ function renderLibrary() {
   el("libraryEmpty").hidden = here > 0;
 }
 
-// Opt-in difficulty rather than a nerf: what clearing a trial pays is earned,
-// so the ceiling comes off by choice instead of the reward coming down.
-function buildRaidDifficulty() {
-  const select = el("setRaidDifficulty");
-  RAID_DIFFICULTIES.forEach(level => {
-    const option = document.createElement("option");
-    option.value = level.id;
-    option.textContent = level.name;
-    select.appendChild(option);
-  });
-  select.onchange = event => {
-    setSetting("raidDifficulty", event.target.value);
-    render();
-  };
-}
-
-function renderRaidDifficulty() {
-  const row = el("raidDifficultyRow");
-  row.hidden = !raidDifficultyUnlocked(game);
-  if (row.hidden) return;
-  const level = raidDifficulty(game);
-  el("setRaidDifficulty").value = level.id;
-  el("raidDifficultyNote").textContent = level.note;
-}
-
 function renderRaid() {
   const active = raidsUnlocked(game);
   el("tabButton-combat").hidden = !active;
   if (!active || activeTab !== "combat") return;
   renderUnits();
   renderExchange();
-  renderRaidDifficulty();
   el("tradeLocked").hidden = !el("exchangePanel").hidden;
   if (!el("tradeLocked").hidden) {
     el("tradeLocked").textContent =
@@ -2222,6 +2196,9 @@ function renderRaid() {
   el("raidDefence").textContent = fmt(defence);
   el("raidThreat").textContent = fmt(threat);
   el("raidDefence").classList.toggle("losing", defence < threat);
+  const danger = raidDangerText();
+  setHidden(el("raidDanger"), !danger);
+  setText(el("raidDanger"), danger);
 
   // the nest used to be attacked by a number
   const coming = currentMonster(game);
@@ -2278,7 +2255,7 @@ function renderRaid() {
         "Raise an army that can hold " + fmt(threat) + " and the nest opens again; " +
         "you field " + fmt(defence) + " now."
       : "Foraging is half what it was — the workers keep to cover and will not range far. " +
-        "Lay a soldier and the colony opens up again; the next attack is a full six minutes away. " +
+        "Lay a soldier and the colony opens up again; the next attack is a full " + fmtTime(raidInterval(game)) + " away. " +
         "Foragers, excavators and nurses can be armed by the Combat adaptations and they do fight — " +
         "but only a soldier keeps the nest open. With none of them the colony shuts regardless of " +
         "how much strength the rest of it has.";
@@ -3813,7 +3790,7 @@ function buildReadoutHelp() {
     ["valProtein", "Protein", "Meat off the things that attack the nest.",
       () => "Spent on the Combat adaptations, and on feeding the brood so eggs develop twice as fast. " + fmt(game.protein) + " banked."],
     ["valProteinRate", "Protein per second", "Hunting, plus each raid's share.",
-      () => "Soldiers hunt between attacks and come home when one is close. Raids pay their protein in a lump, counted here across the six minutes between them."],
+      () => "Soldiers hunt between attacks and come home when one is close. Raids pay their protein in a lump, counted here across the " + fmtTime(raidInterval(game)) + " between them."],
     ["valPop", "Population", "Every ant alive, against the room the nest has.",
       () => "The gallery on the Dig tab is the room. Raise it when the nest is full; excavators make it cheaper."],
     ["valEggs", "Eggs incubating", "Everything laid and not yet hatched.",
@@ -3900,7 +3877,6 @@ buildUpgrades(render);
 buildAchievements(game);
 buildPrestige(render);
 buildChallenges();
-buildRaidDifficulty();
 buildLibrary();
 buildUpdates();
 buildMatriline();

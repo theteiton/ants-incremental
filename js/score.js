@@ -31,6 +31,7 @@
 // the modules load.
 import { achievementJellyBonus, foodCap, foodPerSecond, population } from "./ants.js";
 import { queensReady } from "./alates.js";
+import { dangerPay } from "./danger.js";
 import { eventFoodMult } from "./events.js";
 import { kinPay } from "./kin.js";
 import { landSurfaceMult, steadyLand } from "./landing.js";
@@ -149,11 +150,6 @@ export function storeMinutes(game) {
   if (foodCap(game) > 0) return t.full / 60;
   const rate = t.rate || foodPerSecond(game);
   return rate > 0 ? Math.max(0, game.food + ((game.plan && game.plan.saved) || 0) - t.aside - t.spoils) / rate / 60 : 0;
-}
-
-// Danger's part (another file fills this in).
-export function dangerPay(game) {
-  return 1;
 }
 
 export function queenPay(n) {
