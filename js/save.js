@@ -224,6 +224,10 @@ export function decodeSave(text) {
   try {
     const data = JSON.parse(decodeURIComponent(escape(atob(String(text).trim()))));
     if (!data || typeof data !== "object" || !data.ants) return null;
+    // The save of another game is text of the same kind, and one of them has
+    // ants in it too: it took the colony's place. Here every ant is a number.
+    const ants = Object.values(data.ants);
+    if (typeof data.ants !== "object" || !ants.length || !ants.every(n => typeof n === "number" || n === null)) return null;
     return data;
   } catch (err) {
     return null;

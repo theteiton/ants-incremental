@@ -37,6 +37,15 @@ M.announce(game, "supercolony"); M.announce(game, "mapAgain", "territory"); M.an
 MU.renderMoments();
 note(elementFor("moments").children.length === 1, elementFor("moments").children.length + " notices stand at once");
 
+console.log("=== A SAVE FROM ANOTHER GAME ===");
+{
+  G.hardReset(); G.shedWings();
+  const code = o => btoa(JSON.stringify(o));
+  note(!G.importSave(code({ coins: "5e13", worlds: {}, ants: { producers: {}, upgrades: [1, 2], crumbs: "1" } })) && game.wingsShed, "the save of another game takes the colony's place");
+  note(!G.importSave(code({ ants: {} })), "a save with no ants in it loads");
+  note(G.importSave(G.exportSave()) && game.wingsShed, "its own save does not load");
+}
+
 console.log("=== WHAT THE LINEAGE COSTS ===");
 const PR = await import("../js/prestige.js");
 const cost = id => PR.PRESTIGE_UPGRADES.find(u => u.id === id).cost;

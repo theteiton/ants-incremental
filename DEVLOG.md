@@ -23,6 +23,10 @@ worst were on a phone held sideways, where header and menu took 66% of the
 height, and between 760 and 1000 px, where neither screen style applied. The
 compact style now goes up to 1000 px and has two columns from 700 px on.
 
+**A save from another game replaced the colony.** Loading a save asked only
+whether it had ants in it, and a Synergism save has. Every ant must be a number
+now.
+
 **Hills cut what binds.** By itself a colony there started nothing but
 galleries, because the rock was the player's to divide. With nobody looking it
 stood still: an automatic flight took 152 minutes there against 13 elsewhere.
