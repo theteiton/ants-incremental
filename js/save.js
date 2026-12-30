@@ -5,6 +5,7 @@ import { cleanAlates } from "./alates.js";
 import { cleanPlan } from "./plans.js";
 import { cleanResearch } from "./research.js";
 import { cleanKills, cleanWay, cleanWayShares } from "./ways.js";
+import { cleanWings } from "./autoflight.js";
 import { cleanDanger, dangerForSave } from "./danger.js";
 import { bestTrialLevel } from "./challenges.js";
 import { cleanKin } from "./kin.js";
@@ -252,6 +253,7 @@ export function applySave(game, fresh, data) {
   game.settings = Object.assign(fresh.settings, data.settings);
   game.settings.next = Object.assign({ way: null, danger: 0 }, data.settings && data.settings.next);
   game.settings.next.way = cleanWay(game.settings.next.way);
+  game.settings.wings = cleanWings(game.settings.wings);
   game.settings.wayShares = cleanWayShares(game.settings.wayShares);
   const seen = data.seen || {};
   game.seen = { upgrades: seen.upgrades || 0, tracks: seen.tracks || null,

@@ -930,6 +930,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 .danger-sides ul { margin: 4px 0 0; padding-left: 1.2em; list-style: disc; }
 .danger-sides li { margin: 3px 0; }
 @media (max-width: 460px) { .danger-sides { grid-template-columns: minmax(0, 1fr); } }
+#awayFlights { margin: 8px 0; padding-left: 1.4em; font-size: 13px; line-height: 1.5; max-height: 40vh; overflow-y: auto; }
+.wings-orders .field { display: flex; margin: 8px 0; }
 #flownList { margin: 6px 0 0; padding-left: 1.6em; font-size: 13px; line-height: 1.5; }
 #flownList b { margin-right: 8px; font-variant-numeric: tabular-nums; }
 .flight-yield {

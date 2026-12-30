@@ -14,7 +14,8 @@ export const KEEPERS = [
   { key: "autoBuild", id: "prestige_14", name: "Builders' Instinct", trial: "sealed" },
   { key: "autoLay", id: "prestige_10", name: "Brood Instinct", trial: "barren" },
   { key: "autoRatio", id: "prestige_11", name: "Standing Orders", trial: "siege" },
-  { key: "foodReserve", id: "prestige_12", name: "Granary Instinct", trial: "drought" }
+  { key: "foodReserve", id: "prestige_12", name: "Granary Instinct", trial: "drought" },
+  { key: "wings", id: "prestige_15", name: "automatic flights", trial: "repletes" }
 ];
 
 const isKept = (game, k) => bestTrialLevel(game, k.trial) > 0;

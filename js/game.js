@@ -178,6 +178,7 @@ import { alatesTick, beginLast, cleanAlates, endLast, extraQueens, lastBroodOn, 
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
 import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, noteHomes } from "./kin.js";
 import { blankKinds, feedTable as feed, jellyInHand } from "./royaltable.js";
+import { blankWings, buyWings as purchaseWings, cleanWings, wingsHeld, wingsNext, wingsOwned, wingsPlace, WINGS } from "./autoflight.js";
 import { beginWay, casteShares, cleanWay, herdsWatched, wayBarred, waysOpen, waysTick } from "./ways.js";
 import { beginDanger, blankDanger, dangerLevel, dangerOpen, dangerReach, daughterDanger, keepDangerOpen, openByFlight, stepDown } from "./danger.js";
 import { blankTally, recordFlight, setAside, sheet, steadyRate, tallyTick } from "./score.js";
@@ -216,6 +217,8 @@ export const BOTTLENECK_WINDOW = 60;
 export let lastAway = null;
 
 export function save() {
+  // half a night is no colony to keep: the save still says when the player left
+  if (awayJob) return false;
   return writeSave(game);
 }
 
@@ -305,7 +308,7 @@ function blankGame() {
       autoShed: true, autoBuy: true, autoBuild: true, autoLay: true, autoRatio: true, autoRank: false, foodReserve: 0,
       stickyInspector: false, awayReport: true, tutorial: true,
       broodScope: "waiting", broodDirection: "back", layAmount: 10,
-      next: { way: null, danger: 0 }, wayShares: {},
+      next: { way: null, danger: 0 }, wayShares: {}, wings: blankWings(),
       notation: "suffix",
       ratios: { forager: 0, excavator: 3, digger: 15, nurse: 5, soldier: 8, herder: 3, gardener: 2 } },
     seen: { upgrades: 0, tracks: null, library: 0, updates: "" },
@@ -322,7 +325,7 @@ function blankGame() {
     stats: { foodEarned: 0, eggsHatched: 0, playtime: 0, exiled: 0, proteinEarned: 0,
       raidsWonTotal: 0, eggsCancelled: 0, challengeLevels: 0, bestTrial: {},
       trained: 0, trainingDeaths: 0, speciesFlights: {}, speciesQueens: {}, awayReturns: 0,
-      flightsEver: 0, jellyEver: 0, peakHeld: 0, circlesEver: 0, deepestDig: 0,
+      flightsEver: 0, jellyEver: 0, peakHeld: 0, circlesEver: 0, deepestDig: 0, autoFlights: 0,
       dangerTop: 0, dangerOpen: false },
     chronicle: [],
     nests: [],
@@ -369,6 +372,7 @@ export const CHRONICLE_EVENTS = {
     "generation is for.",
   circle: e => "All the ground round the nest is held, a metre each way, and guarded. " +
     "The army looks further out now — circle " + e.a + " of this line.",
+  selfFlight: e => (e.b === 1 ? "The queens flew by themselves" : e.b + " times the queens flew by themselves") + ", for " + e.a + " jelly.",
   flight: e => "A daughter took the nuptial flight and founded a new colony, " +
     "carrying " + e.a + " royal jelly out of a nest of " + e.b + ".",
   kill: e => "First kill: " + e.a + ". The colony kept the " + e.b + ".",
@@ -391,6 +395,15 @@ export const CHRONICLE_EVENTS = {
 export function chronicleText(entry) {
   const build = CHRONICLE_EVENTS[entry && entry.k];
   return build ? build(entry) : (entry && entry.a) || "";
+}
+
+// flights in a row that nobody watched share one line, or a night would fill the record
+function noteSelfFlight(jelly) {
+  const last = game.chronicle && game.chronicle.find(e => e.k !== "founders" && e.k !== "big" && e.k !== "hero");
+  if (last && last.k === "selfFlight") {
+    last.a = Math.round((last.a + jelly) * 10) / 10;
+    last.b += 1;
+  } else chronicle("selfFlight", Math.round(jelly * 10) / 10, 1);
 }
 
 export function chronicle(kind, a, b) {
@@ -1582,6 +1595,7 @@ export function importSave(text) {
 export function hardReset() {
   touchTrials();
   clearSaves();
+  awayJob = awayMark = awayTotal = awayFlights = null;
   Object.assign(game, blankGame());
   lastAway = null;
   touchBrood();
@@ -1665,6 +1679,8 @@ export function startLastBrood() {
 // returns how many queens the nest has no room for any more
 export function endLastBrood() {
   if (!lastBroodOn(game)) return 0;
+  // or the orders would begin it again at once
+  if (wingsWork()) game.settings.wings.on = false;
   const gone = endLast(game, flightAnts(), flightGate(game));
   touchBrood();
   save();
@@ -1697,9 +1713,9 @@ export function landingOffers() {
 
 // `offer` is the landing place picked from landingOffers(); without one she
 // comes down on neutral land.
-export function doFlight(offer) {
+export function doFlight(offer, auto) {
   if (!flightReady()) return 0;
-  const earned = bankFlight();
+  const earned = bankFlight(auto);
   const together = queensAt(game, offer);
   refoundColony(null, true, offer);
   foundTogether(game, together);
@@ -1707,8 +1723,59 @@ export function doFlight(offer) {
   beginWay(game, game.settings.next.way);
   settleRooms(game);
   beginDanger(game, game.settings.next.danger);
-  if (habitatOf(game)) chronicle("land", habitatOf(game));
+  if (habitatOf(game) && !auto) chronicle("land", habitatOf(game));
   return earned;
+}
+
+// ------------------------------------------------------- automatic flights
+//
+// The rules are in autoflight.js. This is asked once at the end of every tick of
+// the nest being played, so nothing below it is left working on a colony that has
+// just been founded.
+let wingsHand = false;
+// the flight window is open, and a choice being made there is the player's
+export function holdWings(on) { wingsHand = !!on; }
+
+export function buyWings() {
+  if (!purchaseWings(game)) return false;
+  save();
+  return true;
+}
+
+export function setWings(key, value) {
+  game.settings.wings = cleanWings(Object.assign({}, game.settings.wings, { [key]: value }));
+  save();
+  return game.settings.wings;
+}
+
+export function wingsWork() {
+  return wingsOwned(game) && !wingsHeld(game);
+}
+
+function wingsTick() {
+  if (wingsHand || !wingsWork() || !game.wingsShed) return;
+  const order = game.settings.wings;
+  const next = wingsNext(order, { ants: flightAnts(), gate: flightGate(game), ready: queensReady(game),
+    growing: queensGrowing(game), last: lastBroodOn(game), open: lastBroodOpen() });
+  if (next.do === "begin") { beginLast(game); touchBrood(); }
+  else if (next.do === "off") { endLast(game, flightAnts(), flightGate(game)); touchBrood(); }
+  else if (next.do === "raise") raise(game, Math.min(next.raise, queenSpace()), flightAnts(), flightGate(game), game.tally.rate || foodPerSecond(game));
+  else if (next.do === "fly") {
+    const queens = queensReady(game);
+    awaySum(true);
+    if (!(doFlight(wingsPlace(order, flightLands()), true) > 0)) return;
+    awaySum(false);
+    const flown = game.flights[0];
+    if (awayFlights) awayFlights.push(Object.assign({ to: habitatOf(game) }, flown));
+    else announce(game, "selfFlight", flown.jelly, queens);
+  }
+}
+
+// A step of the time nobody watched. The first minutes of a colony decide how
+// fast it is on its feet, and in steps of a minute or more she lays one egg where
+// she would have laid ten: short steps there, for the colonies founded unwatched.
+export function awayStep(step) {
+  return wingsWork() && (game.runTime || 0) < WINGS.young ? Math.min(step, WINGS.fine) : step;
 }
 
 // The Danger of the next colony, and one level less for this one (danger.js).
@@ -1728,7 +1795,10 @@ export function stepDangerDown() {
 // What a flight pays, whatever ends the colony. A trial and a new matriline
 // begin from a colony that could fly as well, and ending it for nothing was a
 // trap: the same player flying first and entering second was paid.
-function bankFlight() {
+//
+// An automatic flight (`auto`) pays its jelly and stands in the list of flights.
+// Everything that counts flights leaves it out.
+function bankFlight(auto) {
   const result = sheet(game);
   const earned = result.jelly;
   // keep the running totals clean: the payout carries one decimal now
@@ -1737,8 +1807,15 @@ function bankFlight() {
     for (const kind in have) have[kind] = Math.round((have[kind] + result.kinds[kind]) * 100) / 100;
     game.prestige.kinds = have;
   } else game.prestige.royalJelly = Math.round((game.prestige.royalJelly + earned) * 100) / 100;
-  recordFlight(game, result, { land: habitatOf(game), way: game.way, danger: dangerLevel(game) });
+  recordFlight(game, result, { land: habitatOf(game), way: game.way, danger: dangerLevel(game), auto: !!auto });
   game.prestige.royalJellyTotal = Math.round((game.prestige.royalJellyTotal + earned) * 100) / 100;
+  game.stats.jellyEver = Math.round(((game.stats.jellyEver || 0) + earned) * 100) / 100;
+  game.best.jelly = Math.max(game.best.jelly || 0, earned);
+  if (auto) {
+    game.stats.autoFlights = (game.stats.autoFlights || 0) + 1;
+    noteSelfFlight(earned);
+    return earned;
+  }
   game.prestige.flightsTaken += 1;
   chronicle("flight", earned.toFixed(2), Math.round(population(game)));
   const opened = openByFlight(game);
@@ -1749,8 +1826,6 @@ function bankFlight() {
   // jelly -- which also shrinks the pool the Instincts are bought from. A track
   // must never lose a tier because a layer above it reset.
   game.stats.flightsEver = (game.stats.flightsEver || 0) + 1;
-  game.stats.jellyEver = Math.round(((game.stats.jellyEver || 0) + earned) * 100) / 100;
-  game.best.jelly = Math.max(game.best.jelly || 0, earned);
   // both counters feed layer 2: the matriline's own total is what Haplotype is
   // paid on, and the per-species total is one of the three roads to finishing a
   // species. The per-species one is a lifetime stat, so a species half-finished
@@ -1819,6 +1894,8 @@ function refoundColony(extra, keepFood, offer) {
     seat: game.seat,
     traits: game.traits,
     moments: game.moments,
+    // the flight itself is written into it just before this, and so is the Danger it opened
+    chronicle: game.chronicle,
     plan,
     research: game.research
   };
@@ -2476,15 +2553,39 @@ function outsideTick(dt, background) {
   if (!background) {
     tickNests(dt);
     followScent();
+    wingsTick();
   }
 }
 
 
+// What happened while nobody watched is counted from figures of the colony, and a
+// colony that flies by itself begins them again. So the sum is taken before it
+// flies, and the count starts afresh in the next one.
+let awayMark = null, awayTotal = null, awayFlights = null;
+
+function awayMarks() {
+  return { won: game.raidsWon, lost: game.raidsLost, tiers: circlesTaken(game), trophies: trophyCount(game),
+    winters: game.winter.times, slept: game.winter.sleptAll, plan: Object.assign({}, game.plan.did) };
+}
+
+function awaySum(end) {
+  if (!awayMark) return;
+  const now = awayMarks();
+  if (end) {
+    const t = awayTotal || (awayTotal = { won: 0, lost: 0, tiers: 0, trophies: 0, winters: 0, slept: 0, plan: {} });
+    for (const k in t) if (k !== "plan") t[k] += now[k] - awayMark[k];
+    for (const k in now.plan) t.plan[k] = (t.plan[k] || 0) + now.plan[k] - (awayMark.plan[k] || 0);
+  }
+  awayMark = now;
+}
+
 const NOW = { old: oldNest, cap: populationCap, brood: broodCapacity };
 
-export function load() {
+// `later` leaves a long time away with flights in it to awayWork()
+export function load(later) {
   touchTrials();
   lastAway = null;
+  awayJob = awayMark = awayTotal = awayFlights = null;
   const data = readSave();
   if (!data) return 0;
 
@@ -2521,24 +2622,63 @@ export function load() {
   const cap = offlineCapSeconds(game);
   const requested = Math.max(0, (Date.now() - game.lastSave) / 1000) * devScale();
   const elapsed = Math.min(requested, cap);
-  const before = { food: game.stats.foodEarned, protein: game.stats.proteinEarned,
-    hatched: game.stats.eggsHatched, won: game.raidsWon, lost: game.raidsLost,
-    population: population(game), jelly: (game.prestige && game.prestige.royalJelly) || 0,
-    // the ground, so the report can say what the frontier did while nobody was
-    // watching -- an absence is when territory is most likely to be lost
-    held: huntUnlocked(game) ? heldCells(game).length : 0,
-    sectors: sectorsHeld(game),
-    tier: circlesTaken(game),
-    trophies: trophyCount(game), winters: game.winter.times, slept: game.winter.sleptAll,
-    plan: Object.assign({}, game.plan.did) };
-  const step = Math.max(1, elapsed / 600);
+  beginAway(elapsed, requested, cap);
+  // a night with flights builds a map for each new colony, which is seconds of
+  // work: whoever draws the page takes it in pieces (ui.js), all others at once
+  if (!(later && wingsWork() && elapsed >= AWAY_LATER)) awayWork(Infinity);
+  return elapsed;
+}
+
+const AWAY_LATER = 900;
+let awayJob = null;
+
+function beginAway(elapsed, requested, cap) {
+  awayJob = { elapsed, requested, cap, done: 0, step: Math.max(1, elapsed / 600),
+    before: { food: game.stats.foodEarned, protein: game.stats.proteinEarned,
+      hatched: game.stats.eggsHatched, population: population(game),
+      held: huntUnlocked(game) ? heldCells(game).length : 0, sectors: sectorsHeld(game) } };
+  awayMark = awayMarks();
+  awayTotal = null;
+  awayFlights = [];
+}
+
+// A page that slept a long time with the colony open. Returns false when the
+// time is short, or nobody flies in it, and the page may tick it itself.
+export function awayLater(elapsed) {
+  if (awayJob || elapsed < AWAY_LATER || !wingsWork()) return false;
+  beginAway(elapsed, elapsed, offlineCapSeconds(game));
+  return true;
+}
+
+// How far the time away is worked through, or null when none is left to do.
+export function awayPart() {
+  return awayJob && { done: awayJob.done, of: awayJob.elapsed, flights: awayFlights.length };
+}
+
+// Works through it for `ms` milliseconds. Returns true once it is finished.
+export function awayWork(ms) {
+  const job = awayJob;
+  if (!job) return true;
+  const until = Date.now() + ms;
   // nights are safe: an attack that breaks in kills as ever and takes nothing
   setAway(true);
   try {
-    for (let done = 0; done < elapsed; done += step) {
-      tick(Math.min(step, elapsed - done));
+    while (job.done < job.elapsed) {
+      const dt = Math.min(awayStep(job.step), job.elapsed - job.done);
+      tick(dt);
+      job.done += dt;
+      if (Date.now() >= until) break;
     }
   } finally { setAway(false); }
+  if (job.done < job.elapsed) return false;
+  endAway(job);
+  return true;
+}
+
+function endAway({ elapsed, requested, cap, before }) {
+  awaySum(true);
+  const did = awayTotal, flights = awayFlights;
+  awayJob = awayMark = awayTotal = awayFlights = null;
   if (elapsed >= 60) {
     // a persisted count, so the library can say whether this colony has ever
     // actually come back to a working nest rather than guessing from playtime
@@ -2547,20 +2687,18 @@ export function load() {
       food: game.stats.foodEarned - before.food,
       protein: game.stats.proteinEarned - before.protein,
       hatched: game.stats.eggsHatched - before.hatched,
-      won: game.raidsWon - before.won, lost: game.raidsLost - before.lost,
+      won: did.won, lost: did.lost,
       popBefore: before.population, popAfter: population(game),
       // what the ground did: held cells before and after, circles taken, and
       // trophies picked up on the way
       heldBefore: before.held, heldAfter: huntUnlocked(game) ? heldCells(game).length : 0,
       sectorsBefore: before.sectors, sectorsAfter: sectorsHeld(game),
-      tiers: circlesTaken(game) - before.tier,
-      trophies: trophyCount(game) - before.trophies,
-      plan: Object.fromEntries(Object.keys(before.plan).map(k => [k, game.plan.did[k] - before.plan[k]])),
-      winters: game.winter.times - before.winters, slept: game.winter.sleptAll - before.slept,
+      tiers: did.tiers, trophies: did.trophies, plan: did.plan, winters: did.winters, slept: did.slept,
+      // the colonies that flew by themselves, the newest last
+      flights,
       onMap: huntUnlocked(game),
       hiding: !!game.hiding, seen: false };
   }
-  return elapsed;
 }
 
 export function raidCountdown() {

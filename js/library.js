@@ -26,6 +26,7 @@ import { isHero, mutantsOf } from "./mutants.js";
 import { WINTER } from "./winter.js";
 import { DANGER, DANGER_RULES, dangerOpen, ruleText } from "./danger.js";
 import { WAY, WAYS, waysOpen } from "./ways.js";
+import { WINGS, wingsOpen } from "./autoflight.js";
 
 // The colony's own record of what the words mean. Raised because a playtester
 // who had reached 187,000 ants said he understood "less than half" of what the
@@ -384,6 +385,14 @@ export const LIBRARY = [
     short: "What a colony was, in one figure. A nuptial flight pays Royal Jelly for it: one for every ten points, and more for what the line has achieved.",
     done: game => (game.best && game.best.score || 0) > 0,
     full: "Three results are added up. Size is the ants. Strength is every enemy the colony has beaten, counted with its strength, at the nest, on the ground it holds and in the Territory; an attack on the nest that breaks in takes its own strength off again. Stores is the food put by, in minutes of what the colony earns at its best, and only what it gathered itself: food got for protein or taken from beaten enemies is left out. A colony that keeps its food in its own bodies is measured by how long its jars have stood full. Every winged queen after the first adds " + pct(SCORE.queen) + " to the sum. Twice the ants never bring twice the points, so a colony that has stopped growing fast is worth less for each hour it waits." },
+
+  { id: "wings", group: "prestige", term: "Automatic flights",
+    known: game => wingsOpen(game),
+    short: "The colony hatches its own winged queens up to the number you set, and flies when that many are ready.",
+    done: game => (game.stats.autoFlights || 0) > 0,
+    full: "Bought once at the royal table for " + WINGS.price + " Brood Jelly. The number has to fit: the nest has room for three winged queens at the size a flight needs, one more each time it doubles, and twice as many in a last brood. With a number larger than its room the colony grows on until they fit. " +
+      "They land where you want if a queen chose that place, and otherwise where most of them went; the next colony has the way of living and the Danger picked for any flight. " +
+      "The queens eat what they always eat, and the flight pays its jelly and its score. It does not count as a flight for Haplotype, for finishing a species or for achievements, and it opens no Danger. The first flight of a line is yours, and nobody flies out of a trial. It works while the page is closed. One level of the Repletes keeps it through a new matriline and a crossing." },
 
   { id: "ways", group: "prestige", term: "Way of living",
     known: game => waysOpen(game),

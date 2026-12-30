@@ -115,6 +115,9 @@ defineMoment("groundLost", { adds: true, tab: "combat",
   text: (m, fmt) => "Something walked onto " + times(m.n, "it", "them") + (m.a > 0
     ? " and " + fmt(m.a) + times(m.a, " ant", " ants") + " posted there died."
     : ".") + " Guards posted on a region fight for it." });
+defineMoment("selfFlight", { adds: true, tab: "prestige",
+  title: () => "The queens flew by themselves",
+  text: (m, fmt) => (m.n > 1 ? fmt(m.n) + " flights paid " : "The flight paid ") + fmt(m.a) + " jelly, and a new colony has begun." });
 defineMoment("queenTaken", { adds: true, tab: "prestige",
   title: m => m.a === 1 ? "A winged queen is lost" : m.a + " winged queens are lost",
   text: m => "An attack broke into the nest and took " + times(m.a, "her", "them") + ", with a quarter of the food in the store. " +

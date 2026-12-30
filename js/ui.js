@@ -1,4 +1,5 @@
 import { buildWays, renderWayNow, renderWays, sharesNote } from "./waysui.js";
+import { buildWings as buildSelfFlights, renderWings as renderSelfFlights } from "./autoflightui.js";
 import { buildDanger, raidDangerText, renderDanger } from "./dangerui.js";
 import { dangerRule } from "./danger.js";
 import {
@@ -106,6 +107,11 @@ import {
   buyPrestigeUpgrade,
   canLay,
   doFlight,
+  awayStep,
+  awayLater,
+  awayPart,
+  awayWork,
+  holdWings,
   eggSecondsLeft,
   exportSave,
   game,
@@ -206,7 +212,7 @@ import { drawNest, nestShape } from "./nestmap.js";
 import { buildNest, nestMarks, renderNest } from "./humidui.js";
 import { buildMutants, renderMutants } from "./mutantui.js";
 import { buildBuildings, buildHalls, renderBuildings, renderHalls, buildingsWaiting } from "./buildui.js";
-import { offerLands, pickedLand, renderLand } from "./landingui.js";
+import { offerLands, pickedLand, renderLand, LAND_NAMES } from "./landingui.js";
 import { mountWinter, renderWinter } from "./winterui.js";
 import { colonySleeps, isWinter, winterGround, winterSurfaceMult } from "./winter.js";
 import { buildQueens, inLine, noQueenText, queensWanted, renderQueens } from "./alatesui.js";
@@ -2352,6 +2358,7 @@ function renderAway() {
   if (away.hatched > 0) bits.push(fmt(away.hatched) + " hatched");
   if (away.won > 0) bits.push(away.won + " raids won");
   if (away.lost > 0) bits.push(away.lost + " lost");
+  if (away.flights && away.flights.length) bits.push(away.flights.length + (away.flights.length === 1 ? " flight" : " flights"));
   box.textContent = "While you were away — " + fmtTime(away.seconds) + ": " + bits.join(", ") + ".";
 }
 
@@ -2455,6 +2462,7 @@ function buildPrestige(onChange) {
   buildScore(render);
   buildWays(render);
   buildDanger(render);
+  buildSelfFlights(render);
   const list = el("prestigeUpgradeList");
   PRESTIGE_UPGRADES.forEach(upgrade => {
     const card = document.createElement("button");
@@ -2492,14 +2500,17 @@ function buildPrestige(onChange) {
       "Its colony score is " + fmt(result.score) + ", and it pays " + paysText(result) + "." + flightNestsText() + " " +
       "Achievements and peak records stay for good. The Royal Lineage stays until a new matriline.";
     offerLands();
+    holdWings(true);
     el("flightModal").hidden = false;
   };
   el("flightCancel").onclick = () => {
     el("flightModal").hidden = true;
+    holdWings(false);
   };
   el("flightConfirm").onclick = () => {
     if (!pickedLand()) return;
     el("flightModal").hidden = true;
+    holdWings(false);
     doFlight(pickedLand());
     selectTab("ants");
     render();
@@ -2518,6 +2529,7 @@ function renderPrestige() {
   renderScore();
   renderWays();
   renderDanger();
+  renderSelfFlights();
   // the gate, not the flat figure: a species with a hard ceiling is held to half
   // of it, and a tab saying 1,000 while the button unlocks at 700 is worse than
   // no number at all
@@ -3193,13 +3205,14 @@ function renderMatriline() {
 // path never would.
 const AWAY_MODAL_MIN = 300;        // five minutes; a tab-switch should not nag
 const AWAY_SWEEP_MS = 1600;
+const AWAY_FLIGHTS = 8;            // the newest of the flights by themselves, one line each
 const awayRows = [];
 let awayAnim = null;
 
 function buildAwayReport() {
   const list = el("awayRows");
-  // eleven, because the ground, the trophies, the plan and the winters added rows of their own
-  for (let i = 0; i < 11; i++) {
+  // twelve, because the flights, the ground, the trophies, the plan and the winters added rows of their own
+  for (let i = 0; i < 12; i++) {
     const row = document.createElement("div");
     row.className = "away-row";
     row.innerHTML = '<span class="away-label"></span><b class="away-value"></b>';
@@ -3222,6 +3235,10 @@ function awayFigures(away) {
   if (grew !== 0) {
     rows.push(["The colony", () => fmt(away.popBefore) + " \u2192 " + fmt(away.popAfter) +
       " ants (" + (grew > 0 ? "+" : "") + fmt(grew) + ")"]);
+  }
+  const flights = away.flights || [];
+  if (flights.length) {
+    rows.push(["Flights by themselves", () => flights.length + ", for " + fmt(flights.reduce((n, f) => n + f.jelly, 0)) + " jelly"]);
   }
   if (away.won > 0 || away.lost > 0) {
     rows.push(["Raids", () => away.won + " won, " + away.lost + " lost" +
@@ -3285,6 +3302,16 @@ function openAwayReport(away) {
     ui.row.hidden = !figure;
     if (figure) { ui.label.textContent = figure[0]; ui.value.textContent = ""; }
   });
+  const flights = (away.flights || []).slice(-AWAY_FLIGHTS).reverse();
+  const list = el("awayFlights");
+  list.hidden = !flights.length;
+  list.replaceChildren(...flights.map(f => {
+    const row = document.createElement("li");
+    row.textContent = "Score " + fmt(f.score) + ", " + fmt(f.jelly) + " jelly with " + f.queens + (f.queens === 1 ? " queen" : " queens") +
+      " after " + fmtTime(f.minutes * 60) + (LAND_NAMES[f.to] ? ". On to the " + LAND_NAMES[f.to] : "") + ".";
+    return row;
+  }).concat(away.flights && away.flights.length > flights.length ? [Object.assign(document.createElement("li"),
+    { textContent: "and " + (away.flights.length - flights.length) + " before them." })] : []));
   el("awayModal").hidden = false;
   startAwaySweep(away, figures);
 }
@@ -3922,7 +3949,7 @@ buildSettings({
 });
 
 drawSprite(el("queenSprite"), "queen", 4);
-load();
+load(true);
 claimSave();
 applyTheme();
 applyLayout();
@@ -3982,17 +4009,35 @@ function catchUp() {
   const now = Date.now();
   const elapsed = Math.min(Math.max(0, (now - lastFrame) / 1000) * devScale(), offlineCapSeconds(game));
   lastFrame = now;
+  if (awayPart() || devScale() === 1 && awayLater(elapsed)) return;
   const step = Math.max(devScale() > 1 ? 1 : 0.25, elapsed / 600);
   // a page nobody can see is a closed page to whatever attacks (raids.js plunder)
   setAway(!!document.hidden || elapsed > 60 * devScale());
-  for (let done = 0; done < elapsed; done += step) {
-    const dt = Math.min(step, elapsed - done);
+  for (let done = 0, dt; done < elapsed; done += dt) {
+    dt = Math.min(awayStep(step), elapsed - done);
     tick(dt);
     devAfterTick(game, dt);
   }
   setAway(false);
 }
+// A long time away with automatic flights in it, a piece in every frame, with how
+// far it has come over everything else (game.js awayWork).
+function workAway() {
+  const part = awayPart();
+  const box = el("workModal");
+  if (!part) { if (!box.hidden) box.hidden = true; return false; }
+  box.hidden = false;
+  el("workBar").style.width = (part.done / part.of * 100).toFixed(1) + "%";
+  setText(el("workText"), fmtTime(part.done) + " of " + fmtTime(part.of) + ", " + part.flights + (part.flights === 1 ? " flight" : " flights") + " so far.");
+  if (!awayWork(40)) return true;
+  box.hidden = true;
+  lastFrame = Date.now();
+  markSeen("upgrades", affordableUpgrades());
+  seedSeenTracks(game);
+  return false;
+}
 function frame() {
+  if (workAway()) { requestAnimationFrame(frame); return; }
   catchUp();
   render();
   holdSteady();
@@ -4004,6 +4049,7 @@ requestAnimationFrame(frame);
 // written. Saving alone would tell the next load that nothing was missed, and
 // a page closed in the background lost every hour it had been there.
 function saveNow() {
+  if (awayPart()) return;
   catchUp();
   save();
 }
