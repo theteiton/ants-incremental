@@ -5,7 +5,8 @@ import { SCORE } from "./score.js";
 import { challengesUnlocked, challengeLevelsTotal, bestTrialLevel } from "./challenges.js";
 import { SPECIES, currentSpecies, speciesFinished, matrilineVisible, matrilineCount,
   gardenActive, haplotype } from "./matriline.js";
-import { prestigeUpgradeOwned, PRESTIGE_UPGRADES, PRESTIGE_UNLOCK } from "./prestige.js";
+import { automationUnlocked, prestigeUpgradeOwned, PRESTIGE_UPGRADES, PRESTIGE_UNLOCK } from "./prestige.js";
+import { BUILD } from "./builders.js";
 import { BROOD_STAGES } from "./ants.js";
 import { nests as nestList, INHERIT_WIDTH, nestTraits } from "./supercolony.js";
 import { huntUnlocked, heldCells, HOME_GROUND, AREAS, CELLS, RINGS, TIER_YIELD,
@@ -533,6 +534,12 @@ export const LIBRARY = [
     done: game => { const d = game.dig || {}; return ["gallery", "brood", "royal", "workings", "garden", "guard"].some(k => (d[k] || 0) > 0); },
     full: "Every level costs twice the last. A building that gives places holds a quarter more with each level, so three levels double it, and it gets a new name: the gallery holds the ants, the brood room the eggs that develop at once, the royal chamber the queen's laying, the working faces the miners. A building that gives a percentage adds the same amount each level: the fungus garden, from 50 cm down, " + pct(AIR.garden.base) + " to " + pct(AIR.garden.base + AIR.garden.gain) + " of all food, and the guard chamber, once attacks begin, " + pct(AIR.guard.base) + " to " + pct(AIR.guard.base + AIR.guard.gain) + " of fighting strength. The guard chamber also has posts: soldiers who live there take no room in the gallery and fight half as hard again at the gate, the strongest first. Excavators make every building cheaper, and a line that has flown once pays a quarter of every price. All but the working faces stand on a spot of the nest map, and you choose which. Builders' Instinct raises what is holding the colony back, and the garden and the guards when they are cheap. Where nothing can be dug — Sealed Nest, a column on the march — there are no buildings." },
 
+  { id: "buildorder", group: "dig", term: "Building in order",
+    known: game => automationUnlocked(game, "autoBuild"),
+    short: "Builders' Instinct raises the buildings by itself, in the order picked on the Dig tab.",
+    done: game => !!(game.settings && game.settings.buildOrder && game.settings.buildOrder !== "need"),
+    full: "By what it is short of, the colony raises the building it is waiting for at once and the others when they are cheap beside what it earns. By the cheapest or by new buildings it puts " + Math.round(BUILD.share * 100) + "% of all food by for one level after the other, and all of it while nothing can be laid. A new building dearer than a minute of food waits its turn. What cannot be built now is passed over. In the hills the last spaces in the rock are kept for galleries." },
+
   { id: "wantspots", group: "dig", term: "The later buildings",
     known: game => ["scent", "aphids", "larder", "granary", "midden", "yard", "masons"].some(k => roomOpen(game, k)),
     short: "Seven buildings the colony can live without. Each does one thing well, and each asks for another kind of spot.",
@@ -664,6 +671,14 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.6.1.0", name: "In good order",
+    changes: [
+      "Builders' Instinct builds in the order you pick on the Dig tab: what the colony is short of, the cheapest first, or new buildings first. The line under it says what comes next. The order stays through every reset and works while you are away.",
+      "It raises every building now. The royal chamber, the brood room and the working faces were left out as long as nothing pressed on them, even at next to no price.",
+      "Buildings take a third to a half of the height they did, the shaft and the entrance stand above them, and the unique buildings your trials have not opened yet fold into one line.",
+      "The Combat tab says over every part what comes next and what the army does. Its Overview lists what runs by itself, what is yours to decide, and the last eight fights with the reason each went as it did.",
+      "What the ground adds to food and to the brood was counted twice. It counts once, and each level gives twice as much, so a colony earns about what it did and the figures on the cards are true."
+    ] },
   { version: "0.6.0.1", name: "Room on the phone",
     changes: [
       "On a phone the numbers at the top shrink to one row while you scroll, the menu takes two rows, and one notice shows at a time, just over the menu. Held sideways, or on a small tablet, the tab and the colony stand side by side.",

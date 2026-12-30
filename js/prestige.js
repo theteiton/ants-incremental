@@ -52,7 +52,7 @@ export const PRESTIGE_UPGRADES = [
 export const AUTOMATIONS = [
   { key: "autoShed", name: "Shed and strip her wings", note: "She sheds on landing, and strips each wing for food without being asked." },
   { key: "autoBuy", name: "Buy adaptations", note: "Buys any it can reach and afford, before laying." },
-  { key: "autoBuild", name: "Build and raise rooms", note: "Raises the room the colony is short of, and the others once they are cheap. In the hills it starts only the room it is short of, because each storey uses up rock." },
+  { key: "autoBuild", name: "Build and raise rooms", note: "In the order picked on the Dig tab. In the hills the last spaces in the rock are kept for galleries." },
   { key: "autoLay", name: "Keep the brood full", note: "Lays into every free slot.", inBrood: true },
   { key: "autoRatio", name: "Hold the caste balance", note: "Chooses the caste of every egg." }
 ];

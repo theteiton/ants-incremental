@@ -15,6 +15,45 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.6.1.0 — 30 December 2026
+
+Teiton: "on buildings on digging, do through checking of it and fixes, some ui
+fixes/adjutments needed, like after flight there's top much height on
+digging/building, building automation only working for few buildings, combat
+seems always auto, need more details on that, or at least more organized", and
+"on building automation maybe add common types like upgrade cheapest first, build
+new type building first, or kind of".
+
+**The height after a flight.** The first flight brought nine locked unique
+buildings of a card each, 1,014 px on a phone, under building cards of 160 to
+200 px. Locked ones fold into one line, a card is 56 to 90 px, and the shaft and
+the entrance moved above the list. Right after a first flight: 2,859 px, now
+1,289. Heights held for the last colony go when its clock starts over.
+
+**What automation left out.** `autoRooms` raised the brood room, the royal
+chamber and the faces only while they were the limit. A colony short of food
+never fills its brood, so a second colony stood 30 minutes with a queen in a bare
+hole at a price of 0 seconds of food. They follow now below 5 seconds.
+
+**Orders** (`js/builders.js`). need, cheap, fresh. The last two put 40% of all
+food by in `dig.put` for one level at a time and pay out of it alone, so the
+length of a tick changes nothing. "Even levels" was built and dropped: a finished
+lineage scored 17 after 30 minutes against about 200 with any other. Fresh first
+saved for a unique building at 160 ants and stood still, so a new building dearer
+than 60 seconds of food waits. test/build-orders.mjs.
+
+**The ground paid twice.** `boost()` counted the map's food and hatching, and
+digFoodMult and digHatchMult counted them again: a garden that said +21% paid
+46%. Once now, with gallery, brood room and garden at twice the points a
+level, so the pace stays.
+
+**Combat** (`js/combatui.js`, `js/fights.js`). Nothing changed in how the army
+acts. It always acted by itself from the moment combat opens, and only the map
+had the switch. The Overview says what it does, from `pushState` and `nextRetake`,
+the functions it acts by, and keeps the last eight fights with the reason.
+
+---
+
 ## 0.6.0.1 — 30 December 2026
 
 **The check.** Every tab and map at eight screen sizes, and the game played by

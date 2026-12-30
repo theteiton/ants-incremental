@@ -113,7 +113,7 @@ const WHERE = { gate: "at the nest", ground: "on held ground", column: "with you
 
 export function fightHead(f) {
   const kind = f.m && monsterById(f.m);
-  const who = f.name ? f.name + (kind ? ", " + monsterFullName(kind, f.mod || "plain") : "") : kind ? monsterFullName(kind, f.mod || "plain") : f.k === "push" ? "a new sector" : "a neighbour";
+  const who = f.name ? f.name + (kind ? ", " + monsterFullName(kind, f.mod || "plain") : "") : kind ? monsterFullName(kind, f.mod || "plain") : f.k === "push" ? "a new sector" : f.k === "rival" ? "a neighbour" : "something";
   return (f.won ? "Won " : "Lost ") + (f.k === "column" && f.auto ? "with a column that went by itself" : WHERE[f.k]) + ": " + who;
 }
 
