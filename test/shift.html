@@ -1,0 +1,257 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>shift</title>
+<style>
+body { margin: 0; font: 12px/1.4 monospace; background: #fff; color: #000; }
+#stage { height: 60vh; overflow: hidden; display: flex; gap: 4px; }
+iframe { border: 1px solid #999; background: #fff; transform-origin: 0 0; flex: none; }
+pre { white-space: pre-wrap; margin: 4px; }
+</style>
+<div id="stage" aria-hidden="true"></div>
+<pre id="state">starting</pre>
+<pre id="out"></pre>
+<script>
+// Measures what moves in the game while nothing is pressed. Needs &dev=1 in its
+// own address, because a written frame takes over that address.
+// ?dev=1&saves=05,25&views=desk-1440,compact-380&tabs=ants,dig&secs=3&speed=1000&root=../&par=1
+const q = new URLSearchParams(location.search);
+const root = new URL(q.get("root") || "../", location.href).href;
+const steps = Number(q.get("steps") || 40), speed = q.get("speed") || "1000";
+const views = (q.get("views") || "desk-1440").split(",");
+const wantTabs = q.get("tabs") ? q.get("tabs").split(",") : null;
+const mode = q.get("mode") || "sum";      // sum | causes | json
+const theme = q.get("theme") || "", notation = q.get("notation") || "";
+const top_ = Number(q.get("top") || 60);
+const state = document.getElementById("state"), out = document.getElementById("out");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const errors = [];
+
+function shim(save) {
+  return `<base href="${root}"><script>
+(() => {
+  const m = new Map([["ants_save_v9", ${JSON.stringify(JSON.stringify(save)).replace(/</g, "\\u003c")}], ["ants_dev_scale", "${speed}"]]);
+  const st = { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } };
+  const s2 = { getItem: () => "1", setItem() {}, removeItem() {}, clear() {}, key: () => null, length: 0 };
+  Object.defineProperty(window, "localStorage", { value: st, configurable: true });
+  Object.defineProperty(window, "sessionStorage", { value: s2, configurable: true });
+  let a = 12345;
+  Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  // the game's own frames, run by hand: each is 33 ms on its clock however long
+  // it takes here, so two versions are measured over the same stretch of play
+  let now = Date.now(), q = [];
+  Date.now = () => now;
+  window.__raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = f => { q.push(f); return q.length; };
+  // &clock=2000: each frame also counts as two seconds of waiting, so a height
+  // kept for a minute is given back within thirty frames
+  const extra = ${Number(q.get("clock") || 0)}, real = performance.now.bind(performance);
+  let waited = 0;
+  if (extra) performance.now = () => real() + waited;
+  window.__step = () => { now += 33; waited += extra; const run = q; q = []; for (const f of run) f(now); };
+  window.__cls = 0;
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true }); } catch (e) {}
+  window.addEventListener("error", e => parent.__err(String(e.message)));
+})();
+<\/script>`;
+}
+window.__err = m => { if (errors.length < 20) errors.push(m); };
+
+const skip = el => el.closest("#devPanel, #moments, script, style");
+function label(el) {
+  if (el.id) return "#" + el.id;
+  const c = typeof el.className === "string" && el.className ? "." + el.className.split(" ")[0] : el.tagName.toLowerCase();
+  let p = el.parentElement, chain = c, n = 0;
+  while (p && !p.id && n < 3) {
+    chain = (typeof p.className === "string" && p.className ? "." + p.className.split(" ")[0] : p.tagName.toLowerCase()) + ">" + chain;
+    p = p.parentElement; n++;
+  }
+  return (p && p.id ? "#" + p.id + " " : "") + chain;
+}
+const isControl = el => /^(BUTTON|INPUT|SELECT|SUMMARY|LABEL)$/.test(el.tagName);
+
+function snap(doc, win) {
+  const map = new Map();
+  const sy = win.scrollY;
+  const walk = el => {
+    if (el.tagName === "SCRIPT" || el.id === "devPanel" || el.id === "moments") return;
+    if (el.hidden) return;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0 && !el.children.length) return;
+    map.set(el, [r.left, r.top + sy, r.width, r.height]);
+    for (const c of el.children) walk(c);
+  };
+  walk(doc.body);
+  return map;
+}
+
+function diff(a, b, res) {
+  const E = 0.6;
+  let moved = 0, controls = 0;
+  const seen = new Set();
+  for (const [el, r] of b) {
+    const o = a.get(el);
+    if (!o) {
+      if (el.parentElement && a.has(el.parentElement)) bump(res.appear, label(el));
+      continue;
+    }
+    // a number that grows leftwards from a fixed right edge, or both ways from
+    // its middle, has not moved
+    const dx = least(r[0] - o[0], r[2] - o[2]), dy = least(r[1] - o[1], r[3] - o[3]);
+    if (Math.abs(dx) < E && Math.abs(dy) < E) continue;
+    moved++;
+    if (isControl(el)) { controls++; bump(res.controls, label(el), Math.max(Math.abs(dx), Math.abs(dy))); }
+    const p = el.parentElement, po = p && a.get(p), pn = p && b.get(p);
+    if (po && pn) {
+      const rx = dx - least(pn[0] - po[0], pn[2] - po[2]), ry = dy - least(pn[1] - po[1], pn[3] - po[3]);
+      if (Math.abs(rx) < E && Math.abs(ry) < E) continue;
+      // moved within its parent: who pushed it?
+      let blame = null;
+      for (const s of p.children) {
+        if (s === el) continue;
+        const so = a.get(s), sn = b.get(s);
+        if (!so !== !sn) { blame = (sn ? "+" : "-") + label(s); break; }
+        if (so && sn && (Math.abs(sn[2] - so[2]) > E && Math.abs(rx) >= E || Math.abs(sn[3] - so[3]) > E && Math.abs(ry) >= E)) { blame = label(deepest(s, a, b, Math.abs(ry) >= E ? 3 : 2)); break; }
+      }
+      const o2 = a.get(el);
+      if (!blame && (Math.abs(r[2] - o2[2]) > E || Math.abs(r[3] - o2[3]) > E)) blame = "(own size) ";
+      if (blame === "(own size) ") blame += label(el);
+      if (!blame) blame = "(text or parent size) " + label(el);
+      const key = blame + (Math.abs(ry) >= E ? " y" : " x");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      bump(res.causes, blame + (Math.abs(ry) >= E ? " y" : " x"), Math.max(Math.abs(rx), Math.abs(ry)));
+    }
+  }
+  for (const el of a.keys()) if (!b.has(el) && el.parentElement && b.has(el.parentElement)) bump(res.vanish, label(el));
+  res.moved += moved; res.movedControls += controls; res.frames++;
+  if (moved) res.shaky++;
+  const h = b.get(res.body), h0 = a.get(res.body);
+  if (h && h0 && Math.abs(h[3] - h0[3]) > E) res.height++;
+}
+const least = (d, size) => [d, d + size, d + size / 2].reduce((x, y) => Math.abs(y) < Math.abs(x) ? y : x);
+function deepest(el, a, b, i) {
+  for (;;) {
+    let next = null;
+    for (const c of el.children) {
+      const o = a.get(c), n = b.get(c);
+      if (o && n && Math.abs(o[i] - n[i]) > 0.6) { next = c; break; }
+    }
+    if (!next) return el;
+    el = next;
+  }
+}
+function bump(m, k, size = 0) { const v = m[k] || (m[k] = [0, 0]); v[0]++; v[1] = Math.max(v[1], Math.round(size)); }
+
+// anything wider than its box or past the edge of the screen
+function clipped(doc, win, res) {
+  const w = win.innerWidth;
+  for (const el of doc.body.querySelectorAll("*")) {
+    if (skip(el) || el.closest("[hidden]") || el.tagName === "OPTION") continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    if (r.right > w + 1) bump(res.clip, "past edge " + label(el), r.right - w);
+    const st = win.getComputedStyle(el);
+    if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth && st.overflowX !== "visible" && st.display !== "inline" && !/INPUT|SELECT|TEXTAREA|CANVAS/.test(el.tagName))
+      bump(res.clip, "cut " + label(el) + " «" + el.textContent.slice(0, 30) + "»", el.scrollWidth - el.clientWidth);
+    else if (el.children.length === 0 && el.textContent.trim() && st.display !== "inline" && el.scrollWidth > el.clientWidth + 1 && el.clientWidth && !/INPUT|SELECT|TEXTAREA|CANVAS/.test(el.tagName))
+      bump(res.clip, "spills " + label(el) + " «" + el.textContent.slice(0, 30) + "»", el.scrollWidth - el.clientWidth);
+  }
+}
+
+let spent = 0, turns = 0;
+const turn = win => new Promise(r => { const t = performance.now(); win.__step(); win.document.body.offsetHeight; spent += performance.now() - t; turns++; win.__raf(() => win.__raf(() => r())); });
+// &look=1: one tab for each view, left standing at full size to be looked at
+const look = q.get("look") === "1";
+const results = [];
+async function runOne(file, view, onlyTab) {
+  const [screen, width] = view.split("-");
+  const save = await (await fetch(root + "dev/saves/" + file)).json();
+  if (!(save.lastSave > Date.now())) save.lastSave = Date.now() + 1e11;
+  save.settings = Object.assign({}, save.settings, { screen });
+  if (theme) save.settings.theme = theme;
+  if (notation) save.settings.notation = notation;
+  const html = (await (await fetch(root + "index.html")).text()).replace(/<head>/i, "<head>" + shim(save));
+  const f = document.createElement("iframe");
+  const height = Number(width) > 900 ? 900 : 800;
+  f.style.width = width + "px"; f.style.height = height + "px";
+  const k = look ? 1 : Math.min(1, innerHeight * 0.58 / height);
+  if (look) { document.getElementById("stage").style.height = "100vh"; f.style.height = "100vh"; }
+  f.style.transform = "scale(" + k + ")"; f.style.marginRight = -(1 - k) * width + "px";
+  document.getElementById("stage").append(f);
+  const doc = f.contentDocument, win = f.contentWindow;
+  doc.open(); doc.write(html); doc.close();
+  for (let i = 0; i < 100 && !doc.getElementById("devPanel"); i++) await sleep(100);
+  doc.body.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 3; i++) await turn(win);
+  const tabs = [...doc.querySelectorAll("nav.tabs button")].map(b => b.id.replace("tabButton-", ""));
+  for (const tab of onlyTab || wantTabs || tabs) {
+    const name = tab.split(".")[0], only = tab.split(".")[1];
+    const b = doc.getElementById("tabButton-" + name);
+    if (!b || b.hidden) continue;
+    b.click(); await turn(win); await turn(win);
+    let subs = name === "library" || name === "upgrades" ? [] : [...doc.querySelectorAll("#tab-" + name + " .subtabs button")].filter(s => !s.hidden);
+    if (only) subs = subs.filter(s => s.textContent.toLowerCase().includes(only));
+    for (const sub of subs.length ? subs : [null]) {
+      if (sub) { sub.click(); await turn(win); await turn(win); }
+      const place = name + (sub ? "/" + sub.textContent.trim().split(" ")[0].toLowerCase().replace(/\d+$/, "") : "");
+      state.textContent = "running " + file + " " + view + " " + place + "  done " + results.length;
+      const res = { file: file.slice(0, 2), view, place, causes: {}, controls: {}, appear: {}, vanish: {}, clip: {}, moved: 0, movedControls: 0, frames: 0, shaky: 0, height: 0, body: doc.querySelector("main") };
+      const cls0 = win.__cls;
+      let last = null;
+      for (let i = 0; i < steps; i++) {
+        await turn(win);
+        const now = snap(doc, win);
+        if (last) diff(last, now, res);
+        last = now;
+      }
+      res.cls = win.__cls - cls0;
+      clipped(doc, win, res);
+      for (const el of doc.querySelectorAll("main [style*='min-height']")) {
+        const r = doc.createRange(); r.selectNodeContents(el);
+        const spare = el.getBoundingClientRect().height - r.getBoundingClientRect().height;
+        if (el.offsetHeight && spare > 14) bump(res.clip, "spare room " + label(el), spare);
+      }
+      delete res.body;
+      results.push(res);
+    }
+  }
+  if (!look) f.remove();
+}
+
+function merge(key) {
+  const all = {};
+  for (const r of results) for (const [k, v] of Object.entries(r[key])) {
+    const o = all[k] || (all[k] = { n: 0, max: 0, where: new Set() });
+    o.n += v[0]; o.max = Math.max(o.max, v[1]); o.where.add(r.file + " " + r.view + " " + r.place);
+  }
+  return Object.entries(all).sort((x, y) => y[1].n - x[1].n);
+}
+const table = (key, n) => merge(key).slice(0, n).map(([k, v]) => v.n + "x max" + v.max + "px in " + v.where.size + " (" + [...v.where][0] + ") " + k).join("\n");
+function paint() {
+  const t = results.reduce((o, r) => { o.m += r.moved; o.c += r.movedControls; o.f += r.frames; o.s += r.shaky; o.l += r.cls; o.h += r.height; return o; }, { m: 0, c: 0, f: 0, s: 0, l: 0, h: 0 });
+  let text = "TOTAL views " + results.length + " frames " + t.f + " shaky " + t.s + " moved " + t.m + " controls " + t.c + " heightchanges " + t.h + " cls " + t.l.toFixed(3) + " ms a frame " + (spent / turns).toFixed(2) + (errors.length ? "\nERRORS " + errors.join(" | ") : "");
+  if (mode !== "causes") {
+    const by = {};
+    for (const r of results) {
+      const o = by[r.view + " " + r.place] || (by[r.view + " " + r.place] = { m: 0, c: 0, f: 0, s: 0, l: 0 });
+      o.m += r.moved; o.c += r.movedControls; o.f += r.frames; o.s += r.shaky; o.l += r.cls;
+    }
+    text += "\n\nPLACE frames shaky moved controls cls\n" + Object.entries(by).map(([k, o]) => k + "  " + [o.f, o.s, o.m, o.c, o.l.toFixed(3)].join(" ")).join("\n");
+  }
+  if (mode !== "sum") text += "\n\nCAUSES\n" + table("causes", top_) + "\n\nAPPEAR\n" + table("appear", 25) + "\n\nCONTROLS MOVED\n" + table("controls", 25) + "\n\nCLIPPED\n" + table("clip", 40);
+  out.textContent = text;
+}
+
+(async () => {
+  const list = await (await fetch(root + "dev/saves/index.json")).json();
+  const files = (q.get("saves") || "05,25,52,60,70,80").split(",").map(s => (list.find(e => e.file.startsWith(s)) || {}).file).filter(Boolean);
+  const jobs = [];
+  for (const file of files) views.forEach((view, i) => jobs.push([file, view, look && wantTabs ? [wantTabs[i]] : null]));
+  const worker = async () => { while (jobs.length) { const [f, v, t] = jobs.shift(); try { await runOne(f, v, t); } catch (e) { errors.push(f + " " + v + " " + e.message); } } };
+  await Promise.all(Array.from({ length: Number(q.get("par") || 1) }, worker));
+  if (look) return;
+  document.getElementById("stage").remove();
+  state.textContent = "FINISHED " + results.length;
+  paint();
+})();
+</script>
