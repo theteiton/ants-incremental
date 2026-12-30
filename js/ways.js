@@ -27,11 +27,11 @@ import { dangerRule } from "./danger.js";
 
 // exported so the balance sims can try other values; every number is Claude's
 export const WAY = {
-  other: 0.4,
+  other: 0.5,
   gather: { out: 1.1, region: 0.025 },
-  mine: { rate: 1.3, layer: 0.01, deep: 40, places: 2, worker: 0.5 },
-  hunt: { each: 1.2, egg: 0.06, rest: 0.4, kill: 0.1, most: 6, half: 300, from: 16, columns: 1, push: 0.5 },
-  herd: { milk: 0.68, places: 2, price: 0.25, region: 0.1, watch: 2, alone: 20, from: 16 }
+  mine: { rate: 1.4, layer: 0.002, deep: 40, places: 2, worker: 0.5 },
+  hunt: { each: 1, egg: 0.06, rest: 0.4, kill: 0.1, most: 6, half: 300, from: 16, columns: 1, push: 0.5 },
+  herd: { milk: 0.71, places: 2, price: 0.2, region: 0.1, watch: 2, alone: 30, from: 16 }
 };
 
 export const WAYS = [

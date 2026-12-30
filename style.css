@@ -1702,6 +1702,15 @@ body.map-open { overflow: hidden; }
 .moment.folded .moment-go { grid-column: 2; grid-row: 1; padding: 3px 9px; }
 .moment.folded .moment-close { grid-column: 3; grid-row: 1; }
 .moment .moment-close { padding: 0 9px; font-size: 16px; line-height: 24px; align-self: start; }
+/* On a tall enough desk they stand under the menu, where nothing is. In the
+   corner they lay over the brood and its buttons. */
+@media (min-width: 1240px) and (min-height: 860px) {
+  :root[data-screen="desk"] .moments { right: auto; left: max(20px, calc((100vw - 1600px) / 2 + 20px)); width: 180px; }
+  :root[data-screen="desk"] .moment, :root[data-screen="desk"] .moment.folded { grid-template-columns: 1fr auto; padding: 8px 10px; font-size: 12px; }
+  :root[data-screen="desk"] .moment b { font-size: 13px; }
+  :root[data-screen="desk"] .moment.folded .moment-go { grid-column: 1; grid-row: 2; justify-self: start; }
+  :root[data-screen="desk"] .moment.folded .moment-close { grid-column: 2; grid-row: 1; }
+}
 /* Compact: one at a time (momentsui.js), over the menu, where it hides the end
    of the page and not the thing being pressed. */
 :root[data-screen="compact"] .moments { left: 8px; right: 8px; bottom: calc(var(--menu-h, 92px) + 8px); width: auto; max-width: 460px; margin: 0 auto; }

@@ -15,6 +15,30 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.6.0.1 — 30 December 2026
+
+**The check.** Every tab and map at eight screen sizes, and the game played by
+hand at phone and PC size: 28 faults, none of them a crash or a lost save. The
+worst were on a phone held sideways, where header and menu took 66% of the
+height, and between 760 and 1000 px, where neither screen style applied. The
+compact style now goes up to 1000 px and has two columns from 700 px on.
+
+**Hills cut what binds.** By itself a colony there started nothing but
+galleries, because the rock was the player's to divide. With nobody looking it
+stood still: an automatic flight took 152 minutes there against 13 elsewhere.
+Now it cuts brood, royal and workings when it is short of them and leaves three
+spaces for galleries: 10 minutes.
+
+**Ways of living, new numbers.** @@WAYS@@
+
+**The lineage costs 61 jelly, not 46.** It was bought out in two or three
+flights, half of it by the second one. Now every one of the first four flights
+buys something. Standing Orders went down from 6 to 5: a line that owned Brood
+Instinct without it laid one caste only, and a third colony took 45 minutes
+instead of 9 where nobody noticed.
+
+---
+
 ## 0.6.0.0 — 30 December 2026
 
 **A flight is scored on three things.** Size, Strength and Stores, times the
