@@ -75,11 +75,12 @@ console.log("=== EVERY ENEMY, AND NOTHING IT LEAVES ===");
   const two = look(), by = X.foeAt(2);
   for (const k of ["door", "field", "boss", "sector"]) note(near(two[k], base[k] * by), k + " is x" + (two[k] / base[k]).toFixed(3) + " at Danger 2");
   const loot = R.raidRewards(game, R.monsterPower(game));
-  note(near(loot.food, spoils.food) && near(loot.protein, spoils.protein), "a harder enemy leaves more: " + JSON.stringify(loot) + " for " + JSON.stringify(spoils));
+  note(near(loot.food, spoils.food * DANGER.often) && near(loot.protein, spoils.protein * DANGER.often, 0.01), "a harder enemy leaves more: " + JSON.stringify(loot) + " for " + JSON.stringify(spoils));
+  note(near(DANGER.often, R.raidInterval(game) / 360) && near(R.raidRewards(game, R.monsterPower(game), true).food, spoils.food), "an hour of attacks brings more, or the map less");
   // also while the first attackers are small at level 0
   colony(); game.raidsWon = 0; game.run.peakPopulation = 6000;
   const small = R.raidRewards(game, R.monsterPower(game)).food; game.danger.level = 1;
-  note(near(R.monsterPower(game), 4 * DANGER.foe * R.monsterPower(game, true)) && near(R.raidRewards(game, R.monsterPower(game)).food, small), "the full first attacker pays more");
+  note(near(R.monsterPower(game), 4 * DANGER.foe * R.monsterPower(game, true)) && near(R.raidRewards(game, R.monsterPower(game)).food, small * DANGER.often), "the full first attacker pays more");
   // what is beaten counts with its real strength
   colony(6000, 2); const f = attack(1.5);
   note(near(game.tally.beaten, f.power) && f.power > R.monsterPower(game, true), "the tally does not count the strength it had");

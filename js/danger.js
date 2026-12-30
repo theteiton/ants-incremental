@@ -47,7 +47,7 @@ export const DANGER = {
 // once, more taken by a lost attack, no small attackers, a longer winter).
 export const DANGER_RULES = [
   { id: "first", level: 1, name: "No easy start",
-    text: () => "the first three attackers come at full strength, not at a quarter, a half and three quarters of it, and the wait between two attacks on the nest is a third shorter: 4 minutes instead of 6 for most ants." },
+    text: () => "the first three attackers come at full strength, not at a quarter, a half and three quarters of it, and the wait between two attacks on the nest is a third shorter: 4 minutes instead of 6 for most ants. Each leaves a third less, so an hour of them brings the same." },
   { id: "bare", level: 3, name: "Nothing to eat on them",
     text: () => "beaten enemies leave protein and no food." },
   { id: "toll", level: 5, name: "Hard fights",

@@ -11,6 +11,8 @@ import { CASTES, soldierCount } from "./ants.js";
 import { huntBonus, huntersOut } from "./raids.js";
 import { aphidPlaces, digBarred, entranceClosed, herdersAtWork, minePlaces, miningDiggers, miningWorkers, LAYER_CM } from "./dig.js";
 import { CELLS } from "./hunt.js";
+import { dulosis } from "./matriline.js";
+import { dangerRule } from "./danger.js";
 import { WAY, WAYS, herdsWatched, minePay, outsidePay, preyPay, regionsHeld, wayBarred, wayById, wayShares, waysOpen } from "./ways.js";
 
 const el = id => document.getElementById(id);
@@ -39,7 +41,7 @@ export const WAY_TEXT = {
     bad: "A small army, and food only as fast as the mine is enlarged."
   },
   hunt: {
-    rule: () => "A soldier costs " + pct(WAY.hunt.egg) + " of the usual food and brings home as much as " + round(WAY.hunt.each * WAY.hunt.rest) + " foragers outside, up to " + round(WAY.hunt.each * (WAY.hunt.rest + WAY.hunt.kill * WAY.hunt.most)) + " when " + WAY.hunt.most + " fights were won lately, and more with what makes hunting richer. One more column can be out, and the pushes into the Territory come twice as often. " + REST(),
+    rule: () => (dulosis(game) ? "A soldier brings" : "A soldier costs " + pct(WAY.hunt.egg) + " of the usual food and brings") + " home as much as " + round(WAY.hunt.each * WAY.hunt.rest) + " foragers outside, up to " + round(WAY.hunt.each * (WAY.hunt.rest + WAY.hunt.kill * WAY.hunt.most)) + " when " + WAY.hunt.most + " fights were won lately, and more with what makes hunting richer. One more column can be out, and the pushes into the Territory come twice as often. " + REST(),
     good: "A large army, strong enemies, and a flight worth a lot of Strength.",
     bad: "Fewer ants. A quiet map, a winter or a closed entrance leaves the army hungry."
   },
@@ -145,9 +147,9 @@ export function renderWays() {
 
 // what decides its food right now
 export function wayNow() {
-  const held = regionsHeld(game), regions = held + " of " + CELLS + " regions held";
+  const held = regionsHeld(game), regions = dangerRule(game, "poor") ? "held regions give nothing at this Danger" : held + " of " + CELLS + " regions held";
   if (game.way === "gather") {
-    return regions + ", so a forager outside brings " + x(outsidePay(game)) + (entranceClosed(game) ? ", but the entrance is closed and nothing comes in." : ".");
+    return regions[0].toUpperCase() + regions.slice(1) + ", so a forager outside brings " + x(outsidePay(game)) + (entranceClosed(game) ? ", but the entrance is closed and nothing comes in." : ".");
   }
   if (game.way === "mine") {
     const shut = miningWorkers(game);

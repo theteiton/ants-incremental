@@ -1,6 +1,6 @@
 // The orders for automatic flights on the Nuptial tab. The rules are in
 // autoflight.js, and every figure here is asked from there or from alates.js.
-import { game, buyWings, flightAnts, flightGate, setWings } from "./game.js";
+import { game, buyWings, flightAnts, flightGate, queensMost, setWings, wingsMost } from "./game.js";
 import { fmt, fmtTime, setText } from "./panels.js";
 import { foodPerSecond } from "./ants.js";
 import { automationOn, autoShedOn } from "./game.js";
@@ -70,7 +70,7 @@ export function buildWings(redraw) {
   ui.land = select(orders, "Land at", [["", "wherever most of them go"]].concat(WINGS_LANDS.map(id => [id, LAND_NAMES[id]])), v => { setWings("land", v || null); redraw(); });
   ui.cost = make(orders, "p", "dim");
   ui.next = make(orders, "p", "dim");
-  make(orders, "p", "dim", "It pays the jelly and the score of the flight. It does not count as a flight for Haplotype, a species or achievements, and it opens no Danger: those are for flights you take yourself.");
+  make(orders, "p", "dim", "It pays the jelly and the score of the flight. It is not counted as a flight for Haplotype, a species or the flights achievement, and it opens no Danger: those are for flights you take yourself.");
   ui.keep = make(orders, "p", "dim");
 }
 
@@ -78,13 +78,14 @@ function roomText(order, ants, gate) {
   const usual = queenRoom(ants, gate), last = ants >= gate || lastBroodOn(game) ? lastRoom(ants, gate) : 0;
   const now = "Room now for " + usual + (last ? ", or " + last + " in a last brood. " : ". ");
   const at = sizeFor(order.queens, order.last, gate);
+  if (at > wingsMost()) return now + queens(order.queens) + " would need " + fmt(at) + " ants, and this colony never grows past " + fmt(wingsMost() / 0.9) + ". Lower the number.";
   return now + queens(order.queens) + (order.last ? " fit in a last brood" : " fit") + " from " + fmt(at) + " ants on" +
     (at > order.size * gate ? ", so the colony grows to that and not only to " + fmt(order.size * gate) + "." : ".");
 }
 
 // what raising that many eats, at the size where it begins
 function costText(order, ants, gate) {
-  const usual = queenRoom(Math.max(ants, wantedSize(order, gate)), gate), rate = game.tally.rate || foodPerSecond(game);
+  const usual = queenRoom(Math.max(ants, wantedSize(order, gate, wingsMost())), gate), rate = game.tally.rate || foodPerSecond(game);
   let protein = 0, meals = 0;
   for (let n = 0; n < order.queens; n++) if (n < usual) protein += queenProtein(n); else meals += lastMeal(n - usual);
   return "They eat " + fmt(protein) + " protein" + (meals ? " and " + fmt(meals * rate) + " food, " + fmtTime(meals) + " of what the colony earns" : "") + ". " +
@@ -94,13 +95,13 @@ function costText(order, ants, gate) {
 
 function stateText(order, ants, gate) {
   const held = wingsHeld(game);
-  if (held === "off") return "Off. Nothing is raised and nobody flies by itself.";
+  if (held === "off") return "Off. Nothing is raised and nobody flies by itself. Going to another nest, or calling off a last brood, switches it off too.";
   if (held === "trial") return "Waiting: nobody flies out of a trial.";
   if (held === "first") return "Waiting: the first flight of a line is yours to take.";
   const have = "Ready: " + queensReady(game) + " of " + order.queens + (queensGrowing(game) ? ", and " + queensGrowing(game) + " growing. " : ". ");
   const missing = [!autoShedOn() && "shedding her wings", !automationOn("autoLay") && "laying (Brood Instinct)"].filter(Boolean);
   const idle = missing.length ? " Not automatic: " + missing.join(" and ") + ". A new colony waits for you there." : "";
-  const want = wantedSize(order, gate);
+  const want = wantedSize(order, gate, wingsMost());
   if (lastBroodOn(game)) return have + "The last brood is running, and they fly when the number is reached." + idle;
   return have + (ants < want ? "The colony grows to " + fmt(want) + " ants first and has " + fmt(ants) + "." : "They fly when the number is reached.") + idle;
 }
@@ -120,7 +121,7 @@ export function renderWings() {
   if (ui.on.checked !== order.on) ui.on.checked = order.on;
   if (ui.last.checked !== order.last) ui.last.checked = order.last;
   ui.less.disabled = order.queens <= 1;
-  ui.more.disabled = order.queens >= WINGS.most;
+  ui.more.disabled = order.queens >= WINGS.most || lastBroodOn(game) && order.queens >= queensMost();
   setText(ui.count, order.queens + (order.queens === 1 ? " queen" : " queens"));
   [...ui.size.children].forEach((o, i) => setText(o, fmt(WINGS.sizes[i] * gate) + " ants"));
   if (document.activeElement !== ui.size) ui.size.value = String(order.size);

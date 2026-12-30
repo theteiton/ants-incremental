@@ -76,6 +76,21 @@ console.log("=== STANDING STILL ===");
   colony(12000); game.prestige.flightsTaken = 0; run(5); note(F.wingsHeld(game) === "first" && !Q.queensGrowing(game), "it takes the first flight of a line");
 }
 
+console.log("=== WHAT THE PLAYER CHANGES HALFWAY ===");
+{
+  // the number raised past the room in a last brood
+  colony(12000, { queens: 12, size: 5 }); run(2); G.setWings("queens", 30); const room = G.queensMost();
+  note(game.settings.wings.queens === room, "the number goes past the room: " + game.settings.wings.queens + " of " + room); const n = Q.queensGrowing(game) + Q.queensReady(game); run(2);
+  note(Q.queensGrowing(game) + Q.queensReady(game) >= n || game.stats.autoFlights > 0, "queens lost to a press");
+  // a last brood begun by hand, with orders for more than fit
+  colony(3000, { queens: 12, size: 5 }); note(G.startLastBrood(), "no last brood"); run(3); note(Q.lastBroodOn(game) && !game.settings.wings.on, "the orders call off what the player began");
+  // a sister nest: a look at her does not send her off
+  colony(12000); const N = await import("../js/supercolony.js"); game.nests = [Object.assign(JSON.parse(JSON.stringify({ ants: game.ants, eggs: [], traits: [], run: { peakPopulation: 5000, peakCastes: {} } })), { seat: N.daughterSeat(2, "loam", 2, 0) })];
+  run(2); G.focusNest(0); run(3); note(!game.settings.wings.on && !Q.lastBroodOn(game) && !(game.nests[0].alates.last > 0), "a visited nest begins her last brood, or the one left stays in hers");
+  // an Army ant's column has an end
+  note(F.wantedSize({ size: 5, queens: 6, last: true }, 700, 1880) === 1880 && F.wantedSize({ size: 1, queens: 6, last: true }, 700, 1880) === 700, "a size nobody reaches");
+}
+
 console.log("=== THE LAND AND WHAT COMES NEXT ===");
 {
   const place = (h, queens) => ({ offer: { habitat: h }, queens });

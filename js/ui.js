@@ -4031,7 +4031,7 @@ function workAway() {
   setText(el("workText"), fmtTime(part.done) + " of " + fmtTime(part.of) + ", " + part.flights + (part.flights === 1 ? " flight" : " flights") + " so far.");
   if (!awayWork(40)) return true;
   box.hidden = true;
-  lastFrame = Date.now();
+  // lastFrame stays where the job began: what passed since then is still owed
   markSeen("upgrades", affordableUpgrades());
   seedSeenTracks(game);
   return false;

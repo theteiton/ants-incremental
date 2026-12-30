@@ -1,4 +1,5 @@
 import { boost } from "./boosts.js";
+import { nomadic } from "./matriline.js";
 import { HALLS, HALL_IDS, hallBuilt, hallOpen, partLevel, partTop } from "./halls.js";
 import { gardenBeds, settleRooms, tended as bedsTended } from "./humid.js";
 import { ROOM_KINDS, byInstalments, aphidPlaces, miningDiggers, miningWorkers, buildHall, hallPrice } from "./dig.js";
@@ -614,6 +615,12 @@ export function focusNest(index) {
   if (!(index >= 0 && index < list.length)) return false;
   const nest = list[index];
   const held = {};
+  // The orders are for the nest they were given in. A look at a sister must not
+  // send her off, and the one left behind goes on laying.
+  if (wingsWork()) {
+    if (lastBroodOn(game)) endLast(game, flightAnts(), flightGate(game));
+    game.settings.wings.on = false;
+  }
   settleSeat(game);
   for (const key of NEST_KEYS) {
     held[key] = game[key];
@@ -1671,6 +1678,8 @@ export function lastBroodOpen() {
 export function startLastBrood() {
   if (!lastBroodOpen()) return false;
   beginLast(game);
+  // orders for more queens than fit would call off what the player began
+  if (wingsWork() && queensMost() < game.settings.wings.queens) game.settings.wings.on = false;
   touchBrood();
   save();
   return true;
@@ -1744,6 +1753,8 @@ export function buyWings() {
 
 export function setWings(key, value) {
   game.settings.wings = cleanWings(Object.assign({}, game.settings.wings, { [key]: value }));
+  // in a last brood nothing grows any more, so no more can be asked for than fit
+  if (lastBroodOn(game)) game.settings.wings.queens = Math.max(1, Math.min(game.settings.wings.queens, queensMost()));
   save();
   return game.settings.wings;
 }
@@ -1752,11 +1763,16 @@ export function wingsWork() {
   return wingsOwned(game) && !wingsHeld(game);
 }
 
+// what the colony can grow to at all: an Army ant's column has an end
+export function wingsMost() {
+  return nomadic(game) ? Math.floor(populationCap(game) * 0.9) : Infinity;
+}
+
 function wingsTick() {
   if (wingsHand || !wingsWork() || !game.wingsShed) return;
   const order = game.settings.wings;
   const next = wingsNext(order, { ants: flightAnts(), gate: flightGate(game), ready: queensReady(game),
-    growing: queensGrowing(game), last: lastBroodOn(game), open: lastBroodOpen() });
+    growing: queensGrowing(game), last: lastBroodOn(game), open: lastBroodOpen(), most: wingsMost() });
   if (next.do === "begin") { beginLast(game); touchBrood(); }
   else if (next.do === "off") { endLast(game, flightAnts(), flightGate(game)); touchBrood(); }
   else if (next.do === "raise") raise(game, Math.min(next.raise, queenSpace()), flightAnts(), flightGate(game), game.tally.rate || foodPerSecond(game));
@@ -2029,6 +2045,8 @@ export function doMatrilineReset(speciesId) {
     nest.alates = blankGame().alates;
     // what she dared was the old line's strength, and she starts again without it
     nest.danger = blankDanger();
+    // a way the new kind of ant cannot live by would only cost her the food
+    if (nest.way && wayBarred(game, nest.way)) nest.way = null;
     // ...and neither what they beat nor what they put by is this line's
     nest.tally = Object.assign(blankTally(), { aside: (nest.food || 0) + ((nest.plan && nest.plan.saved) || 0),
       from: nest.runTime || 0, look: nest.runTime || 0 });

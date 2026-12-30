@@ -392,7 +392,7 @@ export const LIBRARY = [
     done: game => (game.stats.autoFlights || 0) > 0,
     full: "Bought once at the royal table for " + WINGS.price + " Brood Jelly. The number has to fit: the nest has room for three winged queens at the size a flight needs, one more each time it doubles, and twice as many in a last brood. With a number larger than its room the colony grows on until they fit. " +
       "They land where you want if a queen chose that place, and otherwise where most of them went; the next colony has the way of living and the Danger picked for any flight. " +
-      "The queens eat what they always eat, and the flight pays its jelly and its score. It does not count as a flight for Haplotype, for finishing a species or for achievements, and it opens no Danger. The first flight of a line is yours, and nobody flies out of a trial. It works while the page is closed. One level of the Repletes keeps it through a new matriline and a crossing." },
+      "The queens eat what they always eat, and the flight pays its jelly and its score. It is not counted as a flight for Haplotype, for finishing a species or for the flights achievement, and it opens no Danger. The first flight of a line is yours, and nobody flies out of a trial. It works while the page is closed. One level of the Repletes keeps it through a new matriline and a crossing." },
 
   { id: "ways", group: "prestige", term: "Way of living",
     known: game => waysOpen(game),

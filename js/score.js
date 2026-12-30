@@ -79,10 +79,12 @@ export function cleanTally(data) {
 // is made up it sets no record.
 export function oldTally(game) {
   const won = Math.max(0, (game.raidsWon || 0) - ((game.since && game.since.won) || 0));
-  if (!won) return blankTally();
+  // what was put by before scores were kept was never paid for, and is not now
+  const aside = num(game.food) + num(game.plan && game.plan.saved);
+  if (!won) return Object.assign(blankTally(), { aside });
   const p = lineAnts(game, population(game)) / 1000;
   const points = SCORE.size * Math.pow(p, SCORE.sizePower) * won / 20;
-  return Object.assign(blankTally(), { old: true,
+  return Object.assign(blankTally(), { old: true, aside,
     beaten: SCORE.foe * Math.pow(points / SCORE.strength, 1 / SCORE.strengthPower) });
 }
 

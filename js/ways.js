@@ -23,6 +23,7 @@
 import { boost } from "./boosts.js";
 import { tableMult } from "./royaltable.js";
 import { nomadic, dulosis, gardenActive } from "./matriline.js";
+import { dangerRule } from "./danger.js";
 
 // exported so the balance sims can try other values; every number is Claude's
 export const WAY = {
@@ -107,8 +108,9 @@ export function cleanWayShares(data) {
 
 // ------------------------------------------------------------- the rules
 
-// regions of the nest's own map that are held now
+// regions of the nest's own map that are held now and give anything (danger.js "poor")
 export function regionsHeld(game) {
+  if (dangerRule(game, "poor")) return 0;
   const cells = game.hunt && game.hunt.cells;
   let n = 0;
   if (cells) for (const c of cells) if (c.held && !c.monster) n++;

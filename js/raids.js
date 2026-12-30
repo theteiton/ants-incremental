@@ -458,8 +458,15 @@ export function proteinPurchaseCost(game, n) {
 // a whole circle held one walks in every two minutes or so.
 export const STRAY_SPOILS = 0.25;
 
-export function raidRewards(game, power) {
-  const spoils = boost(game, "spoils");
+// At a Danger where attacks on the nest come sooner each one leaves so much less:
+// an hour of them brings what it does at Danger 0, and a harder colony never
+// grows for it. Out on the map (`field`) nothing comes sooner.
+function perAttack(game) {
+  return dangerRule(game, "first") ? DANGER.often : 1;
+}
+
+export function raidRewards(game, power, field) {
+  const spoils = boost(game, "spoils") * (field ? 1 : perAttack(game));
   power /= hardness(game);
   return {
     protein: Math.max(1, Math.round(power * PROTEIN_PER_POWER *
@@ -493,7 +500,7 @@ export function raidUnlockAt(game) {
 export function raidInterval(game) {
   // a siege keeps its own clock whoever it has found
   if (siegeActive(game)) return SIEGE_INTERVAL;
-  return RAID_INTERVAL * (dangerRule(game, "first") ? DANGER.often : 1) * speciesRaidIntervalMult(game) * trialRaidInterval(game);
+  return RAID_INTERVAL * perAttack(game) * speciesRaidIntervalMult(game) * trialRaidInterval(game);
 }
 
 export function raidsUnlocked(game) {
@@ -591,7 +598,7 @@ function killAnts(game, toll) {
 // with the column; Polyergus has no other way to grow at all, which is what
 // makes dulosis a rewrite rather than a debuff. It compounds with the colony,
 // so it is growth rather than a trickle.
-function captureBrood(game) {
+function captureBrood(game, less) {
   const share = speciesCapture(game);
   if (share <= 0) return 0;
   // A floor as well as a share, because a share of a tiny colony is nothing and
@@ -607,7 +614,7 @@ function captureBrood(game) {
   // Eciton walked its own captures past the nomadic cap -- 859 ants in a column
   // built for 500.
   const room = Math.max(0, Math.floor(populationCap(game) - population(game)));
-  let taken = Math.min(want, room);
+  let taken = Math.min(less < 1 ? Math.floor(want * less + Math.random()) : want, room);
   // The Failed Raid: part of what was taken goes missing on the way home
   const found = speciesTrialScale(game, "polyergus");
   if (found < 1) taken = Math.floor(taken * found + Math.random());
@@ -624,10 +631,10 @@ function captureBrood(game) {
 }
 
 // the Captives' Quarter: a beaten nest's brood wakes up as this colony's workers
-function takeCaptives(game) {
+function takeCaptives(game, less) {
   const share = added(game, "captives");
   if (!(share > 0) || nomadic(game)) return 0;
-  const n = Math.min(Math.floor(population(game) * share + Math.random()), Math.max(0, Math.floor(populationCap(game) - population(game))));
+  const n = Math.min(Math.floor(population(game) * share * less + Math.random()), Math.max(0, Math.floor(populationCap(game) - population(game))));
   if (n > 0) game.ants.forager += n;
   return Math.max(0, n);
 }
@@ -691,7 +698,7 @@ export function resolveRaid(game, cell, attacking) {
   if (!cell) noteAttack(game, won, defence * monsterRamp(game) / power);
   const soldier = combatPerSoldier(game) * combatMultiplier(game);
   const name = cell ? cell.name || null : game.monsterName || null;
-  const reward = raidRewards(game, power);
+  const reward = raidRewards(game, power, !!cell);
   // what walks onto held ground is one stray, not a raid worth sacking
   if (region) { reward.protein = Math.max(1, reward.protein * STRAY_SPOILS); reward.food *= STRAY_SPOILS; }
   // a loss salvages from the plain spoils: the boss bonus is for killing it
@@ -729,7 +736,7 @@ export function resolveRaid(game, cell, attacking) {
         patrols > 0 ? patrolToll(game, defence, power, true) : {})
       : killSoldiers(game, toll);
     const promoted = promoteVeterans(game);
-    const captured = captureBrood(game) + (region ? 0 : takeCaptives(game));
+    const captured = captureBrood(game, cell ? 1 : perAttack(game)) + (region ? 0 : takeCaptives(game, cell ? 1 : perAttack(game)));
     if (game.since) game.since.ants += captured;
     game.lastRaid = { won: true, power, defence, protein: reward.protein, food: reward.food,
       dead: fallen, promoted, captured, monster: which, mod: mod.id, trophy: taken,

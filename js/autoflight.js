@@ -6,8 +6,8 @@
 // brood if it was told to, raises what is missing, and flies. Everything costs
 // what it costs by hand.
 //
-// It pays the jelly and the score of the flight and nothing else: it counts for
-// no Haplotype, no species, no flights achievement, and it opens no Danger. The
+// It pays the jelly and the score of the flight and nothing else: it is not counted
+// as a flight for Haplotype, a species or the flights achievement, and it opens no Danger. The
 // first flight of a line is always the player's own, it flies only the nest being
 // played, and never out of a trial.
 //
@@ -88,23 +88,24 @@ export function sizeFor(n, last, gate) {
 }
 
 // What the orders ask for: the size the colony grows to before anything is raised.
-export function wantedSize(order, gate) {
-  return Math.max(order.size * gate, sizeFor(order.queens, order.last, gate));
+// `most` is what this kind of ant can grow to: a size past it is taken for that.
+export function wantedSize(order, gate, most = Infinity) {
+  return Math.max(Math.min(order.size * gate, Math.max(gate, most)), sizeFor(order.queens, order.last, gate));
 }
 
 // What is to be done now. `v` is the colony: ants, gate, ready, growing, last (it
-// is in its last brood), open (one can begin). `do` is fly, begin, off, raise or
+// is in its last brood), open (one can begin), most (what it can grow to). `do` is fly, begin, off, raise or
 // nothing, and `raise` how many.
 export function wingsNext(order, v) {
   const need = order.queens, room = v.last ? lastRoom(v.ants, v.gate) : queenRoom(v.ants, v.gate);
   const missing = need - v.ready - v.growing;
-  if (v.ready >= need && v.ants >= v.gate && (v.last || v.ants >= order.size * v.gate)) return { do: "fly" };
+  if (v.ready >= need && v.ants >= v.gate && (v.last || v.ants >= Math.min(order.size * v.gate, v.most))) return { do: "fly" };
   if (v.last) {
     // attacks have made it too small for the number, and nothing is laid any more
     if (v.ants < v.gate || room < need) return { do: "off" };
     return missing > 0 ? { do: "raise", raise: missing } : { do: null };
   }
-  if (v.ants < wantedSize(order, v.gate)) return { do: null };
+  if (v.ants < wantedSize(order, v.gate, v.most)) return { do: null };
   if (order.last && v.open) return { do: "begin" };
   return missing > 0 && room > v.ready + v.growing ? { do: "raise", raise: missing } : { do: null };
 }
