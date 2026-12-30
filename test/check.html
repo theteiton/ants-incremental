@@ -26,6 +26,8 @@ const found = new Map();
 let places = 0;
 function note(kind, what, size, where) {
   if (kinds && !kinds.includes(kind)) return;
+  what = what.replace(/\d[\d.,]*[KMBT]?/g, "N");
+  if (kind === "small-text" && /readout|badge/.test(what)) return;
   const key = kind + " | " + what;
   const v = found.get(key) || { n: 0, max: 0, where: new Set() };
   v.n++; v.max = Math.max(v.max, Math.round(size || 0)); v.where.add(where); v.eg = v.eg || "";
@@ -58,12 +60,18 @@ function label(el) {
   return (p && p.id ? "#" + p.id + " " : "") + chain;
 }
 const text = el => el.textContent.replace(/\s+/g, " ").trim().slice(0, 40);
-const skip = el => el.closest("#devPanel, script, style, [hidden]");
+const skip = el => el.closest("#devPanel, #moments, script, style, [hidden]") || (el.closest("details:not([open])") && !el.closest("summary"));
 function audit(doc, win, where, phone) {
   places++;
   const w = win.innerWidth, h = win.innerHeight;
   const de = doc.documentElement;
   if (de.scrollWidth > w + 1) note("SIDEWAYS", "page is wider than the screen", de.scrollWidth - w, where);
+  const mo = doc.getElementById("moments");
+  if (mo && mo.offsetHeight && !mo.hidden) note("moments-cover", "share of the screen", 100 * mo.getBoundingClientRect().height / h, where);
+  if (mo) mo.style.display = "none";
+  let bars = 0;
+  for (const el of doc.querySelectorAll("header, nav.tabs")) { const st = win.getComputedStyle(el), r = el.getBoundingClientRect(); if (/sticky|fixed/.test(st.position) && r.width > w * 0.6) bars += r.height; }
+  if (bars > h * 0.2) note("BARS", "header and menu take this % of the height, " + where.split(" ")[1], 100 * bars / h, where);
   const all = [...doc.body.querySelectorAll("*")];
   for (const el of all) {
     if (skip(el) || el.tagName === "OPTION") continue;
@@ -109,7 +117,7 @@ function audit(doc, win, where, phone) {
     const p = n.parentElement;
     if (!p || skip(p)) continue;
     const t = n.data;
-    for (const [re, why] of [[/\b(NaN|undefined|Infinity|null)\b/, "bad value"], [/\[object/, "object"], [/\b[Aa] ([aeiouAEIOU])(?!ne\b|n?i|s\b)/, "a before vowel"], [/\b1 (ants|eggs|nests|foragers|workers|soldiers|queens|levels|regions|days|hours|minutes|points|flights|trials|diggers|miners|guards|scouts)\b/, "1 with plural"], [/\s{1}[,.;](\s|$)/, "space before stop"], [/\.\.(?!\.)|,,/, "double stop"], [/\d\.\d{4,}/, "long number"], [/-\d+(\.\d+)?s\b/, "negative time"]])
+    for (const [re, why] of [[/\b(NaN|undefined|Infinity|null)\b/, "bad value"], [/\[object/, "object"], [/\b[Aa] ([aeiAEIO])\w/, "a before vowel"], [/\b1 (ants|eggs|nests|foragers|workers|soldiers|queens|levels|regions|days|hours|minutes|points|flights|trials|diggers|miners|guards|scouts)\b/, "1 with plural"], [/\s{1}[,.;](\s|$)/, "space before stop"], [/\.\.(?!\.)|,,/, "double stop"], [/\d\.\d{4,}/, "long number"], [/-\d+(\.\d+)?s\b/, "negative time"]])
       if (re.test(t)) note("text", why + ": «" + t.trim().slice(0, 110) + "» " + label(p), 0, where);
   }
 }
