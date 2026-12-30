@@ -178,5 +178,6 @@
   "file": "80-winter-coming.json",
   "name": "80. Winter in two minutes",
   "about": "CRAFTED lineage, then played. Autumn is nearly over, the winter store is filling, the entrance can be closed and the Hunt is open. Ten minutes of winter follow."
- }
+ },
+  {"file": "90-strategy.json", "name": "90. Score, Danger, ways and automatic flights", "about": "A finished lineage with jelly of all three kinds, three winged queens ready and Danger 5 open."}
 ]
