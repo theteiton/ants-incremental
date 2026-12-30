@@ -1,0 +1,182 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>check</title>
+<style>
+body { margin: 0; font: 12px/1.4 monospace; background: #fff; color: #000; }
+#stage { overflow: hidden; }
+iframe { border: 1px solid #999; background: #fff; transform-origin: 0 0; display: block; }
+pre { white-space: pre-wrap; margin: 4px; }
+</style>
+<div id="stage" aria-hidden="true"></div>
+<pre id="state">starting</pre>
+<pre id="out"></pre>
+<script>
+// Goes through every tab of the given test saves at the given screen sizes and
+// lists what a finger or an eye would trip over.
+// ?dev=1&saves=05,25&sizes=390x844,844x390,1440x900&tabs=ants,dig&root=../
+const q = new URLSearchParams(location.search);
+const root = new URL(q.get("root") || "../", location.href).href;
+const sizes = (q.get("sizes") || "390x844").split(",");
+const wantTabs = q.get("tabs") ? q.get("tabs").split(",") : null;
+const kinds = q.get("kinds") ? q.get("kinds").split(",") : null;
+const minTap = Number(q.get("tap") || 30);
+const state = document.getElementById("state"), out = document.getElementById("out");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const found = new Map();
+let places = 0;
+function note(kind, what, size, where) {
+  if (kinds && !kinds.includes(kind)) return;
+  what = what.replace(/\d[\d.,]*[KMBT]?/g, "N");
+  if (kind === "small-text" && /readout|badge/.test(what)) return;
+  const key = kind + " | " + what;
+  const v = found.get(key) || { n: 0, max: 0, where: new Set() };
+  v.n++; v.max = Math.max(v.max, Math.round(size || 0)); v.where.add(where); v.eg = v.eg || "";
+  found.set(key, v);
+}
+function shim(save) {
+  return `<base href="${root}"><script>
+(() => {
+  const m = new Map([["ants_save_v9", ${JSON.stringify(JSON.stringify(save)).replace(/</g, "\\u003c")}], ["ants_dev_scale", "1"]]);
+  const st = { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } };
+  const s2 = { getItem: () => "1", setItem() {}, removeItem() {}, clear() {}, key: () => null, length: 0 };
+  Object.defineProperty(window, "localStorage", { value: st, configurable: true });
+  Object.defineProperty(window, "sessionStorage", { value: s2, configurable: true });
+  window.addEventListener("error", e => parent.__err(String(e.message) + " " + (e.filename || "").split("/").pop() + ":" + e.lineno));
+  window.addEventListener("unhandledrejection", e => parent.__err("promise " + String(e.reason)));
+  const ce = console.error; console.error = (...a) => { parent.__err("console " + a.join(" ")); ce.apply(console, a); };
+})();
+<\/script>`;
+}
+let here = "";
+window.__err = m => note("error", m, 0, here);
+function label(el) {
+  if (el.id) return "#" + el.id;
+  const c = typeof el.className === "string" && el.className ? "." + el.className.split(" ")[0] : el.tagName.toLowerCase();
+  let p = el.parentElement, chain = c, n = 0;
+  while (p && !p.id && n < 3) {
+    chain = (typeof p.className === "string" && p.className ? "." + p.className.split(" ")[0] : p.tagName.toLowerCase()) + ">" + chain;
+    p = p.parentElement; n++;
+  }
+  return (p && p.id ? "#" + p.id + " " : "") + chain;
+}
+const text = el => el.textContent.replace(/\s+/g, " ").trim().slice(0, 40);
+const skip = el => el.closest("#devPanel, #moments, script, style, [hidden]") || (el.closest("details:not([open])") && !el.closest("summary"));
+function audit(doc, win, where, phone) {
+  places++;
+  const w = win.innerWidth, h = win.innerHeight;
+  const de = doc.documentElement;
+  if (de.scrollWidth > w + 1) note("SIDEWAYS", "page is wider than the screen", de.scrollWidth - w, where);
+  const mo = doc.getElementById("moments");
+  if (mo && mo.offsetHeight && !mo.hidden) note("moments-cover", "share of the screen", 100 * mo.getBoundingClientRect().height / h, where);
+  if (mo) mo.style.display = "none";
+  let bars = 0;
+  for (const el of doc.querySelectorAll("header, nav.tabs")) { const st = win.getComputedStyle(el), r = el.getBoundingClientRect(); if (/sticky|fixed/.test(st.position) && r.width > w * 0.6) bars += r.height; }
+  if (bars > h * 0.2) note("BARS", "header and menu take this % of the height, " + where.split(" ")[1], 100 * bars / h, where);
+  const all = [...doc.body.querySelectorAll("*")];
+  for (const el of all) {
+    if (skip(el) || el.tagName === "OPTION") continue;
+    const st = win.getComputedStyle(el);
+    if (st.visibility === "hidden" || st.display === "none") continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    if (r.right > w + 1 || r.left < -1) {
+      let p = el.parentElement, inside = false;
+      while (p) { const o = win.getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll" || o === "hidden") { inside = o; break; } p = p.parentElement; }
+      note(inside ? "past-edge-in-" + inside : "past-edge", label(el), Math.max(r.right - w, -r.left), where);
+    }
+    if (!/INPUT|SELECT|TEXTAREA|CANVAS/.test(el.tagName) && st.display !== "inline" && el.clientWidth) {
+      if (el.scrollWidth > el.clientWidth + 1) {
+        if (st.overflowX === "hidden") note("cut", label(el) + " «" + text(el) + "»", el.scrollWidth - el.clientWidth, where);
+        else if (st.overflowX === "visible" && !el.children.length) note("spills", label(el) + " «" + text(el) + "»", el.scrollWidth - el.clientWidth, where);
+        else if (st.overflowX === "auto" || st.overflowX === "scroll") note("scrolls-x", label(el), el.scrollWidth - el.clientWidth, where);
+      }
+      if (st.overflowY === "hidden" && el.scrollHeight > el.clientHeight + 2 && el.textContent.trim()) note("cut-y", label(el) + " «" + text(el) + "»", el.scrollHeight - el.clientHeight, where);
+    }
+    if (!el.children.length && el.textContent.trim() && parseFloat(st.fontSize) < 11) note("small-text", label(el).replace(/^#readout\w+/, "#readout") + " " + st.fontSize, 0, where);
+    const control = /^(BUTTON|INPUT|SELECT|SUMMARY)$/.test(el.tagName) || el.getAttribute("role") === "button";
+    if (control) {
+      const box = el.tagName === "INPUT" && /checkbox|radio/.test(el.type) && el.closest("label") ? el.closest("label").getBoundingClientRect() : r;
+      if (phone && (box.height < minTap || box.width < minTap)) note("small-tap", label(el).replace(/\d+/g, "N") + " " + Math.round(box.width) + "x" + Math.round(box.height), 0, where);
+    }
+  }
+  // what stands on top of a button
+  for (const el of doc.querySelectorAll("button, input, select, summary")) {
+    if (skip(el)) continue;
+    let r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    el.scrollIntoView({ block: "center" });
+    r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (x < 0 || y < 0 || x > w || y > h) { note("unreachable", label(el) + " «" + text(el) + "»", 0, where); continue; }
+    const top = doc.elementFromPoint(x, y);
+    if (top && top !== el && !el.contains(top) && !top.contains(el) && !top.closest("#devPanel, label")) note("covered", label(el) + " «" + text(el) + "» by " + label(top), 0, where);
+  }
+  // text
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const p = n.parentElement;
+    if (!p || skip(p)) continue;
+    const t = n.data;
+    for (const [re, why] of [[/\b(NaN|undefined|Infinity|null)\b/, "bad value"], [/\[object/, "object"], [/\b[Aa] ([aeiAEIO])\w/, "a before vowel"], [/\b1 (ants|eggs|nests|foragers|workers|soldiers|queens|levels|regions|days|hours|minutes|points|flights|trials|diggers|miners|guards|scouts)\b/, "1 with plural"], [/\s{1}[,.;](\s|$)/, "space before stop"], [/\.\.(?!\.)|,,/, "double stop"], [/\d\.\d{4,}/, "long number"], [/-\d+(\.\d+)?s\b/, "negative time"]])
+      if (re.test(t)) note("text", why + ": «" + t.trim().slice(0, 110) + "» " + label(p), 0, where);
+  }
+}
+async function load(file, size) {
+  const [w, h] = size.split("x").map(Number);
+  const save = await (await fetch(root + "dev/saves/" + file)).json();
+  if (!(save.lastSave > Date.now())) save.lastSave = Date.now() + 1e11;
+  if (q.get("theme")) save.settings = Object.assign({}, save.settings, { theme: q.get("theme") });
+  if (q.get("screen")) save.settings = Object.assign({}, save.settings, { screen: q.get("screen") });
+  if (q.get("notation")) save.settings = Object.assign({}, save.settings, { notation: q.get("notation") });
+  const html = (await (await fetch(root + "index.html")).text()).replace(/<head>/i, "<head>" + shim(save));
+  const f = document.createElement("iframe");
+  f.style.width = w + "px"; f.style.height = h + "px";
+  const k = Math.min(1, innerHeight * 0.5 / h);
+  f.style.transform = "scale(" + k + ")"; f.style.marginBottom = -(1 - k) * h + "px";
+  document.getElementById("stage").replaceChildren(f);
+  const doc = f.contentDocument;
+  doc.open(); doc.write(html); doc.close();
+  for (let i = 0; i < 100 && !doc.getElementById("devPanel"); i++) await sleep(100);
+  await sleep(300);
+  return f;
+}
+function paint(done) {
+  const rows = [...found.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1);
+  out.textContent = rows.map(([k, v]) => k + " | " + v.n + "x" + (v.max ? " max " + v.max + "px" : "") + " in " + v.where.size + " (" + [...v.where].slice(0, 2).join("; ") + ")").join("\n");
+  if (!done) out.textContent = "";
+  state.textContent = (done ? "ALL FINISHED " : "running ") + here + ", " + places + " screens";
+}
+(async () => {
+  const index = await (await fetch(root + "dev/saves/index.json")).json();
+  const files = (q.get("saves") || "05").split(",").map(n => n === "all" ? index : index.filter(s => s.file.startsWith(n))).flat().map(s => s.file);
+  for (const file of files) for (const size of sizes) {
+    here = file.slice(0, 2) + " " + size;
+    const f = await load(file, size);
+    const doc = f.contentDocument, win = f.contentWindow;
+    const phone = Math.min(...size.split("x").map(Number)) < 600;
+    const tabs = [...doc.querySelectorAll("nav.tabs button")].filter(b => !b.hidden).map(b => b.id.replace("tabButton-", ""));
+    for (const tab of tabs) {
+      if (wantTabs && !wantTabs.includes(tab)) continue;
+      const base = file.slice(0, 2) + " " + size + " " + tab;
+      here = base;
+      doc.getElementById("tabButton-" + tab).click(); await sleep(150);
+      const n = doc.querySelectorAll("#tab-" + tab + " .subtabs button").length;
+      if (!n) audit(doc, win, here, phone);
+      for (let i = 0; i < n; i++) {
+        const s = doc.querySelectorAll("#tab-" + tab + " .subtabs button")[i];
+        if (!s || s.hidden) continue;
+        s.click(); await sleep(120);
+        here = base + "/" + text(s).split(" ")[0].toLowerCase();
+        audit(doc, win, here, phone);
+        if (tab === "combat" && /map|hunt/i.test(s.textContent)) {
+          const m = doc.querySelectorAll("#mapLevels button").length;
+          for (let j = 0; j < m; j++) { const b = doc.querySelectorAll("#mapLevels button")[j]; if (!b || b.hidden || b.disabled) continue; b.click(); await sleep(250); here = base + "/map" + j; audit(doc, win, here, phone); }
+        }
+      }
+      paint();
+    }
+  }
+  document.getElementById("stage").replaceChildren();
+  paint(true);
+})();
+</script>

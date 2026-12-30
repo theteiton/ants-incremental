@@ -1,0 +1,144 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>drive</title>
+<style>
+body { margin: 0; background: #777; font: 12px/1.35 monospace; display: flex; gap: 6px; align-items: flex-start; }
+iframe { border: 0; background: #fff; display: block; flex: none; }
+#side { flex: 1; min-width: 200px; background: #fff; }
+#cmd { width: 100%; box-sizing: border-box; font: inherit; }
+pre { white-space: pre-wrap; margin: 4px; }
+</style>
+<div id="stage"></div>
+<div id="side"><input id="cmd" aria-label="commands"><pre id="log">ready</pre></div>
+<script>
+// Plays the game by pressing what is on its screen, at any screen size.
+// Commands, separated by ";": size 390x844 | load 21 | fresh | go | speed 10 | wait 3 | click <css or words>
+// | click2 (no cover check) | at <css> 0.4 0.6 (press a point of a canvas) | text <css> | scroll <css> | top | head
+// | js <expression with g = game> | set <css> <value> | list (what can be pressed) | until <seconds> <expression>
+const q = new URLSearchParams(location.search);
+// in a closed root, so that the browser tool's own page text leaves the game out
+const f = document.createElement("iframe"); f.style.cssText = "border:0;background:#fff;display:block";
+document.getElementById("stage").attachShadow({ mode: "closed" }).append(f);
+const log = document.getElementById("log"), cmd = document.getElementById("cmd");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let errs = [];
+const doc = () => f.contentDocument, win = () => f.contentWindow;
+const shown = el => { if (!el || el.closest("[hidden]")) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+const words = el => el.innerText.replace(/\s+/g, " ").trim();
+function size(s) { const [w, h] = s.split("x"); f.style.width = w + "px"; f.style.height = h + "px"; }
+async function open() {
+  f.src = "../index.html?dev=1";
+  await new Promise(r => { f.onload = r; });
+  hook();
+  for (let i = 0; i < 100 && !doc().getElementById("devPanel"); i++) await sleep(100);
+  await sleep(300);
+  doc().getElementById("devPanel").style.display = "none";
+}
+function hook() {
+  const w = win();
+  doc().documentElement.setAttribute("aria-hidden", "true"); doc().body.setAttribute("aria-hidden", "true");
+  if (w.__hooked) return; w.__hooked = true;
+  w.addEventListener("error", e => errs.push(e.message + " " + (e.filename || "").split("/").pop() + ":" + e.lineno));
+  w.addEventListener("unhandledrejection", e => errs.push("promise " + e.reason));
+  const ce = w.console.error; w.console.error = (...a) => { errs.push("console " + a.join(" ")); ce.apply(w.console, a); };
+}
+f.addEventListener("load", hook);
+function find(what) {
+  if (/^[#.\[]/.test(what)) return [...doc().querySelectorAll(what)].filter(shown)[0] || doc().querySelector(what);
+  const all = [...doc().querySelectorAll("button, summary, select, input, label, .clickable")].filter(shown).filter(e => !e.closest("#devPanel"));
+  const low = what.toLowerCase();
+  return all.find(e => words(e).toLowerCase() === low) || all.find(e => words(e).toLowerCase().startsWith(low)) || all.find(e => words(e).toLowerCase().includes(low));
+}
+const kindOf = el => el.id ? "#" + el.id : el.className && typeof el.className === "string" ? "." + el.className.split(" ")[0] : el.tagName.toLowerCase();
+function press(el, check = true, fx = 0.5, fy = 0.5) {
+  if (!el) return "NOT FOUND";
+  if (!shown(el)) return "not on screen";
+  const h = win().innerHeight;
+  let r = el.getBoundingClientRect(), note = "";
+  if (r.top < 0 || r.bottom > h) { el.scrollIntoView({ block: "center" }); r = el.getBoundingClientRect(); note = " (scrolled)"; }
+  const x = r.left + r.width * fx, y = r.top + r.height * fy;
+  let top = doc().elementFromPoint(x, y);
+  if (check && top !== el && !el.contains(top) && !(top && top.contains(el))) {
+    el.scrollIntoView({ block: "center" }); r = el.getBoundingClientRect(); top = doc().elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+    if (top !== el && !el.contains(top) && !(top && top.contains(el))) return "COVERED by " + (top ? kindOf(top) + " in " + kindOf(top.parentElement) : "nothing, off screen");
+    note += " (was covered)";
+  }
+  if (el.disabled) return "DISABLED «" + words(el).slice(0, 60) + "»";
+  const X = r.left + r.width * fx, Y = r.top + r.height * fy;
+  const opt = { bubbles: true, cancelable: true, clientX: X, clientY: Y, pointerType: "touch", pointerId: 1, isPrimary: true, view: win() };
+  const W = win();
+  el.dispatchEvent(new W.PointerEvent("pointerdown", opt)); el.dispatchEvent(new W.PointerEvent("pointerup", opt));
+  if (el.tagName === "CANVAS") { el.dispatchEvent(new W.MouseEvent("mousemove", opt)); el.dispatchEvent(new W.MouseEvent("click", opt)); } else el.click();
+  return "ok «" + (words(el) || kindOf(el)).slice(0, 60) + "» " + Math.round(r.width) + "x" + Math.round(r.height) + note;
+}
+let gameMod = null;
+async function run(expr) {
+  const w = win(), d = doc();
+  if (!w.__g) {
+    const tag = d.querySelector("script[type=importmap]").textContent.match(/game\.js(\?v=[^"]*)/)[1];
+    const s = d.createElement("script"); s.type = "module";
+    s.textContent = `import * as G from "./js/game.js${tag}"; import * as A from "./js/ants.js${tag}"; window.__G = G; window.__A = A; window.__g = G.game;`;
+    d.head.append(s);
+    for (let i = 0; i < 50 && !w.__g; i++) await sleep(50);
+  }
+  let v; try { v = w.eval("(() => { const g = window.__g, G = window.__G, A = window.__A; return (" + expr + "); })()"); } catch (e) { return "ERR " + e.message; }
+  return typeof v === "string" ? v : JSON.stringify(v, (k, x) => typeof x === "number" && !Number.isInteger(x) ? +x.toPrecision(4) : x);
+}
+async function speed(n) {
+  const p = doc().getElementById("devPanel");
+  if (!p.querySelector("input[aria-label='Clock speed']")) p.querySelector("button").click();
+  await sleep(100);
+  const i = p.querySelector("input[aria-label='Clock speed']"); i.value = n;
+  [...p.querySelectorAll("button")].find(b => b.textContent === "Set").click();
+  return "speed " + n;
+}
+async function load(n) {
+  const p = doc().getElementById("devPanel");
+  if (![...p.querySelectorAll("option")].some(o => o.textContent.startsWith(n + "."))) p.querySelector("button").click();
+  for (let i = 0; i < 50 && ![...p.querySelectorAll("option")].some(o => o.textContent.startsWith(n + ".")); i++) await sleep(100);
+  const s = [...p.querySelectorAll("select")].find(s => [...s.options].some(o => o.textContent.startsWith(n + ".")));
+  if (!s) return "no such save";
+  s.value = [...s.options].find(o => o.textContent.startsWith(n + ".")).value;
+  const done = new Promise(r => { f.onload = r; });
+  [...p.querySelectorAll("button")].find(b => b.textContent === "Load").click();
+  await Promise.race([done, sleep(8000)]);
+  for (let i = 0; i < 100 && !doc().getElementById("devPanel"); i++) await sleep(100);
+  await sleep(400); doc().getElementById("devPanel").style.display = "none";
+  return "loaded " + s.value;
+}
+async function one(c) {
+  const m = c.trim().match(/^(\S+)\s*([\s\S]*)$/); if (!m) return "";
+  const [, k, a] = m;
+  if (k === "size") { size(a); await sleep(200); return "size " + a; }
+  if (k === "go") { await open(); return "opened"; }
+  if (k === "load") return load(a);
+  if (k === "fresh") { win().localStorage.clear(); const w = win(); w.onbeforeunload = null; const st = w.localStorage; const set = w.Storage.prototype.setItem; w.Storage.prototype.setItem = () => {}; await open(); return "fresh"; }
+  if (k === "speed") return speed(a);
+  if (k === "wait") { await sleep(Number(a) * 1000); return ""; }
+  if (k === "click") { const r = press(find(a)); await sleep(80); return a + ": " + r; }
+  if (k === "click2") { const r = press(find(a), false); await sleep(80); return a + ": " + r; }
+  if (k === "at") { const [s, x, y] = a.split(" "); return "at " + a + ": " + press(doc().querySelector(s), false, +x, +y); }
+  if (k === "buy") { const got = []; for (let i = 0; i < 30; i++) { const b = [...doc().querySelectorAll(a || "#upgradeList .upgrade, #prestigeUpgradeList .upgrade")].filter(shown).find(b => !b.disabled && !b.classList.contains("locked") && !b.classList.contains("owned")); if (!b) break; const w = words(b).slice(0, 28), r = press(b); await sleep(60); got.push(w + (r.startsWith("ok") ? "" : " " + r)); if (!r.startsWith("ok")) break; } return "bought: " + (got.join(", ") || "nothing"); }
+  if (k === "text") { const e = [...doc().querySelectorAll(a)].filter(shown); return e.length ? e.map(x => x.innerText.replace(/\s*\n\s*/g, " / ").trim()).join("\n") : a + ": nothing shown"; }
+  if (k === "scroll") { const e = doc().querySelector(a); if (e) e.scrollIntoView({ block: "start" }); return ""; }
+  if (k === "by") { win().scrollBy(0, Number(a)); return ""; }
+  if (k === "top") { win().scrollTo(0, 0); return ""; }
+  if (k === "head") return [...doc().querySelectorAll(".readout")].filter(shown).map(r => words(r)).join(" | ");
+  if (k === "js") return await run(a);
+  if (k === "set") { const i = a.indexOf(" "), e = doc().querySelector(a.slice(0, i)); if (!e) return "NOT FOUND"; e.value = a.slice(i + 1); e.dispatchEvent(new (win().Event)("input", { bubbles: true })); e.dispatchEvent(new (win().Event)("change", { bubbles: true })); return ""; }
+  if (k === "list") return [...doc().querySelectorAll("button, select, input, summary")].filter(shown).filter(e => !e.closest("#devPanel, nav.tabs")).map(e => (e.disabled ? "-" : "+") + (words(e) || kindOf(e) + "=" + (e.type === "checkbox" ? e.checked : e.value)).slice(0, 50)).join(" | ");
+  if (k === "until") { const i = a.indexOf(" "), t = Date.now() + Number(a.slice(0, i)) * 1000; let v; while (Date.now() < t) { v = await run(a.slice(i + 1)); if (v && v !== "false" && v !== "0" && v !== "null") return "until: " + v; await sleep(100); } return "until: TIMED OUT " + v; }
+  return "? " + k;
+}
+let n = 0;
+cmd.addEventListener("keydown", async e => {
+  if (e.key !== "Enter") return;
+  const list = cmd.value.split(";"); cmd.value = "";
+  log.textContent = "busy";
+  const lines = [];
+  for (const c of list) { try { const r = await one(c); if (r) lines.push(r); } catch (x) { lines.push("ERR " + c + ": " + x.message); } }
+  if (errs.length) { lines.push("PAGE ERRORS: " + errs.join(" || ")); errs = []; }
+  log.textContent = "#" + (++n) + " done\n" + lines.join("\n");
+});
+(async () => { size(q.get("size") || "390x844"); await open(); log.textContent = "ready, open"; if (q.get("do")) { cmd.value = q.get("do"); cmd.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); } })();
+</script>

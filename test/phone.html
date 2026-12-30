@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>phone</title>
+<style>body { margin: 0; background: #888; } iframe { border: 0; background: #fff; display: block; }</style>
+<iframe id="f" title="game"></iframe>
+<script>
+// The game at the size of a phone, to be played by hand: ?size=390x844&page=../index.html%3Fdev=1
+const q = new URLSearchParams(location.search), [w, h] = (q.get("size") || "390x844").split("x");
+const f = document.getElementById("f");
+f.style.width = w + "px"; f.style.height = h + "px";
+f.src = q.get("page") || "../index.html?dev=1";
+</script>
