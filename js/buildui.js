@@ -25,7 +25,9 @@ export function raised(game, kind) {
   return with1;
 }
 
-const rise = (a, b) => "+" + points(a) + " → +" + points(b);
+const rise = (a, b) => "+" + points(a) + " → " + points(b);
+// what the nest map calls a building, for one that has grown out of its name
+const CALLED = { gallery: "gallery", brood: "brood", royal: "queen", workings: "faces", garden: "garden", guard: "guard", aphids: "aphids" };
 
 export function shortName(kind) { return ROOMS[kind].name.toLowerCase(); }
 
@@ -128,12 +130,12 @@ export function renderBuildings(game) {
     const back = holdsBack(game, kind);
     if (c.back !== back) { c.back = back; c.card.classList.toggle("wanted", back); }
     // the grown name on its own hides which building it is, and the map uses the plain one
-    const plain = shortName(kind), grownName = buildingName(ROOMS[kind], Math.max(1, n));
+    const plain = CALLED[kind] || shortName(kind), grownName = buildingName(ROOMS[kind], Math.max(1, n));
     put(c.name, grownName);
-    put(c.level, (plain !== grownName.toLowerCase() ? plain + ", " : "") + (n ? "level " + n : "not built") + (back ? " · needed now" : ""));
+    put(c.level, (grownName.toLowerCase().includes(plain) || n < 4 ? "" : plain + ", ") + (n ? "level " + n : "not built") + (back ? " · needed now" : ""));
     const does = DOES[kind], then = raised(game, kind);
     put(c.now, n || !AIR[kind] || ["gallery", "brood", "royal"].includes(kind) ? does.brief(does.read(game), does.read(then), game, then) : ROOMS[kind].short);
-    put(c.button, (n ? "Raise · " : AIR[kind] ? "Place · " : "Build · ") + costLine(game, kind));
+    put(c.button, (n ? "Raise · " : AIR[kind] ? "Place · " : "Build · ") + (byInstalments(game, kind) || !roomFits(game, kind) ? costLine(game, kind) : fmt(roomCost(game, kind))));
     const off = !roomPayable(game, kind) || !roomFits(game, kind);
     // the first level can be placed on the map before it can be paid for
     const wait = n || !AIR[kind] ? off : false;
@@ -234,8 +236,8 @@ export function renderHalls(game, box) {
   const shut = HALL_IDS.filter(id => !hallOpen(game, id));
   hide(document.getElementById("hallIntro"), shut.length === HALL_IDS.length);
   hide(document.getElementById("hallLocked"), !shut.length);
-  put(document.getElementById("hallLockedHead"), shut.length === HALL_IDS.length ? "Nine buildings, each opened by clearing its trial once"
-    : shut.length + " more " + (shut.length === 1 ? "opens" : "open") + " by clearing a trial once");
+  put(document.getElementById("hallLockedHead"), shut.length === HALL_IDS.length ? "Nine to open, one with each trial"
+    : shut.length + " more " + (shut.length === 1 ? "opens" : "open") + " with a trial");
   for (const id of HALL_IDS) {
     const h = HALLS[id], c = halls[id];
     if (!c) continue;
@@ -250,7 +252,7 @@ export function renderHalls(game, box) {
     hide(c.up, built);
     if (!built) {
       const cost = hallPrice(game, id);
-      put(c.up, "Build · " + fmt(cost) + " food");
+      put(c.up, "Build · " + fmt(cost));
       if (c.up.disabled !== game.food < cost) c.up.disabled = game.food < cost;
     }
     for (const part in c.rows) {
@@ -262,7 +264,7 @@ export function renderHalls(game, box) {
       hide(row.button, top);
       if (top) continue;
       const cost = hallPrice(game, id, part);
-      put(row.button, "Raise · " + fmt(cost) + " food");
+      put(row.button, "Raise · " + fmt(cost));
       if (row.button.disabled !== game.food < cost) row.button.disabled = game.food < cost;
     }
   }
