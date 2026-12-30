@@ -178,6 +178,12 @@ export function setInspect(entry) {
   renderInspector();
 }
 
+// a screen with a finger and no pointer: nothing to hover with and no E to press
+export function touchOnly() {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" &&
+    window.matchMedia("(hover: none)").matches;
+}
+
 export function renderInspector() {
   const box = el("inspector");
   if (!box) return;
@@ -185,9 +191,10 @@ export function renderInspector() {
   if (!entry) {
     const blankHint = el("inspectHint");
     if (blankHint) blankHint.hidden = true;
-    el("inspectTitle").textContent = "Point at anything";
-    el("inspectBody").textContent =
-      "Hover an ant, an upgrade or an achievement and what it does appears here.";
+    el("inspectTitle").textContent = touchOnly() ? "Tap anything" : "Point at anything";
+    el("inspectBody").textContent = touchOnly()
+      ? "Tap an ant, an upgrade or an achievement and what it does appears here."
+      : "Hover an ant, an upgrade or an achievement and what it does appears here.";
     el("inspectNote").textContent = "";
     return;
   }
@@ -200,7 +207,10 @@ export function renderInspector() {
   // tied to the inspector rather than the frame loop, so the hint appears the
   // instant something is pointed at
   const hint = el("inspectHint");
-  if (hint) hint.hidden = false;
+  if (hint) {
+    hint.hidden = false;
+    setText(hint, touchOnly() ? "Tap here to read it in full" : "Press E to read it in full");
+  }
 }
 
 // The note as WRITTEN, not as rendered. paintNote splits it into one span per
@@ -355,6 +365,8 @@ function casteEffectText(id) {
       (game.way === "hunt" && rank.hunt > 0 ? " · brings " + fmt(preyPay(game, huntBonus(game)) * rank.hunt * casteFoodPerSecond(game, "forager")) + " food a second each" : "");
   }
   const each = casteFoodPerSecond(game, id) * (id === "forager" ? outsidePay(game) : 1);
+  // a specialist gathers nothing: what she is worth is her strength
+  if (held > 0 && each === 0) return armed.replace(/^ · /, "");
   return held > 0 ? fmt(each * held) + "/s total (" + fmt(each) + " each)" + armed : "";
 }
 

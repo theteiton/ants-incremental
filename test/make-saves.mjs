@@ -437,6 +437,9 @@ game.settings.ratios = { forager: 0, excavator: 0, digger: 15, nurse: 5, soldier
 }
 snap("80-winter-coming.json", "80. Winter in two minutes", "CRAFTED lineage, then played. Autumn is nearly over, the winter store is filling, the entrance can be closed and the Hunt is open. Ten minutes of winter follow.", () => WI.isAutumn(game) && game.dig.research);
 
+// saves made elsewhere (save 90) keep their place on the list
+const made = new Set(index.map(s => s.file));
+for (const old of JSON.parse(readFileSync(OUT + "index.json", "utf8"))) if (!made.has(old.file)) index.push(old);
 index.sort((a, b) => parseInt(a.file) - parseInt(b.file));
 writeFileSync(OUT + "index.json", JSON.stringify(index, null, 1));
 

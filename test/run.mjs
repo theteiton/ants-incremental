@@ -9,6 +9,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 
@@ -18,6 +19,9 @@ const SLOW = new Set(["pacing", "fuzz"]);
 
 // not suites -- shared machinery
 const SUPPORT = new Set(["run", "dom", "stub", "harness"]);
+
+// writes dev/saves over again, so only by name
+const WRITES = new Set(["make-saves"]);
 
 const args = process.argv.slice(2);
 const wantSlow = args.includes("--slow");
@@ -31,7 +35,7 @@ const all = fs.readdirSync(HERE)
 
 const suites = named.length
   ? all.filter(s => named.includes(s))
-  : all.filter(s => wantSlow || !SLOW.has(s));
+  : all.filter(s => !WRITES.has(s) && (wantSlow || !SLOW.has(s)));
 
 if (named.length) {
   const unknown = named.filter(n => !all.includes(n));
@@ -53,9 +57,16 @@ function runOne(name) {
   });
 }
 
+// as many at once as there are cores to spare; each is a process of its own
 const results = [];
-for (const name of suites) {
-  const r = await runOne(name);
+const queue = suites.slice();
+const workers = Math.max(1, Math.min(4, os.cpus().length - 1));
+await Promise.all(Array.from({ length: workers }, async () => {
+  while (queue.length) report(await runOne(queue.shift()));
+}));
+
+function report(r) {
+  const { name } = r;
   results.push(r);
   const mark = r.code === 0 ? "ok  " : "FAIL";
   console.log("  " + mark + "  " + name.padEnd(18) + (r.ms / 1000).toFixed(1) + "s");

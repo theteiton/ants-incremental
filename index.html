@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ants-incremental</title>
+<link rel="icon" href="data:,">
+<script>
+/* The colours and the screen style before the first paint: the page stood dark
+   and in one column until ui.js had loaded. ui.js sets the same two again. */
+(function () {
+  var root = document.documentElement, s = {};
+  try { s = (JSON.parse(localStorage.getItem("ants_save_v10")) || { settings: { theme: "atlas" } }).settings || {}; } catch (e) {}
+  root.setAttribute("data-theme", s.theme || "dark");
+  root.setAttribute("data-screen", s.screen === "desk" || s.screen === "compact" ? s.screen : innerWidth < 1000 ? "compact" : "desk");
+})();
+</script>
 <link rel="stylesheet" href="style.css?v=20261230b">
 <!-- Every file carries ?v=20261230b: bump it on every deploy, and list a new js file
      here, or a returning browser mixes new html with cached old modules. -->
@@ -88,25 +99,25 @@
   <h1>Ant Colony</h1>
   <div class="readouts">
     <div class="readout-group">
-      <div class="readout" id="readoutReserves"><b data-value>0</b><i>reserves</i></div>
-      <div class="readout" id="readoutFood"><b id="valFood">0</b><i>food</i></div>
-      <div class="readout" id="readoutRate"><b id="valRate">0/s</b><i>food per second</i></div>
-      <div class="readout" id="readoutProtein" hidden><b id="valProtein">0</b><i>protein</i></div>
-      <div class="readout" id="readoutProteinRate" hidden><b id="valProteinRate">0/s</b><i>protein per second</i></div>
+      <div class="readout" id="readoutReserves"><b data-value>0</b><i data-short="reserves">reserves</i></div>
+      <div class="readout" id="readoutFood"><b id="valFood">0</b><i data-short="food">food</i></div>
+      <div class="readout" id="readoutRate"><b id="valRate">0/s</b><i data-short="food /s">food per second</i></div>
+      <div class="readout" id="readoutProtein" hidden><b id="valProtein">0</b><i data-short="protein">protein</i></div>
+      <div class="readout" id="readoutProteinRate" hidden><b id="valProteinRate">0/s</b><i data-short="protein /s">protein per second</i></div>
     </div>
     <div class="readout-group" id="colonyGroup">
-      <div class="readout" id="readoutPopulation"><b id="valPop">0 / 0</b><i>population</i></div>
-      <div class="readout" id="readoutEggs"><b id="valEggs">0</b><i>eggs incubating</i></div>
+      <div class="readout" id="readoutPopulation"><b id="valPop">0 / 0</b><i data-short="ants">population</i></div>
+      <div class="readout" id="readoutEggs"><b id="valEggs">0</b><i data-short="eggs">eggs incubating</i></div>
     </div>
     <div class="readout-group" id="combatGroup" hidden>
-      <div class="readout" id="readoutFighters"><b id="valFighters">0</b><i>fighters</i></div>
-      <div class="readout" id="readoutThreat"><b id="valThreat">0</b><i>next attacker</i></div>
-      <div class="readout" id="readoutRaidIn"><b id="valRaidIn">—</b><i>attack in</i></div>
+      <div class="readout" id="readoutFighters"><b id="valFighters">0</b><i data-short="fighters">fighters</i></div>
+      <div class="readout" id="readoutThreat"><b id="valThreat">0</b><i data-short="attacker">next attacker</i></div>
+      <div class="readout" id="readoutRaidIn"><b id="valRaidIn">—</b><i data-short="attack in">attack in</i></div>
     </div>
     <div class="readout-group">
-      <div class="readout" id="readoutRoyalJelly" hidden><b id="valRoyalJelly">0</b><i>royal jelly</i></div>
-      <div class="readout" id="readoutColonyAge"><b id="valTime">0s</b><i>colony age</i></div>
-      <div class="readout" id="readoutMatriline" hidden><b id="valMatriline">0s</b><i>matriline age</i></div>
+      <div class="readout" id="readoutRoyalJelly" hidden><b id="valRoyalJelly">0</b><i data-short="jelly">royal jelly</i></div>
+      <div class="readout" id="readoutColonyAge"><b id="valTime">0s</b><i data-short="colony age">colony age</i></div>
+      <div class="readout" id="readoutMatriline" hidden><b id="valMatriline">0s</b><i data-short="line age">matriline age</i></div>
     </div>
   </div>
 </header>
@@ -375,8 +386,8 @@
         </div>
         <div class="map-levels" id="mapLevels"></div>
         <canvas id="huntMap" class="hunt-map" role="img" aria-label="Map: press a cell to pick it"></canvas>
-        <p class="map-key dim"><span class="key-held"></span>held <span class="key-fog"></span>unexplored <span class="key-rival"></span>rival nest <span class="key-next"></span>next push <span class="key-fight"></span>fight<span id="foeKey" class="key-foe-item" hidden><i></i>the neighbour</span></p>
-        <p class="map-key dim" id="dangerKey" hidden><span class="key-easy"></span>beatable <span class="key-fair"></span>close fight <span class="key-hard"></span>too strong <span class="key-deadly"></span>deadly <span class="key-unknown"></span>not scouted <span class="key-boss"></span>boss</p>
+        <p class="map-key dim"><b><span class="key-held"></span>held</b> <b><span class="key-fog"></span>unexplored</b> <b><span class="key-rival"></span>rival nest</b> <b><span class="key-next"></span>next push</b> <b><span class="key-fight"></span>fight</b> <span id="foeKey" class="key-foe-item" hidden><i></i>the neighbour</span></p>
+        <p class="map-key dim" id="dangerKey" hidden><b><span class="key-easy"></span>beatable</b> <b><span class="key-fair"></span>close fight</b> <b><span class="key-hard"></span>too strong</b> <b><span class="key-deadly"></span>deadly</b> <b><span class="key-unknown"></span>not scouted</b> <b><span class="key-boss"></span>boss</b></p>
         <p class="dim" id="huntHint"></p>
         <div class="hunt-controls" id="huntControls" hidden>
           <span id="huntTarget"></span>
@@ -512,6 +523,16 @@
       <p class="flight-yield" id="flightYield"></p>
       <button id="btnFlight" class="danger">Take the Nuptial Flight</button>
     </div>
+    <div id="tableBox" hidden>
+      <h2>The royal table</h2>
+      <p class="dim" id="tableNote"></p>
+      <div class="super-grid" id="tableList"></div>
+      <p class="dim" id="tableEnds"></p>
+    </div>
+    <h2>Royal Lineage Adaptations</h2>
+    <p class="lineage-done" id="lineageDone" hidden></p>
+    <div id="prestigeUpgradeList"></div>
+    <p class="dim" id="tableHint" hidden></p>
     <div class="prestige-flight-box" id="scoreBox">
       <h2>Colony score</h2>
       <div id="scoreSheet"></div>
@@ -535,16 +556,6 @@
       <div id="nextDanger"></div>
     </div>
     <div class="prestige-flight-box" id="wingsBox" hidden></div>
-    <div id="tableBox" hidden>
-      <h2>The royal table</h2>
-      <p class="dim" id="tableNote"></p>
-      <div class="super-grid" id="tableList"></div>
-      <p class="dim" id="tableEnds"></p>
-    </div>
-    <h2>Royal Lineage Adaptations</h2>
-    <p class="lineage-done" id="lineageDone" hidden></p>
-    <div id="prestigeUpgradeList"></div>
-    <p class="dim" id="tableHint" hidden></p>
   </section>
 
   <section class="panel tab" id="tab-matriline" hidden>

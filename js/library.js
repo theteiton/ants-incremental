@@ -298,7 +298,7 @@ export const LIBRARY = [
     known: game => raidsUnlocked(game),
     short: "What the colony can field against the next attacker. Hold more than it has and you win.",
     done: game => (game.peakStrength || 0) > 0,
-    full: "Every ant fights. Soldiers fight hardest; every other caste brings a small strength of its own from the day it hatches: a forager, nanitic or digger a quarter, a nurse a half, an excavator two and a half, a scout five. The Combat adaptations add to those once the colony has survived its first attack, and guard chambers add a tenth each. The Combat tab breaks the total down by caste." },
+    full: "Every ant fights. Soldiers fight hardest; every other caste brings a small strength of its own from the day it hatches: a forager, nanitic or digger a quarter, a nurse a half, an excavator two and a half, a scout five. The Combat adaptations add to those once the colony has survived its first attack, and every level of the guard chamber lifts them all. The Combat tab breaks the total down by caste." },
 
   { id: "hiding", group: "combat", term: "Going to ground",
     known: game => raidsUnlocked(game),
@@ -956,7 +956,7 @@ export const UPDATES = [
       "Food and protein can be traded in the rendering pit, at what the colony currently earns."
     ] },
 
-  { version: "0.1.4.0", name: "Trials that end, and a interface that fits",
+  { version: "0.1.4.0", name: "Trials that end, and an interface that fits",
     changes: [
       "Drought stops at five levels and is then mastered, rather than grinding on forever.",
       "Everything you own on the Achievements tab keeps paying inside a trial, including the bonus for big foragers.",

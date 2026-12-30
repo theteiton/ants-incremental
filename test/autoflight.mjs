@@ -25,6 +25,18 @@ function colony(ants = 12000, order = {}, owned = true) {
   Object.assign(game.settings.wings, F.blankWings(), { on: true }, order);
 }
 
+console.log("=== THE HILLS UNWATCHED ===");
+{
+  colony(12000, { queens: 6, land: "hills" }); game.prestige.table = { egg: 3, pace: 3, room: 3, dig: 3, fight: 3 };
+  const n = game.stats.autoFlights || 0;
+  for (let t = 0; t < 3600 && (game.stats.autoFlights || 0) < n + 2; t += 0.5) G.tick(0.5);
+  note((game.stats.autoFlights || 0) >= n + 2, "the second flight out of the hills was not made within the hour");
+  note(game.landing.habitat === "hills" && game.landing.self === true, "she did not come down in the hills by herself");
+  run(420, 0.5);
+  note(game.dig.brood > 0, "no brood room was cut for queens who came to the hills by themselves");
+  G.importSave(S.encodeSave(JSON.parse(JSON.stringify(game)))); note(game.landing.self === true, "a save forgets that they came by themselves");
+}
+
 console.log("=== BUYING IT ===");
 {
   G.hardReset(); note(!F.wingsOpen(game) && !G.buyWings(), "there before the royal table");

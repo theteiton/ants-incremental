@@ -124,6 +124,8 @@ export function cleanLanding(data) {
     if (Number.isFinite(data[key]) && data[key] >= 0) out[key] = data[key];
   }
   out.soaked = !!data.soaked;
+  // the queens came here by themselves (game.js autoRooms)
+  if (data.self) out.self = true;
   if (data.last && typeof data.last === "object") out.last = data.last;
   if (Array.isArray(data.offers) && data.offers.length === OFFERS &&
       data.offers.every(o => o && o.land && HABITATS.indexOf(o.habitat) >= 0)) out.offers = data.offers;

@@ -171,7 +171,7 @@ import { initHunt, huntTick, huntUnlocked, marchTick, circleWhole, circlesTaken,
 import { openLevels } from "./worldmap.js";
 import { WINTER, blankWinter, colonySleeps, daughterWinter, isWinter, winterStory, storeRate, thawSeconds, winterGround, winterSurfaceMult, winterTick } from "./winter.js";
 import { cleanLanding, habitatOf, LAND_WORDS, landAt, landTick, landingOffers as offersFor, landSpawnMult, landSurfaceMult,
-  meltWater, nestFlooded, outOfRock, onLand, steadyLand } from "./landing.js";
+  meltWater, nestFlooded, outOfRock, onLand, spacesFree, steadyLand } from "./landing.js";
 import { territoryTick, territoryOpen, territory, heldCount as sectorsHeld } from "./territory.js";
 import { couldHold, homeGroundTick, settleColumn } from "./homeground.js";
 import { rivalTick, rivalStory } from "./rival.js";
@@ -921,7 +921,7 @@ export const TUTORIAL_STEPS = [
       " hatch as nanitics whatever caste you choose. That is how you get them; they cannot be laid on purpose.",
     act: () => layEgg(game.nextCaste), label: "Lay an egg" },
   { id: "strip",
-    when: () => game.wings > 0 && game.stats.foodEarned < 200,
+    when: () => stripReady() && game.wings > 0 && game.stats.foodEarned < 200,
     text: "Strip a wing. It yields 80 food over ten seconds, and until the first workers emerge it is the only food there is.",
     act: () => stripWing(), label: "Strip a wing" },
   { id: "wait",
@@ -1468,6 +1468,8 @@ export const restartPlanWays = () => { plans.restartWays(game); save(); };
 // dear level gathers by itself; what is not pressing is bought only when it
 // costs less than EASY seconds of food.
 const EASY = 20;
+const HILLS_CUT = new Set(["brood", "royal", "workings"]);
+const HILLS_KEEP = 3;
 
 // What laying ran into on the tick before. Asked for only before laying, the
 // answer hung on how long a tick is: in one second the queen has new eggs ready
@@ -1498,8 +1500,12 @@ function autoRooms(pressing) {
   if (population(game) + game.eggs.length >= populationCap(game) * 0.9) autoRaise("gallery");
   // in the hills every storey uses up rock, so what the rock becomes is the
   // player's to say: only a full nest starts a storey by itself, and the levels
-  // of a storey already cut go up like anywhere else
-  const cut = kind => !onLand(game, "hills") || outOfRock(game, kind) || !needsSpace(game.dig[kind] || 0);
+  // of a storey already cut go up like anywhere else.
+  // Queens who flew by themselves come down with nobody to say it. There the
+  // room the colony is short of is cut too, and the last spaces are kept for
+  // the galleries.
+  const cut = kind => !onLand(game, "hills") || outOfRock(game, kind) || !needsSpace(game.dig[kind] || 0) ||
+    (game.landing.self && HILLS_CUT.has(kind) && spacesFree(game) > HILLS_KEEP);
   const pressed = pressedHere();
   if (cut("brood") && (pressed.brood || game.eggs.length >= broodCapacity(game))) autoRaise("brood");
   // the queen is the limit when her eggs run out with room still free
@@ -1529,7 +1535,7 @@ const WAY_HOLD = 45;
 function saveForWay() {
   const kind = game.way === "mine" ? "workings" : game.way === "herd" ? "aphids" : null;
   if (!kind || digBarred(game) || byInstalments(game, kind) || !automationOn("autoBuild")) return false;
-  if (!roomOpen(game, kind) || onLand(game, "hills") && !outOfRock(game, kind) && needsSpace(game.dig[kind] || 0)) return false;
+  if (!roomOpen(game, kind) || onLand(game, "hills") && !outOfRock(game, kind) && needsSpace(game.dig[kind] || 0) && !(game.landing.self && spacesFree(game) > HILLS_KEEP)) return false;
   const full = kind === "aphids" ? herdsWanted() : diggers(game) > minePlaces(game);
   return full && roomCost(game, kind) < foodPerSecond(game) * WAY_HOLD;
 }
@@ -1728,6 +1734,7 @@ export function doFlight(offer, auto) {
   const together = queensAt(game, offer);
   refoundColony(null, true, offer);
   foundTogether(game, together);
+  if (auto && game.landing) game.landing.self = true;
   // what was picked for the next colony is this one's from here on
   beginWay(game, game.settings.next.way);
   settleRooms(game);

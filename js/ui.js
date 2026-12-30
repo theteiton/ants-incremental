@@ -26,6 +26,7 @@ import {
   RALLY_DURATION,
   RALLY_MULT,
   runPeakCount,
+  casteUnlockAt,
   wingYield,
   WING_FOOD,
   WING_STRIP_TIME,
@@ -229,7 +230,7 @@ import { fmtFactor } from "./panels.js";
 import { plansOpen, plansWaiting } from "./plans.js";
 import { buildPlans, doorText, renderPlans } from "./plansui.js";
 import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, digSpeed,
-  stratumAt, wildFungusMult, digCapAdd, RELICS, LAYER_CM, roomCost, roomPayable,
+  stratumAt, ROOMS, wildFungusMult, digCapAdd, RELICS, LAYER_CM, roomCost, roomPayable,
   entranceClosed, closeResearchReady, closeResearchCost, minePlaces, miningDiggers, miningWorkers,
   shutInRate, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
 import { RAID_UNLOCK } from "./raids.js";
@@ -454,8 +455,9 @@ function applyTheme() {
 
 // Whether the inspector follows the scroll, and which screen style is in use.
 // Same pattern as the theme: one attribute on the root, and the CSS decides
-// what it means. "Automatic" picks compact below COMPACT_BELOW pixels.
-const COMPACT_BELOW = 760;
+// what it means. "Automatic" picks compact below COMPACT_BELOW pixels, which is
+// where the desk rules of style.css begin: a window between the two had neither.
+const COMPACT_BELOW = 1000;
 function screenStyle() {
   const chosen = game.settings.screen || "auto";
   if (chosen === "desk" || chosen === "compact") return chosen;
@@ -669,7 +671,8 @@ function renderBrood() {
     button.classList.toggle("selected", game.nextCaste === id);
     setText(button, unlocked
       ? CASTES[id].name
-      : CASTES[id].name + " — " + CASTES[id].unlockAt + " ants");
+      : CASTES[id].name + " — " + (runPeakCount(game, "population") >= casteUnlockAt(game, id)
+        ? "needs the " + ROOMS[CASTES[id].needs].name.toLowerCase() : casteUnlockAt(game, id) + " ants"));
   });
 
   const autoRow = el("autoLayRow");
@@ -722,7 +725,7 @@ function renderBrood() {
   const detailsButton = el("btnBroodDetails");
   // stays put when the last egg hatches: at speed it came and went every frame
   detailsButton.disabled = eggs.length === 0;
-  setText(detailsButton, "See details (" + fmt(eggs.length) + " eggs" +
+  setText(detailsButton, "See details (" + fmt(eggs.length) + (eggs.length === 1 ? " egg" : " eggs") +
     (waiting > 0 ? ", " + fmt(waiting) + " waiting)" : ")"));
   if (!el("broodModal").hidden) updateBroodDialog();
 
@@ -753,8 +756,9 @@ function renderSlots(eggs, slots, tended) {
       egg ? Math.min(100, (egg.progress / EGG_TIME) * 100).toFixed(1) + "%" : "0%";
   }
   el("slotOverflow").hidden = slots <= SLOT_LIMIT;
+  const more = Math.max(0, tended - SLOT_LIMIT);
   el("slotOverflow").textContent = slots > SLOT_LIMIT
-    ? "and " + fmt(slots - SLOT_LIMIT) + " more slots working out of sight"
+    ? "and " + fmt(slots - SLOT_LIMIT) + " more slots out of sight, " + (more ? fmt(more) + " of them with an egg" : "all empty")
     : "";
 }
 
@@ -1442,7 +1446,7 @@ function renderTerritory(cells) {
     (nests ? ", " + nests + (nests === 1 ? " rival nest" : " rival nests") + " taken" : "") +
     (rivals ? ", " + rivals + (rivals === 1 ? " rival nest" : " rival nests") +
       (nests ? " still standing in sight" : " in sight") : "") +
-    ". Hunting x" + fmtFactor(territoryHuntMult(game)) + ".");
+    ". Hunting ×" + fmtFactor(territoryHuntMult(game)) + ".");
   const pick = mapPicks[1] ?? -1;
   const cell = pick >= 0 ? cells[pick] : null;
   const strength = offence(game);
@@ -1507,7 +1511,7 @@ function renderHunt() {
     (start ? "The nest stands in " + start.name.toLowerCase() + ". " : "") +
     held + " of " + CELLS + " regions held, " + LEVELS[0].span + " each way" +
     (circles > 0 ? ", " + circles + (circles === 1 ? " circle" : " circles") + " taken for good" : "") +
-    " — ground is worth x" + fmtFactor(huntTerritory(game)) + " food" + (dangerRule(game, "poor") ? ", as the regions held give nothing at this Danger" : "") + ". " +
+    " — ground is worth ×" + fmtFactor(huntTerritory(game)) + " food" + (dangerRule(game, "poor") ? ", as the regions held give nothing at this Danger" : "") + ". " +
     there + (there === 1 ? " thing is" : " things are") + " out there.");
 
   renderMapLevels();
@@ -1572,7 +1576,7 @@ function renderHunt() {
   }
 
   setText(el("huntHint"), cell
-    ? (groundText(cell) + ". " + (cell.monster ? guardText(cell).trim() : cell.held
+    ? (groundText(cell) + ". " + (cell.monster ? ((canSend ? "" : cellName(cell) + ", ring " + cell.ring + ", " + cellDanger(cell).name + ".") + guardText(cell)).trim() : cell.held
         ? (cell.nest ? "Held. Nest " + cell.nest + " lives here." : "Held. Nothing to fight here.")
         : guardOf(game, cell)
           ? "Empty ground, but " + (guardOf(game, cell).name || "the " + cellName(guardOf(game, cell))) + " guards it: it cannot be taken while the boss lives."
@@ -1763,8 +1767,7 @@ function renderFighters() {
   const none = el("combatNone");
   none.hidden = rows.length > 0;
   if (rows.length === 0) {
-    none.textContent = "Nothing in the colony can fight. Soldiers fight from birth; " +
-      "every other caste needs the Combat adaptations before it will stand.";
+    none.textContent = "Nobody is there to fight yet. Every ant fights from the day it hatches, and soldiers hardest.";
   }
 }
 
@@ -2245,7 +2248,7 @@ function renderRaid() {
   notice.hidden = raidsSeen(game) === 0 || armed;
   if (!notice.hidden) {
     notice.textContent =
-      "The colony has been attacked. Workers cannot fight until you teach them how — " +
+      "The colony has been attacked. Every ant fights, but a worker is worth little until you teach her — " +
       "the Combat upgrades on the Upgrades tab arm your foragers, diggers and nurses. " +
       "Soldiers hunt between attacks and come home when one is close.";
   }
@@ -2262,7 +2265,7 @@ function renderRaid() {
         "you field " + fmt(defence) + " now."
       : "Foraging is half what it was — the workers keep to cover and will not range far. " +
         "Lay a soldier and the colony opens up again; the next attack is a full " + fmtTime(raidInterval(game)) + " away. " +
-        "Foragers, excavators and nurses can be armed by the Combat adaptations and they do fight — " +
+        "Every ant fights, and the Combat adaptations make foragers, excavators and nurses better at it — " +
         "but only a soldier keeps the nest open. With none of them the colony shuts regardless of " +
         "how much strength the rest of it has.";
     const took = tookText(game.lastRaid && game.lastRaid.took);
@@ -2346,11 +2349,17 @@ function renderTutorial() {
   if (step.act) setText(button, step.label);
 }
 
+// a colony that had not begun has nothing to report
+function awayNothing(away) {
+  return !(away.food >= 1) && !(away.protein > 0.5) && !(away.hatched > 0) && !away.won && !away.lost &&
+    !(away.flights && away.flights.length);
+}
+
 function renderAway() {
   const away = lastAway;
   const box = el("awayNote");
-  box.hidden = !away;
-  if (!away) return;
+  box.hidden = !away || awayNothing(away);
+  if (box.hidden) return;
   // shown once, on the first frame after loading
   openAwayReport(away);
   const bits = ["+" + fmt(away.food) + " food"];
@@ -2520,7 +2529,7 @@ function buildPrestige(onChange) {
 function renderPrestige() {
   const p = game.prestige || { royalJelly: 0, royalJellyTotal: 0, flightsTaken: 0 };
   setText(el("prestigeJellyTally"), jellyTally());
-  el("prestigeFlightTally").textContent = (p.flightsTaken || 0) + " flights taken (" + fmt(p.royalJellyTotal || 0) + " total earned)";
+  el("prestigeFlightTally").textContent = (p.flightsTaken || 0) + (p.flightsTaken === 1 ? " flight taken (" : " flights taken (") + fmt(p.royalJellyTotal || 0) + " total earned)";
 
   const pop = flightAnts();
   const ready = flightReady();
@@ -2972,7 +2981,7 @@ function renderDig() {
   setHidden(el("entranceToggle"), !d.research);
   setText(el("entranceToggle"), closed ? "Open the entrance" : "Close the entrance");
   const effects = [];
-  if (d.fungus > 0) effects.push("Wild fungus: food x" + wildFungusMult(game).toFixed(2));
+  if (d.fungus > 0) effects.push("Wild fungus: food ×" + wildFungusMult(game).toFixed(2));
   if (d.spring > 0) effects.push("Water seep: the brood develops 25% faster for " + fmtTime(d.spring));
   if (digCapAdd(game) > 0) effects.push("Empty chambers: room for " + fmt(digCapAdd(game)) + " more ants");
   for (const r of RELICS) if (d.relics.indexOf(r.id) >= 0) effects.push(r.name + ": " + r.text.split(". ").slice(1).join(". "));
@@ -3824,7 +3833,7 @@ function buildReadoutHelp() {
     ["valEggs", "Eggs incubating", "Everything laid and not yet hatched.",
       () => "Only the tended ones develop; the rest queue behind them. See details in the brood panel."],
     ["valFighters", "Fighters", "What the colony can field.",
-      () => "Soldiers fight from birth. Every other caste needs the Combat adaptations first. The Combat tab breaks it down by caste."],
+      () => "Every ant fights, soldiers hardest. The Combat adaptations make the other castes better at it. The Combat tab breaks it down by caste."],
     ["valThreat", "Next attacker", "How strong the next monster is.",
       () => {
         const m = currentMonster(game);
@@ -3861,7 +3870,7 @@ function buildReadoutHelp() {
 // E opens whatever the inspector is currently showing, at full size, without
 // the player having to move the mouse off the thing they are reading about.
 function openInspectModal() {
-  if (!el("inspectTitle").textContent || el("inspectTitle").textContent === "Point at anything") return;
+  if (!el("inspectTitle").textContent || el("inspectHint").hidden) return;
   el("inspectModalTitle").textContent = el("inspectTitle").textContent;
   el("inspectModalBody").textContent = el("inspectBody").textContent;
   paintNote(el("inspectModalNote"), currentNote());
@@ -3958,8 +3967,20 @@ document.documentElement.setAttribute("data-tab", activeTab);
 {
   const header = document.querySelector && document.querySelector("header");
   if (header && typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(() => document.documentElement.style.setProperty("--header-h",
-      header.offsetHeight + "px")).observe(header);
+    const root = document.documentElement;
+    // Compact: the header lies over the page, and once the page is scrolled only
+    // its first row stays. The page keeps the room of the whole header at its
+    // top, so nothing under it moves when the other rows go.
+    const measure = () => {
+      root.style.setProperty("--header-h", header.offsetHeight + "px");
+      if (!root.hasAttribute("data-scrolled")) root.style.setProperty("--header-full", header.offsetHeight + "px");
+    };
+    new ResizeObserver(measure).observe(header);
+    window.addEventListener("scroll", () => {
+      const on = root.hasAttribute("data-scrolled");
+      if (!on && window.scrollY > 60) root.setAttribute("data-scrolled", "");
+      else if (on && window.scrollY < 20) root.removeAttribute("data-scrolled");
+    }, { passive: true });
   }
   // ...and the placing card just above the menu a small screen keeps at its foot
   const menu = document.querySelector && document.querySelector("nav.tabs");

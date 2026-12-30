@@ -38,6 +38,15 @@ function awakeText() {
     (!canShut() ? "" : shut >= long ? ", or for all of it with the entrance closed" : ", or " + fmtTime(shut) + " with the entrance closed");
 }
 
+// Shut in the cold and forgotten: outside winter a closed entrance costs most of
+// the food, and only the Dig tab said that it was closed.
+function shutNow() {
+  if (!canShut() || !entranceClosed(game)) return null;
+  const kept = game.plan && game.plan.shut;
+  return kept ? { text: "The entrance is closed: the plan opens it again by itself. ", act: null }
+    : { text: "The entrance is closed, so nobody gathers outside. ", act: "open" };
+}
+
 function mildState(w) {
   return { name: "Mild season", text: "Autumn comes in " + fmtTime(w.clock) + ", winter " + minutes(WINTER.autumn) + " minutes later." +
     (w.last ? " Last winter: " + lower(winterSum(w.last)) + (w.last.paid > 0 ? " The ground paid " + fmt(w.last.paid) + " food." : "") : "") };
@@ -89,6 +98,9 @@ export function renderWinter() {
   setHidden(strip, !on);
   if (!on) return;
   const st = w.phase === "autumn" ? autumnState(w) : w.phase === "winter" ? winterState(w) : mildState(w);
+  const shut = w.phase === "winter" ? null : shutNow();
+  if (shut) { st.text = shut.text + st.text; st.act = shut.act; }
+  strip.classList.toggle("shut", !!(shut && shut.act));
   setText(el("seasonName"), st.name);
   setText(el("seasonText"), st.text);
   strip.classList.toggle("autumn", w.phase === "autumn");

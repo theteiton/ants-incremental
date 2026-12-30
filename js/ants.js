@@ -343,11 +343,6 @@ function achievementBonus(game, rate) {
   return Math.pow(rate, game.achievementLevel || 0);
 }
 
-// what the ladder pays at the top, for anything that wants to show it
-export function achievementTop(rate) {
-  return Math.pow(rate, achievementCap);
-}
-
 const FOOD_PER_SECOND = {
   nanitic: 6,
   forager: 1,

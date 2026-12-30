@@ -89,7 +89,7 @@ import { queenBroodMult } from "./alates.js";
 import { herdPay, minePay, outsidePay, wayById } from "./ways.js";
 import { tableMult } from "./royaltable.js";
 import { STUDIES, studied, studyAwayHours, studyCombat, studyGarden, studyHatch } from "./research.js";
-import { roomBroodCap, aphidFood, roomPopCap, diggers, digMining, digFoodMult, entranceClosed, surfaceMult } from "./dig.js";
+import { roomBroodCap, aphidFood, roomPopCap, diggers, digMining, digFoodMult, entranceClosed, layRate, surfaceMult } from "./dig.js";
 import { colonySleeps, isWinter, storeRate } from "./winter.js";
 import { eventFoodMult } from "./events.js";
 
@@ -450,7 +450,7 @@ function formulaLines(upgrade, probe) {
     const added = type === "casteFlat" ? step.add : baseFood(caste) * step.add;
     return [
       formulaText(foodFormula(game, caste)),
-      "adds " + f(added) + " to " + casteName(caste) + " yield → " +
+      "adds " + f(added) + " to " + casteName(caste) + " yield — " +
         f(casteFlatBonus(game, caste)) + " → " + f(casteFlatBonus(probe, caste))
     ];
   }
@@ -458,7 +458,7 @@ function formulaLines(upgrade, probe) {
     const caste = effect.caste;
     return [
       formulaText(foodFormula(game, caste)),
-      "raises " + casteName(caste) + " vigour → " +
+      "raises " + casteName(caste) + " vigour — " +
         f(casteMultiplier(game, caste)) + " → " + f(casteMultiplier(probe, caste))
     ];
   }
@@ -619,8 +619,9 @@ function ownedEffect(upgrade) {
     return "Raid protein " + f(raidRewards(without, power).protein, raidRewards(game, power).protein);
   }
   if (type === "broodSlots" || type === "naniticSlots") {
-    return "Brood " + f(broodCapacity(without), broodCapacity(game)) + " eggs at once";
+    return "Brood of " + fmt(broodCapacity(game)) + " eggs at once, " + fmt(broodCapacity(without)) + " without it";
   }
+  if (type === "layRate") return "The queen lays " + f(layRate(without) * 60, layRate(game) * 60) + " a minute";
   const now = foodPerSecond(game);
   const bare = foodPerSecond(without);
   if (now > 0 && bare > 0 && Math.abs(now - bare) / now > 0.0005) {
@@ -657,6 +658,9 @@ function previewUpgrade(upgrade) {
   }
   if (type === "broodSlots") {
     return "Brood " + broodCapacity(game) + " to " + broodCapacity(probe) + " eggs at once";
+  }
+  if (type === "layRate") {
+    return "She lays " + fmt(layRate(game) * 60) + " to " + fmt(layRate(probe) * 60) + " eggs a minute";
   }
   if (type === "casteFood" || type === "casteFlat" || type === "casteMult") {
     const caste = upgrade.effect.caste;
