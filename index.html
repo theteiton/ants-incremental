@@ -15,82 +15,85 @@
   root.setAttribute("data-screen", s.screen === "desk" || s.screen === "compact" ? s.screen : innerWidth < 1000 ? "compact" : "desk");
 })();
 </script>
-<link rel="stylesheet" href="style.css?v=20261230c">
-<!-- Every file carries ?v=20261230c: bump it on every deploy, and list a new js file
+<link rel="stylesheet" href="style.css?v=20261230d">
+<!-- Every file carries ?v=20261230d: bump it on every deploy, and list a new js file
      here, or a returning browser mixes new html with cached old modules. -->
 <script type="importmap">
 { "imports": {
-  "./js/achievements.js": "./js/achievements.js?v=20261230c",
-  "./js/alates.js": "./js/alates.js?v=20261230c",
-  "./js/alatesui.js": "./js/alatesui.js?v=20261230c",
-  "./js/ants.js": "./js/ants.js?v=20261230c",
-  "./js/atlas.js": "./js/atlas.js?v=20261230c",
-  "./js/bestiary.js": "./js/bestiary.js?v=20261230c",
-  "./js/boosts.js": "./js/boosts.js?v=20261230c",
-  "./js/buildings.js": "./js/buildings.js?v=20261230c",
-  "./js/buildui.js": "./js/buildui.js?v=20261230c",
-  "./js/challenges.js": "./js/challenges.js?v=20261230c",
-  "./js/dev.js": "./js/dev.js?v=20261230c",
-  "./js/devlog.js": "./js/devlog.js?v=20261230c",
-  "./js/dig.js": "./js/dig.js?v=20261230c",
-  "./js/events.js": "./js/events.js?v=20261230c",
-  "./js/eventsui.js": "./js/eventsui.js?v=20261230c",
-  "./js/forks.js": "./js/forks.js?v=20261230c",
-  "./js/forksui.js": "./js/forksui.js?v=20261230c",
-  "./js/ways.js": "./js/ways.js?v=20261230c",
-  "./js/waysui.js": "./js/waysui.js?v=20261230c",
-  "./js/autoflight.js": "./js/autoflight.js?v=20261230c",
-  "./js/autoflightui.js": "./js/autoflightui.js?v=20261230c",
-  "./js/danger.js": "./js/danger.js?v=20261230c",
-  "./js/dangerui.js": "./js/dangerui.js?v=20261230c",
-  "./js/game.js": "./js/game.js?v=20261230c",
-  "./js/halls.js": "./js/halls.js?v=20261230c",
-  "./js/homeground.js": "./js/homeground.js?v=20261230c",
-  "./js/humid.js": "./js/humid.js?v=20261230c",
-  "./js/humidui.js": "./js/humidui.js?v=20261230c",
-  "./js/hunt.js": "./js/hunt.js?v=20261230c",
-  "./js/instincts.js": "./js/instincts.js?v=20261230c",
-  "./js/keepers.js": "./js/keepers.js?v=20261230c",
-  "./js/kin.js": "./js/kin.js?v=20261230c",
-  "./js/landing.js": "./js/landing.js?v=20261230c",
-  "./js/landingui.js": "./js/landingui.js?v=20261230c",
-  "./js/library.js": "./js/library.js?v=20261230c",
-  "./js/matriline.js": "./js/matriline.js?v=20261230c",
-  "./js/moments.js": "./js/moments.js?v=20261230c",
-  "./js/momentsui.js": "./js/momentsui.js?v=20261230c",
-  "./js/mutants.js": "./js/mutants.js?v=20261230c",
-  "./js/mutantui.js": "./js/mutantui.js?v=20261230c",
-  "./js/names.js": "./js/names.js?v=20261230c",
-  "./js/nestmap.js": "./js/nestmap.js?v=20261230c",
-  "./js/oldnest.js": "./js/oldnest.js?v=20261230c",
-  "./js/panels.js": "./js/panels.js?v=20261230c",
-  "./js/plans.js": "./js/plans.js?v=20261230c",
-  "./js/plansui.js": "./js/plansui.js?v=20261230c",
-  "./js/prestige.js": "./js/prestige.js?v=20261230c",
-  "./js/raids.js": "./js/raids.js?v=20261230c",
-  "./js/regions.js": "./js/regions.js?v=20261230c",
-  "./js/research.js": "./js/research.js?v=20261230c",
-  "./js/resetsui.js": "./js/resetsui.js?v=20261230c",
-  "./js/rival.js": "./js/rival.js?v=20261230c",
-  "./js/rivalui.js": "./js/rivalui.js?v=20261230c",
-  "./js/royaltable.js": "./js/royaltable.js?v=20261230c",
-  "./js/save.js": "./js/save.js?v=20261230c",
-  "./js/score.js": "./js/score.js?v=20261230c",
-  "./js/scoreui.js": "./js/scoreui.js?v=20261230c",
-  "./js/species.js": "./js/species.js?v=20261230c",
-  "./js/sprites.js": "./js/sprites.js?v=20261230c",
-  "./js/supercolony.js": "./js/supercolony.js?v=20261230c",
-  "./js/superpanel.js": "./js/superpanel.js?v=20261230c",
-  "./js/terrain.js": "./js/terrain.js?v=20261230c",
-  "./js/territory.js": "./js/territory.js?v=20261230c",
-  "./js/trialcards.js": "./js/trialcards.js?v=20261230c",
-  "./js/trials.js": "./js/trials.js?v=20261230c",
-  "./js/trophies.js": "./js/trophies.js?v=20261230c",
-  "./js/ui.js": "./js/ui.js?v=20261230c",
-  "./js/upgrades.js": "./js/upgrades.js?v=20261230c",
-  "./js/winter.js": "./js/winter.js?v=20261230c",
-  "./js/winterui.js": "./js/winterui.js?v=20261230c",
-  "./js/worldmap.js": "./js/worldmap.js?v=20261230c"
+  "./js/achievements.js": "./js/achievements.js?v=20261230d",
+  "./js/alates.js": "./js/alates.js?v=20261230d",
+  "./js/alatesui.js": "./js/alatesui.js?v=20261230d",
+  "./js/ants.js": "./js/ants.js?v=20261230d",
+  "./js/atlas.js": "./js/atlas.js?v=20261230d",
+  "./js/bestiary.js": "./js/bestiary.js?v=20261230d",
+  "./js/boosts.js": "./js/boosts.js?v=20261230d",
+  "./js/builders.js": "./js/builders.js?v=20261230d",
+  "./js/buildings.js": "./js/buildings.js?v=20261230d",
+  "./js/buildui.js": "./js/buildui.js?v=20261230d",
+  "./js/challenges.js": "./js/challenges.js?v=20261230d",
+  "./js/dev.js": "./js/dev.js?v=20261230d",
+  "./js/devlog.js": "./js/devlog.js?v=20261230d",
+  "./js/dig.js": "./js/dig.js?v=20261230d",
+  "./js/events.js": "./js/events.js?v=20261230d",
+  "./js/eventsui.js": "./js/eventsui.js?v=20261230d",
+  "./js/fights.js": "./js/fights.js?v=20261230d",
+  "./js/forks.js": "./js/forks.js?v=20261230d",
+  "./js/forksui.js": "./js/forksui.js?v=20261230d",
+  "./js/ways.js": "./js/ways.js?v=20261230d",
+  "./js/waysui.js": "./js/waysui.js?v=20261230d",
+  "./js/autoflight.js": "./js/autoflight.js?v=20261230d",
+  "./js/autoflightui.js": "./js/autoflightui.js?v=20261230d",
+  "./js/combatui.js": "./js/combatui.js?v=20261230d",
+  "./js/danger.js": "./js/danger.js?v=20261230d",
+  "./js/dangerui.js": "./js/dangerui.js?v=20261230d",
+  "./js/game.js": "./js/game.js?v=20261230d",
+  "./js/halls.js": "./js/halls.js?v=20261230d",
+  "./js/homeground.js": "./js/homeground.js?v=20261230d",
+  "./js/humid.js": "./js/humid.js?v=20261230d",
+  "./js/humidui.js": "./js/humidui.js?v=20261230d",
+  "./js/hunt.js": "./js/hunt.js?v=20261230d",
+  "./js/instincts.js": "./js/instincts.js?v=20261230d",
+  "./js/keepers.js": "./js/keepers.js?v=20261230d",
+  "./js/kin.js": "./js/kin.js?v=20261230d",
+  "./js/landing.js": "./js/landing.js?v=20261230d",
+  "./js/landingui.js": "./js/landingui.js?v=20261230d",
+  "./js/library.js": "./js/library.js?v=20261230d",
+  "./js/matriline.js": "./js/matriline.js?v=20261230d",
+  "./js/moments.js": "./js/moments.js?v=20261230d",
+  "./js/momentsui.js": "./js/momentsui.js?v=20261230d",
+  "./js/mutants.js": "./js/mutants.js?v=20261230d",
+  "./js/mutantui.js": "./js/mutantui.js?v=20261230d",
+  "./js/names.js": "./js/names.js?v=20261230d",
+  "./js/nestmap.js": "./js/nestmap.js?v=20261230d",
+  "./js/oldnest.js": "./js/oldnest.js?v=20261230d",
+  "./js/panels.js": "./js/panels.js?v=20261230d",
+  "./js/plans.js": "./js/plans.js?v=20261230d",
+  "./js/plansui.js": "./js/plansui.js?v=20261230d",
+  "./js/prestige.js": "./js/prestige.js?v=20261230d",
+  "./js/raids.js": "./js/raids.js?v=20261230d",
+  "./js/regions.js": "./js/regions.js?v=20261230d",
+  "./js/research.js": "./js/research.js?v=20261230d",
+  "./js/resetsui.js": "./js/resetsui.js?v=20261230d",
+  "./js/rival.js": "./js/rival.js?v=20261230d",
+  "./js/rivalui.js": "./js/rivalui.js?v=20261230d",
+  "./js/royaltable.js": "./js/royaltable.js?v=20261230d",
+  "./js/save.js": "./js/save.js?v=20261230d",
+  "./js/score.js": "./js/score.js?v=20261230d",
+  "./js/scoreui.js": "./js/scoreui.js?v=20261230d",
+  "./js/species.js": "./js/species.js?v=20261230d",
+  "./js/sprites.js": "./js/sprites.js?v=20261230d",
+  "./js/supercolony.js": "./js/supercolony.js?v=20261230d",
+  "./js/superpanel.js": "./js/superpanel.js?v=20261230d",
+  "./js/terrain.js": "./js/terrain.js?v=20261230d",
+  "./js/territory.js": "./js/territory.js?v=20261230d",
+  "./js/trialcards.js": "./js/trialcards.js?v=20261230d",
+  "./js/trials.js": "./js/trials.js?v=20261230d",
+  "./js/trophies.js": "./js/trophies.js?v=20261230d",
+  "./js/ui.js": "./js/ui.js?v=20261230d",
+  "./js/upgrades.js": "./js/upgrades.js?v=20261230d",
+  "./js/winter.js": "./js/winter.js?v=20261230d",
+  "./js/winterui.js": "./js/winterui.js?v=20261230d",
+  "./js/worldmap.js": "./js/worldmap.js?v=20261230d"
 } }
 </script>
 </head>
@@ -270,15 +273,6 @@
         <div class="nest-acts" id="nestActs"></div>
       </div>
     </div>
-    <h2>Buildings</h2>
-    <p class="dim">There is one of each, and it grows by levels. Every level costs twice the last. The one marked as holding the colony back is the one it is waiting for. A new building needs a spot on the map: the blue in a spot stands as high as the spot is damp.</p>
-    <p id="roomSpaces" hidden></p>
-    <div id="roomList" class="build-list"></div>
-    <div id="hallBox" hidden>
-      <h2>Unique buildings</h2>
-      <p class="dim">Each opens by clearing its trial once. It stands outside the map and has parts of its own, and every level of the trial you clear lets them go three levels higher.</p>
-      <div id="hallList" class="build-list"></div>
-    </div>
     <h2>The shaft</h2>
     <p id="digCrew"></p>
     <span class="bar dig-bar"><i id="digProgress"></i></span>
@@ -290,6 +284,27 @@
     <div class="hunt-controls" id="entranceControls">
       <button id="entranceResearch" hidden>Learn to close it</button>
       <button id="entranceToggle" hidden>Close the entrance</button>
+    </div>
+    <h2>Buildings</h2>
+    <p class="dim">One of each, raised in levels. Every level costs twice the last. A new one needs a spot on the map: the blue in a spot stands as high as the spot is damp.</p>
+    <p id="roomSpaces" hidden></p>
+    <p class="dim" id="buildAutoLocked" hidden></p>
+    <div id="buildAuto" class="build-auto" hidden>
+      <div class="build-auto-row">
+        <label class="toggle"><input type="checkbox" id="buildAutoOn"> Build by itself</label>
+        <label class="field inline">Order
+          <select id="buildOrder"></select>
+        </label>
+      </div>
+      <p class="dim" id="buildOrderText"></p>
+      <p id="buildNext"></p>
+    </div>
+    <div id="roomList" class="build-list"></div>
+    <div id="hallBox" hidden>
+      <h2>Unique buildings</h2>
+      <p class="dim" id="hallIntro">Each stands outside the map and has parts of its own. Every level of its trial you clear lets them go three levels higher.</p>
+      <div id="hallList" class="build-list"></div>
+      <details id="hallLocked"><summary id="hallLockedHead"></summary><ul class="dig-list" id="hallLockedList"></ul></details>
     </div>
     <h2 id="digEffectsHead" hidden>What the colony has from it</h2>
     <ul class="dig-list" id="digEffects"></ul>
@@ -359,6 +374,10 @@
       <span class="tally" id="combatTally">0 raids won</span>
       <span class="dim" id="combatRecord"></span>
     </div>
+    <div class="combat-now">
+      <p id="combatNow"></p>
+      <p class="dim" id="combatArmy"></p>
+    </div>
     <div class="subtabs" id="combatTabs"></div>
 
     <div id="combatPanel-overview">
@@ -370,8 +389,14 @@
       <p class="monster-note" id="raidMonsterNote" hidden></p>
       <p class="dim" id="raidDanger" hidden></p>
       <p class="raid-report" id="raidReport"></p>
-      <p class="raid-hunt" id="raidHunt" hidden></p>
       <p class="raid-notice" id="raidNotice" hidden></p>
+      <h2>By itself</h2>
+      <div id="combatAuto" class="combat-rows"></div>
+      <h2>Yours to decide</h2>
+      <div id="combatYours" class="combat-rows"></div>
+      <h2>The last fights</h2>
+      <p class="dim" id="fightNone"></p>
+      <ul id="fightLog"></ul>
       <h2>Who fights</h2>
       <ul id="combatList"></ul>
       <p class="dim" id="combatNone" hidden></p>
@@ -894,6 +919,6 @@
   </div>
 </div>
 
-<script type="module" src="js/ui.js?v=20261230c"></script>
+<script type="module" src="js/ui.js?v=20261230d"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
 //   gallery  dry        its stores keep: a little more food
 //   brood    damp       eggs develop faster
 //   royal    in between every egg costs less food
-//   garden   wet        2% more food a level in the wrong air, 7% in the right one
+//   garden   wet        2.4% more food a level in the wrong air, 7% in the right one
 //   guard    by the door, whatever the damp: 3% strength a level far below, 9% at the top
 // Humidity is only ever a property of a place. Nothing is stored or spent.
 //
@@ -41,10 +41,10 @@ const FIRST_ROWS = 2;
 // exported so the balance sims can try other values
 // `base` and `gain` are for ONE level of the building; every level adds the same.
 export const AIR = {
-  gallery: { want: [0, 35], fade: 22, pays: "food", base: 0, gain: 0.004 },
-  brood: { want: [55, 75], fade: 18, pays: "hatch", base: 0, gain: 0.012 },
+  gallery: { want: [0, 35], fade: 22, pays: "food", base: 0, gain: 0.008 },
+  brood: { want: [55, 75], fade: 18, pays: "hatch", base: 0, gain: 0.024 },
   royal: { want: [40, 56], fade: 16, pays: "egg", base: 0, gain: 0.005 },
-  garden: { want: [78, 100], fade: 28, pays: "food", base: 0.012, gain: 0.023 },
+  garden: { want: [78, 100], fade: 28, pays: "food", base: 0.024, gain: 0.046 },
   guard: { rows: [1, 7], pays: "strength", base: 0.02, gain: 0.04 },
   // the third stage: each wants something else of its spot
   aphids: { rows: [0, 5], pays: "aphid", base: 0, gain: 0.03 },
@@ -60,7 +60,7 @@ export const BREATH = { garden: 12, gallery: -8 };
 const EGG_LEAST = 0.6;
 // what a garden or guard chamber from before the map paid, for each of the two
 // levels it became
-const OLD_PAY = 0.035;
+const OLD_PAY = { garden: 0.07, guard: 0.035 };
 // the least a spot must suit a room for the colony to take it by itself
 const FAIR = 1 / 3;
 // how much each kind of gain counts when the colony picks a spot by itself
@@ -207,7 +207,7 @@ function tendMult(game) { return 1 + TENDED_GAIN * tended(game) * boostOffMap(ga
 function payOf(game, r, list) {
   const air = AIR[r.k];
   const shape = r.k === "midden" ? 1 : shapeOf(game, list);
-  const each = Math.max(air.base + air.gain * suits(game, r.k, r.s, list) * shape, r.o && air.base > 0 ? OLD_PAY : 0);
+  const each = Math.max(air.base + air.gain * suits(game, r.k, r.s, list) * shape, (r.o && OLD_PAY[r.k]) || 0);
   return each * levelOf(game, r.k) * (r.k === "garden" ? tendMult(game) : 1);
 }
 

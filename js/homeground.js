@@ -15,6 +15,8 @@
 import { combatPower, defenceLegion, monsterPower, patrolLegion, regionDefence, resolveRaid } from "./raids.js";
 import { boost } from "./boosts.js";
 import { population, maxMarches } from "./ants.js";
+import { entranceClosed } from "./dig.js";
+import { colonySleeps } from "./winter.js";
 import { heightEdge } from "./terrain.js";
 import { territory, setTerritoryAuto } from "./territory.js";
 import { cellPower, guardOf, canOccupyCell, holdPressure, plainPower, marchesOut, marchReady,
@@ -69,14 +71,40 @@ export function nextRegion(game) {
   return empty || fight;
 }
 
-function push(game) {
+// What the army would do by itself if it looked now, or why it stays: the push
+// below goes by it and the Combat tab says it (combatui.js).
+//   off, closed, asleep, hiding, out     it cannot, or is told not to
+//   whole, none (weakest, army)          nothing to take, or nothing it beats
+//   raid (next)                          it would not be home before the next attack
+//   ready (next)
+export function pushState(game) {
+  const h = game.hunt;
+  if (!pushAuto(game)) return { id: "off" };
+  if (entranceClosed(game)) return { id: "closed" };
+  if (colonySleeps(game)) return { id: "asleep" };
   // a colony gone to ground sends nobody out on its own
-  if (game.hiding || marchesOut(game).length || !marchReady(game, maxMarches(game)) || !(population(game) > 0)) return null;
+  if (game.hiding || !(population(game) > 0)) return { id: "hiding" };
+  if (marchesOut(game).length || !marchReady(game, maxMarches(game))) return { id: "out" };
   const next = nextRegion(game);
-  if (!next) return null;
+  if (!next) {
+    let weakest = null;
+    h.cells.forEach((cell, index) => {
+      if (!cell.monster || h.whole && !cell.lost) return;
+      const power = strengthAt(game, cell);
+      if (!weakest || power < weakest.power) weakest = { index, power };
+    });
+    return weakest ? { id: "none", weakest, army: combatPower(game) * boost(game, "field") } : { id: "whole" };
+  }
   // home again before the next raid reaches the gate
-  const away = 2 * travelTime(game.hunt.cells[next.index], game) + PUSH_HOME_BY;
-  if (next.share > 0.05 && game.raidTimer < away) return null;
+  const away = 2 * travelTime(h.cells[next.index], game) + PUSH_HOME_BY;
+  if (next.share > 0.05 && game.raidTimer < away) return { id: "raid", next };
+  return { id: "ready", next };
+}
+
+function push(game) {
+  const state = pushState(game);
+  if (state.id !== "ready") return null;
+  const next = state.next;
   const march = sendMarch(game, next.index, next.share, maxMarches(game));
   if (march) march.auto = true;
   return march;
@@ -100,11 +128,8 @@ export function retakeForce(game) {
   return defenceLegion(game) + patrolLegion(game);
 }
 
-// They go for one lost region at a time, the weakest first, and only at a fight
-// they win and ground they could keep. Ground nothing stands on is simply walked back onto.
-export function retake(game) {
-  const strength = retakeForce(game);
-  if (!(strength > 0)) return null;
+// the lost region they would go for, or null: nothing fell, or it is all too strong
+export function nextRetake(game, strength) {
   let best = null;
   for (const cell of lostRegions(game)) {
     if (guardOf(game, cell) && !cell.monster) continue;      // a boss still shuts it
@@ -112,6 +137,15 @@ export function retake(game) {
     const power = cell.monster ? strengthAt(game, cell) : 0;
     if (power < strength && (!best || power < best.power)) best = { cell, power };
   }
+  return best;
+}
+
+// They go for one lost region at a time, the weakest first, and only at a fight
+// they win and ground they could keep. Ground nothing stands on is simply walked back onto.
+export function retake(game) {
+  const strength = retakeForce(game);
+  if (!(strength > 0)) return null;
+  const best = nextRetake(game, strength);
   if (!best) return null;
   if (best.cell.monster) return resolveRaid(game, best.cell, "retake");
   best.cell.held = true;

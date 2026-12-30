@@ -45,7 +45,7 @@ import { buildTrialStrip, renderTrialStrip, trialAsking, trialButtonText, trialC
 import { buildSuper, renderSuper } from "./superpanel.js";
 import { buildResets, flightNestsText, matrilineEnds, renderEndNotes, renderKin, renderTable, tableAffordable }
   from "./resetsui.js";
-import { combatPerCaste, combatPower, hunting, huntRate, inHiding, HIDING_LOSS_STREAK,
+import { combatPerCaste, combatPower, huntRate, inHiding, HIDING_LOSS_STREAK,
   attackerPower, monsterPower, raidInterval, regionDefence, guardsPerRegion, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
   currentMonster, monsterById } from "./raids.js";
@@ -212,7 +212,8 @@ import { buildEvents, closeEvent, eventsWaiting, renderEvents } from "./eventsui
 import { drawNest, nestShape } from "./nestmap.js";
 import { buildNest, nestMarks, renderNest } from "./humidui.js";
 import { buildMutants, renderMutants } from "./mutantui.js";
-import { buildBuildings, buildHalls, renderBuildings, renderHalls, buildingsWaiting } from "./buildui.js";
+import { mountCombat, renderCombatNow, renderCombatOverview } from "./combatui.js";
+import { buildAuto, buildBuildings, buildHalls, renderAuto, renderBuildings, renderHalls, buildingsWaiting } from "./buildui.js";
 import { offerLands, pickedLand, renderLand, LAND_NAMES } from "./landingui.js";
 import { mountWinter, renderWinter } from "./winterui.js";
 import { colonySleeps, isWinter, winterGround, winterSurfaceMult } from "./winter.js";
@@ -276,7 +277,7 @@ let combatTabChosen = false;
 // left, and everything does when the window changes size.
 const HOLD_MS = 60000;
 // rows that wrap: they hold their height too, though they hold boxes and not text
-const WRAPS = ".land-strip, .panel-head, .upgrade-head, .build-head, .mutant-head, .species-head, " +
+const WRAPS = ".land-strip, .panel-head, .upgrade-head, .mutant-head, .species-head, " +
   ".lay-buttons, .hunt-controls, .train-row, .exchange-row, .study-acts, .nest-acts, .subtabs, .tabs, #casteChoice, .formula-parts";
 // columns as wide as their number: the text beside them moves when they change
 const COLUMNS = ".caste-count, .exile-cell, .rank-count, .rank-train, .formula-part i";
@@ -2193,7 +2194,9 @@ function renderRaid() {
   }
   el("combatTally").textContent = fmt(game.raidsWon || 0) +
     ((game.raidsWon || 0) === 1 ? " raid won" : " raids won");
+  renderCombatNow();
   if (combatTab !== "overview") return;
+  renderCombatOverview();
 
   el("combatRecord").textContent = (game.raidsLost || 0) > 0
     ? fmt(game.raidsLost) + " lost" : "none lost";
@@ -2237,12 +2240,6 @@ function renderRaid() {
       ? "Something is coming — " + Math.ceil(left) + "s"
       : "Next attack in " + fmtTime(left) + ".";
 
-  const out = hunting(game);
-  el("raidHunt").hidden = game.ants.soldier === 0;
-  el("raidHunt").textContent = colonySleeps(game) ? "Your soldiers sleep until the thaw." : out
-    ? "Your soldiers are out hunting — +" + fmt(huntRate(game) * winterSurfaceMult(game)) + " protein a second."
-    : "Your soldiers are back at the nest for the fight.";
-
   const notice = el("raidNotice");
   const armed = (game.upgrades && game.upgrades.combat_forager || 0) > 0;
   notice.hidden = raidsSeen(game) === 0 || armed;
@@ -2273,31 +2270,12 @@ function renderRaid() {
     return;
   }
 
+  // how the last ones went stands in the list below (combatui.js); what is said
+  // here is what they took along when they broke in
   const last = game.lastRaid;
-  if (!last) {
-    el("raidReport").textContent = defence >= threat
-      ? "Your soldiers can hold this one."
-      : "Your soldiers cannot hold this one. Lay more, or the colony will lose ants.";
-    return;
-  }
-  if (last.won) {
-    const fallen = Object.keys(last.dead || {})
-      .map(c => fmt(last.dead[c]) + " " + CASTES[c].name.toLowerCase()).join(", ");
-    const risen = Object.keys(last.promoted || {})
-      .map(c => fmt(last.promoted[c]) + " " + CASTES[c].name.toLowerCase()).join(", ");
-    const killed = raidWho(last);
-    el("raidReport").textContent =
-      killed + " was killed and stripped: +" + fmt(last.protein) +
-      " protein, +" + fmt(last.food) + " food." +
-      (fallen ? " It cost " + fallen + "." : " Nothing was lost holding it.") +
-      (risen ? " " + risen + " came out of it promoted." : "");
-  } else {
-    const toll = Object.keys(last.dead).map(c => fmt(last.dead[c]) + " " + CASTES[c].name.toLowerCase()).join(", ");
-    const broke = raidWho(last);
-    el("raidReport").textContent =
-      broke + " broke through. Lost " + (toll || "nothing") +
-      "." + tookText(last.took) + " Salvaged " + fmt(last.protein) + " protein.";
-  }
+  el("raidReport").textContent = !last ? defence >= threat ? "Your soldiers can hold this one."
+      : "Your soldiers cannot hold this one. Lay more, or the colony will lose ants."
+    : last.took ? "The last attack broke in." + tookText(last.took) : "";
 }
 
 // what an attack that broke in took along, beside the ants it killed (raids.js)
@@ -2305,13 +2283,6 @@ function tookText(took) {
   if (!took) return "";
   const queens = took.ready + took.growing;
   return " It took " + fmt(took.food) + " food" + (queens ? " and " + queens + (took.ready ? " winged queen" : " growing queen") + (queens > 1 ? "s" : "") : "") + ".";
-}
-
-// "The Wolf Spider", or for a named one "Krazhik, the Monitor Lizard,"
-function raidWho(last) {
-  if (!last.monster) return "The last attacker";
-  const kind = monsterById(last.monster).name;
-  return last.name ? last.name + ", the " + kind + (last.boss ? " boss," : ",") : "The " + kind;
 }
 
 function prestigeUnlocked(game) {
@@ -2794,7 +2765,8 @@ function render() {
   setHidden(el("readoutMatriline"), !flown);
   if (flown) setText(el("valMatriline"), fmtTime(game.stats.playtime));
 
-  setHidden(el("tabButton-dig"), !digUnlocked(game));
+  // a line that has flown builds from its first food on, long before the ants that open the tab
+  setHidden(el("tabButton-dig"), !digUnlocked(game) && !((game.stats.flightsEver || 0) > 0));
   setHidden(el("tabButton-plans"), !plansOpen(game));
   setHidden(el("tabButton-prestige"), !prestigeUnlocked(game));
   setHidden(el("tabButton-matriline"), !matrilineVisible(game));
@@ -2883,7 +2855,8 @@ function fillList(node, lines) {
 
 function buildDig() {
   buildBuildings(el("roomList"), render);
-buildHalls(el("hallList"), render);
+  buildHalls(el("hallList"), render);
+  buildAuto(el, render);
   el("entranceResearch").onclick = () => { researchClose(); render(); };
   el("entranceToggle").onclick = () => { setEntrance(!entranceClosed(game)); render(); };
 }
@@ -2925,6 +2898,7 @@ function renderDig() {
   renderNest(game, el("nestMap").clientWidth || 320);
   const d = digState(game);
   const cm = d.depth * LAYER_CM;
+  setHidden(el("digIntro"), (game.stats.deepestDig || 0) > 0 || (game.stats.flightsEver || 0) > 0);
   setText(el("digDepth"), d.depth > 0 ? fmtDepth(cm) + " down" : "At the surface");
   setText(el("digStratum"), (wayText(game, "") ? "Below the forks" : stratumAt(d.depth).name + " below") +
     ((game.stats.deepestDig || 0) > cm ? " · deepest ever " + fmtDepth(game.stats.deepestDig) : ""));
@@ -2961,6 +2935,7 @@ function renderDig() {
   setText(el("digNext"), wayText(game, next));
   renderForks(game);
   renderRock(barred);
+  renderAuto(game);
   renderBuildings(game);
   renderHalls(game, el("hallBox"));
   const closed = entranceClosed(game);
@@ -3664,6 +3639,12 @@ el("huntSend").onclick = () => {
 };
 el("huntRecall").onclick = () => { recallMarch(game); render(); };   // all of them
 mountRival(game, render);
+mountCombat(game, render, place => {
+  if (place === "upgrades") { setSetting("upgradeFilter", "combat"); selectTab("upgrades"); return; }
+  combatTabChosen = true;
+  if (place === "hunt") mapLevel = 0;
+  selectCombatTab(place);
+});
 mountWinter(render, () => { mapLevel = 0; selectTab("combat"); selectCombatTab("hunt"); }, resetSteady);
 el("territoryPick").onclick = () => {
   const pick = mapPicks[1] ?? -1;
@@ -4026,7 +4007,7 @@ markSeen("upgrades", affordableUpgrades());
 seedSeenTracks(game);
 selectTab("ants");
 
-let lastFrame = Date.now();
+let lastFrame = Date.now(), lastRun = 0;
 // Everything since it last ran, however long the page went without a frame.
 function catchUp() {
   const now = Date.now();
@@ -4063,6 +4044,9 @@ function frame() {
   if (workAway()) { requestAnimationFrame(frame); return; }
   catchUp();
   render();
+  // a new colony, a trial or another nest: the heights the last one needed go with it
+  if (game.runTime < lastRun) resetSteady();
+  lastRun = game.runTime;
   holdSteady();
   requestAnimationFrame(frame);
 }

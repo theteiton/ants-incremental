@@ -18,6 +18,7 @@
 // The strength of a sector follows the nest's own attacker (monsterPower), so
 // the Territory stays a fight as the colony grows, as the raids do.
 
+import { noteFight } from "./fights.js";
 import { boost } from "./boosts.js";
 import { combatPerSoldier, combatMultiplier, homeDefence, monsterPower, patrolLegion } from "./raids.js";
 import { groundWon } from "./hunt.js";
@@ -260,6 +261,7 @@ export function sortie(game, index) {
   if (t.pick === index) t.pick = null;
   const event = { kind: "sortie", won: true, cell: index, power, strength, dead, captured, rival };
   if (from) Object.assign(event, { foe: from.name }, foeLostGround(game, index));
+  noteFight(game, { k: "push", won: true, p: power, d: strength, name: rival || event.foe, dead });
   remember(t, event);
   return event;
 }
@@ -299,6 +301,7 @@ export function rivalRaid(game, roll) {
   }
   if (lost > 0) game.ants.patroller = Math.max(0, patrollers - lost);
   const event = { kind: "rival", won, cell: target, rival: from.rival, power, defence, dead: lost ? { patroller: lost } : {} };
+  noteFight(game, { k: "rival", won, p: power, d: defence, name: from.rival, dead: event.dead });
   remember(t, event);
   return event;
 }

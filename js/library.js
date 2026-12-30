@@ -672,6 +672,7 @@ export const UPDATES = [
       "In the Hills the colony cuts the room it is short of by itself and keeps the last three spaces for galleries. Automatic flights there took hours, and take minutes now.",
       "The four ways of living are closer to each other: Miners and Herders start faster, Miners lead less in an old line, and what is not the way's own pays half instead of two fifths.",
       "The Royal Lineage lasts a flight or two longer: 61 jelly for all of it instead of 46, with Standing Orders cheaper than before.",
+      "A save code from another game is refused. One of them was taken for a colony and replaced yours.",
       "Old texts said that workers cannot fight without Combat adaptations. Every ant fights; the adaptations make them better at it."
     ] },
   { version: "0.6.0.0", name: "Ways to live",

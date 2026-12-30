@@ -80,7 +80,7 @@ export function cleanTally(data) {
 export function oldTally(game) {
   const won = Math.max(0, (game.raidsWon || 0) - ((game.since && game.since.won) || 0));
   // what was put by before scores were kept was never paid for, and is not now
-  const aside = num(game.food) + num(game.plan && game.plan.saved);
+  const aside = num(game.food) + num(game.plan && game.plan.saved) + num(game.dig && game.dig.put);
   if (!won) return Object.assign(blankTally(), { aside });
   const p = lineAnts(game, population(game)) / 1000;
   const points = SCORE.size * Math.pow(p, SCORE.sizePower) * won / 20;
@@ -153,7 +153,7 @@ export function storeMinutes(game) {
   const t = game.tally || blankTally();
   if (foodCap(game) > 0) return t.full / 60;
   const rate = t.rate || foodPerSecond(game);
-  return rate > 0 ? Math.max(0, game.food + ((game.plan && game.plan.saved) || 0) - t.aside - t.spoils) / rate / 60 : 0;
+  return rate > 0 ? Math.max(0, game.food + ((game.plan && game.plan.saved) || 0) + ((game.dig && game.dig.put) || 0) - t.aside - t.spoils) / rate / 60 : 0;
 }
 
 export function queenPay(n) {

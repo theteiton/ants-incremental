@@ -350,6 +350,7 @@ import { creatureName } from "./names.js";
 import { tallyLoss, tallyWin } from "./score.js";
 import { lastBroodOn, loseQueens } from "./alates.js";
 import { startRegion } from "./worldmap.js";
+import { noteFight } from "./fights.js";
 import { awardTrophy, trophyStrength, trophyProtein, trophySpeed, trophyHunt,
   trophySalvage, trophyCapture } from "./trophies.js";
 export { modifierById, topGradeFor, monsterById, monsterChoices, monsterFullName };
@@ -696,6 +697,7 @@ export function resolveRaid(game, cell, attacking) {
   const won = defence >= power;
   const boss = !!(cell && cell.boss);
   if (!cell) noteAttack(game, won, defence * monsterRamp(game) / power);
+  const kind = retaking ? "retake" : attacking ? "column" : region ? "ground" : "gate", outside = attacking ? 0 : marchShare(game);
   const soldier = combatPerSoldier(game) * combatMultiplier(game);
   const name = cell ? cell.name || null : game.monsterName || null;
   const reward = raidRewards(game, power, !!cell);
@@ -741,6 +743,7 @@ export function resolveRaid(game, cell, attacking) {
     game.lastRaid = { won: true, power, defence, protein: reward.protein, food: reward.food,
       dead: fallen, promoted, captured, monster: which, mod: mod.id, trophy: taken,
       name, boss, heroes };
+    noteFight(game, { k: kind, won, p: power, d: defence, m: which, mod: mod.id, name, dead: fallen, got: reward.protein, away: outside });
     if (!cell) rollMonster(game);
     return game.lastRaid;
   }
@@ -781,6 +784,7 @@ export function resolveRaid(game, cell, attacking) {
   // a lost breach leaves the ground to whatever took it
   game.lastRaid = { won: false, power, defence, protein: salvage, food: 0, dead, promoted: {},
     monster: which, mod: mod.id, trophy: null, name, boss, heroes, took };
+  noteFight(game, { k: kind, won, p: power, d: defence, m: which, mod: mod.id, name, dead, got: salvage, away: outside });
   if (!cell) rollMonster(game);
   return game.lastRaid;
 }
