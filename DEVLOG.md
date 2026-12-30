@@ -33,7 +33,8 @@ the entrance moved above the list. Right after a first flight: 2,859 px, now
 **What automation left out.** `autoRooms` raised the brood room, the royal
 chamber and the faces only while they were the limit. A colony short of food
 never fills its brood, so a second colony stood 30 minutes with a queen in a bare
-hole at a price of 0 seconds of food. They follow now below 5 seconds.
+hole at a price of 0 seconds of food. They follow now below 2 seconds, the faces
+below 1 while there is no digger.
 
 **Orders** (`js/builders.js`). need, cheap, fresh. The last two put 40% of all
 food by in `dig.put` for one level at a time and pay out of it alone, so the
