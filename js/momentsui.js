@@ -3,13 +3,12 @@ import { closeMoment, closeMomentsFor, momentKind, momentState } from "./moments
 import { fmt, setText } from "./panels.js";
 
 // The corner where the big moments are told (moments.js decides what is one).
-// The newest two stand. A small one leaves after a while; a big one folds to
-// its title when a newer one comes or after a while, so that it covers little,
-// and stays until it is closed or its tab is opened. The compact screen has room
-// for one, the newest, for half as long; and it is not told in passing what the
-// tab already open shows.
+// One stands at a time, the newest; the one before it comes back when it is
+// gone. A small one leaves after a while; a big one folds to its title, so that
+// it covers little, and stays until it is closed or its tab is opened. On the
+// compact screen they stand half as long, and what the open tab shows is not
+// told in passing.
 
-const SHOWN = 2;
 const STANDS_FOR = 12000;
 const COMPACT_STANDS_FOR = 6000;
 const root = document.documentElement;
@@ -50,14 +49,17 @@ export function renderMoments() {
   const small = compact();
   const stands = small ? COMPACT_STANDS_FOR : STANDS_FOR;
   const open = root.getAttribute("data-tab");
+  // a small one that waited behind another for its whole time is no news any more
+  const top = list[list.length - 1], first = top && cards.get(top.id);
+  const late = !!first && !covered && now - first.since > stands;
   for (const m of list.slice()) {
     const spec = momentKind(m.k);
     const ui = cards.get(m.id);
     if (!spec || (small && !spec.big && spec.tab === open) ||
-        (ui && !spec.big && !covered && now - ui.since > stands)) closeMoment(game, m.id);
+        (ui && !spec.big && !covered && now - ui.since > stands) || (late && !ui && !spec.big)) closeMoment(game, m.id);
     else if (ui && covered) ui.since = now;
   }
-  const show = momentState(game).list.slice(small ? -1 : -SHOWN);
+  const show = momentState(game).list.slice(-1);
   for (const [id, ui] of cards) {
     if (show.some(m => m.id === id)) continue;
     box.removeChild(ui.card);
@@ -71,7 +73,7 @@ export function renderMoments() {
     }
     const ui = cards.get(m.id);
     const spec = momentKind(m.k);
-    ui.card.classList.toggle("folded", spec.big === true && (now - ui.since > stands || m !== show[show.length - 1]));
+    ui.card.classList.toggle("folded", spec.big === true && now - ui.since > stands);
     setText(ui.title, spec.title(m, fmt));
     setText(ui.text, spec.text(m, fmt));
   }
