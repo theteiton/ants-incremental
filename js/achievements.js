@@ -569,6 +569,12 @@ const BONUS_BOXES = [
     note: "Incubation is 24s divided by this." }
 ];
 
+// what a mastery multiplies, in a word or two
+const MASTERY_WORDS = { food: "food", losses: "ants lost", capture: "workers taken", offline: "time away", cap: "room",
+  brood: "brood slots", soldier: "soldier strength", upgrades: "adaptations", garden: "garden", queens: "many-queened room",
+  symbiont: "protein for the brood", column: "ants in the column", crop: "food held by each ant", sabre: "workers taken",
+  nanitic: "founders" };
+
 // One box per trial, because each trial gives back the thing it took. The
 // Drought starves the colony and pays in food; the others will pay in cap,
 // brood and soldiers when they are built.
@@ -577,7 +583,7 @@ const TRIAL_BOXES = trialsWithMastery().map(challenge => ({
   name: challenge.mastery.name,
   desc: challenge.mastery.desc,
   value: game => "×" + fmt(Math.pow(challenge.mastery.step, bestTrialLevel(game, challenge.id))) +
-    " " + challenge.mastery.type,
+    " " + (MASTERY_WORDS[challenge.mastery.type] || challenge.mastery.type),
   formula: game => challenge.mastery.step + "^highest clear " +
     bestTrialLevel(game, challenge.id) + " = ×" +
     fmt(Math.pow(challenge.mastery.step, bestTrialLevel(game, challenge.id))),

@@ -37,6 +37,8 @@ export const HILLS = { spaces: 15, layersPerSpace: 1, work: 5, cost: 0.5, mine: 
   finds: 2, excavator: 0.2 };
 export const FARM = { every: 1200, warn: 120, ground: 2, spawn: 0.4, column: 1 / 3 };
 
+// spaces a colony leaves for its galleries when it cuts a room by itself
+export const HILLS_KEEP = 3;
 export const HABITATS = ["river", "hills", "farmland"];
 export const OFFERS = 3;
 // how the chronicle says it
@@ -124,8 +126,6 @@ export function cleanLanding(data) {
     if (Number.isFinite(data[key]) && data[key] >= 0) out[key] = data[key];
   }
   out.soaked = !!data.soaked;
-  // the queens came here by themselves (game.js autoRooms)
-  if (data.self) out.self = true;
   if (data.last && typeof data.last === "object") out.last = data.last;
   if (Array.isArray(data.offers) && data.offers.length === OFFERS &&
       data.offers.every(o => o && o.land && HABITATS.indexOf(o.habitat) >= 0)) out.offers = data.offers;

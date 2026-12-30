@@ -3652,6 +3652,8 @@ function setMapFull(on) {
   el("mapFull").setAttribute("aria-pressed", on ? "true" : "false");
   setText(el("mapFull"), on ? "Close" : "Full screen");
   if (document.body && document.body.classList) document.body.classList.toggle("map-open", on);
+  // what was as wide as the page is as wide as the window now
+  resetSteady();
   render();
 }
 el("mapFull").onclick = () => setMapFull(!el("huntBoard").classList.contains("map-full"));

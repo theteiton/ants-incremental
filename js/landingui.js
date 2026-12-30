@@ -11,7 +11,7 @@ import { POOLS, runRoster } from "./bestiary.js";
 import { NANITIC_GENERATION } from "./ants.js";
 import { LAND_WINTER } from "./winterui.js";
 import { isWinter } from "./winter.js";
-import { FARM, HILLS, RIVER, habitatOf, nextSpaceAt, offerRng, roomsCut, roomSpaces, spacesFree } from "./landing.js";
+import { FARM, HILLS, HILLS_KEEP, RIVER, habitatOf, nextSpaceAt, offerRng, roomsCut, roomSpaces, spacesFree } from "./landing.js";
 
 const el = id => document.getElementById(id);
 const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
@@ -168,7 +168,7 @@ function hillState() {
     // the colony leaves these to the player, so say it as soon as one can be paid for
     const due = ROOM_KINDS.some(k => roomOpen(game, k) && roomPayable(game, k));
     return { text: free + " of " + roomSpaces(game) + " spaces in the rock " + (free === 1 ? "is" : "are") +
-      " free, and the colony waits for you to say what " + (free === 1 ? "it becomes." : "they become.") + next,
+      " free. The colony cuts only the room it is short of and keeps the last " + HILLS_KEEP + " for galleries; the rest is for you to say." + next,
     due, act: due && el("tab-dig") && el("tab-dig").hidden ? "rooms" : null };
   }
   return { text: "All " + roomSpaces(game) + " spaces in the rock are used." + next + " More diggers reach it sooner." };
