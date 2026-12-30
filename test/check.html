@@ -28,7 +28,7 @@ function note(kind, what, size, where) {
   if (kinds && !kinds.includes(kind)) return;
   const key = kind + " | " + what;
   const v = found.get(key) || { n: 0, max: 0, where: new Set() };
-  v.n++; v.max = Math.max(v.max, Math.round(size || 0)); v.where.add(where);
+  v.n++; v.max = Math.max(v.max, Math.round(size || 0)); v.where.add(where); v.eg = v.eg || "";
   found.set(key, v);
 }
 function shim(save) {
@@ -84,7 +84,7 @@ function audit(doc, win, where, phone) {
       }
       if (st.overflowY === "hidden" && el.scrollHeight > el.clientHeight + 2 && el.textContent.trim()) note("cut-y", label(el) + " «" + text(el) + "»", el.scrollHeight - el.clientHeight, where);
     }
-    if (!el.children.length && el.textContent.trim() && parseFloat(st.fontSize) < 11) note("small-text", label(el) + " " + st.fontSize, 0, where);
+    if (!el.children.length && el.textContent.trim() && parseFloat(st.fontSize) < 11) note("small-text", label(el).replace(/^#readout\w+/, "#readout") + " " + st.fontSize, 0, where);
     const control = /^(BUTTON|INPUT|SELECT|SUMMARY)$/.test(el.tagName) || el.getAttribute("role") === "button";
     if (control) {
       const box = el.tagName === "INPUT" && /checkbox|radio/.test(el.type) && el.closest("label") ? el.closest("label").getBoundingClientRect() : r;
@@ -135,7 +135,8 @@ async function load(file, size) {
 function paint(done) {
   const rows = [...found.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1);
   out.textContent = rows.map(([k, v]) => k + " | " + v.n + "x" + (v.max ? " max " + v.max + "px" : "") + " in " + v.where.size + " (" + [...v.where].slice(0, 2).join("; ") + ")").join("\n");
-  state.textContent = (done ? "DONE " : "running ") + here + ", " + places + " screens";
+  if (!done) out.textContent = "";
+  state.textContent = (done ? "ALL FINISHED " : "running ") + here + ", " + places + " screens";
 }
 (async () => {
   const index = await (await fetch(root + "dev/saves/index.json")).json();
@@ -167,6 +168,7 @@ function paint(done) {
       paint();
     }
   }
+  document.getElementById("stage").replaceChildren();
   paint(true);
 })();
 </script>
