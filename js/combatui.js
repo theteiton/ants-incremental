@@ -30,9 +30,8 @@ function gateText() {
   if (raidsHalted(game)) return "The trial is lost, so nothing more is coming.";
   if (inHiding(game)) return "The nest has gone to ground, so nothing attacks it.";
   if (entranceClosed(game)) return "The entrance is closed. No attack finds the nest.";
-  const mine = homeDefence(game), theirs = attackerPower(game);
-  return "Everyone at home fights whatever attacks. Next: " + currentMonster(game).name + " with " + fmt(theirs) + " against your " + fmt(mine) +
-    (mine >= theirs ? ". The nest holds." : ". Too strong for the nest.");
+  if (isWinter(game)) return "Nothing attacks in winter.";
+  return "Everyone at home fights whatever attacks the nest. " + (homeDefence(game) >= attackerPower(game) ? "They beat the next one." : "The next one is too strong for them.");
 }
 
 function columnText() {
@@ -175,8 +174,9 @@ export function mountCombat(theGame, render, open) {
 // The two lines over every part of the tab: what comes, and what the army does.
 export function renderCombatNow() {
   const calm = raidsHalted(game) || inHiding(game) || entranceClosed(game);
-  setText(node("combatNow"), (calm || isWinter(game) ? gateText().split(" Next:")[0].replace("Everyone at home fights whatever attacks.", "Nothing attacks in winter.")
-    : "Attack in " + secs(raidCountdown(game)) + ": " + fmt(attackerPower(game)) + " against your " + fmt(homeDefence(game)) + (homeDefence(game) >= attackerPower(game) ? ", held." : ", too strong.")));
+  const mine = homeDefence(game), theirs = attackerPower(game);
+  setText(node("combatNow"), calm || isWinter(game) ? gateText()
+    : currentMonster(game).name + " attacks in " + secs(raidCountdown(game)) + ": " + fmt(theirs) + " against " + fmt(mine) + " at your gate" + (mine >= theirs ? "." : ", too strong."));
   setText(node("combatArmy"), "Columns by themselves: " + columnText());
 }
 
