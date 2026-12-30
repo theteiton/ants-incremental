@@ -1476,8 +1476,10 @@ export const restartPlanWays = () => { plans.restartWays(game); save(); };
 export const EASY = 20;
 // ...and the brood room, the royal chamber and the working faces, which used to
 // wait until they were the limit, below this. A colony short of food never fills
-// its brood, so it kept a queen in a bare hole at a price of nothing.
-export const TRIFLE = 5;
+// its brood, so it kept a queen in a bare hole at a price of nothing. Dearer than
+// this they cost a young colony more than they bring, and faces with no digger
+// to stand at them bring next to nothing.
+export const easyPrice = kind => !["brood", "royal", "workings"].includes(kind) ? EASY : kind !== "workings" || diggers(game) > 0 ? 2 : 1;
 const HILLS_CUT = new Set(["brood", "royal", "workings"]);
 
 // What laying ran into on the tick before. Asked for only before laying, the
@@ -1548,7 +1550,7 @@ function autoRooms(pressing) {
   if (game.way === "herd" && cut("aphids") && herdsWanted()) autoRaise("aphids");
   if (pressing) return;
   const rate = foodPerSecond(game), easy = rate * EASY;
-  for (const kind of ["brood", "royal", "workings"]) if (roomOpen(game, kind) && cut(kind) && roomCost(game, kind) < rate * TRIFLE && !byInstalments(game, kind)) putUp(kind);
+  for (const kind of ["brood", "royal", "workings"]) if (roomOpen(game, kind) && cut(kind) && roomCost(game, kind) < rate * easyPrice(kind) && !byInstalments(game, kind)) putUp(kind);
   // never in parts: that would eat the store the eggs are laid from
   for (const kind of ROOM_KINDS.slice(4)) if (roomOpen(game, kind) && cut(kind) && roomCost(game, kind) < easy && !byInstalments(game, kind)) putUp(kind);
   for (const id of HALL_IDS) {

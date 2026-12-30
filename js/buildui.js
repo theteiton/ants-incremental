@@ -8,7 +8,7 @@ import { fmt, watch } from "./panels.js";
 import { broodCapacity, foodPerSecond, population, populationCap } from "./ants.js";
 import { lastBroodOn } from "./alates.js";
 import { ORDERS, ORDER_IDS, buildGoal, buildOrder, choiceName, choices, nextBuild } from "./builders.js";
-import { EASY, TRIFLE, automationUnlocked, buildRoom, queenBound, raiseUnique, setBuildOrder, setSetting } from "./game.js";
+import { automationUnlocked, buildRoom, easyPrice, queenBound, raiseUnique, setBuildOrder, setSetting } from "./game.js";
 import { ROOMS, ROOM_KINDS, aphidFood, aphidPlaces, excavatorMult, hallPrice, digBarred, diggers, guardPosts, layRate, minePlaces, roomCost,
   roomFits, roomOpen, roomPayable, byInstalments } from "./dig.js";
 import { buildingName } from "./buildings.js";
@@ -158,7 +158,6 @@ export function buildAuto(node, render) {
   auto.buildOrder.onchange = event => { setBuildOrder(event.target.value); render(); };
 }
 
-const easyFor = c => ["brood", "royal", "workings"].includes(c.kind) ? TRIFLE : EASY;
 const seconds = n => n < 10 ? Math.ceil(n * 10) / 10 : Math.round(n);
 
 // What it builds next, in a line. Nothing is ever left out for good, so what is
@@ -179,7 +178,7 @@ export function nextLine(game) {
   const rate = foodPerSecond(game);
   const c = list.filter(x => x.kind !== "gallery").sort((a, b) => a.cost - b.cost)[0];
   if (!c || !(rate > 0)) return "Next: the gallery, once the nest is nine tenths full." + waits;
-  return "Nothing is short. Cheapest: " + choiceName(c) + ", " + seconds(c.cost / rate) + " seconds of food. It is built once that is under " + easyFor(c) + "." + waits;
+  return "Nothing is short. Cheapest: " + choiceName(c) + ", " + seconds(c.cost / rate) + " seconds of food. It is built once that is under " + easyPrice(c.kind) + "." + waits;
 }
 
 export function renderAuto(game) {
