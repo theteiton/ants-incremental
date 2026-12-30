@@ -1,7 +1,7 @@
 import { boost } from "./boosts.js";
 import { HALLS, HALL_IDS, hallBuilt, hallOpen, partLevel, partTop } from "./halls.js";
-import { gardenBeds, tended as bedsTended } from "./humid.js";
-import { ROOM_KINDS, byInstalments, aphidPlaces, buildHall, hallPrice } from "./dig.js";
+import { gardenBeds, settleRooms, tended as bedsTended } from "./humid.js";
+import { ROOM_KINDS, byInstalments, aphidPlaces, miningDiggers, miningWorkers, buildHall, hallPrice } from "./dig.js";
 import {
   CASTES,
   EGG_TIME,
@@ -170,7 +170,7 @@ import { initHunt, huntTick, huntUnlocked, marchTick, circleWhole, circlesTaken,
 import { openLevels } from "./worldmap.js";
 import { WINTER, blankWinter, colonySleeps, daughterWinter, isWinter, winterStory, storeRate, thawSeconds, winterGround, winterSurfaceMult, winterTick } from "./winter.js";
 import { cleanLanding, habitatOf, LAND_WORDS, landAt, landTick, landingOffers as offersFor, landSpawnMult, landSurfaceMult,
-  meltWater, onLand, steadyLand } from "./landing.js";
+  meltWater, nestFlooded, outOfRock, onLand, steadyLand } from "./landing.js";
 import { territoryTick, territoryOpen, territory, heldCount as sectorsHeld } from "./territory.js";
 import { couldHold, homeGroundTick, settleColumn } from "./homeground.js";
 import { rivalTick, rivalStory } from "./rival.js";
@@ -178,7 +178,7 @@ import { alatesTick, beginLast, cleanAlates, endLast, extraQueens, lastBroodOn, 
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
 import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, noteHomes } from "./kin.js";
 import { blankKinds, feedTable as feed, jellyInHand } from "./royaltable.js";
-import { beginWay } from "./ways.js";
+import { beginWay, casteShares, cleanWay, herdsWatched, wayBarred, waysOpen, waysTick } from "./ways.js";
 import { beginDanger, blankDanger, dangerLevel, dangerOpen, dangerReach, daughterDanger, keepDangerOpen, openByFlight, stepDown } from "./danger.js";
 import { blankTally, recordFlight, setAside, sheet, steadyRate, tallyTick } from "./score.js";
 import { keptIds } from "./keepers.js";
@@ -249,6 +249,7 @@ function blankGame() {
     tally: blankTally(),
     // how it lives and how hard it has it, both picked at the landing (ways.js, danger.js)
     way: null,
+    kills: 0,
     danger: blankDanger(),
     // the orders the player left for this nest (plans.js), and what the line has learned (research.js)
     plan: cleanPlan(null),
@@ -304,9 +305,9 @@ function blankGame() {
       autoShed: true, autoBuy: true, autoBuild: true, autoLay: true, autoRatio: true, autoRank: false, foodReserve: 0,
       stickyInspector: false, awayReport: true, tutorial: true,
       broodScope: "waiting", broodDirection: "back", layAmount: 10,
-      next: { way: null, danger: 0 },
+      next: { way: null, danger: 0 }, wayShares: {},
       notation: "suffix",
-      ratios: { forager: 0, excavator: 3, nurse: 5, soldier: 8, herder: 3, gardener: 2 } },
+      ratios: { forager: 0, excavator: 3, digger: 15, nurse: 5, soldier: 8, herder: 3, gardener: 2 } },
     seen: { upgrades: 0, tracks: null, library: 0, updates: "" },
     library: {},
     // what achievement tiers have been spent on. Spending never lowers the
@@ -439,7 +440,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "mutants", "mu
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "nextCaste", "traits",
   "lastRaid", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "winter", "seat", "events", "alates",
-  "challenge", "plan", "since", "tally", "way", "danger"];
+  "challenge", "plan", "since", "tally", "way", "kills", "danger"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -497,6 +498,8 @@ export function budNest(cellIndex, traitIds) {
     .slice(0, INHERIT_WIDTH);
   const nest = blankNest(chosen);
   nest.plan = plans.copyPlan(game.plan);
+  // she lives as she was taught to
+  nest.way = game.way;
   // A daughter WALKS OUT, which is the whole difference between budding and a
   // nuptial flight. She does not land alone and start from a queen's flight
   // muscle -- she leaves with a share of the workers, and the mother is that
@@ -716,7 +719,7 @@ function beyondFoodCap(casteId) {
 
 export function managedCaste() {
   const pop = population(game);
-  const ratios = game.settings.ratios || {};
+  const ratios = casteShares(game);
   let want = null;
   let worst = 0;
   for (const id of layableCastes(game)) {
@@ -770,7 +773,7 @@ function runAutomation(dt, again) {
     // food, or laying spends the colony down below their price every tick.
     for (const upgrade of UPGRADES) buyUpgradeLevels(upgrade.id);
   }
-  if (!automationOn("autoLay")) return;
+  if (!automationOn("autoLay") || saveForWay()) return;
   const caste = autoCaste();
   const reserve = foodReserve();
   // Top up the tended slots only: filling the queue would bury whatever the
@@ -1476,13 +1479,17 @@ function autoRooms(pressing) {
   // in the hills every storey uses up rock, so what the rock becomes is the
   // player's to say: only a full nest starts a storey by itself, and the levels
   // of a storey already cut go up like anywhere else
-  const cut = kind => !onLand(game, "hills") || !needsSpace(game.dig[kind] || 0);
+  const cut = kind => !onLand(game, "hills") || outOfRock(game, kind) || !needsSpace(game.dig[kind] || 0);
   const pressed = pressedHere();
   if (cut("brood") && (pressed.brood || game.eggs.length >= broodCapacity(game))) autoRaise("brood");
   // the queen is the limit when her eggs run out with room still free
   if (cut("royal") && (pressed.royal || queenBound())) autoRaise("royal");
   pressed.brood = pressed.royal = false;
   if (cut("workings") && roomOpen(game, "workings") && diggers(game) > minePlaces(game)) autoRaise("workings");
+  // Miners behind a closed entrance send their foragers into the mine as well
+  else if (game.way === "mine" && cut("workings") && workersWait() && roomCost(game, "workings") < foodPerSecond(game) * EASY) autoRaise("workings");
+  // the barn holds Herders back as the mine does everybody
+  if (game.way === "herd" && cut("aphids") && herdsWanted()) autoRaise("aphids");
   if (pressing) return;
   const easy = foodPerSecond(game) * EASY;
   // never in parts: that would eat the store the eggs are laid from
@@ -1494,10 +1501,45 @@ function autoRooms(pressing) {
   }
 }
 
+// Laying spends the store down to the price of the next egg, so a colony that
+// lives on one building would never have the food for its next level: Miners
+// stood at a full mine for ten minutes. While that building is what holds it
+// back and the price is no more than WAY_HOLD seconds of food, nothing is laid.
+const WAY_HOLD = 45;
+function saveForWay() {
+  const kind = game.way === "mine" ? "workings" : game.way === "herd" ? "aphids" : null;
+  if (!kind || digBarred(game) || byInstalments(game, kind) || !automationOn("autoBuild")) return false;
+  if (!roomOpen(game, kind) || onLand(game, "hills") && !outOfRock(game, kind) && needsSpace(game.dig[kind] || 0)) return false;
+  const full = kind === "aphids" ? herdsWanted() : diggers(game) > minePlaces(game);
+  return full && roomCost(game, kind) < foodPerSecond(game) * WAY_HOLD;
+}
+
+// foragers shut in with no place in the mine
+function workersWait() {
+  return entranceClosed(game) && !nestFlooded(game) && miningDiggers(game) + miningWorkers(game) >= minePlaces(game);
+}
+
+// more herders asked for than there are herds, and soldiers to watch more of them
+function herdsWanted() {
+  // a winter or a flood is no reason to dig a larger barn
+  const herds = aphidPlaces(steadyLand(game));
+  const share = automationOn("autoRatio") ? (casteShares(game).herder || 0) / 100 * population(game) : Infinity;
+  return game.ants.herder >= herds && share > herds && herdsWatched(game, soldierCount(game)) > herds;
+}
+
 // She has laid all she has and the nest still has room for more.
 export function queenBound() {
   if (digBarred(game) || !game.wingsShed) return false;
   return queenEggs(game) < 1 && nestSlots() > 0;
+}
+
+// How the next colony lives. null is no way, and so is one this line cannot take.
+export function setNextWay(id) {
+  if (!waysOpen(game)) return false;
+  const way = cleanWay(id);
+  if (way && wayBarred(game, way)) return false;
+  setSetting("next", Object.assign({}, game.settings.next, { way }));
+  return true;
 }
 
 export function setQueenName(name) {
@@ -1663,6 +1705,7 @@ export function doFlight(offer) {
   foundTogether(game, together);
   // what was picked for the next colony is this one's from here on
   beginWay(game, game.settings.next.way);
+  settleRooms(game);
   beginDanger(game, game.settings.next.danger);
   if (habitatOf(game)) chronicle("land", habitatOf(game));
   return earned;
@@ -1921,6 +1964,7 @@ export function doMatrilineReset(speciesId) {
   if (ratios) game.settings.ratios = ratios;
   // what the old line could hold says nothing about a line with nothing bought
   game.settings.next.danger = 0;
+  game.settings.wayShares = {};
   game.prestige = {
     royalJelly: keep,
     royalJellyTotal: 0,
@@ -1955,6 +1999,7 @@ export function doCrossing() {
   }
   // shares laid down for a species go with her
   if (speciesRatios(currentSpecies(game))) game.settings.ratios = blankGame().settings.ratios;
+  game.settings.wayShares = {};
   game.nests = [];
   game.seat = null;
   game.traits = [];
@@ -2062,7 +2107,9 @@ function recountAchievements() {
 
 // What winter.js needs to know about the colony, read only when it asks.
 function winterView(rate) {
-  const gathered = g => Math.max(0, foodPerSecond(g) - digMining(g) - rootFood(g) - aphidFood(g));
+  // what is put by for the winter is what comes from outside, and with it what
+  // the colony lives on, wherever that is (ways.js)
+  const gathered = g => Math.max(0, foodPerSecond(g) - (g.way === "mine" ? 0 : digMining(g)) - rootFood(g) - (g.way === "herd" ? 0 : aphidFood(g)));
   return { turns: !challengeActive(game) && (game.winter.phase !== "before" || runPeakCount(game, "population") >= WINTER.pop),
     closed: entranceClosed(game), rate,
     outside: () => gathered(game),
@@ -2180,6 +2227,7 @@ export function tick(dt, background) {
     hatchTick(dt / broods, rate);
   }
   spillOver();
+  waysTick(game, dt);
   tallyTick(game, dt, steady);
   outsideTick(dt, background);
 }

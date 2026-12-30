@@ -4,6 +4,7 @@ import { dangerFoe } from "./danger.js";
 import { LAYER_CM, burrower, digBarred, digSpeed, digState, diggers, eggsWorth, entranceClosed, giveFood,
   giveProtein, layerWork, miningDiggers, miningWorkers, note, surfaceMult } from "./dig.js";
 import { nestFlooded, steadyLand } from "./landing.js";
+import { herdPay, outsidePay } from "./ways.js";
 
 // Below 2 m the shaft forks. At each fork the crew stops and the player picks
 // one of two ways; the leg that follows is LEG_LAYERS deep, turns up its own
@@ -278,7 +279,7 @@ export function fishPlaces(game) { return total(game, "stream"); }
 export function rootFood(game) {
   const n = rootWorkers(game);
   if (!(n > 0)) return 0;
-  return n * casteFoodPerSecond(game, "forager") * Math.max(0, FORKS.root - surfaceMult(game));
+  return n * casteFoodPerSecond(game, "forager") * Math.max(0, FORKS.root * herdPay(game) - outsidePay(game) * surfaceMult(game));
 }
 
 // ants with nowhere else to work: diggers past the faces, and shut-in foragers

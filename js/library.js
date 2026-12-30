@@ -25,6 +25,7 @@ import { TABLE, TABLE_LINES, tableLevels, tableOpen } from "./royaltable.js";
 import { isHero, mutantsOf } from "./mutants.js";
 import { WINTER } from "./winter.js";
 import { DANGER, DANGER_RULES, dangerOpen, ruleText } from "./danger.js";
+import { WAY, WAYS, waysOpen } from "./ways.js";
 
 // The colony's own record of what the words mean. Raised because a playtester
 // who had reached 187,000 ants said he understood "less than half" of what the
@@ -384,6 +385,15 @@ export const LIBRARY = [
     done: game => (game.best && game.best.score || 0) > 0,
     full: "Three results are added up. Size is the ants. Strength is every enemy the colony has beaten, counted with its strength, at the nest, on the ground it holds and in the Territory; an attack on the nest that breaks in takes its own strength off again. Stores is the food put by, in minutes of what the colony earns at its best, and only what it gathered itself: food got for protein or taken from beaten enemies is left out. A colony that keeps its food in its own bodies is measured by how long its jars have stood full. Every winged queen after the first adds " + pct(SCORE.queen) + " to the sum. Twice the ants never bring twice the points, so a colony that has stopped growing fast is worth less for each hour it waits." },
 
+  { id: "ways", group: "prestige", term: "Way of living",
+    known: game => waysOpen(game),
+    short: "What the next colony lives on, picked at the landing for its whole life: " + WAYS.map(w => w.name).join(", ") + ", or a bit of everything.",
+    done: game => !!game.way || (game.flights || []).some(f => f.way),
+    full: "Each way has a rule of its own and every other source of food pays " + pct(WAY.other) + ". Gatherers bring more from outside for every region held around the nest, and nothing with the entrance closed. Miners have a mine twice the size that pays more the deeper it goes, and send the foragers down when the entrance is closed. " +
+      "Hunters lay soldiers for a fraction of the food, and the soldiers bring prey, more of it when fights were won lately. Herders keep aphids on every region they hold, and need a herder beside each herd and soldiers to watch them. " +
+      "The Store line of the royal table counts for Gatherers' foragers too, and the Battle line for the prey of Hunters. Which one is best depends on the ground, the season and what the line has learned, and none is best everywhere. " +
+      "A trial, a new matriline and a crossing begin without a way, and a daughter colony lives as her mother did." },
+
   { id: "danger", group: "prestige", term: "Danger",
     known: game => dangerOpen(game),
     short: "How hard the next colony has it: one number, picked at the landing, for its whole life. Every level makes every enemy " + DANGER.foe + " times as strong and pays " + pct(DANGER.pay) + " more score.",
@@ -391,7 +401,7 @@ export const LIBRARY = [
     full: "What beaten enemies leave behind is counted as if they were ordinary, so a harder colony earns more points and never grows for free. At some levels a rule changes as well, and stays for every level above: " +
       DANGER_RULES.map(r => "from " + r.level + " " + ruleText(r)).join(" ") +
       " A colony is paid for its level once it has won " + DANGER.row + " attacks on the nest in a row, a third for each. That also clears the level, and the flight then opens the next one, or up to " + DANGER.opens + " if the closest of the " + DANGER.row +
-      " was won by far. Behind a closed entrance, in hiding and in winter nothing attacks, so nothing is cleared. Army ants are attacked far more often and clear a level sooner. A level can be stepped down while the colony lives, never up, and the flight pays for the lowest. Trials, the first colony of a matriline and the first after a crossing stand at 0. Danger took the place of the four raid settings; they were called Sheltered, Unchecked, Hunted and Relentless before this update." },
+      " was won by far. Behind a closed entrance, in hiding and in winter nothing attacks, so nothing is cleared. Army ants are attacked far more often and clear a level sooner. A level can be stepped down while the colony lives, never up, and the flight pays for the lowest. Trials, the first colony of a matriline and the first after a crossing stand at 0. Danger took the place of the four raid settings: Sheltered, Unchecked, Hunted and Relentless." },
 
   { id: "threejellies", group: "prestige", term: "Brood, Battle and Store Jelly",
     known: game => tableOpen(game),

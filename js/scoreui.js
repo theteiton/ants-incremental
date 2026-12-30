@@ -15,6 +15,7 @@ import { JELLY_KINDS, jellyInHand, kindInHand, tableOpen } from "./royaltable.js
 import { scorePerHour, sheet } from "./score.js";
 import { LAND_NAMES } from "./landingui.js";
 import { DANGER, dangerLevel, dangerOpen, payAt } from "./danger.js";
+import { wayById } from "./ways.js";
 
 const el = id => document.getElementById(id);
 const hide = (node, value) => { if (node && node.hidden !== value) node.hidden = value; };
@@ -140,7 +141,7 @@ const flown = [];
 function flightText(f) {
   return fmt(f.size) + " Size, " + fmt(f.strength) + " Strength, " + fmt(f.stores) + " Stores, " + many(f.queens, "queen") +
     (f.danger ? ", Danger " + f.danger : "") + ". " + fmt(f.jelly) + " jelly after " + fmtTime(f.minutes * 60) +
-    (LAND_NAMES[f.land] ? ", " + LAND_NAMES[f.land] : "") + (f.auto ? ", by itself" : "") + ".";
+    (LAND_NAMES[f.land] ? ", " + LAND_NAMES[f.land] : "") + (wayById(f.way) ? ", " + wayById(f.way).name : "") + (f.auto ? ", by itself" : "") + ".";
 }
 
 function renderFlights() {

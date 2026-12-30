@@ -39,6 +39,7 @@ import { speciesFlightGate } from "./matriline.js";
 import { PRESTIGE_UNLOCK } from "./prestige.js";
 import { tableOpen } from "./royaltable.js";
 import { lineAnts } from "./supercolony.js";
+import { killMade } from "./ways.js";
 import { isWinter } from "./winter.js";
 
 // exported so the balance sims can try other values; every number is Claude's
@@ -89,6 +90,7 @@ export function tallyWin(game, power, food) {
   const t = tally(game);
   t.beaten += num(power);
   t.spoils += num(food);
+  killMade(game);
 }
 
 export function tallyLoss(game, power) {

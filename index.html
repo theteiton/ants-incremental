@@ -218,6 +218,7 @@
   </nav>
 
   <section class="panel tab" id="tab-ants">
+    <p class="way-now" id="wayNow" hidden><b id="wayNowName"></b> <span id="wayNowText"></span></p>
     <ul id="casteList"></ul>
     <div id="mutantBox" hidden>
       <h2>Mutants</h2>
@@ -691,6 +692,7 @@
           <p class="dim">Share of the colony each caste should hold. Standing Orders lays whichever caste sits furthest below its share, and a caste set to zero is never laid to meet a target.</p>
         <p class="dim">Once every share is met the surplus goes to <b>foragers</b>, so they are laid whether or not you give them one.</p>
           <p class="dim ratio-guide">A share that works: <b>3% excavators, 5% nurses, 15% diggers, 8% soldiers</b>, and foragers for the rest. Soldiers under 7% win the early raids and lose the late ones, because monsters grow with every win and with the colony; over 10% never loses one and costs you the ants that would have fed it.</p>
+          <p class="dim" id="ratioWay" hidden></p>
           <div class="ratios" id="ratioList"></div>
         </div>
       </section>

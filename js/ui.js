@@ -1,4 +1,4 @@
-import { buildWays, renderWays } from "./waysui.js";
+import { buildWays, renderWayNow, renderWays, sharesNote } from "./waysui.js";
 import { buildDanger, raidDangerText, renderDanger } from "./dangerui.js";
 import { dangerRule } from "./danger.js";
 import {
@@ -2799,7 +2799,7 @@ function render() {
   renderBrood();
   renderCombatBar();
   renderRaid();
-  if (activeTab === "ants") { renderAnts(); renderMutants(game); }
+  if (activeTab === "ants") { renderAnts(); renderWayNow(); renderMutants(game); }
   else if (activeTab === "dig") renderDig();
   else if (activeTab === "plans") renderPlans();
   else if (activeTab === "upgrades") renderUpgrades();
@@ -2831,6 +2831,7 @@ function render() {
   }
   else if (activeTab === "settings") {
     renderSettings();
+    sharesNote();
     if (settingsTab === "formulas") renderFormulas();
     if (settingsTab === "record") renderChronicle();
     const unlocked = !el("automationSection").hidden;

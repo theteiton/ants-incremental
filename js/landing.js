@@ -223,9 +223,14 @@ export function roomSpaces(game) {
   return HILLS.spaces + Math.floor(depth / HILLS.layersPerSpace);
 }
 
+// Among Herders (ways.js) the herds stand on open ground, so their barn needs no space
+export function outOfRock(game, kind) {
+  return game.way === "herd" && kind === "aphids";
+}
+
 export function roomsCut(game) {
   const d = game.dig || {};
-  return ROOM_KEYS.reduce((n, k) => n + spacesTaken(d[k] || 0), 0);
+  return ROOM_KEYS.reduce((n, k) => n + (outOfRock(game, k) ? 0 : spacesTaken(d[k] || 0)), 0);
 }
 
 export function spacesFree(game) {

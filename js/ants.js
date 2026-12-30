@@ -8,6 +8,8 @@ import { foundingQueens, queenBroodMult } from "./alates.js";
 import { aphidFood, digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
   roomPopCap, roomBroodCap, roomEggMult, guardPosts } from "./dig.js";
 import { rootFood } from "./forks.js";
+import { moreColumns, outsidePay, preyPay, soldierPrice, wayUnlock } from "./ways.js";
+import { huntBonus, huntersOut } from "./raids.js";
 import { tableMult } from "./royaltable.js";
 import {
   instinctBaseCap, instinctBrood, instinctHatch, instinctOfflineHours, instinctEggCost
@@ -1038,10 +1040,18 @@ export function offlineCapSeconds(game) {
 
 export function foodPerSecond(game) {
   let rate = 0;
-  for (const id in game.ants) rate += game.ants[id] * casteFoodPerSecond(game, id);
+  // how much gathering outside is worth to this colony (ways.js)
+  const pay = outsidePay(game);
+  for (const id in game.ants) rate += game.ants[id] * casteFoodPerSecond(game, id) * (id === "forager" ? pay : 1);
   // what comes from outside is cut while the entrance is closed; what the
   // diggers mine under the nest is not (dig.js)
-  return (rate + bigBodies(game) * casteFoodPerSecond(game, "forager") + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game) + aphidFood(game) + storeRate(game);
+  return (rate + bigBodies(game) * casteFoodPerSecond(game, "forager") * pay + preyFood(game) + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game) + aphidFood(game) + storeRate(game);
+}
+
+// what soldiers bring home, in a colony that lives by hunting (ways.js)
+export function preyFood(game) {
+  const each = game.way === "hunt" ? preyPay(game, huntBonus(game)) : 0;
+  return each > 0 ? huntersOut(game) * casteFoodPerSecond(game, "forager") * each : 0;
 }
 
 // What one excavator adds to the cap. Sealed Nest sets it to nothing -- the soil
@@ -1051,7 +1061,7 @@ export function foodPerSecond(game) {
 // How many columns can be in the field at once. One always, plus what War
 // Parties has bought.
 export function maxMarches(game) {
-  return 1 + sumEffect(game, "marchCount");
+  return 1 + sumEffect(game, "marchCount") + moreColumns(game);
 }
 
 // How much more the galleries hold than their level says: the Excavation line,
@@ -1172,6 +1182,9 @@ export function casteStock(game, casteId) {
 // it. The three callers that price a real egg all have it.
 export function eggCurve(game, casteId) {
   if (casteId === "soldier" && game && dulosis(game)) return CASTE_COSTS.forager;
+  if (casteId === "soldier" && game && soldierPrice(game) !== 1) {
+    return { base: CASTE_COSTS.soldier.base * soldierPrice(game), exponent: CASTE_COSTS.soldier.exponent };
+  }
   return CASTE_COSTS[casteId] || CASTE_COSTS.forager;
 }
 
@@ -1302,7 +1315,7 @@ export function casteUnlockAt(game, casteId) {
   // also be gated behind a colony size that only soldiers could reach
   if (dulosis(game) && casteId === "soldier") return 0;
   if (casteId === "soldier" && siegeActive(game)) return SIEGE_UNLOCK;
-  return CASTES[casteId].unlockAt;
+  return wayUnlock(game, casteId, CASTES[casteId].unlockAt);
 }
 
 export function isUnlocked(game, casteId) {
