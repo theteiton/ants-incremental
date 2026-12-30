@@ -45,7 +45,7 @@ import { buildTrialStrip, renderTrialStrip, trialAsking, trialButtonText, trialC
 import { buildSuper, renderSuper } from "./superpanel.js";
 import { buildResets, flightNestsText, matrilineEnds, renderEndNotes, renderKin, renderTable, tableAffordable }
   from "./resetsui.js";
-import { combatPerCaste, combatPower, huntRate, inHiding, HIDING_LOSS_STREAK,
+import { combatPerCaste, combatPower, homeDefence, huntRate, inHiding, HIDING_LOSS_STREAK,
   attackerPower, monsterPower, raidInterval, regionDefence, guardsPerRegion, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
   currentMonster, monsterById } from "./raids.js";
@@ -2205,9 +2205,10 @@ function renderRaid() {
   const left = raidCountdown(game);
   const defence = combatPower(game);
   const threat = attackerPower(game);
-  el("raidDefence").textContent = fmt(defence);
+  const atGate = homeDefence(game);
+  el("raidDefence").textContent = fmt(atGate);
   el("raidThreat").textContent = fmt(threat);
-  el("raidDefence").classList.toggle("losing", defence < threat);
+  el("raidDefence").classList.toggle("losing", atGate < threat);
   const danger = raidDangerText();
   setHidden(el("raidDanger"), !danger);
   setText(el("raidDanger"), danger);
@@ -2234,11 +2235,10 @@ function renderRaid() {
       ? "The nest is shut. After " + HIDING_LOSS_STREAK +
         " straight defeats the colony has gone to ground — nothing is coming while it stays that way."
       : "The nest is shut. With no soldiers left the colony has gone to ground — nothing is coming while it stays that way."
-    : winter
-      ? "Nothing attacks in winter. The next attack comes " + fmtTime(left) + " after the thaw."
-    : soon
-      ? "Something is coming — " + Math.ceil(left) + "s"
-      : "Next attack in " + fmtTime(left) + ".";
+    : winter ? "Nothing attacks in winter. The next attack comes " + fmtTime(left) + " after the thaw."
+    // the line over the tab counts down (combatui.js)
+    : "";
+  setHidden(el("raidCountdown"), !el("raidCountdown").textContent);
 
   const notice = el("raidNotice");
   const armed = (game.upgrades && game.upgrades.combat_forager || 0) > 0;

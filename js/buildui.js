@@ -179,7 +179,7 @@ export function nextLine(game) {
   const rate = foodPerSecond(game);
   const c = list.filter(x => x.kind !== "gallery").sort((a, b) => a.cost - b.cost)[0];
   if (!c || !(rate > 0)) return "Next: the gallery, once the nest is nine tenths full." + waits;
-  return "Nothing is short. Cheapest: " + choiceName(c) + ", " + seconds(c.cost / rate) + " seconds of food. It is built below " + easyFor(c) + "." + waits;
+  return "Nothing is short. Cheapest: " + choiceName(c) + ", " + seconds(c.cost / rate) + " seconds of food. It is built once that is under " + easyFor(c) + "." + waits;
 }
 
 export function renderAuto(game) {
