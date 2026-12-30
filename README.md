@@ -92,11 +92,15 @@ Every caste has a pixel sprite drawn in JavaScript onto a canvas. Three themes (
 ## Prestige: The Nuptial Flight
 
 At **500 ants**, the **Nuptial** tab unlocks and the colony can raise winged queens. With **1,000 ants** and at least one winged queen she can fly. Taking flight releases winged alates to mate and start a new royal dynasty:
-- Earns **Royal Jelly** scaled by population and raids won.
+- Earns **Royal Jelly** by the **colony score**: Size (the ants), Strength (the enemies beaten) and Stores (the food put by), times the winged queens that fly and the Danger she lived under.
 - Resets live food, ants, brood, queen wings, and colony upgrades.
 - Retains all achievements, peak records, Royal Jelly, and **Royal Lineage adaptations** (prestige upgrades).
 
 Thirteen adaptations. Eight make the next colony stronger; four sell **automation** — the colony buying its own upgrades, laying into free slots, holding a caste balance you set, and keeping a food reserve back. Nothing is automated before the first flight.
+
+After the first flight every new colony picks a **way of living**: Gatherers, Miners, Hunters, Herders, or a bit of everything. Each has a rule of its own and pays less for the other sources of food.
+
+Once the lineage is complete, the three results pay three kinds of jelly, **Danger** opens (every level makes every enemy 1.4 times as strong and pays 10% more score, and some levels change a rule), and **automatic flights** are for sale: the colony hatches the number of winged queens you set and flies when they are ready, also while you are away.
 
 ## The Trials
 
