@@ -29,7 +29,14 @@ stood still: an automatic flight took 152 minutes there against 13 elsewhere.
 Now it cuts brood, royal and workings when it is short of them and leaves three
 spaces for galleries: 10 minutes.
 
-**Ways of living, new numbers.** @@WAYS@@
+**Ways of living, new numbers.** Measured over four lands and three maps at 20,
+30 and 45 minutes, by score. With five trials cleared Miners were best in 16 of
+24 colonies; now Miners 13, Herders 9, Gatherers 7, Hunters 5, no way 2 of 36.
+In a second colony Miners and Herders stood at half to nine tenths of a colony
+without a way until minute 30, and no way was best in 6 of 24; now Hunters 12,
+Miners 9, Gatherers 8, Herders 4, no way 3 of 36. Each land has its own best
+way: hills Miners, farmland Herders and Gatherers. The species were measured
+too and left alone: after an hour their scores are level.
 
 **The lineage costs 61 jelly, not 46.** It was bought out in two or three
 flights, half of it by the second one. Now every one of the first four flights
