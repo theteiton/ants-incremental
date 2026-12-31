@@ -31,6 +31,7 @@ import { territory, neighbours, touchesHome, reachable, heldCount, offence, patr
 import { SPECIES } from "./species.js";
 import { winterFoeMult } from "./winter.js";
 import { tallyWin } from "./score.js";
+import { noteFight } from "./fights.js";
 import { creatureName, seededRng } from "./names.js";
 
 export const FOE = {
@@ -272,6 +273,7 @@ function arrive(game, f) {
   const dead = patrolToll(game, power, defence, won);
   if (won) { f.timer = FOE.arriveRetry; tallyWin(game, power); }
   else settle(game, f, rim);
+  noteFight(game, { k: "rival", won, p: power, d: defence, name: f.name, dead });
   return { kind: "foe-rim", foe: f.name, won, cell: rim, power, defence, dead };
 }
 
@@ -370,6 +372,7 @@ export function foeRaid(game) {
   const won = defence >= power && defence > 0;
   const dead = patrolToll(game, power, defence, won);
   const event = { kind: "foe-raid", foe: f.name, won, cell: index, power, defence, dead };
+  noteFight(game, { k: "rival", won, p: power, d: defence, name: f.name, dead });
   f.mass = 0;
   if (won) {
     tallyWin(game, power);

@@ -16,7 +16,7 @@
 const GROWTH = ["food", "cap", "brood"];
 export const TRIAL_FIGURES = {
   drought: { goals: [170, 190, 210, 220, 240], learns: GROWTH, power: [0.27, 0.18] },
-  blight: { goals: [350, 650, 1100, 1350, 1400], learns: GROWTH, power: [0.09, 0.13] },
+  blight: { goals: [400, 650, 1100, 1350, 1400], learns: GROWTH, power: [0.09, 0.13] },
   dulosis: { goals: [170, 240, 400, 650, 1000], learns: GROWTH, power: [0.4, 0.41] },
   repletes: { goals: [150000, 250000, 600000, 1200000, 2500000], learns: GROWTH, power: [0.25, 0.43] },
   sealed: { goals: [700000, 1300000, 2000000, 3000000, 3000000], learns: ["food", "cap", "nanitic"], power: [0.92, 0.8] },

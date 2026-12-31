@@ -222,8 +222,20 @@ export function raidsSeen(game) {
 // twelve minutes regardless of how strong the attackers were. It is found, and
 // it stays found.
 export function inHiding(game) {
-  if (!raidsUnlocked(game) || siegeActive(game)) return false;
-  return soldierCount(game) <= 0 || (game.lossStreak || 0) >= HIDING_LOSS_STREAK;
+  if (!nestFound(game) || siegeActive(game)) return false;
+  if ((game.lossStreak || 0) >= HIDING_LOSS_STREAK) return true;
+  return soldierCount(game) <= 0 && (game.hiding || hadSoldiers(game) || game.raidTimer <= 0);
+}
+
+const hadSoldiers = game => runPeakCount(game, "soldier") > 0;
+
+// Whether anything out there knows this nest yet. Combat stays open for a line
+// that has flown, but a new colony cannot lay a soldier before the size at which
+// attacks begin, so until then it is neither attacked nor in hiding: it used to
+// be on half food from its first ant after every flight, trial and matriline.
+// From there it has one full wait between attacks to raise its first soldier.
+export function nestFound(game) {
+  return raidsUnlocked(game) && (runPeakCount(game, "population") >= raidUnlockAt(game) || soldierCount(game) > 0);
 }
 
 // The streak clears the moment the colony can hold the next one, which is what
@@ -401,9 +413,10 @@ export function currentModifier(game) {
   return modifierById(game.monsterMod || "plain");
 }
 
-// the attacker's actual strength, the modifier included
+// the attacker's actual strength: its form, and what the ground the colony holds
+// draws after it. This is what the fight is about, so it is what is shown.
 export function attackerPower(game) {
-  return monsterPower(game) * modifierPower(currentMonster(game), game.monsterMod) * eventAttackMult(game);
+  return monsterPower(game) * modifierPower(currentMonster(game), game.monsterMod) * eventAttackMult(game) * holdPressure(game);
 }
 
 export function attackerName(game) {
@@ -577,19 +590,27 @@ export function promoteVeterans(game) {
   return moved;
 }
 
+// An attack that broke in takes ants by the size of the whole nest, and the army
+// first. The army is a twelfth of the nest, so one defeat by something large was
+// the end of all of it, and with it of the ground outside. No attack kills more
+// than this share of the fighters; the workers lose what they always did.
+export const ARMY_LOSS = 0.5;
+
 function killAnts(game, toll) {
   const dead = {};
   let remaining = toll;
   for (const caste of DEATH_ORDER) {
     if (remaining <= 0) break;
+    const fighter = FIGHTER_IDS.indexOf(caste) >= 0;
     // the heroes are among the mutants, and they are carried home, not lost
     const held = caste === "mutant" ? mortalMutants(game) : game.ants[caste];
     if (held <= 0) continue;
-    const taken = Math.min(held, remaining);
+    const met = Math.min(held, remaining);
+    const taken = fighter ? Math.min(met, Math.ceil(held * ARMY_LOSS)) : met;
     if (caste === "mutant") loseMutants(game, Math.ceil(taken));
     else game.ants[caste] -= taken;
     dead[caste] = taken;
-    remaining -= taken;
+    remaining -= met;
   }
   if (dead.guard) clampGarrisons(game);
   return dead;
@@ -658,21 +679,22 @@ function plunder(game) {
   return { food, ready: queens.ready, growing: queens.growing };
 }
 
-export function resolveRaid(game, cell, attacking) {
+// `share` is what an attacking column took along; without it, all that is out.
+export function resolveRaid(game, cell, attacking, share) {
   // A cell fights with its own creature and its own strength; the timer's raid
   // uses whatever is currently rolled. Either way the modifier is what decides
   // the trophy grade.
   const mod = cell ? modifierById(cell.mod) : currentModifier(game);
-  const which = cell ? cell.monster : game.monster;
+  const which = cell ? cell.monster : currentMonster(game).id;
   // A defence battle scales with how much of the circle the colony occupies:
   // gently at a fifth of it, x5 with the whole of it held. Expansion pays in
   // food and costs in exposure, so rushing every cell is not free.
   const pressure = attacking ? 1 : holdPressure(game);
   // ...and the ground itself takes a side: uphill is harder whichever way the
   // fight runs (terrain.js), mean-neutral across a circle.
-  const power = (cell
-    ? cellPower(game, cell, monsterPower(game)) * heightEdge(cell, attacking)
-    : monsterPower(game) * modifierPower(monsterById(which), game.monsterMod) * eventAttackMult(game)) * pressure;
+  const power = cell
+    ? cellPower(game, cell, monsterPower(game)) * heightEdge(cell, attacking) * pressure
+    : attackerPower(game);
   // Three different bodies of soldiers can be the ones fighting, and which it
   // is depends entirely on where the battle is:
   //
@@ -691,8 +713,10 @@ export function resolveRaid(game, cell, attacking) {
   const patrols = retaking || region ? patrolLegion(game) : 0;
   const legion = retaking || region ? defenceLegion(game) : 0;
   const watch = region ? guardsPerRegion(game) : 0;
+  // a column wins, loses and bleeds with what went, never with those who stayed
+  const went = attacking && !retaking ? (share > 0 ? share : marchShare(game)) : 1;
   const defence = retaking ? legion + patrols : attacking
-    ? combatPower(game) * marchShare(game) * boost(game, "field")
+    ? combatPower(game) * went * boost(game, "field")
     : (region ? regionDefence(game, cell) : homeDefence(game));
   const won = defence >= power;
   const boss = !!(cell && cell.boss);
@@ -732,7 +756,7 @@ export function resolveRaid(game, cell, attacking) {
     const heroes = region ? [] : heroesFought(game, { won, power, defence, boss, soldier, army: defence });
     game.stats.raidsWonTotal = (game.stats.raidsWonTotal || 0) + 1;
     // a region's win costs its own Guards, and a few of those who came to help
-    const toll = winToll(game, defence, power);
+    const toll = winToll(game, defence, power) * went;
     const fallen = region || retaking ? sumDead(region ? regionToll(game, cell, toll) : {},
         legion > 0 ? killSoldiers(game, toll * LEGION_SHARE) : {},
         patrols > 0 ? patrolToll(game, defence, power, true) : {})
@@ -760,13 +784,15 @@ export function resolveRaid(game, cell, attacking) {
     const fell = Math.min(workers, game.ants.forager || 0);
     game.ants.forager = Math.max(0, (game.ants.forager || 0) - fell);
     if (fell > 0) dead.forager = fell;
-    // the guards who stood on it die with it, and a few of those who came to help
-    if (legion > 0) dead = sumDead(dead, killSoldiers(game, watch + soldierCount(game) * LEGION_SHARE * WIN_LOSS_SHARE * shortfall));
+    // the guards who stood on it die with it. Those who came to help turn back
+    // from a fight they cannot win: a colony left alone bled its army dry on
+    // ground it could not have kept
+    if (legion > 0) dead = sumDead(dead, killSoldiers(game, watch));
     if (patrols > 0) dead = sumDead(dead, patrolToll(game, defence, power, false));
     cell.lost = true;      // the Patrollers will want it back (homeground.js)
   } else {
     const cap = siegeActive(game) ? SIEGE_LOSS_CAP : LOSS_CAP;
-    const toll = Math.max(1, Math.floor(population(game) * cap * shortfall *
+    const toll = Math.max(1, Math.floor(population(game) * cap * shortfall * went *
       speciesLossMult(game) * masteryLosses(game)));
     dead = killAnts(game, toll);
   }

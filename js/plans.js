@@ -19,7 +19,6 @@
 import { lastBroodOn } from "./alates.js";
 import { foodCap, foodPerSecond } from "./ants.js";
 import { attackerPower, homeDefence, inHiding, raidsUnlocked } from "./raids.js";
-import { holdPressure } from "./hunt.js";
 import { ROOMS, buildRoom, byInstalments, digBarred, digState, entranceClosed, note, roomCost, roomFits, roomOpen, setEntrance } from "./dig.js";
 import { FORKS, WAYS, cavernReady, chooseWay, currentFork, deepPlaces, setWar, settleNest, takeCavern } from "./forks.js";
 import { RIVER, onLand, steadyLand } from "./landing.js";
@@ -196,7 +195,7 @@ export function plannedSide(game) {
 }
 
 export function wouldHold(game) {
-  return homeDefence(game) >= attackerPower(game) * holdPressure(game);
+  return homeDefence(game) >= attackerPower(game);
 }
 
 // ------------------------------------------------------- what the player does
@@ -336,7 +335,7 @@ function placesTick(game, p) {
       // never when what comes home could not hold the next attack
       const home = homeDefence(game);
       const left = home * (1 - FORKS.toll * place.power / home);
-      if (home >= place.power * p.cavern && left >= attackerPower(game) * holdPressure(game) && takeCavern(game, i)) p.did.places++;
+      if (home >= place.power * p.cavern && left >= attackerPower(game) && takeCavern(game, i)) p.did.places++;
     }
   });
 }

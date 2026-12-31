@@ -22,8 +22,10 @@ import { heldCount, territory } from "./territory.js";
 //   tab            the tab its button opens
 //   big            stays until it is closed or its tab is opened; the rest
 //                  leave by themselves
+//   stands         how many times longer than usual a small one stands
 //   adds           a second one while the first still stands is counted into it:
 //                  m.n goes up and the numbers in `a` add together
+//   ofColony       about this colony's own ground or store, so a reset takes it
 //
 // `a` and `b` are kept in the save, so give numbers or short ids, never a
 // sentence. A nest running in the background says nothing.
@@ -73,6 +75,13 @@ export function closeMoment(game, id) {
   s.list = s.list.filter(m => m.id !== id);
 }
 
+// A new colony stands on new ground: what the last one lost or took is no
+// news to it, and its "Show me" would open a map without any of it.
+export function forgetColonyMoments(game) {
+  const s = momentState(game);
+  s.list = s.list.filter(m => !(KINDS[m.k] || {}).ofColony);
+}
+
 // the player is looking at the tab, so what pointed there has done its work
 export function closeMomentsFor(game, tab) {
   const s = momentState(game);
@@ -96,21 +105,21 @@ defineMoment("species", { big: true, tab: "matriline",
 defineMoment("supercolony", { big: true, tab: "supercolony",
   title: () => "The Supercolony is open",
   text: () => "A daughter can walk out and found a second nest that runs beside this one." });
-defineMoment("map", { big: true, tab: "combat",
+defineMoment("map", { ofColony: true, big: true, tab: "combat",
   title: m => "The " + levelName(m.a) + " is open",
   text: m => (m.a === "territory" ? "All the ground round the nest was held at once, so the army looks further out." :
     "The nest is big enough to see further out.") + " The new map is on the Hunt page." });
-defineMoment("mapAgain", { tab: "combat",
+defineMoment("mapAgain", { ofColony: true, tab: "combat",
   title: m => "The " + levelName(m.a) + " is open again",
   text: () => "New land, and it is on the Hunt page." });
-defineMoment("territoryFull", { big: true, tab: "combat",
+defineMoment("territoryFull", { ofColony: true, big: true, tab: "combat",
   title: () => "The whole Territory is yours",
   text: m => "All " + m.a + " sectors are held." });
-defineMoment("boss", { big: true, tab: "combat",
+defineMoment("boss", { ofColony: true, big: true, tab: "combat",
   title: m => (m.b && m.b.name) || "The boss is dead: " + monsterById(m.a).name,
   text: (m, fmt) => "The colony stripped it: +" + fmt(m.b.food) + " food and +" + fmt(m.b.protein) +
     " protein. Ground it guarded can be taken now." });
-defineMoment("groundLost", { adds: true, tab: "combat",
+defineMoment("groundLost", { ofColony: true, adds: true, tab: "combat",
   title: m => m.n === 1 ? "A Doorstep region is lost" : m.n + " Doorstep regions are lost",
   text: (m, fmt) => "Something walked onto " + times(m.n, "it", "them") + (m.a > 0
     ? " and " + fmt(m.a) + times(m.a, " ant", " ants") + " posted there died."
@@ -118,14 +127,14 @@ defineMoment("groundLost", { adds: true, tab: "combat",
 defineMoment("selfFlight", { adds: true, tab: "prestige",
   title: () => "The queens flew by themselves",
   text: (m, fmt) => (m.n > 1 ? fmt(m.n) + " flights paid " : "The flight paid ") + fmt(m.a) + " jelly, and a new colony has begun." });
-defineMoment("queenTaken", { adds: true, tab: "prestige",
+defineMoment("queenTaken", { ofColony: true, adds: true, tab: "prestige",
   title: m => m.a === 1 ? "A winged queen is lost" : m.a + " winged queens are lost",
   text: m => "An attack broke into the nest and took " + times(m.a, "her", "them") + ", with a quarter of the food in the store. " +
     "It never happens while the page is closed." });
 defineMoment("relic", { big: true, tab: "dig",
   title: m => "The diggers found something old: " + relic(m.a).name.toLowerCase(),
   text: m => relic(m.a).text });
-defineMoment("chamber", { adds: true, tab: "dig",
+defineMoment("chamber", { ofColony: true, adds: true, tab: "dig",
   title: m => m.n === 1 ? "The shaft broke into an empty chamber" : "The shaft broke into " + m.n + " empty chambers",
   text: (m, fmt) => "Room for " + fmt(m.a) + " more ants." });
 

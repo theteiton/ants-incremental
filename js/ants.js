@@ -1177,8 +1177,9 @@ export function casteStock(game, casteId) {
 // it. The three callers that price a real egg all have it.
 export function eggCurve(game, casteId) {
   if (casteId === "soldier" && game && dulosis(game)) return CASTE_COSTS.forager;
-  if (casteId === "soldier" && game && soldierPrice(game) !== 1) {
-    return { base: CASTE_COSTS.soldier.base * soldierPrice(game), exponent: CASTE_COSTS.soldier.exponent };
+  if (casteId === "soldier" && game) {
+    const price = soldierPrice(game) * jarPrice(game);
+    if (price !== 1) return { base: CASTE_COSTS.soldier.base * price, exponent: CASTE_COSTS.soldier.exponent };
   }
   return CASTE_COSTS[casteId] || CASTE_COSTS.forager;
 }
@@ -1200,6 +1201,20 @@ export function crowdMult(game) {
   const n = population(game);
   if (n <= CROWD.from) return 1;
   return (foodCap(game) > 0 ? Math.min(n, CROWD.jars) : n) / CROWD.from;
+}
+
+// A colony that lives from its jars cannot save for an egg dearer than all of
+// them hold, and a soldier passed that at 3 ants in a hundred while what attacks
+// goes by the size of the whole nest: a Honeypot stood in hiding for hours. For
+// her a soldier costs at most `share` of the jars while the army is `army` of
+// the nest, and more again beyond that.
+export const JARS = { share: 0.7, army: 0.08 };
+function jarPrice(game) {
+  const holds = foodCap(game);
+  if (!(holds > 0)) return 1;
+  const curve = CASTE_COSTS.soldier;
+  const full = eggBase(game, curve) * soldierPrice(game) * Math.pow(Math.max(1, JARS.army * population(game)), curve.exponent);
+  return Math.min(1, JARS.share * holds / full);
 }
 function eggBase(game, curve) {
   if (!game) return curve.base;

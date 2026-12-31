@@ -320,7 +320,7 @@ export function territoryTick(game, dt) {
   // round the nest have been won (homeground.js)
   if (groundWon(game)) t.sortieTimer -= dt;
   if (t.sortieTimer <= 0) {
-    t.sortieTimer = sortieWait(game);
+    t.sortieTimer = Math.max(1, t.sortieTimer + sortieWait(game));
     if (t.auto !== false) {
       const target = nextTarget(game);
       const done = target >= 0 ? sortie(game, target) : null;
@@ -329,7 +329,7 @@ export function territoryTick(game, dt) {
   }
   if (!isWinter(game)) t.rivalTimer -= dt;
   if (t.rivalTimer <= 0) {
-    t.rivalTimer = RIVAL_RAID_SECONDS;
+    t.rivalTimer = Math.max(1, t.rivalTimer + RIVAL_RAID_SECONDS);
     const raid = rivalRaid(game);
     if (raid) events.push(raid);
   }
