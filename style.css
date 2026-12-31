@@ -903,7 +903,8 @@ ul { list-style: none; margin: 0; padding: 0; }
   font-size: 12px;
   padding: 5px 10px;
 }
-.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+#awayCloses { flex: 1 0 100%; text-align: right; }
 .modal-actions button:first-child {
   background: transparent;
   border: 1px solid var(--line);

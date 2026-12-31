@@ -3443,6 +3443,8 @@ function finishAwaySweep() {
 function closeAwayReport() {
   finishAwaySweep();
   el("awayModal").hidden = true;
+  // read here, so the corner does not say it again; the News page keeps it
+  closeMoments(game, "away");
 }
 
 // --------------------------------------------------- the brood chamber window
@@ -4145,6 +4147,7 @@ function frame() {
   holdSteady();
   requestAnimationFrame(frame);
 }
+said = null;      // the page was drawn once before the save was read
 requestAnimationFrame(frame);
 
 // A page in the background gets no frames, and a save stamps the time it is
