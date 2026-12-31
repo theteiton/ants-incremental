@@ -49,7 +49,7 @@ const plain = M.haplotypeEarned(g);
 g.matriline.trialLevels = 2;
 const with2 = M.haplotypeEarned(g);
 ok(Math.abs(with2 / plain - 1.25) < 0.01, "two levels add " + with2 / plain);
-for (const [tab, id] of [["matriline", "matTrials"], ["challenges", "challengeIntro"]]) {
+for (const [tab, id] of [["matriline", "matTrials"], ["challenges", "trialsBefore"]]) {
   for (const n of [0, 2]) {
     g.matriline.trialLevels = n;
     elementFor("tabButton-" + tab).fire("click");
