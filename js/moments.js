@@ -22,6 +22,8 @@ import { heldCount, territory } from "./territory.js";
 //   tab            the tab its button opens
 //   big            stays until it is closed or its tab is opened; the rest
 //                  leave by themselves
+//   go, act        another word for its button, and what it does in place of
+//                  opening a tab. Such a one is about the page, so it is no news
 //   stands         how many times longer than usual a small one stands
 //   adds           a second one while the first still stands is counted into it:
 //                  m.n goes up and the numbers in `a` add together
@@ -40,10 +42,12 @@ export function momentKind(kind) {
 }
 
 export const MOMENTS_MAX = 8;
+export const PAST_MAX = 40;
 
 export function momentState(game) {
   if (!game.moments || typeof game.moments !== "object") game.moments = {};
   if (!Array.isArray(game.moments.list)) game.moments.list = [];
+  if (!Array.isArray(game.moments.past)) game.moments.past = [];
   return game.moments;
 }
 
@@ -56,18 +60,34 @@ export function announce(game, kind, a, b) {
     standing.n = (standing.n || 1) + 1;
     if (typeof a === "number") standing.a = (standing.a || 0) + a;
     standing.id = s.next = (s.next || 0) + 1;
+    keepPast(s, standing);
     return standing;
   }
   const m = { id: s.next = (s.next || 0) + 1, k: kind, n: 1 };
   if (a !== undefined) m.a = a;
   if (b !== undefined) m.b = b;
   s.list.push(m);
+  if (!spec.act) keepPast(s, m);
   // the small ones make room first
   while (s.list.length > MOMENTS_MAX) {
     const small = s.list.findIndex(x => !(KINDS[x.k] || {}).big);
     s.list.splice(small >= 0 ? small : 0, 1);
   }
   return m;
+}
+
+// What was told, for the News page of the Library. One that others are counted
+// into has one entry.
+function keepPast(s, m) {
+  const last = m.n > 1 ? s.past.map(p => p.k).lastIndexOf(m.k) : -1;
+  if (last >= 0) s.past.splice(last, 1);
+  s.past.push(Object.assign({}, m, { t: Date.now() }));
+  if (s.past.length > PAST_MAX) s.past.splice(0, s.past.length - PAST_MAX);
+}
+
+export function closeMoments(game, kind) {
+  const s = momentState(game);
+  s.list = s.list.filter(m => m.k !== kind);
 }
 
 export function closeMoment(game, id) {
@@ -177,13 +197,14 @@ export function momentsTick(game, now) {
     if (first && attempt && trialMet(game)) seen.met = attempt;
     return;
   }
+  // what is told of an attempt goes with it, also when the next begins at once
+  if ((seen.met && seen.met !== attempt) || (seen.lost && seen.lost !== attempt)) {
+    seen.met = seen.lost = null;
+    s.list = s.list.filter(m => m.k !== "trialMet" && m.k !== "trialLost");
+  }
   if (attempt) {
     if (seen.met !== attempt && trialMet(game)) { seen.met = attempt; announce(game, "trialMet", game.challenge); }
     if (seen.lost !== attempt && challengeFailed(game)) { seen.lost = attempt; announce(game, "trialLost", game.challenge); }
-  } else if (seen.met || seen.lost) {
-    // claimed or given up: the next colony starts clean
-    seen.met = seen.lost = null;
-    s.list = s.list.filter(m => m.k !== "trialMet" && m.k !== "trialLost");
   }
   for (const id of finished) if (seen.finished.indexOf(id) < 0) { seen.finished.push(id); announce(game, "species", id); }
   if (!seen.super && now.superReady) { seen.super = true; announce(game, "supercolony"); }

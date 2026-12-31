@@ -15,6 +15,44 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.6.1.3 — 1 January 2027
+
+Notes from a second player, passed on by Teiton. No rule, price, goal or rate
+changed. Every number here is Claude's.
+
+**The page jumped while eggs were laid.** Three things over or in the brood came
+and went. The assistant's box offered to lay an egg whenever one could be paid for,
+which with automatic laying is one frame before each egg: up to 33 times a minute in
+the Endless Siege and 18 in the Nanitic Line, a box of about 100 px each time. The
+protein switch showed only while there was protein, and larvae eat the first drops as
+they come: up to 24 times a minute in the Sterile trial. The page that is scrolled
+down follows the change (scroll anchoring), so there the middle column moved. Now
+she does not offer what an automation does, what she says stands at least 8 s, and
+the box keeps its place for a minute (`said`, ui.js). Her button does the step it
+names, or nothing (`doAssistantStep(id)`). Protein once had is always shown.
+
+**News.** A new message replaced the one that stood, and one that waited behind it
+its whole time was dropped unread. They take turns now: 4 s and one more for every 15
+letters when another waits, otherwise 20 s, 12 on the compact screen. Only time on
+screen counts, and none with the pointer on it. `game.moments.past` keeps the last 40
+for the News page of the Library.
+
+**The trial's strip** has a bar. What is told of an attempt goes when the next one
+begins at once.
+
+**An open page** never looked for a new version, so the strip that 0.6.1.2 took away
+stood on for whoever had the page open. It asks every 15 minutes: in the background it
+saves and reloads, in front it says so with a button.
+
+**What raised a goal** (`goalRaisedBy`, challenges.js) comes from the same parts as
+the goal, and is left out where another rule sets it.
+
+**What sets the pace of laying** (`layLimit`, game.js) is sampled where the brood is
+topped up, over ten seconds. Automatic laying reaches the queen's rate: 65 eggs where
+she can lay 64. At first that is one a second, and later food is the limit.
+
+---
+
 ## 0.6.1.2 — 31 December 2026
 
 Teiton: "combat system need through checking after, few hours afk, top strong

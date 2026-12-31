@@ -4,7 +4,7 @@ import {
   DULOSIS_CAPTURE, DULOSIS_SCALE, REPLETE_PER_ANT, REPLETE_SCALE, SIEGE_INTERVAL, SIEGE_LOSS_CAP, SIEGE_UNLOCK,
   STERILE_ALLOWANCE, TRIAL_GIVES_UP, TRIAL_KEEPS, activeChallenge, bestTrialLevel, blightLeft, blightRateAt,
   blightShare, callowCrowding, challengeAvailable, challengeDebuffAt, challengeFailKind, challengeFailed,
-  challengeLevel, challengeMastered, challengeReward, challengeTargetAmount, masteryCrop, masteryFood,
+  challengeLevel, challengeMastered, challengeReward, challengeTargetAmount, goalRaisedBy, masteryCrop, masteryFood,
   masteryGarden, masterySabre, siegeThreatScaleAt, targetKind } from "./challenges.js";
 import { foodCap, levelsOwned, linesWithMastery, population, populationCap } from "./ants.js";
 import { haltedThreatAt, trialScaleAt } from "./trials.js";
@@ -184,6 +184,17 @@ export function trialGoalText(challenge) {
   return kind.gerund + " " + fmt(challengeTargetAmount(game, challenge)) + " " + kind.noun;
 }
 
+// "60K, × 32 for your 5 Drought levels": a player met a goal of 1.9M where the
+// first attempt had asked for 60K and could not tell what it was made of
+export function trialGoalRaised(challenge) {
+  const up = goalRaisedBy(game, challenge);
+  if (!up) return "";
+  const why = up.parts.map(p => (up.parts.length > 1 ? "× " + fmt(p.by) + " for " : "for ") +
+    (p.own ? "the " + p.held + (p.held === 1 ? " level" : " levels") + " an earlier line cleared here"
+      : "your " + p.held + " " + p.challenge.name + (p.held === 1 ? " level" : " levels")));
+  return fmt(up.base) + ", × " + fmt(up.by) + (up.parts.length > 1 ? ": " : " ") + listNames(why);
+}
+
 // everything a trial changes, stated as numbers, for the panel beside the card
 export function trialDetail(challenge) {
   const level = challengeLevel(game, challenge.id);
@@ -208,7 +219,8 @@ export function trialDetail(challenge) {
   const kind = targetKind(challenge);
   lines.push("  · " + kind.verb + " " + fmt(challengeTargetAmount(game, challenge)) + " " + kind.noun + " " + kind.of +
     (mine ? " — you have " + fmt(challengeCount()) : "") + ". Once met it stays met until you claim it.");
-  lines.push("  · A line that has learned more from the other trials is asked for more.");
+  const raised = trialGoalRaised(challenge);
+  lines.push("  · " + (raised ? "The goal is " + raised + "." : "A line that has learned more from the other trials is asked for more."));
   lines.push("", "IF YOU CLEAR IT", "  · " + trialPays(challenge));
   lines.push("  · The trials bonus goes from × " + fmt(challengeReward(game)) + " to × " +
     fmt(challengeReward(game) * CHALLENGE_REWARD_STEP) + " food, for this line.");
@@ -289,6 +301,9 @@ export function renderTrialStrip() {
   act.hidden = !(sick || met || lost);
   setText(act, sick && !met ? "Carry out " + fmt(sick) + " sick" : "Open the Trials");
   box.classList.toggle("due", met || lost);
+  const share = lost ? 0 : met ? 1 : Math.max(0, Math.min(1, challengeCount() / challengeTargetAmount(game, running)));
+  const width = (100 * share).toFixed(1) + "%", fill = document.getElementById("trialFill");
+  if (fill.style.width !== width) fill.style.width = width;
 }
 
 export function buildTrialStrip(selectTab, render) {
