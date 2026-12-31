@@ -1709,6 +1709,8 @@ body.map-open { overflow: hidden; }
 .trial-strip { border-left-color: var(--accent); }
 .trial-strip.due { border-left-color: var(--good); }
 .trial-strip.due .trial-bar i { background: var(--good); }
+/* three lines, which its longest text takes, so that a full nest moves nothing */
+#eggCost { min-height: 4.6em; min-height: 3lh; }
 .panel .lay-limit { margin: 0 0 10px; font-size: 12px; line-height: 1.45; }
 .challenge-hint { font-size: 12px; color: var(--dim); }
 .challenge[hidden] { display: none; }
