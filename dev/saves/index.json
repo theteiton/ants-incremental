@@ -179,5 +179,59 @@
   "name": "80. Winter in two minutes",
   "about": "CRAFTED lineage, then played. Autumn is nearly over, the winter store is filling, the entrance can be closed and the Hunt is open. Ten minutes of winter follow."
  },
-  {"file": "90-strategy.json", "name": "90. Score, Danger, ways and automatic flights", "about": "A finished lineage with jelly of all three kinds, three winged queens ready and Danger 5 open."}
+ {
+  "file": "90-strategy.json",
+  "name": "90. Score, Danger, ways and automatic flights",
+  "about": "A finished lineage with jelly of all three kinds, three winged queens ready and Danger 5 open."
+ },
+ {
+  "file": "ra-callow-1m.json",
+  "name": "ra-callow-1m.json",
+  "about": "round 4"
+ },
+ {
+  "file": "rb-callow-3m.json",
+  "name": "rb-callow-3m.json",
+  "about": "round 4"
+ },
+ {
+  "file": "rc-callow-8m.json",
+  "name": "rc-callow-8m.json",
+  "about": "round 4"
+ },
+ {
+  "file": "rd-barren-10m.json",
+  "name": "rd-barren-10m.json",
+  "about": "round 4"
+ },
+ {
+  "file": "re-drought-4m.json",
+  "name": "re-drought-4m.json",
+  "about": "round 4"
+ },
+ {
+  "file": "rf-siege-7m.json",
+  "name": "rf-siege-7m.json",
+  "about": "round 4"
+ },
+ {
+  "file": "rg-colony-late.json",
+  "name": "rg-colony-late.json",
+  "about": "round 4"
+ },
+ {
+  "file": "rh-second-5m.json",
+  "name": "rh-second-5m.json",
+  "about": "round 4"
+ },
+ {
+  "file": "ri-second-15m.json",
+  "name": "ri-second-15m.json",
+  "about": "round 4"
+ },
+ {
+  "file": "rj-second-40m.json",
+  "name": "rj-second-40m.json",
+  "about": "round 4"
+ }
 ]

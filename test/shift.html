@@ -20,6 +20,7 @@ const steps = Number(q.get("steps") || 40), speed = q.get("speed") || "1000";
 const views = (q.get("views") || "desk-1440").split(",");
 const wantTabs = q.get("tabs") ? q.get("tabs").split(",") : null;
 const mode = q.get("mode") || "sum";      // sum | causes | json
+const toScroll = Number(q.get("scroll") || 0);
 const theme = q.get("theme") || "", notation = q.get("notation") || "";
 const top_ = Number(q.get("top") || 60);
 const state = document.getElementById("state"), out = document.getElementById("out");
@@ -71,7 +72,7 @@ const isControl = el => /^(BUTTON|INPUT|SELECT|SUMMARY|LABEL)$/.test(el.tagName)
 
 function snap(doc, win) {
   const map = new Map();
-  const sy = win.scrollY;
+  const sy = toScroll ? 0 : win.scrollY;
   const walk = el => {
     if (el.tagName === "SCRIPT" || el.id === "devPanel" || el.id === "moments") return;
     if (el.hidden) return;
@@ -196,6 +197,7 @@ async function runOne(file, view, onlyTab) {
       const place = name + (sub ? "/" + sub.textContent.trim().split(" ")[0].toLowerCase().replace(/\d+$/, "") : "");
       state.textContent = "running " + file + " " + view + " " + place + "  done " + results.length;
       const res = { file: file.slice(0, 2), view, place, causes: {}, controls: {}, appear: {}, vanish: {}, clip: {}, moved: 0, movedControls: 0, frames: 0, shaky: 0, height: 0, body: doc.querySelector("main") };
+      if (toScroll) { win.scrollTo(0, toScroll); await turn(win); }
       const cls0 = win.__cls;
       let last = null;
       for (let i = 0; i < steps; i++) {
@@ -245,6 +247,7 @@ function paint() {
 (async () => {
   const list = await (await fetch(root + "dev/saves/index.json")).json();
   const files = (q.get("saves") || "05,25,52,60,70,80").split(",").map(s => (list.find(e => e.file.startsWith(s)) || {}).file).filter(Boolean);
+  if (q.get("saves") === "r") files.push(...list.filter(e => /^r/.test(e.file)).map(e => e.file));
   const jobs = [];
   for (const file of files) views.forEach((view, i) => jobs.push([file, view, look && wantTabs ? [wantTabs[i]] : null]));
   const worker = async () => { while (jobs.length) { const [f, v, t] = jobs.shift(); try { await runOne(f, v, t); } catch (e) { errors.push(f + " " + v + " " + e.message); } } };
