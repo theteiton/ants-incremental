@@ -30,8 +30,8 @@ the header and comes later in the page; 4 now.
 background colour. Only `body` had a background, a gradient, and that has no
 colour. `html` has one now.
 
-**Names in colour on the Dig tab.** Green and "new, can be built" for one that is
-not there yet and can be paid for; it stays until the food falls under half the
+**Names in colour on the Dig tab.** Green and "can build" for one that is not there
+yet and can be paid for (as long as "not built", so no phone row grows a line); it stays until the food falls under half the
 price, so it does not blink. Red and "poor spot" or "no spot yet" by the steps the
 map uses while placing (`spotGrade`, humid.js). "Fair spot" is said without a
 colour. `--ready` and `--poor` clear 4.5:1 in all four themes.

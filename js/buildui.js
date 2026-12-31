@@ -149,7 +149,7 @@ export function renderBuildings(game) {
     const grade = n ? spotGrade(game, kind) : "";
     const off = !roomPayable(game, kind) || !roomFits(game, kind);
     mark(c, n ? (grade === "poor" || grade === "none" ? "poor" : "") : roomFits(game, kind) && canStart(c, !off, game.food, roomCost(game, kind)) ? "ready" : "");
-    put(c.level, (grownName.toLowerCase().includes(plain) || n < 4 ? "" : plain + ", ") + (n ? "level " + n : c.state === "ready" ? "new, can be built" : "not built") +
+    put(c.level, (grownName.toLowerCase().includes(plain) || n < 4 ? "" : plain + ", ") + (n ? "level " + n : c.state === "ready" ? "can build" : "not built") +
       (grade === "poor" ? " · poor spot" : grade === "none" ? " · no spot yet" : grade === "fair" ? " · fair spot" : "") + (back ? " · needed now" : ""));
     const does = DOES[kind], then = raised(game, kind);
     put(c.now, n || !AIR[kind] || ["gallery", "brood", "royal"].includes(kind) ? does.brief(does.read(game), does.read(then), game, then) : ROOMS[kind].short);
@@ -263,7 +263,7 @@ export function renderHalls(game, box) {
     if (!open) continue;
     put(c.name, h.name);
     mark(c, !built && canStart(c, game.food >= hallPrice(game, id), game.food, hallPrice(game, id)) ? "ready" : "");
-    put(c.level, built ? "parts to level " + partTop(game, id) : c.state === "ready" ? "new, can be built" : "not built");
+    put(c.level, built ? "parts to level " + partTop(game, id) : c.state === "ready" ? "can build" : "not built");
     put(c.text, h.text);
     hide(c.text, built);
     hide(c.up, built);

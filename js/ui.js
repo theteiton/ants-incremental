@@ -2617,9 +2617,9 @@ function buildChallenges() {
 // whether to clear them first, and the answer stood only in the Library.
 function trialsBefore() {
   const n = matrilineTrialLevels(game), each = HAPLO_TRIAL * 100;
-  return "Trials before a new matriline: each level cleared adds " + each + "% to the Haplotype it pays (" +
+  return "Trials before a new matriline: each level this line clears adds " + each + "% to the Haplotype it pays (" +
     (n ? "+" + fmt(n * each) + "% now" : "none yet") + ")" +
-    (matrilineJellyNeeded(game) > MATRILINE_JELLY_FLOOR ? " and takes " + MATRILINE_JELLY_PER_LEVEL + " off the Royal Jelly it needs" : "") +
+    (matrilineJellyNeeded(game) > MATRILINE_JELLY_FLOOR ? " and lowers the Royal Jelly it needs by " + MATRILINE_JELLY_PER_LEVEL : "") +
     ". What a trial teaches is kept for good.";
 }
 
@@ -2648,8 +2648,8 @@ function renderChallenges() {
       ? " As " + speciesName(currentSpecies(game)) + " the ladders start from zero, but every " +
         "bonus already earned keeps paying. Climb them again for her species points and the food " +
         "a cleared level pays."
-      : " Every species has one more trial, which is hers alone and opens while the line plays her.") +
-    (matrilineVisible(game) ? " " + trialsBefore() : "");
+      : " Every species has one more trial, which is hers alone and opens while the line plays her.");
+  setText(el("trialsBefore"), running || !matrilineVisible(game) ? "" : trialsBefore());
 
   const note = el("challengeRunning");
   note.hidden = !running;
