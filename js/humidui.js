@@ -15,7 +15,7 @@ import { buildRoom, moveRoom } from "./game.js";
 import { costLine, doesNow, raised } from "./buildui.js";
 import { LAYER_CM, ROOMS, digBarred, moveCost, roomCost, roomFits, roomOpen, roomPayable } from "./dig.js";
 import { buildingName } from "./buildings.js";
-import { AIR, COLS, PLACED, airChange, airEgg, airFood, airHatch, airStrength, begun, bestSpot, dampAt, suits,
+import { AIR, COLS, FAIR, GOOD, PLACED, airChange, airEgg, airFood, airHatch, airStrength, begun, bestSpot, dampAt, suits,
   groundOf, levelOf, levelPays, openRows, outerRooms, roomAt, roomPays, rooms, rowOpensAt, spotOpen, withMove, withRoom } from "./humid.js";
 import { nestShape } from "./nestmap.js";
 
@@ -116,7 +116,7 @@ function markSpots(game) {
     const change = airChange(then, building ? withRoom(game, kind, spot) : withMove(game, view.from, spot))[pays];
     mark.text = pays === "offline" ? Math.round(change * 60) + " min" : signed(change);
     const fit = suits(game, kind, spot);
-    mark.tone = moving ? (change > 0.0005 ? "good" : change < -0.0005 ? "poor" : "fair") : fit >= 0.8 || spot === best ? "good" : fit >= 1 / 3 ? "fair" : "poor";
+    mark.tone = moving ? (change > 0.0005 ? "good" : change < -0.0005 ? "poor" : "fair") : fit >= GOOD || spot === best ? "good" : fit >= FAIR ? "fair" : "poor";
     return mark;
   };
 }

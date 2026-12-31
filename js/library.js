@@ -495,7 +495,7 @@ export const LIBRARY = [
     known: game => matrilineVisible(game),
     short: "What a matriline pays. It buys the matriline tree, and nothing else spends it.",
     done: game => haplotype(game) > 0,
-    full: "A haplotype is a set of alleles inherited together, and mitochondrial haplotypes are how a matriline is actually traced in biology \u2014 so it is the accurate word for what passes down a line of queens. It is paid on what the matriline did rather than on the colony standing at the end of it: the flights it took and the trial levels it cleared." },
+    full: "A haplotype is a set of alleles inherited together, and mitochondrial haplotypes are how a matriline is actually traced in biology \u2014 so it is the accurate word for what passes down a line of queens. It is paid on what the matriline did rather than on the colony standing at the end of it: the flights it took and the trial levels it cleared. Every level adds an eighth." },
 
   { id: "garden", group: "matriline", term: "Fungus garden",
     known: game => gardenActive(game) || speciesFinished(game, "atta"),
@@ -671,6 +671,13 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.6.1.1", name: "A player's notes",
+    changes: [
+      "On the Dig tab the name of a building you can put up for the first time is green, and red when it stands in a poor spot. A word next to the name says the same.",
+      "The details panel no longer lies over the numbers at the top, and there is no white past the ends of the page.",
+      "The Matriline and Trials tabs say what clearing trials does for the next matriline.",
+      "The menu stays readable under the mouse."
+    ] },
   { version: "0.6.1.0", name: "In good order",
     changes: [
       "Builders' Instinct builds in the order you pick on the Dig tab: what the colony is short of, the cheapest first, or new buildings first. The line under it says what comes next. The order stays through every reset and works while you are away.",

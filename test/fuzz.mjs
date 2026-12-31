@@ -33,7 +33,10 @@ function check(where) {
   const pop = A.population(g);
   if (pop > cap && !C.sealedActive(g)) {
     // ground lost or a guard fallen takes room away from ants already grown
-    if (pop > cap + A.broodCapacity(g) + 8) bads.push("pop " + pop + " over cap " + cap);
+    // ground gives no room from a Danger on that only this test sets halfway
+    const level = g.danger.level; g.danger.level = 0;
+    const most = Math.max(cap, A.populationCap(g)); g.danger.level = level;
+    if (pop > most + A.broodCapacity(g) + 8) bads.push("pop " + pop + " over cap " + cap);
   }
   if (g.eggs.some(e => !Number.isFinite(e.progress) || e.progress < 0)) bads.push("egg progress");
   const spent = G.instinctsSpent(g);

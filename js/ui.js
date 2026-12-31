@@ -1,3 +1,4 @@
+import { HAPLO_TRIAL, MATRILINE_JELLY_FLOOR, MATRILINE_JELLY_PER_LEVEL } from "./matriline.js";
 import { buildWays, renderWayNow, renderWays, sharesNote } from "./waysui.js";
 import { buildWings as buildSelfFlights, renderWings as renderSelfFlights } from "./autoflightui.js";
 import { buildDanger, raidDangerText, renderDanger } from "./dangerui.js";
@@ -2612,6 +2613,16 @@ function buildChallenges() {
   });
 }
 
+// What a trial does for a matriline still to come, on both tabs: a player asked
+// whether to clear them first, and the answer stood only in the Library.
+function trialsBefore() {
+  const n = matrilineTrialLevels(game), each = HAPLO_TRIAL * 100;
+  return "Trials before a new matriline: each level cleared adds " + each + "% to the Haplotype it pays (" +
+    (n ? "+" + fmt(n * each) + "% now" : "none yet") + ")" +
+    (matrilineJellyNeeded(game) > MATRILINE_JELLY_FLOOR ? " and takes " + MATRILINE_JELLY_PER_LEVEL + " off the Royal Jelly it needs" : "") +
+    ". What a trial teaches is kept for good.";
+}
+
 function renderChallenges() {
   renderEndNotes();
   const running = activeChallenge(game);
@@ -2637,7 +2648,8 @@ function renderChallenges() {
       ? " As " + speciesName(currentSpecies(game)) + " the ladders start from zero, but every " +
         "bonus already earned keeps paying. Climb them again for her species points and the food " +
         "a cleared level pays."
-      : " Every species has one more trial, which is hers alone and opens while the line plays her.");
+      : " Every species has one more trial, which is hers alone and opens while the line plays her.") +
+    (matrilineVisible(game) ? " " + trialsBefore() : "");
 
   const note = el("challengeRunning");
   note.hidden = !running;
@@ -3117,7 +3129,10 @@ function renderMatriline() {
     ? "The Royal Lineage has to be complete first — every adaptation bought."
     : "The lineage is complete. " + fmt(jellyBanked(game)) + " of " + fmt(needed) +
       " Royal Jelly gathered in all. Every trial level the line has ever mastered cuts " +
-      "that figure by " + 3 + ", so clearing trials is the fast road here and never the only one.";
+      "that figure by " + MATRILINE_JELLY_PER_LEVEL + ", so clearing trials is the fast road here and never the only one.";
+
+  setText(el("matTrials"), trialsBefore() +
+    " A species the line has not been yet starts with no levels, and without the food they pay.");
 
   el("matSpeciesPick").hidden = !ready;
   const button = el("btnMatriline");

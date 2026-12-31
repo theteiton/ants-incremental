@@ -86,6 +86,7 @@ export function haplotype(game) {
 // survives the reset can be collected against twice.
 export const HAPLO_SCALE = 4;
 export const HAPLO_EXPONENT = 0.7;
+export const HAPLO_TRIAL = 1 / 8;   // what each trial level of this line adds to it
 
 // The flights this matriline has taken. It reads prestige.flightsTaken rather
 // than a counter of its own: doFlight() incremented both and doMatrilineReset()
@@ -107,7 +108,7 @@ export function haplotypeEarned(game, more) {
   if (!matrilineReady(game) && matrilineCount(game) === 0) return 0;
   const flights = Math.max(1, matrilineFlights(game) + (more || 0));
   const raw = HAPLO_SCALE * Math.pow(flights, HAPLO_EXPONENT) *
-    (1 + matrilineTrialLevels(game) / 8) * tableHaplotype(game) * kinPay(game);
+    (1 + matrilineTrialLevels(game) * HAPLO_TRIAL) * tableHaplotype(game) * kinPay(game);
   return Math.max(1, Math.round(raw * 10) / 10);
 }
 

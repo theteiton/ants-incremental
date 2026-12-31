@@ -41,7 +41,7 @@ Only a few eggs develop at once — the rest queue. Nurses widen the brood, whic
 
 ### Raids and protein
 
-From 256 ants a monster attacks every six minutes. Soldiers fight hard from birth; every other caste fights at nothing until the **Combat** upgrades arm them, and that branch only appears once you have survived your first attack. The first three raids come at a quarter, half and three quarters strength, so there is room to react.
+From 256 ants a monster attacks every six minutes. Every ant fights, soldiers hardest, and the **Combat** upgrades make them better at it; that branch only appears once you have survived your first attack. The first three raids come at a quarter, half and three quarters strength, so there is room to react.
 
 Win and the corpse is stripped for **protein** and a burst of food. Lose and ants die — soldiers first, then foragers, with excavators last so the population cap survives — capped at a fifth of the colony.
 
@@ -96,7 +96,7 @@ At **500 ants**, the **Nuptial** tab unlocks and the colony can raise winged que
 - Resets live food, ants, brood, queen wings, and colony upgrades.
 - Retains all achievements, peak records, Royal Jelly, and **Royal Lineage adaptations** (prestige upgrades).
 
-Thirteen adaptations. Eight make the next colony stronger; four sell **automation** — the colony buying its own upgrades, laying into free slots, holding a caste balance you set, and keeping a food reserve back. Nothing is automated before the first flight.
+Thirteen adaptations. Eight make the next colony stronger; four sell **automation** — the colony buying its own upgrades, laying into free slots, holding a caste balance you set, and keeping a food reserve back. Later, for jelly, buildings are raised by themselves in the order you pick. Nothing is automated before the first flight.
 
 After the first flight every new colony picks a **way of living**: Gatherers, Miners, Hunters, Herders, or a bit of everything. Each has a rule of its own and pays less for the other sources of food.
 
@@ -130,6 +130,9 @@ js/prestige.js      prestige formulas, upgrades, flight reset
 js/save.js          save keys, migrations, the one-tab lock, import and export
 js/ants.js          castes, production, costs, upgrades
 js/raids.js         combat strength, monsters, raid resolution, hunting
+js/builders.js      the orders automatic building follows
+js/combatui.js      the Combat overview: what runs by itself, what is yours
+js/fights.js        the last eight fights and why they went as they did
 js/achievements.js  achievement tracks, tiers, levels
 js/challenges.js    the trials: debuff and reward curves, what each one does
 js/upgrades.js      upgrade panel, formulas, effect previews

@@ -62,7 +62,7 @@ const EGG_LEAST = 0.6;
 // levels it became
 const OLD_PAY = { garden: 0.07, guard: 0.035 };
 // the least a spot must suit a room for the colony to take it by itself
-const FAIR = 1 / 3;
+export const FAIR = 1 / 3;
 // how much each kind of gain counts when the colony picks a spot by itself
 const WORTH = { food: 1, egg: 1, hatch: 0.35, strength: 0.4, aphid: 0.3, protein: 0.3, shape: 0.5, build: 1, rally: 0.3, learn: 0.2, offline: 0.1 };
 
@@ -183,6 +183,17 @@ export function suits(game, kind, spot, list) {
   if (air.beside) return besides[spot].some(s => (list || rooms(game)).some(r => r.s === s && r.k === air.beside)) ? 1 : 0;
   if (air.stone) return besides[spot].some(s => groundOf(game)[s] === null) ? 1 : 0;
   return fitOf(kind, spot, air.rows ? 0 : dampAt(game, spot, list));
+}
+
+// The same three steps the map shows while a building is being placed, and "none"
+// for one in the outer nest. Nothing for what needs no spot.
+export const GOOD = 0.8;
+export function spotGrade(game, kind) {
+  if (!AIR[kind]) return "";
+  const r = rooms(game).find(x => x.k === kind);
+  if (!r || r.s < 0) return "none";
+  const fit = suits(game, kind, r.s);
+  return fit >= GOOD ? "good" : fit >= FAIR ? "fair" : "poor";
 }
 
 // the midden feeds the ground of all the others, never its own
