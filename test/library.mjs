@@ -27,7 +27,9 @@ for (const button of tabs) {
     " terms:" + (termsHidden ? "hidden" : "shown ") +
     "  updates:" + (updatesHidden ? "hidden" : "shown ") +
     "  entries here: " + known + emptyNote);
-  if (id === "updates") {
+  if (id === "news") {
+    if (!termsHidden || !updatesHidden || elementFor("libraryPanel-news").hidden) bad.push("News did not swap the panels");
+  } else if (id === "updates") {
     if (!termsHidden || updatesHidden) bad.push("What changed did not swap the panels");
   } else {
     if (termsHidden || !updatesHidden) bad.push(id + " did not show the terms panel");
