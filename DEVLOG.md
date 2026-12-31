@@ -15,6 +15,34 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.6.1.1 — 31 December 2026
+
+Notes from a player, passed on by Teiton.
+
+**The details panel over the header.** It had `z-index: 8` against the header's
+5. The rule was meant for the sticky panel, but the panel is a flex item, and a
+flex item keeps its z-index without being positioned. So with the panel not
+following the scroll, which is the default, it slid over the header on every tab
+longer than the colony's column. 3 now. The placing card had the same number as
+the header and comes later in the page; 4 now.
+
+**White past the ends of the page.** A browser paints that space in the root's
+background colour. Only `body` had a background, a gradient, and that has no
+colour. `html` has one now.
+
+**Names in colour on the Dig tab.** Green and "new, can be built" for one that is
+not there yet and can be paid for; it stays until the food falls under half the
+price, so it does not blink. Red and "poor spot" or "no spot yet" by the steps the
+map uses while placing (`spotGrade`, humid.js). "Fair spot" is said without a
+colour. `--ready` and `--poor` clear 4.5:1 in all four themes.
+
+**Trials before a matriline.** What a level adds to the Haplotype stood only on the
+Matriline tab once it was ready. Both tabs say it now, before a level is cleared.
+
+**The menu under the mouse** had the filled buttons' hover and could not be read.
+
+---
+
 ## 0.6.1.0 — 30 December 2026
 
 Teiton: "on buildings on digging, do through checking of it and fixes, some ui

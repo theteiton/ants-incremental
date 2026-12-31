@@ -47,6 +47,9 @@ const CASES = [
   ["event answer, border",     "accent", "panel2", 3.0],
   ["event answer, hovered",    "text",   "hover",  4.5],
   ["event strip, quiet",       "dim",    "panel2", 4.5],
+  ["building, can be built",   "ready",  "panel2", 4.5],
+  ["building, poor spot",      "poor",   "panel2", 4.5],
+  ["menu, hovered",            "dim",    "hover",  4.5],
   ["filled button",            "btn-text", "accent", 3.0]
 ];
 
@@ -56,7 +59,8 @@ const REQUIRED = [
   ".species-pick.active { color: var(--text); border-color: var(--accent); }",
   ".tutorial button {\n  background: transparent;",
   "#tutorialDo { color: var(--text); border-color: var(--accent); font-weight: 600; }",
-  ".tutorial button:hover:not(:disabled)"
+  ".tutorial button:hover:not(:disabled)",
+  ".tabs button:hover:not(:disabled)"
 ];
 const missing = REQUIRED.filter(r => !css.includes(r));
 

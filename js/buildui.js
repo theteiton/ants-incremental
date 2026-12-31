@@ -12,7 +12,7 @@ import { automationUnlocked, buildRoom, easyPrice, queenBound, raiseUnique, setB
 import { ROOMS, ROOM_KINDS, aphidFood, aphidPlaces, excavatorMult, hallPrice, digBarred, diggers, guardPosts, layRate, minePlaces, roomCost,
   roomFits, roomOpen, roomPayable, byInstalments } from "./dig.js";
 import { buildingName } from "./buildings.js";
-import { AIR, levelOf, rooms, roomPays } from "./humid.js";
+import { AIR, levelOf, rooms, roomPays, spotGrade } from "./humid.js";
 import { startPlacing } from "./humidui.js";
 import { HALLS, HALL_IDS, LEVELS_PER_CLEAR, anyHallOpen, hallBuilt, hallOpen, partLevel, partTop } from "./halls.js";
 
@@ -90,7 +90,20 @@ export function costLine(game, kind) {
   return fmt(roomCost(game, kind)) + " food" + (byInstalments(game, kind) ? " to go, paid in parts" : "") + (roomFits(game, kind) ? "" : " and a free space in the rock");
 }
 
+// The state of a card, in colour and in a word. "ready": not there yet, and it can
+// be put up now. It stays so until the food falls under half the price, or it
+// would come and go with every egg. "poor": it stands where it gets the least.
+function mark(c, state) {
+  if (c.state === state) return;
+  c.state = state;
+  c.card.classList.toggle("ready", state === "ready");
+  c.card.classList.toggle("poor", state === "poor");
+}
+const canStart = (c, now, food, cost) => now || (c.state === "ready" && food >= cost / 2);
+
 const cards = {};
+// what a card says beside its name, for the tests
+export const cardWords = kind => cards[kind].level.textContent;
 let redraw = () => {};
 
 export function buildBuildings(list, render) {
@@ -106,7 +119,8 @@ export function buildBuildings(list, render) {
       redraw();
     };
     watch(card, { title: ROOMS[kind].name, body: ROOMS[kind].text,
-      note: () => (c.game && levelOf(c.game, kind) ? "Now " + [doesNow(c.game, kind), airNow(c.game, kind)].filter(Boolean).join("; ") + ". " : "") +
+      note: () => (c.state === "poor" ? (spotGrade(c.game, kind) === "none" ? "It has no spot yet and stands in the outer nest. Digging deeper opens spots. "
+        : "It stands in a poor spot. Tap it on the map to move it. ") : "") + (c.game && levelOf(c.game, kind) ? "Now " + [doesNow(c.game, kind), airNow(c.game, kind)].filter(Boolean).join("; ") + ". " : "") +
         "Every level costs twice the last one. Excavators make all buildings cheaper: they save " +
         points(1 - excavatorMult(c.game || { ants: {} })) + " now.", warn: false });
     list.appendChild(card);
@@ -132,11 +146,14 @@ export function renderBuildings(game) {
     // the grown name on its own hides which building it is, and the map uses the plain one
     const plain = CALLED[kind] || shortName(kind), grownName = buildingName(ROOMS[kind], Math.max(1, n));
     put(c.name, grownName);
-    put(c.level, (grownName.toLowerCase().includes(plain) || n < 4 ? "" : plain + ", ") + (n ? "level " + n : "not built") + (back ? " · needed now" : ""));
+    const grade = n ? spotGrade(game, kind) : "";
+    const off = !roomPayable(game, kind) || !roomFits(game, kind);
+    mark(c, n ? (grade === "poor" || grade === "none" ? "poor" : "") : roomFits(game, kind) && canStart(c, !off, game.food, roomCost(game, kind)) ? "ready" : "");
+    put(c.level, (grownName.toLowerCase().includes(plain) || n < 4 ? "" : plain + ", ") + (n ? "level " + n : c.state === "ready" ? "new, can be built" : "not built") +
+      (grade === "poor" ? " · poor spot" : grade === "none" ? " · no spot yet" : grade === "fair" ? " · fair spot" : "") + (back ? " · needed now" : ""));
     const does = DOES[kind], then = raised(game, kind);
     put(c.now, n || !AIR[kind] || ["gallery", "brood", "royal"].includes(kind) ? does.brief(does.read(game), does.read(then), game, then) : ROOMS[kind].short);
     put(c.button, (n ? "Raise · " : AIR[kind] ? "Place · " : "Build · ") + (byInstalments(game, kind) || !roomFits(game, kind) ? costLine(game, kind) : fmt(roomCost(game, kind))));
-    const off = !roomPayable(game, kind) || !roomFits(game, kind);
     // the first level can be placed on the map before it can be paid for
     const wait = n || !AIR[kind] ? off : false;
     if (c.button.disabled !== wait) c.button.disabled = wait;
@@ -245,7 +262,8 @@ export function renderHalls(game, box) {
     hide(c.card, !open);
     if (!open) continue;
     put(c.name, h.name);
-    put(c.level, built ? "parts to level " + partTop(game, id) : "not built");
+    mark(c, !built && canStart(c, game.food >= hallPrice(game, id), game.food, hallPrice(game, id)) ? "ready" : "");
+    put(c.level, built ? "parts to level " + partTop(game, id) : c.state === "ready" ? "new, can be built" : "not built");
     put(c.text, h.text);
     hide(c.text, built);
     hide(c.up, built);

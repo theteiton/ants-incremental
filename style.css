@@ -9,6 +9,8 @@
   --accent-soft: #e0655a;
   --good: #7fa653;
   --danger: #d1352a;
+  --poor: #ee7266;
+  --ready: #7fa653;
   --glow: #24120f;
   --btn-text: #1c0f0d;
   --hover: #2c1c19;
@@ -28,6 +30,8 @@
   --accent-soft: #8c3320;
   --good: #3f6e2e;
   --danger: #a52e1d;
+  --poor: #a52e1d;
+  --ready: #3a682b;
   --glow: #f7f0de;
   --btn-text: #fffaf0;
   --hover: #f2e7cf;
@@ -48,6 +52,8 @@
   --accent-soft: #8f2c23;
   --good: #4f7a2e;
   --danger: #b3261e;
+  --poor: #b3261e;
+  --ready: #44702a;
   --glow: #fffdfb;
   --btn-text: #fff7f5;
   --hover: #fdf1e9;
@@ -65,6 +71,8 @@
   --accent-soft: #e0a95c;
   --good: #8aa653;
   --danger: #c25a2a;
+  --poor: #ef8262;
+  --ready: #9ab95f;
   --glow: #33220f;
   --btn-text: #1c0f0d;
   --hover: #3b2e1f;
@@ -73,7 +81,9 @@
 
 * { box-sizing: border-box; }
 /* the page keeps its width when it grows past the window and a scrollbar comes */
-html { scrollbar-gutter: stable; }
+/* A colour of its own: past the ends of the page a browser shows the root's, and
+   a gradient on the body has none, so the space there was white. */
+html { scrollbar-gutter: stable; background: var(--bg); }
 
 body {
   margin: 0;
@@ -152,7 +162,9 @@ main { max-width: 860px; margin: 0 auto; padding: 20px; }
     margin-top: auto;
     max-height: 42vh;
     overflow-y: auto;
-    z-index: 8;
+    /* under the header (5). It counts even where the panel is not sticky, since
+       the panel is a flex item, and 8 drew it over the header on a long tab. */
+    z-index: 3;
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
   }
   /* Switched off in Settings. margin-top has to go back to 0 with it: the
@@ -1259,6 +1271,7 @@ ul { list-style: none; margin: 0; padding: 0; }
    moment the pointer was on it, which is the moment it is being read. --hover
    is one step off the panel in each theme, so the text stays put. */
 .caste-choice:hover:not(:disabled),
+.tabs button:hover:not(:disabled),
 .subtabs button:hover:not(:disabled),
 .species-pick:hover:not(:disabled),
 .tutorial button:hover:not(:disabled),
@@ -1621,7 +1634,7 @@ body.map-open { overflow: hidden; }
 }
 /* while a spot is being chosen the card stays in sight, above the menu a small
    screen keeps along its foot */
-.nest-card.busy { position: sticky; bottom: 8px; z-index: 5; border-color: var(--accent); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3); }
+.nest-card.busy { position: sticky; bottom: 8px; z-index: 4; border-color: var(--accent); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3); }
 :root[data-screen="compact"] .nest-card.busy { bottom: calc(var(--menu-h, 92px) + 8px); }
 .nest-card [hidden] { display: none; }
 .nest-acts { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1638,6 +1651,9 @@ body.map-open { overflow: hidden; }
 .build-what b { font-size: 14px; }
 .build-level { font-size: 12px; color: var(--dim); }
 .build-card.wanted .build-level { color: var(--accent); }
+/* the word next to the name says the same, so nothing hangs on the colour */
+.build-card.ready b, .build-card.ready .build-level { color: var(--ready); }
+.build-card.poor b, .build-card.poor .build-level { color: var(--poor); }
 .build-card button { flex: 0 0 auto; min-height: 40px; min-width: 112px; max-width: 46%; padding: 6px 10px; font-size: 13px; }
 .hall-part { flex: 1 0 100%; display: flex; align-items: center; gap: 4px 10px; }
 .hall-part p { flex: 1 1 0; min-width: 0; }
