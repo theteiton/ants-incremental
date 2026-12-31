@@ -903,6 +903,28 @@ function sampleBottleneck(dt) {
     broodSpace() > 0 && game[cost.resource] >= cost.amount ? 1 : 0;
   const weight = Math.min(1, dt / BOTTLENECK_WINDOW);
   run.broodFull = (run.broodFull || 0) * (1 - weight) + bound * weight;
+  // which of the four stops the next egg, over the last ten seconds: at a fast
+  // pace it changes with every egg
+  const by = broodSpace() <= 0 ? "nest" : game.eggs.length >= broodCapacity(game) ? "brood"
+    : queenEggs(game) < 1 ? "queen" : game[cost.resource] < cost.amount ? "food" : "none";
+  const pressed = pressedHere();
+  const held = pressed.held || (pressed.held = {});
+  const share = Math.min(1, dt / LIMIT_WINDOW);
+  for (const key of LAY_LIMITS) held[key] = (held[key] || 0) * (1 - share) + (key === by ? share : 0);
+  const top = LAY_LIMITS.reduce((a, b) => held[b] > held[a] ? b : a);
+  if (!pressed.limit || held[top] > held[pressed.limit] + 0.2) pressed.limit = top;
+}
+
+const LIMIT_WINDOW = 10;
+const LAY_LIMITS = ["queen", "brood", "nest", "food", "none"];
+
+// What keeps the colony from laying faster, for the line under automatic laying:
+// "queen", "brood", "nest", "food", "way" (the food is kept for its building),
+// "last" (the last brood) or "none".
+export function layLimit() {
+  if (lastBroodOn(game)) return "last";
+  if (automationOn("autoLay") && saveForWay()) return "way";
+  return pressedHere().limit || "none";
 }
 
 // The opening asks a player to read seven tabs before it has told them to do
@@ -967,7 +989,7 @@ export const ASSISTANT_STEPS = [
     act: () => startRally(), label: "Rally them" },
   { id: "buy",
     // in the last brood the food is for the queens and the store
-    when: () => !lastBroodOn(game) && bestAffordableUpgrade() !== null,
+    when: () => !lastBroodOn(game) && !automationOn("autoBuy") && bestAffordableUpgrade() !== null,
     text: () => {
       const line = bestAffordableUpgrade();
       return "You can afford " + line.name + ", and it is the best value on the board right now.";
@@ -983,7 +1005,9 @@ export const ASSISTANT_STEPS = [
       " food, on the Dig tab, and holds " + fmtAmount(places(game, "gallery", (game.dig.gallery || 0) + 1)) + " ants.",
     act: () => buildRoom("gallery"), label: "Raise the gallery" },
   { id: "lay_on",
-    when: () => canLay(autoCaste()) && game.eggs.length < broodCapacity(game),
+    // what automatic laying does by itself is nobody's next step: it was, for one
+    // frame before each egg
+    when: () => !automationOn("autoLay") && canLay(autoCaste()) && game.eggs.length < broodCapacity(game),
     text: () => "There is room in the brood and food for another egg.",
     act: () => layEgg(autoCaste()), label: () => "Lay a " + (CASTES[autoCaste()] || {}).name },
   { id: "queens",
@@ -1045,8 +1069,10 @@ export function tutorialStep() {
   return null;
 }
 
-export function doAssistantStep() {
-  const step = tutorialStep();
+// `id`: only this step. What the box still shows may not be the first any more.
+export function doAssistantStep(id) {
+  const step = id === undefined ? tutorialStep()
+    : [...(isUnlocked(game, "soldier") ? [] : TUTORIAL_STEPS), ...ASSISTANT_STEPS].find(s => s.id === id && s.when());
   if (!step || !step.act) return false;
   return !!step.act();
 }
@@ -1296,7 +1322,9 @@ export function affordableProtein() {
 }
 
 export function proteinUnlocked() {
-  return game.protein > 0 || game.raidsWon > 0 || game.raidsLost > 0;
+  // once had, always shown: larvae eat the first drops as they come in, and the
+  // row that says so came and went twenty times a minute
+  return game.protein > 0 || game.raidsWon > 0 || game.raidsLost > 0 || game.stats.proteinEarned > 0;
 }
 
 export function feedableEggs() {

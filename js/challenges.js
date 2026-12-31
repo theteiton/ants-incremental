@@ -92,16 +92,32 @@ export function targetKind(challenge) {
 // its own trial is already in its goals (trials.js), so only what comes on top
 // of that raises them -- a line that has cleared nothing else is exactly 1.
 export function lineStrength(game, id) {
+  return strengthParts(game, id).reduce((total, part) => total * part.by, 1);
+}
+
+function strengthParts(game, id) {
   const own = challengeById(id);
   const level = challengeLevel(game, id);
   const learns = trialFigures(id).learns || [];
-  let total = 1;
+  const parts = [];
   for (const challenge of CHALLENGES) {
     if (!challenge.mastery || learns.indexOf(challenge.mastery.type) < 0) continue;
     const held = bestTrialLevel(game, challenge.id) - (challenge === own ? level : 0);
-    if (held > 0) total *= Math.pow(challenge.mastery.step, held);
+    if (held > 0) parts.push({ challenge, own: challenge === own, held, by: Math.pow(challenge.mastery.step, held) });
   }
-  return total;
+  return parts;
+}
+
+// What raised this trial's goal above its own figure and by how much each, or
+// null where nothing did or another rule set it (a raiding line, a full column).
+export function goalRaisedBy(game, challenge) {
+  const level = challengeLevel(game, challenge.id);
+  const base = trialGoalAt(challenge.id, level);
+  const power = trialPowerAt(challenge.id, level);
+  const parts = strengthParts(game, challenge.id).map(p => Object.assign(p, { by: Math.pow(p.by, power) }));
+  const by = parts.reduce((total, p) => total * p.by, 1);
+  if (!(by > 1.005) || challengeTargetAmount(game, challenge) !== tidyGoal(base * by)) return null;
+  return { base, by, parts };
 }
 
 const NOMAD_ASK = 0.6;

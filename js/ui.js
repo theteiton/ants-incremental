@@ -40,10 +40,10 @@ import { setAway } from "./raids.js";
 import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
 import { nests as nestList } from "./supercolony.js";
 import { keptByTrials, keptIds } from "./keepers.js";
-import { buildMoments, momentsSeen, renderMoments } from "./momentsui.js";
-import { announce, closeMoment, defineMoment, momentState } from "./moments.js";
+import { buildMoments, momentsSeen, renderMoments, renderNews } from "./momentsui.js";
+import { announce, closeMoment, closeMoments, defineMoment, momentState } from "./moments.js";
 import { buildTrialStrip, renderTrialStrip, trialAsking, trialButtonText, trialConfirmed, trialDecides, trialDetail,
-  trialGoalText, trialListed, trialPays, trialRule, trialRunning } from "./trialcards.js";
+  trialGoalRaised, trialGoalText, trialListed, trialPays, trialRule, trialRunning } from "./trialcards.js";
 import { buildSuper, renderSuper } from "./superpanel.js";
 import { buildResets, flightNestsText, matrilineEnds, renderEndNotes, renderKin, renderTable, tableAffordable }
   from "./resetsui.js";
@@ -173,6 +173,7 @@ import {
   setEntrance,
   buildRoom,
   queenBound,
+  layLimit,
   chronicleText,
   superReady, superProgress} from "./game.js";
 import {
@@ -280,7 +281,7 @@ let combatTabChosen = false;
 const HOLD_MS = 60000;
 // rows that wrap: they hold their height too, though they hold boxes and not text
 const WRAPS = ".land-strip, .panel-head, .upgrade-head, .mutant-head, .species-head, " +
-  ".lay-buttons, .hunt-controls, .train-row, .exchange-row, .study-acts, .nest-acts, .subtabs, .tabs, #casteChoice, .formula-parts";
+  ".lay-buttons, .tutorial, .hunt-controls, .train-row, .exchange-row, .study-acts, .nest-acts, .subtabs, .tabs, #casteChoice, .formula-parts";
 // columns as wide as their number: the text beside them moves when they change
 const COLUMNS = ".caste-count, .exile-cell, .rank-count, .rank-train, .formula-part i";
 const steady = { boxes: new WeakMap(), list: [], groups: [], count: -1, next: 0, range: null };
@@ -627,6 +628,22 @@ function renderRally() {
   }
 }
 
+// A player wrote that laying felt slow, "at most 1 a second or something". It is
+// a rule, and which one holds just then stood nowhere.
+function layLimitText() {
+  switch (layLimit()) {
+    case "queen": return "Pace set by the queen: " + fmt(layRate(game) * 60) + " eggs a minute at most. " +
+      (digUnlocked(game) ? "The royal chamber on the Dig tab and The queen on the Upgrades tab raise it." : "The queen on the Upgrades tab raises it.");
+    case "brood": return "Pace set by the brood: every slot has an egg. A brood room holds more, and nurses hurry them.";
+    case "nest": return digBarred(game) ? "Pace set by the nest: it is full, and nothing here widens it."
+      : "Pace set by the nest: it is full. The gallery makes room.";
+    case "food": return "Pace set by food: the next egg waits for its price.";
+    case "way": return "Laying waits: the food is kept for the building this way of living needs next.";
+    case "last": return "The last brood: no more workers' eggs are laid.";
+    default: return "Nothing holds the laying back.";
+  }
+}
+
 function renderBrood() {
   el("broodPanel").hidden = !game.wingsShed;
   if (!game.wingsShed) return;
@@ -635,9 +652,7 @@ function renderBrood() {
   const emerging = pendingCaste();
   const queen = queenEggs(game);
   const queenText = isFinite(queen)
-    ? (queen < 1 ? " The queen has laid all she can for now; she lays " + fmt(layRate(game) * 60) + " a minute." +
-        (digUnlocked(game) ? " The royal chamber on the Dig tab raises it." : "")
-      : " The queen has " + fmt(Math.floor(queen)) + " ready.")
+    ? " The queen lays " + fmt(layRate(game) * 60) + " a minute and has " + fmt(Math.floor(queen)) + " ready."
     : "";
   if (space > 0) {
     const cost = eggCost(game);
@@ -689,6 +704,8 @@ function renderBrood() {
         (automationOn("autoRatio") ? ", chosen by your caste balance" : "")
       : "Lay eggs automatically — off, so food banks for upgrades";
   }
+  setHidden(el("layLimit"), game.emerged === 0);
+  setText(el("layLimit"), layLimitText());
 
   const reserveRow = el("foodReserveRow");
   reserveRow.hidden = !automationUnlocked(game, "foodReserve");
@@ -2091,13 +2108,14 @@ function buildLibrary() {
 // entries the single list already needed scrolling to reach the group you
 // wanted, and it only grows.
 const LIBRARY_TABS = LIBRARY_GROUPS.map(g => ({ id: g.id, name: g.name }))
-  .concat([{ id: "updates", name: "What changed" }]);
+  .concat([{ id: "news", name: "News" }, { id: "updates", name: "What changed" }]);
 let libraryTab = LIBRARY_TABS[0].id;
 
 function selectLibraryTab(name) {
   libraryTab = name;
-  el("libraryPanel-terms").hidden = name === "updates";
+  el("libraryPanel-terms").hidden = name === "updates" || name === "news";
   el("libraryPanel-updates").hidden = name !== "updates";
+  el("libraryPanel-news").hidden = name !== "news";
   for (const button of el("libraryTabs").children) {
     button.classList.toggle("active", button.dataset.tab === name);
   }
@@ -2317,9 +2335,29 @@ function affordablePrestigeUpgrades() {
 // irreversible.
 let assistantAnt = null;
 
+// What she says stands for SAYS_FOR, though its reason comes and goes with every
+// egg, and the box keeps its place for a minute after the last word. It stands
+// over the brood, so each time it went the whole column moved. A press shows
+// the next step at once.
+const SAYS_FOR = 8000;
+const EMPTY_FOR = 60000;
+let said = null;
+
 function renderTutorial() {
-  const step = tutorialStep();
-  el("tutorialBox").hidden = !step;
+  const now = Date.now(), box = el("tutorialBox");
+  if (game.settings.tutorial === false) said = null;
+  let step = tutorialStep();
+  const key = step && step.id;
+  if (said && key === said.id) said.seen = now;
+  else if (step && (!said || !said.id || now - said.since >= SAYS_FOR && now - said.seen >= SAYS_FOR / 4)) said = { id: key, since: now, seen: now };
+  else {
+    if (said && said.id && now - said.seen >= SAYS_FOR) said.id = null;
+    if (said && now - said.seen >= EMPTY_FOR) said = null;
+    step = null;
+  }
+  setHidden(box, !said);
+  const seen = said && said.id ? "" : "hidden";
+  if (box.style.visibility !== seen) box.style.visibility = seen;
   if (!step) return;
   if (!assistantAnt) {
     assistantAnt = spriteFor("forager", 2);
@@ -2339,7 +2377,7 @@ function awayNothing(away) {
 
 // Told in the corner, where it leaves by itself and nothing on the page moves for
 // it. It was a line over the whole page that stood there until the next reset.
-defineMoment("away", { stands: 3,
+defineMoment("away", { stands: 1.5,
   title: m => "While you were away, " + fmtTime(m.a.seconds),
   text: m => {
     const { food, protein, hatched, won, lost, flights } = m.a, bits = ["+" + fmt(food) + " food"];
@@ -2573,6 +2611,7 @@ function renderPrestige() {
 }
 
 const challengeCards = {};
+const goalWhy = challenge => { const why = trialGoalRaised(challenge); return why ? " The goal is " + why + "." : ""; };
 
 const pct = value => fmt(value * 100) + "%";
 
@@ -2684,7 +2723,7 @@ function renderChallenges() {
         rk.noun + ". It stays met. Claim it to bank the level and found a fresh colony."
       : running.name + ", attempt " + (challengeLevel(game, running.id) + 1) +
         " — " + trialRunning(running, challengeLevel(game, running.id)) + ", " +
-        fmt(challengeCount()) + " of " + fmt(rt.amount) + " " + rk.noun + ". " +
+        fmt(challengeCount()) + " of " + fmt(rt.amount) + " " + rk.noun + "." + goalWhy(running) + " " +
         "Abandoning founds a fresh colony and pays nothing.");
     note.classList.toggle("met", met && !challengeFailed(game));
     note.classList.toggle("failed", challengeFailed(game));
@@ -2710,7 +2749,7 @@ function renderChallenges() {
       : trialRule(challenge, level) + (challengeFailKind(challenge) ? " " + challengeFailKind(challenge).rule : ""));
     setText(ui.hint, challenge.open && !mastered ? "What decides it: " + trialDecides(challenge) : "");
     setText(ui.target, challenge.open && !mastered
-      ? "Clear it by " + trialGoalText(challenge) + "." + (mine ? " You have " + fmt(challengeCount()) + "." : "")
+      ? "Clear it by " + trialGoalText(challenge) + "." + goalWhy(challenge) + (mine ? " You have " + fmt(challengeCount()) + "." : "")
       : "");
     setText(ui.reward, challenge.open && !mastered ? trialPays(challenge) : "");
     ui.button.hidden = !challenge.open || mastered;
@@ -2852,7 +2891,7 @@ function render() {
     markSeen("library", libraryCounts(game).known);
     // libraryTab holds a GROUP id now, never "terms" -- checking for the old
     // value meant renderLibrary() never ran and pressing a category did nothing
-    if (libraryTab === "updates") renderUpdates(); else renderLibrary();
+    if (libraryTab === "updates") renderUpdates(); else if (libraryTab === "news") renderNews(); else renderLibrary();
   }
   else if (activeTab === "settings") {
     renderSettings();
@@ -3720,7 +3759,12 @@ el("broodLimit").oninput = event => {
   updateBroodDialog();
 };
 el("tutorialSkip").onclick = () => { dismissTutorial(); render(); };
-el("tutorialDo").onclick = () => { doAssistantStep(); render(); };
+el("tutorialDo").onclick = () => {
+  if (said && said.id) doAssistantStep(said.id);
+  render();
+};
+// after a press anywhere the next step need not wait for the last
+document.addEventListener("click", () => { if (said) said.since = said.seen = 0; }, true);
 
 el("broodPromote").onclick = () => {
   const pick = resolvePick();
@@ -4096,7 +4140,7 @@ function frame() {
   catchUp();
   render();
   // a new colony, a trial or another nest: the heights the last one needed go with it
-  if (game.runTime < lastRun) resetSteady();
+  if (game.runTime < lastRun) { resetSteady(); said = null; }
   lastRun = game.runTime;
   holdSteady();
   requestAnimationFrame(frame);
@@ -4120,7 +4164,33 @@ if (devOn()) mountDevPanel({ game, save, tick, lastAway });
 // after a deploy can get yesterday's page, and with it a mix of old and new
 // files. On load the page asks for the current index.html and, if its version
 // tag is newer than the one running, reloads once.
-function checkVersion() {
+//
+// A page left open never asked, and ran for days on the version it began with. It
+// asks again every quarter of an hour. In the background it saves and reloads;
+// in front of a player it says so and leaves the moment to them.
+const VERSION_EVERY = 15 * 60000;
+defineMoment("newVersion", { big: true, title: () => "A new version is out",
+  text: () => "Load it when it suits you. The colony is saved first.",
+  go: "Load it", act: () => loadVersion() });
+let waiting = "";
+function loadVersion() {
+  sessionStorage.setItem("reloadedFor", waiting);
+  saveNow();
+  location.reload();
+}
+function versionOut(tag) {
+  if (waiting === tag) return;
+  waiting = tag;
+  if (!inHand()) loadVersion();
+  else announce(game, "newVersion");
+}
+// somebody looks at the page, or a window with something typed or copied is open
+const inHand = () => !document.hidden || !!document.querySelector(".modal:not([hidden])");
+document.addEventListener("visibilitychange", () => {
+  if (waiting && !inHand()) loadVersion();
+});
+
+function checkVersion(again) {
   try {
     const running = new URL(import.meta.url).searchParams.get("v");
     if (!running || typeof fetch !== "function" || !window.sessionStorage) return;
@@ -4130,10 +4200,13 @@ function checkVersion() {
         const found = /js\/ui\.js\?v=([\w.-]+)/.exec(html);
         if (!found || found[1] === running) return;
         if (sessionStorage.getItem("reloadedFor") === found[1]) return;
+        if (again === true) { versionOut(found[1]); return; }
         sessionStorage.setItem("reloadedFor", found[1]);
         location.reload();
       })
       .catch(() => {});
   } catch (e) { /* no check is better than no game */ }
 }
+closeMoments(game, "newVersion");
 checkVersion();
+setInterval(() => checkVersion(true), VERSION_EVERY);

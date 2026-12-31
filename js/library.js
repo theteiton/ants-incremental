@@ -671,6 +671,15 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.6.1.3", name: "Time to read",
+    changes: [
+      "The page stands still while eggs are laid fast. The little ant's hints and the protein switch keep their place, and a hint stands for at least eight seconds.",
+      "The messages in the corner take turns, and each stands long enough to be read. The News page here keeps the last 40.",
+      "The strip over the page during a trial has a bar that fills towards the goal.",
+      "A trial says what raised its goal and by how much, like your levels in Drought.",
+      "A line in the brood says what sets the pace of laying: the queen, the brood, the nest or food.",
+      "A page left open notices a new version and offers to load it. In the background it loads it by itself."
+    ] },
   { version: "0.6.1.2", name: "Fair fights",
     changes: [
       "A young colony is no longer in hiding. After every flight, trial and matriline it gathered half its food until it could lay a soldier. Now nothing finds it before 256 ants, and it has one full wait to raise its first soldiers.",
