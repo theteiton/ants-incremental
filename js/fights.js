@@ -8,7 +8,7 @@
 //        column  a column at a creature, sent by the player or, `auto`, by itself
 //        retake  the legion and the Patrollers after ground that fell
 //        push    a push into the Territory
-//        rival   a neighbour pushing back at it
+//        rival   a neighbour pushing back at it, or the named one's column
 // p, d   what it was worth and what stood against it; away: the share of the army
 //        that was out with columns
 //

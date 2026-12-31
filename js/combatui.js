@@ -8,7 +8,7 @@
 import { fmt, fmtTime, setText } from "./panels.js";
 import { setEntrance, researchClose } from "./game.js";
 import { affordableUpgrades } from "./upgrades.js";
-import { currentMonster, attackerPower, homeDefence, huntRate, hunting, inHiding, monsterById, monsterFullName, raidCountdown, raidsHalted } from "./raids.js";
+import { currentMonster, attackerPower, homeDefence, huntRate, hunting, inHiding, nestFound, raidUnlockAt, monsterById, monsterFullName, raidCountdown, raidsHalted } from "./raids.js";
 import { maxMarches } from "./ants.js";
 import { cellAt, garrisonAvailable, groundWon, heldCells, marchesOut } from "./hunt.js";
 import { PATROL_SECONDS, lostRegions, nextRetake, pushAuto, pushState, retakeForce, setPushAuto } from "./homeground.js";
@@ -28,6 +28,7 @@ const nameOf = cell => cell && cell.monster ? cell.name || "the " + monsterFullN
 
 function gateText() {
   if (raidsHalted(game)) return "The trial is lost, so nothing more is coming.";
+  if (!nestFound(game)) return "Nothing has found this young nest. Attacks begin at " + fmt(raidUnlockAt(game)) + " ants.";
   if (inHiding(game)) return "The nest has gone to ground, so nothing attacks it.";
   if (entranceClosed(game)) return "The entrance is closed. No attack finds the nest.";
   if (isWinter(game)) return "Nothing attacks in winter.";
@@ -40,6 +41,7 @@ function columnText() {
   if (state.id === "closed") return "Waits: the entrance is closed.";
   if (state.id === "asleep") return "Waits: the colony sleeps until the thaw.";
   if (state.id === "hiding") return "Waits: the nest has gone to ground.";
+  if (state.id === "unarmed") return "Waits for the first soldiers.";
   if (territoryOpen(game) && groundWon(game)) {
     const at = nextTarget(game);
     if (at < 0) return "Everything the army can reach in the Territory is held.";
@@ -173,7 +175,7 @@ export function mountCombat(theGame, render, open) {
 
 // The two lines over every part of the tab: what comes, and what the army does.
 export function renderCombatNow() {
-  const calm = raidsHalted(game) || inHiding(game) || entranceClosed(game);
+  const calm = raidsHalted(game) || !nestFound(game) || inHiding(game) || entranceClosed(game);
   const mine = homeDefence(game), theirs = attackerPower(game);
   setText(node("combatNow"), calm || isWinter(game) ? gateText()
     : currentMonster(game).name + " attacks in " + secs(raidCountdown(game)) + ": " + fmt(theirs) + " against " + fmt(mine) + " at your gate" + (mine >= theirs ? "." : ", too strong."));

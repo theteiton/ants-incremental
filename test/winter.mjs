@@ -67,7 +67,7 @@ colony(8); until("autumn"); game.dig.research = true; G.setEntrance(true); go(60
 note(game.winter.store < 1e-6 * game.winter.goal, "nothing is gathered through a closed entrance");
 
 console.log("\n=== THE QUIET ===");
-colony(30, null, false, true); until("winter");
+colony(24, null, false, true); until("winter");
 game.winter.store = game.winter.goal;
 {
   const board = JSON.stringify(game.hunt.cells.map(c => [c.monster, c.held]));
@@ -91,7 +91,7 @@ game.winter.store = game.winter.goal;
 probs("deep in winter");
 
 console.log("\n=== TAKING GROUND ===");
-colony(30, null, false, true); until("winter");
+colony(24, null, false, true); until("winter");
 {
   game.winter.store = game.winter.goal;
   const cells = game.hunt.cells, i = cells.findIndex(c => !c.monster && !c.held && !H.guardOf(game, c));

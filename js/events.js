@@ -1,7 +1,7 @@
 import { CASTES, affordableBatch, broodCapacity, casteStock, eggPrice, foodCap, foodPerSecond,
   isUnlocked, layableCastes, population, populationCap, runPeakCount, touchBrood } from "./ants.js";
 import { EGG_PROTEIN_COST, attackerPower, foodPerProtein, homeDefence, monsterPower, proteinPerSecond,
-  raidInterval, raidsUnlocked } from "./raids.js";
+  raidInterval, nestFound } from "./raids.js";
 import { digBarred, digSecondsLeft, digState, digUnlocked, diggers, entranceClosed,
   queenEggs, setEntrance } from "./dig.js";
 import { digTunnel, tunnelReach } from "./forks.js";
@@ -238,7 +238,7 @@ const FOLLOWED = 2.5;
 // The attack comes in the very next tick. A few seconds' warning would let the
 // entrance be shut in its face, and the food would have cost nothing.
 function attackNow(game) {
-  if (!raidsUnlocked(game)) return;
+  if (!nestFound(game)) return;
   addEffect(game, { id: "followed", left: 1, attack: FOLLOWED, once: true });
   game.raidTimer = 0;
 }
@@ -288,7 +288,7 @@ export const EVENTS = [
       told: "A strange queen asked to come in. The workers killed her at the door." } },
 
   { id: "guest", place: "nest", needsNest: true, title: "A guest in the midden",
-    when: g => raidsUnlocked(g),
+    when: g => nestFound(g),
     story: "A rove beetle has been living on the refuse heap. It begs food from the workers, and it smells of something that makes angry insects forget why they came.",
     fact: (g, f) => entranceClosed(g) ? "The entrance is closed, so nothing is coming to attack." : attackFact(g, f),
     a: { label: "Let it stay",
@@ -301,7 +301,7 @@ export const EVENTS = [
       told: "A rove beetle was found in the midden and pulled apart." } },
 
   { id: "scout", place: "door", title: "A scout from another nest",
-    when: g => raidsUnlocked(g) && !g.hiding,
+    when: g => nestFound(g) && !g.hiding,
     story: "A single ant that is not yours is walking up and down the trail, laying a scent as it goes. It knows the way here. It also knows the way home.",
     fact: (g, f, t) => attackFact(g, f) + " It is due in " + t(Math.max(0, g.raidTimer)) + ".",
     a: { label: "Follow it home",
@@ -347,7 +347,7 @@ export const EVENTS = [
       told: "The diggers found a mole cricket in its tunnel and ate it." } },
 
   { id: "thieves", place: "nest", needsNest: true, title: "Thieves in the wall",
-    when: g => raidsUnlocked(g) && digUnlocked(g) && !digBarred(g),
+    when: g => nestFound(g) && digUnlocked(g) && !digBarred(g),
     story: "Thief ants, each a tenth of the size of yours, have cut a tunnel into the brood rooms. They come out, take an egg, and go back where nobody can follow.",
     fact: (g, f) => "They are worth " + f(thiefPower(g)) + " in a fight. The nest has " + f(homeDefence(g)) + " at home.",
     a: { label: "Dig them out and fight",
@@ -393,7 +393,7 @@ export const EVENTS = [
       told: "A blue butterfly's caterpillar tried to pass for a larva. Nobody was fooled." } },
 
   { id: "company", place: "door", title: "Ants without a nest",
-    when: g => raidsUnlocked(g) && room(g) >= 4,
+    when: g => nestFound(g) && room(g) >= 4,
     story: "What is left of a colony has come up the trail with no queen and nowhere to be. They keep their heads low and wait to be smelled.",
     fact: (g, f) => "Room in the nest: " + f(room(g)) + ". " + attackFact(g, f),
     a: { label: "Send them out to forage",
@@ -422,7 +422,7 @@ export const EVENTS = [
       told: "The wounded were carried home. Only the strong ones were kept." } },
 
   { id: "resin", place: "nest", needsNest: true, title: "A lump of resin",
-    when: g => raidsUnlocked(g),
+    when: g => nestFound(g),
     story: "A digger has brought up old pine resin. It keeps rot out of the queen's chamber, and it glues the feet of anything that tries to squeeze through a gate.",
     fact: (g, f) => layFact(g, f) + " " + (entranceClosed(g) ? "The entrance is closed, so nothing is coming to the gate." : attackFact(g, f)),
     a: { label: "Line the queen's chamber",
@@ -450,7 +450,7 @@ export const EVENTS = [
       told: "The midden was heaped under the queen's chamber to keep it warm." } },
 
   { id: "knock", place: "shut", title: "Scratching at the entrance",
-    when: g => raidsUnlocked(g),
+    when: g => nestFound(g),
     story: "Something is scratching at the plug from outside. It could be foragers who were on the trail when it closed. They would be carrying a lot by now. It could be something that wants you to think so.",
     fact: (g, f) => attackFact(g, f) + " Nothing gets in while the entrance stays closed.",
     a: { label: "Open up",

@@ -15,6 +15,58 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.6.1.2 — 31 December 2026
+
+Teiton: "combat system need through checking after, few hours afk, top strong
+opppnets, matriline restart affection, closing of afk notice after some time, and
+other parts neededd trrhough testing". Faults, figures and the simulations are in
+the project's combat-check folder. Every number here is Claude's.
+
+**A young nest is not in hiding.** `raidsUnlocked` is true from the first ant once a
+line has flown, and soldiers open at 256, so `inHiding` halved the food of every
+colony after a flight, a trial or a matriline until its first soldier. `nestFound`
+(raids.js) is the new gate for attacks, hiding and visitors that bring a fight; the
+map and the trophies stay open as before. From 256 ants a nest has one full wait
+between attacks before it goes to ground for want of a soldier. A second colony has
+256 ants after 7.6 minutes instead of 12.3. The trials are quicker too, so the first
+goal of the Blight went from 350 to 400: without a cure it has to fall.
+
+**Strays come by the weights.** `residentFor` drew every form its ring allows evenly,
+while `BAND_MEAN` assumes `MODIFIER_WEIGHTS`. That stays for the creatures a circle
+opens with; what wanders in later goes by the weights. Regions lost in four hours by
+a second colony left alone: 50 of 133 fights, now 21 of 118.
+
+**Honeypot.** `JARS` (ants.js): a soldier costs at most 0.7 of what the jars hold
+while the army is a twelfth of the nest. The egg passed the jars at 3 soldiers in a
+hundred, the army stood at 0.55 to 0.9 of the attacker, and one colony hid for 179 of
+240 minutes. She grows faster for it: 58,000 to 86,000 ants after four hours against
+42,000 to 71,000.
+
+**Columns.** Each fights with its own share (`resolveRaid` got `share`; it read all
+that was out), and wins and losses are counted on those who went. A lost column took
+its toll of the whole nest. A column does not leave for a fight it wins only while
+the creature sleeps, if the thaw comes first.
+
+**Losses.** `ARMY_LOSS` 0.5: one defeat takes at most half of each kind of fighter.
+A fifth of the nest is more than the whole army. The legion that comes to a region it
+cannot save loses nobody; the guards posted there still fall.
+
+**Time away.** The fighting outside runs in steps of `FIGHT_STEP` 10 s however long
+the step is, a column spends the rest of a step on the way home, and the clocks of
+columns, retaking and the Territory keep what is over. With steps of 48 s five of 53
+attacks came while the army was out and up to three were lost; with the page open none.
+
+**Shown as it is.** `attackerPower` holds what held ground adds (`holdPressure`), so
+the header, Combat and the visitors at the door say what the fight is about. The
+header's fighters are those at the gate. The neighbour's columns are in the last
+fights. Workers posted on held ground are inside while the entrance is closed.
+
+**The away notice** is a moment in the corner (kind `away`, three times as long as
+usual), so nothing on the page moves when it goes. The window closes after 60 s
+without a touch, counted in frames, so not in a tab nobody sees.
+
+---
+
 ## 0.6.1.1 — 31 December 2026
 
 Notes from a player, passed on by Teiton.

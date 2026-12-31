@@ -60,6 +60,7 @@ import {
   raidImminent as imminentFor,
   raidsUnlocked,
   inHiding,
+  nestFound,
   raidsHalted,
   clearLossStreak,
   combatPower,
@@ -91,8 +92,6 @@ import {
   blightCure,
   blightShare,
   trialTick,
-  siegeActive,
-  SIEGE_UNLOCK,
   BLIGHT_SEED,
   unfedLarvaSpeed,
   masteryLosses,
@@ -2476,8 +2475,40 @@ function hatchTick(dt, rate) {
   }
 }
 
+// The longest the fighting outside runs in one go, in seconds. A step with the
+// page closed is close to a minute, and longer after a long night: a column that
+// walks out and back in 24 seconds was gone for two whole steps, so attacks came
+// to a nest with half its army out, which never happens with the page open.
+const FIGHT_STEP = 10;
+
 function outsideTick(dt, background) {
   const winter = isWinter(game);
+  for (let left = dt, first = true; first || left > 1e-6; first = false) {
+    const step = Math.min(left, FIGHT_STEP);
+    left -= step;
+    groundTick(step, winter, background);
+    if (first) countsTick(dt, background);
+    attackTick(step, winter, background);
+  }
+
+  if (!isUnlocked(game, game.nextCaste) || layableCastes(game).indexOf(game.nextCaste) < 0) {
+    game.nextCaste = layableCastes(game)[0] || "forager";
+  }
+  checkAchievements();
+  checkSpeciesFinished(game);
+  discoverLibrary(game);
+  if (!background) momentsTick(game, { superReady: superReady() });
+
+  // ...and every other nest in the network runs too. Only the focused nest
+  // drives this, or the network would tick itself once per nest per nest.
+  if (!background) {
+    tickNests(dt);
+    followScent();
+    wingsTick();
+  }
+}
+
+function groundTick(dt, winter, background) {
   // The ground around the nest. Monsters appear on the rim and walk inward,
   // and anything that walks into ground the colony holds has started a defence
   // battle where it stands -- there is no separate "it reached the centre".
@@ -2504,7 +2535,7 @@ function outsideTick(dt, background) {
     }
     // and the army in the field, which fights with only what was sent
     marchTick(game, dt, (cell, march) => {
-      const fight = noteRaid(settleColumn(game, cell, march, resolveRaidFor(game, cell, true)));
+      const fight = noteRaid(settleColumn(game, cell, march, resolveRaidFor(game, cell, true, march && march.share)));
       if (fight && march && march.auto && game.fights[0]) game.fights[0].auto = true;
       return fight;
     });
@@ -2533,7 +2564,10 @@ function outsideTick(dt, background) {
     // and she keeps to her nest while it is winter
     for (const [what, name] of rivalTick(game, winter ? 0 : dt, winter || entranceClosed(game))) chronicle("rival", what, name);
   }
+}
 
+// what happens once a step, however long: the trial, the founders, the records
+function countsTick(dt, background) {
   // the running trial: its sickness spreads, and a goal once met stays met
   if (!background && game.challenge) trialTick(game, challengeValues(), dt);
 
@@ -2563,7 +2597,10 @@ function outsideTick(dt, background) {
   const best = game.best || (game.best = { population: 0, jelly: 0, timeTo1000: 0 });
   best.population = Math.max(best.population || 0, pop);
   if (!best.timeTo1000 && pop >= 1000) best.timeTo1000 = game.runTime;
+}
 
+// attacks on the nest itself, and the hunting between them
+function attackTick(dt, winter, background) {
   clearLossStreak(game);
   game.hiding = inHiding(game);
   // The interval belongs to the trial, and a colony can be holding a longer
@@ -2574,11 +2611,12 @@ function outsideTick(dt, background) {
   const interval = raidInterval(game);
   if (game.raidTimer > interval) game.raidTimer = interval;
   // the siege opens when the nest is worth finding, not on an empty chamber
-  const unfound = siegeActive(game) && runPeakCount(game, "population") < SIEGE_UNLOCK;
+  // ...and any nest when it is large enough to raise soldiers (raids.js nestFound)
+  const unfound = !nestFound(game);
   if (raidsHalted(game) || unfound) {
     // the trial is lost; the attacks stop and the colony waits to be abandoned
     game.raidTimer = raidInterval(game);
-  } else if (raidsUnlocked(game)) {
+  } else {
     // with the entrance closed nobody goes out to hunt
     const hunted = entranceClosed(game) ? 0 : huntRate(game) * winterSurfaceMult(game) * dt;
     game.protein += hunted;
@@ -2591,6 +2629,12 @@ function outsideTick(dt, background) {
       game.raidTimer = raidInterval(game);
     } else {
       game.raidTimer -= dt;
+      // its first wait is over and it never raised a soldier: it goes to ground
+      // before anything arrives
+      if (inHiding(game)) {
+        game.hiding = true;
+        game.raidTimer = raidInterval(game);
+      }
       let guard = 0;
       while (game.raidTimer <= 0 && guard++ < 512) {
         const met = noteRaid(resolveRaidFor(game));
@@ -2600,22 +2644,6 @@ function outsideTick(dt, background) {
         game.raidTimer += raidInterval(game);
       }
     }
-  }
-
-  if (!isUnlocked(game, game.nextCaste) || layableCastes(game).indexOf(game.nextCaste) < 0) {
-    game.nextCaste = layableCastes(game)[0] || "forager";
-  }
-  checkAchievements();
-  checkSpeciesFinished(game);
-  discoverLibrary(game);
-  if (!background) momentsTick(game, { superReady: superReady() });
-
-  // ...and every other nest in the network runs too. Only the focused nest
-  // drives this, or the network would tick itself once per nest per nest.
-  if (!background) {
-    tickNests(dt);
-    followScent();
-    wingsTick();
   }
 }
 

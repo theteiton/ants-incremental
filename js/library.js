@@ -303,7 +303,7 @@ export const LIBRARY = [
 
   { id: "hiding", group: "combat", term: "Going to ground",
     known: game => raidsUnlocked(game),
-    short: "With no soldiers left, or after three straight defeats, the nest shuts. Nothing attacks, and foraging halves. A held region that falls is not a defeat of the nest.",
+    short: "With no soldiers left, or after three straight defeats, the nest shuts. Nothing attacks, and foraging halves. A held region that falls is not a defeat of the nest, and a nest too young to raise soldiers is neither attacked nor in hiding.",
     done: game => (game.raidsLost || 0) > 0,
     full: "This exists so a beaten colony is not ground to nothing. Before it, losing the last soldier began a spiral the colony could not escape. Half food for safety is a trade rather than a wall — and inside the Endless Siege it does not apply at all, which is what makes that trial endless." },
 
@@ -671,6 +671,17 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.6.1.2", name: "Fair fights",
+    changes: [
+      "A young colony is no longer in hiding. After every flight, trial and matriline it gathered half its food until it could lay a soldier. Now nothing finds it before 256 ants, and it has one full wait to raise its first soldiers.",
+      "What wanders onto held ground comes in its usual forms. One in three was a Great one, which few armies could hold against.",
+      "Honeypot ants can afford an army. A soldier cost more than their jars hold, and the nest stayed in hiding for hours.",
+      "A column fights, wins and loses with the ants it took along. Two columns used to count each other's strength, and a lost one took ants who had stayed at home.",
+      "One lost attack on the nest takes at most half of the fighters, and soldiers who come to help a region turn back from a fight they cannot win.",
+      "Time away: a column is back as soon as it would be with the page open, so attacks no longer come while half the army is out.",
+      "The strength of the next attack counts what the ground you hold draws after it, up to half as much again. It always did in the fight, but not in the number shown.",
+      "What happened while you were away is told in the corner and leaves by itself. The window closes after a minute nobody touches it."
+    ] },
   { version: "0.6.1.1", name: "A player's notes",
     changes: [
       "On the Dig tab the name of a building you can put up for the first time is green, and red when it stands in a poor spot. A word next to the name says the same.",

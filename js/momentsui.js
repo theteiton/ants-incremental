@@ -51,12 +51,12 @@ export function renderMoments() {
   const open = root.getAttribute("data-tab");
   // a small one that waited behind another for its whole time is no news any more
   const top = list[list.length - 1], first = top && cards.get(top.id);
-  const late = !!first && !covered && now - first.since > stands;
+  const late = !!first && !covered && now - first.since > stands * (momentKind(top.k).stands || 1);
   for (const m of list.slice()) {
     const spec = momentKind(m.k);
     const ui = cards.get(m.id);
     if (!spec || (small && !spec.big && spec.tab === open) ||
-        (ui && !spec.big && !covered && now - ui.since > stands) || (late && !ui && !spec.big)) closeMoment(game, m.id);
+        (ui && !spec.big && !covered && now - ui.since > stands * (spec.stands || 1)) || (late && !ui && !spec.big)) closeMoment(game, m.id);
     else if (ui && covered) ui.since = now;
   }
   const show = momentState(game).list.slice(-1);

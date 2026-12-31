@@ -11,7 +11,7 @@
 
 import { boost } from "./boosts.js";
 import { monsterChoices, monsterById, modifierById, topGradeFor, monsterFullName,
-  MODIFIERS, modifierPower, runRoster } from "./bestiary.js";
+  MODIFIERS, MODIFIER_WEIGHTS, modifierPower, runRoster } from "./bestiary.js";
 import { newLandSeed, surveyCells, placeAreas } from "./terrain.js";
 import { doorstepRegions } from "./regions.js";
 import { startRegion } from "./worldmap.js";
@@ -198,7 +198,13 @@ export function ringGradeCap(ring) {
 
 // `choices` is weakest first (monsterChoices). Two draws per creature, the
 // same as before the gradient, so a seeded board stays as cheap to roll.
-export function residentFor(choices, ring, rng) {
+//
+// The creatures a circle opens with carry every form their ring allows equally
+// often: they are the ground to conquer. What wanders in afterwards (`strays`)
+// comes by the weights its strength is balanced for (bestiary.js), as at the
+// nest's door. Drawn evenly, one in three was Great, and nearly every region
+// that fell, fell to one.
+export function residentFor(choices, ring, rng, strays) {
   const roll = rng || Math.random;
   const list = choices && choices.length ? choices : monsterChoices(0);
   const t = Math.max(0, Math.min(1, (ring - 1) / (RINGS - 1)));
@@ -206,7 +212,9 @@ export function residentFor(choices, ring, rng) {
   const picked = list[Math.max(0, Math.min(list.length - 1, at))];
   const top = Math.min(topGradeFor(picked), ringGradeCap(ring));
   const open = MODIFIERS.filter(m => m.grade <= top);
-  return { monster: picked.id, mod: open[Math.floor(roll() * open.length)].id };
+  if (!strays) return { monster: picked.id, mod: open[Math.floor(roll() * open.length)].id };
+  let left = roll() * open.reduce((n, m) => n + MODIFIER_WEIGHTS[m.id], 0);
+  return { monster: picked.id, mod: (open.find(m => (left -= MODIFIER_WEIGHTS[m.id]) < 0) || open[0]).id };
 }
 
 // How a fight looks from the nest before anyone marches: the creature's
@@ -416,7 +424,9 @@ export function clearBase(game, cell) {
 // they die with the region if it falls.
 export const REGION_WORKERS = 0.01;
 
+// With the entrance closed they are inside with everyone else.
 export function postedWorkers(game) {
+  if (game.dig && game.dig.closed && game.dig.research) return 0;
   return Math.floor((game.ants.forager || 0) * REGION_WORKERS);
 }
 
@@ -664,7 +674,7 @@ function spawn(game, basePower, rng) {
   if (!rim.length && !over) return null;
   const cell = over ? edge[Math.floor(rng() * edge.length)] : rim[Math.floor(rng() * rim.length)];
   const choices = monsterChoices(basePower * Math.pow(TIER_SCALE, h.tier || 0), rosterFor(game));
-  const picked = residentFor(choices, cell.ring, rng);
+  const picked = residentFor(choices, cell.ring, rng, true);
   cell.monster = picked.monster;
   cell.mod = picked.mod;
   nameCreature(game, cell, false);
@@ -827,7 +837,10 @@ export function marchTick(game, dt, fight) {
   // walked backwards, because a column that gets home is spliced out
   for (let i = list.length - 1; i >= 0; i--) {
     const m = list[i];
+    // what is left of the step once it has arrived is spent on the way home
+    let left = dt;
     if (m.out > 0) {
+      left = dt - m.out;
       m.out = Math.max(0, m.out - dt);
       if (m.out > 0) continue;
       const cell = cellAt(game, m.cell);
@@ -839,10 +852,10 @@ export function marchTick(game, dt, fight) {
       // ...and empty ground is simply walked onto, with nobody to fight
       else if (cell && !cell.monster && !cell.held && canOccupyCell(game, cell)) { cell.held = true; cell.lost = false; }
       m.home = travelTime(cell || { ring: 1 }, game);
-      continue;
+      if (!(left > 0)) continue;
     }
     if (m.home > 0) {
-      m.home = Math.max(0, m.home - dt);
+      m.home = Math.max(0, m.home - left);
       if (m.home <= 0) list.splice(i, 1);
     } else {
       list.splice(i, 1);

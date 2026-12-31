@@ -22,6 +22,7 @@ import { heldCount, territory } from "./territory.js";
 //   tab            the tab its button opens
 //   big            stays until it is closed or its tab is opened; the rest
 //                  leave by themselves
+//   stands         how many times longer than usual a small one stands
 //   adds           a second one while the first still stands is counted into it:
 //                  m.n goes up and the numbers in `a` add together
 //

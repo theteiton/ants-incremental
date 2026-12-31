@@ -41,12 +41,13 @@ import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
 import { nests as nestList } from "./supercolony.js";
 import { keptByTrials, keptIds } from "./keepers.js";
 import { buildMoments, momentsSeen, renderMoments } from "./momentsui.js";
+import { announce, closeMoment, defineMoment, momentState } from "./moments.js";
 import { buildTrialStrip, renderTrialStrip, trialAsking, trialButtonText, trialConfirmed, trialDecides, trialDetail,
   trialGoalText, trialListed, trialPays, trialRule, trialRunning } from "./trialcards.js";
 import { buildSuper, renderSuper } from "./superpanel.js";
 import { buildResets, flightNestsText, matrilineEnds, renderEndNotes, renderKin, renderTable, tableAffordable }
   from "./resetsui.js";
-import { combatPerCaste, combatPower, homeDefence, huntRate, inHiding, HIDING_LOSS_STREAK,
+import { combatPerCaste, combatPower, homeDefence, huntRate, inHiding, nestFound, raidUnlockAt, HIDING_LOSS_STREAK,
   attackerPower, monsterPower, raidInterval, regionDefence, guardsPerRegion, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
   combatPerRank, huntingSoldiers, VETERAN_SHARE, WIN_LOSS_SHARE,
   currentMonster, monsterById } from "./raids.js";
@@ -770,16 +771,18 @@ function renderCombatBar() {
   const active = raidsUnlocked(game);
   const hidden = inHiding(game);
   const left = raidCountdown(game);
-  const defence = combatPower(game);
+  const found = active && nestFound(game);
+  // who is at the gate, as on the Combat tab: a column that is out is not
+  const defence = active ? homeDefence(game) : 0;
   const threat = active ? attackerPower(game) : 0;
-  const soon = active && !hidden && !isWinter(game) && left <= RAID_WARNING;
+  const soon = found && !hidden && !isWinter(game) && left <= RAID_WARNING;
   el("combatGroup").hidden = !active;
   if (!active) return;
   el("valFighters").textContent = fmt(defence);
   el("valThreat").textContent = fmt(threat);
   el("valRaidIn").textContent = challengeFailed(game) ? "trial lost"
-    : hidden ? "gone to ground" : isWinter(game) ? "after winter" : fmtTime(left);
-  el("readoutFighters").classList.toggle("losing", defence < threat);
+    : !found ? "from " + fmt(raidUnlockAt(game)) + " ants" : hidden ? "gone to ground" : isWinter(game) ? "after winter" : fmtTime(left);
+  el("readoutFighters").classList.toggle("losing", found && defence < threat);
   el("readoutRaidIn").classList.toggle("imminent", soon);
 }
 
@@ -1559,7 +1562,10 @@ function renderHunt() {
       " With half the rest of the army and every Patroller that is " + fmt(regionDefence(game, cell)) + " in all.";
     const workers = postedWorkers(game);
     const crew = fmt(workers) + (workers === 1 ? " worker" : " workers") + " posted here";
-    setText(el("huntGarrisonState"), cell.guard > 0
+    setText(el("huntGarrisonState"), entranceClosed(game)
+      ? "The entrance is closed and the workers of this region are inside. Whatever walks in takes it" +
+        (cell.guard > 0 ? ", and the " + cell.guard + (cell.guard === 1 ? " Guard" : " Guards") + " posted here with it." : ", and no ant dies for it.")
+      : cell.guard > 0
       ? cell.guard + (cell.guard === 1 ? " Guard" : " Guards") + " and " + crew +
         " hold this region. If it falls, they all die with it." + help
       : free > 0
@@ -2221,7 +2227,8 @@ function renderRaid() {
   el("raidMonsterNote").textContent = coming.note;
 
   const winter = isWinter(game);
-  const soon = !hidden && !winter && left <= RAID_WARNING;
+  const found = nestFound(game);
+  const soon = found && !hidden && !winter && left <= RAID_WARNING;
   el("tab-combat").classList.toggle("imminent", soon);
   el("tab-combat").classList.toggle("hiding", hidden);
   // a lost trial is not waiting for anything; the timer is frozen, so saying
@@ -2236,6 +2243,8 @@ function renderRaid() {
       ? "The nest is shut. After " + HIDING_LOSS_STREAK +
         " straight defeats the colony has gone to ground — nothing is coming while it stays that way."
       : "The nest is shut. With no soldiers left the colony has gone to ground — nothing is coming while it stays that way."
+    : !found ? "This nest is too young to be found. The first attack comes " + fmtTime(raidInterval(game)) + " after it has " +
+      fmt(raidUnlockAt(game)) + " ants, when it can lay soldiers."
     : winter ? "Nothing attacks in winter. The next attack comes " + fmtTime(left) + " after the thaw."
     // the line over the tab counts down (combatui.js)
     : "";
@@ -2271,6 +2280,7 @@ function renderRaid() {
     return;
   }
 
+  if (!found) { el("raidReport").textContent = ""; return; }
   // how the last ones went stands in the list below (combatui.js); what is said
   // here is what they took along when they broke in
   const last = game.lastRaid;
@@ -2327,20 +2337,29 @@ function awayNothing(away) {
     !(away.flights && away.flights.length);
 }
 
+// Told in the corner, where it leaves by itself and nothing on the page moves for
+// it. It was a line over the whole page that stood there until the next reset.
+defineMoment("away", { stands: 3,
+  title: m => "While you were away, " + fmtTime(m.a.seconds),
+  text: m => {
+    const { food, protein, hatched, won, lost, flights } = m.a, bits = ["+" + fmt(food) + " food"];
+    if (protein > 0.5) bits.push("+" + fmt(protein) + " protein");
+    if (hatched > 0) bits.push(fmt(hatched) + " hatched");
+    if (won > 0) bits.push(won + (won === 1 ? " fight won" : " fights won"));
+    if (lost > 0) bits.push(lost + " lost");
+    if (flights > 0) bits.push(flights + (flights === 1 ? " flight" : " flights"));
+    return bits.join(", ") + ".";
+  } });
+
+// once for each time away, on the first frame after it
 function renderAway() {
   const away = lastAway;
-  const box = el("awayNote");
-  box.hidden = !away || awayNothing(away);
-  if (box.hidden) return;
-  // shown once, on the first frame after loading
+  if (!away || away.seen) return;
+  if (awayNothing(away)) { markAwaySeen(); return; }
+  for (const m of momentState(game).list.filter(m => m.k === "away")) closeMoment(game, m.id);
+  announce(game, "away", { seconds: away.seconds, food: away.food, protein: away.protein, hatched: away.hatched,
+    won: away.won, lost: away.lost, flights: (away.flights || []).length });
   openAwayReport(away);
-  const bits = ["+" + fmt(away.food) + " food"];
-  if (away.protein > 0.5) bits.push("+" + fmt(away.protein) + " protein");
-  if (away.hatched > 0) bits.push(fmt(away.hatched) + " hatched");
-  if (away.won > 0) bits.push(away.won + " raids won");
-  if (away.lost > 0) bits.push(away.lost + " lost");
-  if (away.flights && away.flights.length) bits.push(away.flights.length + (away.flights.length === 1 ? " flight" : " flights"));
-  box.textContent = "While you were away — " + fmtTime(away.seconds) + ": " + bits.join(", ") + ".";
 }
 
 // Every factor on its own line under the total it feeds, named by its kind --
@@ -2787,6 +2806,7 @@ function render() {
   setHidden(el("tabButton-library"), !libraryUnlocked(game));
   setHidden(el("takeover"), holdsSave());
   renderAway();
+  closeAwayInTime();
   renderTutorial();
   renderEvents();
   renderBadges();
@@ -3204,6 +3224,7 @@ function renderMatriline() {
 // path never would.
 const AWAY_MODAL_MIN = 300;        // five minutes; a tab-switch should not nag
 const AWAY_SWEEP_MS = 1600;
+const AWAY_STANDS = 60;            // seconds nobody touches it before the window closes by itself
 const AWAY_FLIGHTS = 8;            // the newest of the flights by themselves, one line each
 const awayRows = [];
 let awayAnim = null;
@@ -3220,6 +3241,7 @@ function buildAwayReport() {
   }
   el("awayClose").onclick = closeAwayReport;
   el("awaySkip").onclick = () => { finishAwaySweep(); };
+  for (const what of ["pointermove", "pointerdown", "wheel", "keydown", "touchmove"]) el("awayModal").addEventListener(what, () => { awayLeft = AWAY_STANDS; }, { passive: true });
   el("awayModal").onclick = event => {
     if (event.target === el("awayModal")) closeAwayReport();
   };
@@ -3240,7 +3262,7 @@ function awayFigures(away) {
     rows.push(["Flights by themselves", () => flights.length + ", for " + fmt(flights.reduce((n, f) => n + f.jelly, 0)) + " jelly"]);
   }
   if (away.won > 0 || away.lost > 0) {
-    rows.push(["Raids", () => away.won + " won, " + away.lost + " lost" +
+    rows.push(["Fights", () => away.won + " won, " + away.lost + " lost" +
       (away.lost > 0 ? " — a loss costs ants" : "")]);
   }
   // What the ground did. An absence is when territory is most likely to be
@@ -3312,7 +3334,21 @@ function openAwayReport(away) {
   }).concat(away.flights && away.flights.length > flights.length ? [Object.assign(document.createElement("li"),
     { textContent: "and " + (away.flights.length - flights.length) + " before them." })] : []));
   el("awayModal").hidden = false;
+  awayLeft = AWAY_STANDS;
+  awaySeenAt = Date.now();
   startAwaySweep(away, figures);
+}
+
+// Counted in frames, which a page in the background does not get: the window is
+// still there for whoever comes back to it later.
+let awayLeft = 0, awaySeenAt = 0;
+function closeAwayInTime() {
+  if (el("awayModal").hidden) return;
+  const now = Date.now();
+  awayLeft -= Math.min(1, (now - awaySeenAt) / 1000);
+  awaySeenAt = now;
+  if (awayLeft <= 0) closeAwayReport();
+  else setText(el("awayCloses"), "Closes by itself in " + Math.ceil(awayLeft) + " s");
 }
 
 function startAwaySweep(away, figures) {
