@@ -4199,8 +4199,8 @@ function checkVersion(again) {
       .then(html => {
         const found = /js\/ui\.js\?v=([\w.-]+)/.exec(html);
         if (!found || found[1] === running) return;
-        if (sessionStorage.getItem("reloadedFor") === found[1]) return;
         if (again === true) { versionOut(found[1]); return; }
+        if (sessionStorage.getItem("reloadedFor") === found[1]) return;
         sessionStorage.setItem("reloadedFor", found[1]);
         location.reload();
       })
