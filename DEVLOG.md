@@ -37,6 +37,9 @@ letters when another waits, otherwise 20 s, 12 on the compact screen. Only time 
 screen counts, and none with the pointer on it. `game.moments.past` keeps the last 40
 for the News page of the Library.
 
+The away report is told once: closing its window takes its line out of the corner too.
+In the corner alone it leaves after 18 s on the compact screen and 30 on a PC.
+
 **The trial's strip** has a bar. What is told of an attempt goes when the next one
 begins at once.
 
