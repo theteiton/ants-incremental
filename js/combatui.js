@@ -9,7 +9,7 @@ import { fmt, fmtTime, setText } from "./panels.js";
 import { setEntrance, researchClose } from "./game.js";
 import { affordableUpgrades } from "./upgrades.js";
 import { currentMonster, attackerPower, homeDefence, huntRate, hunting, inHiding, nestFound, raidUnlockAt, monsterById, monsterFullName, raidCountdown, raidsHalted } from "./raids.js";
-import { maxMarches } from "./ants.js";
+import { maxMarches, soldierCount } from "./ants.js";
 import { cellAt, garrisonAvailable, groundWon, heldCells, marchesOut } from "./hunt.js";
 import { PATROL_SECONDS, lostRegions, nextRetake, pushAuto, pushState, retakeForce, setPushAuto } from "./homeground.js";
 import { nextTarget, offence, sortieWait, targetPower, territory, territoryOpen } from "./territory.js";
@@ -71,6 +71,7 @@ function groundText() {
 
 function huntText() {
   if (colonySleeps(game)) return "The soldiers sleep until the thaw.";
+  if (!(soldierCount(game) > 0)) return "Waits for the first soldiers.";
   return hunting(game) ? "Soldiers bring +" + fmt(huntRate(game)) + " protein a second between attacks." : "The soldiers are home for the fight. They go out again after it.";
 }
 

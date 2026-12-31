@@ -67,6 +67,14 @@ without a touch, counted in frames, so not in a tab nobody sees.
 
 ---
 
+**After a reset.** The corner kept telling a new colony of regions, a boss and a map
+that went with the last one. Moments marked `ofColony` (moments.js) end at every
+reset; `forgetColonyMoments` is called where a colony is founded.
+
+Colonies are quicker to their flight, so 14 hours away with automatic flights hold 37
+of them instead of 32, and each draws a new map. `test/autoflight.mjs` allows 0.7 s a
+flight now; it allowed 20 s in all.
+
 ## 0.6.1.1 — 31 December 2026
 
 Notes from a player, passed on by Teiton.

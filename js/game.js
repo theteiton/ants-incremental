@@ -96,7 +96,7 @@ import {
   unfedLarvaSpeed,
   masteryLosses,
 } from "./challenges.js";
-import { announce, momentsTick } from "./moments.js";
+import { announce, forgetColonyMoments, momentsTick } from "./moments.js";
 import {
   GENERIC, SPECIES, currentSpecies, speciesById, checkSpeciesFinished,
   matrilineReady, matrilineJellyNeeded, matrilineVisible, matrilineCount, speciesFlightGate,
@@ -1956,6 +1956,7 @@ function refoundColony(extra, keepFood, offer) {
   const keptFood = keepFood ? (game.food || 0) * instinctKeptFood(game) : 0;
   Object.assign(game, blankGame());
   Object.assign(game, surviving, extra || {});
+  forgetColonyMoments(game);
   touchBrood();
   // Living Memory: a daughter leaves with a full crop. Applied after the wipe
   // rather than carried in `surviving`, because it is a share of what was

@@ -141,6 +141,16 @@ console.log("=== THE NOTICE ===");
   Date.now = now;
 }
 
+console.log("=== THE LAST COLONY'S NEWS ===");
+{
+  nest(3000, 300);
+  MO.announce(game, "groundLost", 583); MO.announce(game, "boss", "antlion", { name: "", food: 1, protein: 1 });
+  MO.announce(game, "species", "atta"); MO.announce(game, "selfFlight", 5);
+  game.alates = Object.assign(game.alates || {}, { ready: ["hills"] }); ok(G.doFlight(null) > 0, "the colony flies");
+  const kinds = MO.momentState(game).list.map(m => m.k).sort().join(" ");
+  ok(game.raidsWon === 0 && kinds === "selfFlight species", "a new colony is not told of ground the last one lost: " + kinds);
+}
+
 console.log("=== THE NEIGHBOUR ===");
 {
   const before = (game.fights || []).length;

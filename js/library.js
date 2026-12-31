@@ -680,7 +680,8 @@ export const UPDATES = [
       "One lost attack on the nest takes at most half of the fighters, and soldiers who come to help a region turn back from a fight they cannot win.",
       "Time away: a column is back as soon as it would be with the page open, so attacks no longer come while half the army is out.",
       "The strength of the next attack counts what the ground you hold draws after it, up to half as much again. It always did in the fight, but not in the number shown.",
-      "What happened while you were away is told in the corner and leaves by itself. The window closes after a minute nobody touches it."
+      "What happened while you were away is told in the corner and leaves by itself. The window closes after a minute nobody touches it.",
+      "A new colony is no longer told of regions, bosses and maps of the colony before it."
     ] },
   { version: "0.6.1.1", name: "A player's notes",
     changes: [

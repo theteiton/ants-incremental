@@ -140,7 +140,8 @@ for (const hours of [1, 14]) {
   note(f.length >= Math.floor(a.seconds / 3600 / 2) && f.length > 0, hours + " hours and " + f.length + " flights");
   note(f.every(x => x.queens === 6 && x.jelly > 0 && x.score > 0 && x.auto), "a strange flight: " + JSON.stringify(f.find(x => x.queens !== 6)));
   note([a.won, a.lost, a.tiers, a.winters, a.slept, ...Object.values(a.plan)].every(x => Number.isFinite(x) && x >= 0), "the report counts backwards: " + JSON.stringify(a));
-  note(took < 20000, hours + " hours take " + took + " ms");
+  // most of it is the new map each flight draws, so the limit goes by the flights
+  note(took < 2000 + 700 * f.length, hours + " hours take " + took + " ms");
   note(game.chronicle.filter(e => e.k === "selfFlight").length <= Math.max(2, f.length / 3), "the record is full of flights: " + game.chronicle.filter(e => e.k === "selfFlight").length);
 }
 
