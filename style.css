@@ -1368,6 +1368,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .way-chips .chip { padding: 7px 11px; }
 .way-chips .chip.picked { color: var(--text); border-color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
 .way-detail { margin: 8px 0 14px; font-size: 13px; line-height: 1.45; }
+#lifeBox .way-detail { margin: 8px 0 12px; }
 .way-now { margin: 0 0 12px; padding: 8px 12px; font-size: 13px; line-height: 1.45; background: var(--panel2); border-left: 3px solid var(--accent); border-radius: 6px; }
 
 /* ---------------------------------------------------------------- the Hunt */

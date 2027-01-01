@@ -3,7 +3,8 @@
 // tabs already offer, and its one switch has food put by in autumn.
 
 import { game, setEntrance, winterPay } from "./game.js";
-import { fmt, fmtTime } from "./panels.js";
+import { fmt, fmtTime, setText } from "./panels.js";
+import { lifeDigs } from "./lives.js";
 import { digBarred, entranceClosed } from "./dig.js";
 import { huntUnlocked } from "./hunt.js";
 import { currentFork } from "./forks.js";
@@ -13,7 +14,6 @@ import { WINTER, awakeSeconds, colonySleeps, harvestMult, setSaving, winterGroun
   winterSum } from "./winter.js";
 
 const el = id => document.getElementById(id);
-const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
 const setHidden = (node, hidden) => { if (node && node.hidden !== hidden) node.hidden = hidden; };
 const minutes = s => Math.round(s / 60);
 
@@ -75,7 +75,7 @@ function winterState(w) {
     (closed || !canShut() ? "." : ", twice as long with the entrance closed.");
   const start = "The thaw is in " + thaw + ". " + lasts + " Nothing outside moves or attacks";
   if (closed) {
-    return { name: "Winter", bar, act: "open", text: start + ", and everyone works below: mining ×" + WINTER.mine + ", digging ×" + WINTER.dig + "." +
+    return { name: "Winter", bar, act: "open", text: start + ", and everyone works below" + (lifeDigs(game) ? ": mining ×" + WINTER.mine + ", digging ×" + WINTER.dig : ", ×" + WINTER.mine + " as fast") + "." +
       (currentFork(game) ? " But the shaft waits at a fork: pick a way on the Dig tab." : "") };
   }
   const taken = winterGround(game).length;

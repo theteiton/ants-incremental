@@ -8,7 +8,7 @@ import { fmt, watch } from "./panels.js";
 import { broodCapacity, foodPerSecond, population, populationCap } from "./ants.js";
 import { lastBroodOn } from "./alates.js";
 import { ORDERS, ORDER_IDS, buildGoal, buildOrder, choiceName, choices, nextBuild } from "./builders.js";
-import { automationUnlocked, buildRoom, easyPrice, queenBound, raiseUnique, setBuildOrder, setSetting } from "./game.js";
+import { game as now, automationUnlocked, buildRoom, easyPrice, queenBound, raiseUnique, setBuildOrder, setSetting } from "./game.js";
 import { ROOMS, ROOM_KINDS, aphidFood, aphidPlaces, excavatorMult, hallPrice, digBarred, diggers, guardPosts, layRate, minePlaces, roomCost,
   roomFits, roomOpen, roomPayable, byInstalments } from "./dig.js";
 import { buildingName } from "./buildings.js";
@@ -45,7 +45,7 @@ const DOES = {
   gallery: { read: g => populationCap(g), say: x => "room for " + fmt(x) + " ants", brief: (a, b) => "room for " + fmt(a) + " → " + fmt(b) + " ants" },
   brood: { read: g => broodCapacity(g), say: x => fmt(x) + " eggs at once", brief: (a, b) => fmt(a) + " → " + fmt(b) + " eggs at once" },
   royal: { read: g => layRate(g) * 60, say: x => fmt(x) + " eggs a minute", brief: (a, b) => fmt(a) + " → " + fmt(b) + " eggs a minute" },
-  workings: { read: g => minePlaces(g), say: x => fmt(x) + " places to mine", brief: (a, b) => fmt(a) + " → " + fmt(b) + " places to mine" },
+  workings: { read: g => minePlaces(g), say: x => fmt(x) + " places to " + work(), brief: (a, b) => fmt(a) + " → " + fmt(b) + " places to " + work() },
   garden: { read: g => pays(g, "garden"), say: x => "all food +" + points(x), brief: (a, b) => "all food " + rise(a, b) },
   guard: { read: g => pays(g, "guard"), say: (x, g) => "strength +" + points(x) + ", " + fmt(guardPosts(g)) + " posts",
     brief: (a, b, g, then) => "strength " + rise(a, b) + ", " + fmt(guardPosts(g)) + " → " + fmt(guardPosts(then)) + " posts" },
@@ -130,6 +130,7 @@ export function buildBuildings(list, render) {
   }
 }
 
+const work = () => lifeDigs(now) ? "mine" : "work";
 function put(n, raw) { const text = hers(raw); if (n.textContent !== text) n.textContent = text; }
 function hide(n, on) { if (n.hidden !== !!on) n.hidden = !!on; }
 

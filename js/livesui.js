@@ -78,6 +78,7 @@ export function buildLives(redraw) {
   p.append(" ");
   ui.says = make(p, "span");
   ui.says.plain = true;
+  p.append(" ");
   ui.now = make(p, "span", "life-now");
   ui.row = make(box, "div", "way-chips");
   ui.row.setAttribute("role", "radiogroup");

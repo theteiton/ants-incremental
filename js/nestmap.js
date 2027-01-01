@@ -16,6 +16,7 @@
 import { population } from "./ants.js";
 import { deepHeight, deepShown, drawDeep } from "./forksui.js";
 import { LAYER_CM, ROOMS, digBarred, entranceClosed, miningDiggers, miningWorkers } from "./dig.js";
+import { roomWord } from "./words.js";
 import { COLS, ROWS, dampAt, groundOf, levelOf, openRows, roomAt, spotOpen } from "./humid.js";
 
 const SKY = "#cfe0e6";
@@ -32,6 +33,11 @@ const ON_MAP = { gallery: ["Gallery", "#d3aa74"], brood: ["Brood", "#f0a49a"], r
   garden: ["Garden", "#9ccf74"], guard: ["Guard", "#e0705f"], scent: ["Scent", "#d9a0d0"],
   aphids: ["Aphids", "#d6d36a"], larder: ["Larder", "#c98a6a"], granary: ["Granary", "#e0c088"], midden: ["Midden", "#a08a5a"],
   yard: ["Training", "#d08a7a"], masons: ["Masons", "#b9b4aa"] };
+// her own word for the building, or the first half of it where the spot is narrow
+function onMap(kind, letters) {
+  const own = roomWord(kind, ON_MAP[kind][0]);
+  return own.indexOf(" ") > 0 && own.length + 3 > letters ? own.split(" ")[0] : own;
+}
 const WATER = "#2f6788";
 const STONE = "#8d8880";
 const TONES = { good: "#a9e07f", fair: "#f0cf72", poor: "#ef9a86" };
@@ -141,9 +147,9 @@ function drawSpots(ctx, game, L, k, marks, layer) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const mid = b.x + b.w / 2;
-    const top = room ? ON_MAP[room.k][0] + " " + levelOf(game, room.k) : mark.text ? mark.text : "";
     const low = room && mark.text ? mark.text : damp + "%";
-    ctx.font = (top ? "600 " : "") + text + "px sans-serif";
+    ctx.font = (room || mark.text ? "600 " : "") + text + "px sans-serif";
+    const top = room ? onMap(room.k, (b.w - 8 * k) / (text * 0.58)) + " " + levelOf(game, room.k) : mark.text ? mark.text : "";
     ctx.fillStyle = !room && mark.tone ? TONES[mark.tone] : LABEL;
     if (top) ctx.fillText(top, mid, b.y + b.h * 0.32);
     ctx.font = text + "px sans-serif";
