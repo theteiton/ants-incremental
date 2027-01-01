@@ -15,6 +15,38 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.7.2.0 — preview, January 2027
+
+Teiton asked for buildings, workers and trials that match the ant a line has become:
+fighting ants that do not dig, a forager called a light collector. The plan with its
+sources is COLONY.md in the project folder. The ten rules, the names and every figure
+are Claude's.
+
+**A colony lives like its founder.** `js/lives.js`, one rule for each branch of the
+tree, in `game.life`. The Primordial ant hunts and fights with every worker; lone
+hunters get better with age; pack hunters have only their army and the carriers of what
+it kills; trail makers keep a trail warm; keepers tell their herd to breed, give milk or
+be eaten; elementals have an hour and say what it feeds; round the Overgrown and the
+Sleepers the nest grows by itself; the Joined are the nest; the dead of the Unburied
+dig. Common ants and the six old ants live as before, and so does every colony that
+stands now, until its next landing.
+
+**Nothing may be stuck.** Whatever opened with depth opens with size where nobody
+digs (`reach`). An adaptation that asks for a caste she has not got asks for the one who
+does the work. Captives of the Slave-Maker hold the nest together among the Joined.
+
+**Names.** Workers and buildings in Everyday and Legacy, through words.js. The ids, the
+places and the pictures stay, and each row still begins with the job.
+
+**Measured** against 0.7.1.0, same seeds: an hour with the whole lineage gives 0.93 to
+1.26 of the ants, the first flight comes within four minutes of where it was. Trials take
+0.7 to 1.5 of the time they took; Sealed Nest asks four of the groups for less.
+
+**Wrong, and repaired.** An Army ant went on laying diggers and excavators who had
+nothing to do.
+
+---
+
 ## 0.7.1.0 — preview, January 2027
 
 Teiton asked for trials that fit the ant a line has become, big trials at the big

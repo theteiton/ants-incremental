@@ -520,6 +520,12 @@ export const LIBRARY = [
     done: game => haplotype(game) > 0,
     full: "A haplotype is a set of alleles inherited together, and mitochondrial haplotypes are how a matriline is actually traced in biology \u2014 so it is the accurate word for what passes down a line of queens. It is paid on what the matriline did rather than on the colony standing at the end of it: the flights it took and the trial levels it cleared. Every level cleared by hand adds an eighth, one that played itself a twentieth, and a step up the tree pays ten more." },
 
+  { id: "life", group: "matriline", term: "How she lives",
+    known: game => !!game.life,
+    short: "A colony lives like the ant who founded it. It decides which workers the queen lays, what is built and whether anybody digs.",
+    done: game => !!game.life && (game.runTime || 0) > 1800,
+    full: "The Primordial ant hunts and fights with every worker. Lone hunters get better with age. Pack hunters live by their army. Trail makers keep one trail warm. Keepers breed, milk or eat their herd. Elementals wait for their hour and say what it feeds. The Overgrown and the Sleepers let a plant or the resin make the room. The Joined make room out of themselves. The Unburied dig with their dead. Where nobody digs, what opens with depth opens with the size of the colony, and closing the entrance is learned at about 260 ants. A life begins at a landing and lasts as long as the colony; the traits of the line are untouched by it." },
+
   { id: "garden", group: "matriline", term: "Fungus garden",
     known: game => gardenActive(game) || speciesFinished(game, "atta"),
     short: "Atta does not eat what she carries. Foragers bring leaves, and only the garden turns leaves into food.",
@@ -706,6 +712,13 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.7.2.0", name: "A colony for the ant you are",
+    changes: [
+      "The workers and buildings of a colony now follow the ant who founded it. Ten ways of life, one for each branch of the family tree. Common ants and the six old ants live as they always did.",
+      "Pack hunters have no foragers and no diggers, the Joined are their own nest, the dead of the Unburied dig, and light, water and wind ants do not dig at all.",
+      "Workers and buildings are called by what they do there, in Everyday and in Legacy. The Ants tab says how she lives, and some of them take orders.",
+      "A colony that stands now keeps its diggers, its rooms and its names until its next landing."
+    ] },
   { version: "0.7.1.0", name: "Trials for the ant you are",
     changes: [
       "Three kinds of trial. The core ones are for every line. From tier 2 on there is one made for the kind of ant you have become, eight in all, each with a way of playing of its own. At tier 4 the first great trial opens.",

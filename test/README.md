@@ -47,6 +47,7 @@ arithmetic on the palette rather than a matter of taste.
 | suite | what it would catch |
 |---|---|
 | `new-colony` | the opening minutes not playing at all |
+| `lives` | a colony asked for a worker, a room or a shaft its ant does not have; one that stands still; an old save changed by it |
 | `save-load` | a save that will not round-trip |
 | `migrations` | an old save losing something on load |
 | `tabs` | a tab that throws when opened |
