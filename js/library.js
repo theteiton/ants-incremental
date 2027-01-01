@@ -689,7 +689,7 @@ export const UPDATES = [
     changes: [
       "A matriline is a step in a tree now. Your line starts as the Primordial ant, and each new matriline offers only the ants who can follow the one you are. 67 ants are open, in six tiers. Tiers 7 to 10 come later.",
       "Two sides to choose between at the second step: ants as they really are, or ants of a fantasy world who take the form of light, fire, water, stone, wood and bone.",
-      "Every ant gives your line a trait, 29 in all. Given again it grows, and from level 3 on it does one thing more. The card says what it is now and what it would be.",
+      "Every ant gives your line a trait, 29 in all. Given again it grows, and from level 3 on most of them do one thing more. The card says what it is now and what it would be.",
       "The six ants you know keep their own rule and their trials. You meet them along the tree. A finished one leaves a level of her trait to every later line.",
       "A matriline asks for 120 Royal Jelly since the last one, of which one flight counts for 30 at most. From the second ant on it also asks for one flight by hand at the size of her tier.",
       "The Matriline tab is one page: who she is, what she can become, what the line carries, and the adaptations.",
