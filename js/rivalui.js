@@ -7,6 +7,7 @@ import { fmt, fmtTime, setText } from "./panels.js";
 import { entranceClosed } from "./dig.js";
 import { colonySleeps, isWinter } from "./winter.js";
 import { territory, offence, patrolDefence, heldCount } from "./territory.js";
+import { shownAnt } from "./words.js";
 import { foe, foeMet, foeTemper, foeKind, foeSpeciesName, foeMood, foeGround, foeColumn,
   foeStrength, stance, setStance, rob, robBlock, robPower, robLoot } from "./rival.js";
 import { kindOf } from "./worldmap.js";
@@ -99,7 +100,7 @@ export function renderRival(game, onTerritory) {
   const temper = foeTemper(f);
   const kind = foeKind(f);
   setText(el("foeName"), f.name);
-  setText(el("foeWho"), foeSpeciesName(f) + " colony, " + temper.name.toLowerCase() + ". " + temper.note + " " + kind.note);
+  setText(el("foeWho"), shownAnt(foeSpeciesName(f)) + " colony, " + temper.name.toLowerCase() + ". " + temper.note + " " + kind.note);
   const hers = foeGround(game).length;
   setText(el("foeState"), "About " + fmt(Math.round(f.ants)) + " ants on " + hers + (hers === 1 ? " sector" : " sectors") +
     ", against your " + heldCount(game) + ". Strength " + fmt(foeStrength(game)) + ". " + foeMood(f).name);

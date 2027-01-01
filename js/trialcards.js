@@ -11,7 +11,8 @@ import { haltedThreatAt, trialScaleAt } from "./trials.js";
 import { layRate } from "./dig.js";
 import { keeperOf } from "./keepers.js";
 import { nomadCap } from "./matriline.js";
-import { speciesName } from "./species.js";
+import { currentSpecies, speciesById } from "./species.js";
+import { theAnt } from "./words.js";
 import { fmt, fmtTime, setText } from "./panels.js";
 
 // What the trials say: the rule of each with this attempt's own figures, what
@@ -127,11 +128,11 @@ const PAYS = {
   brood: s => "× " + s + " brood slots",
   soldier: s => "× " + s + " soldier strength",
   upgrades: s => "every adaptation one level deeper and × " + s + " as strong",
-  garden: s => "× " + s + " garden, for the Leafcutter",
-  queens: s => "× " + s + " of the many-queened nest's extra room, for the Fire ant",
+  garden: s => "× " + s + " garden, for " + theAnt("atta"),
+  queens: s => "× " + s + " of the many-queened nest's extra room, for " + theAnt("solenopsis"),
   symbiont: s => pct(1 - s) + " less protein to feed the brood",
-  column: s => "× " + s + " ants in the column, for the Army ant",
-  crop: s => "× " + s + " food held by each ant, for the Honeypot ant",
+  column: s => "× " + s + " ants in the column, for " + theAnt("eciton"),
+  crop: s => "× " + s + " food held by each ant, for " + theAnt("myrmecocystus"),
   sabre: s => "× " + s + " workers taken in a raid, for lines that take them",
   nanitic: s => "founders × " + s + " better, and from the first level they never die of old age"
 };
@@ -155,7 +156,7 @@ export function trialPays(challenge) {
     (held > level ? " An earlier line already holds " + held + (held === 1 ? " level" : " levels") +
       " of it, so it pays again from attempt " + (held + 1) + "." : "") +
     " Each level also pays this line × " + CHALLENGE_REWARD_STEP + " food" +
-    (game.matriline && game.matriline.species ? " and 2 points towards finishing " + speciesName(game.matriline.species) : "") + ".";
+    (speciesById(currentSpecies(game)) ? " and 2 points towards finishing " + theAnt(currentSpecies(game)) : "") + ".";
 }
 
 // where this attempt stands, for the line at the top of the tab and the strip

@@ -3,6 +3,7 @@
 // the Supercolony tab (kin.js). Rules live there and in game.js; this file only shows them.
 import { game, buyKin, doCrossing, feedTable, flightAnts, flightGate, flightReady, trialElsewhere } from "./game.js";
 import { fmt, setClass, setText } from "./panels.js";
+import { inWords } from "./words.js";
 import { challengeActive, challengeById } from "./challenges.js";
 import { automationUnlocked, PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
 import { nestCount, nests, SUPER_SPECIES_NEEDED } from "./supercolony.js";
@@ -61,7 +62,7 @@ export function renderEndNotes() {
 }
 
 export function matrilineEnds() {
-  const note = endNote("A new matriline", ", one more toward the Haplotype");
+  const note = inWords(endNote("A new matriline", ", one more toward the Haplotype"));
   if (!note || !standing()) return note;
   const trying = trialElsewhere();
   return note.slice(0, -1) + ", and they become the new species too. A flight from one of them will pay only for ants raised from then on." +
@@ -86,12 +87,13 @@ function sinkCard(box, line, buy) {
   const gain = make(card, "span");
   const cost = make(card, "span", "upgrade-cost");
   card.onclick = () => { if (buy(line.id)) redraw(); };
-  return { card, name, gain, cost };
+  return { card, name, does, gain, cost };
 }
 
 function fill(ui, line, level, gain, cost, purse, unit, maxed) {
   setText(ui.name, line.name + (level ? ", level " + level : ""));
-  setText(ui.gain, gain);
+  setText(ui.does, inWords(line.desc));
+  setText(ui.gain, inWords(gain));
   setText(ui.cost, maxed ? "as far as it goes" : fmt(cost) + " " + unit);
   setClass(ui.cost, "upgrade-cost" + (!maxed && purse >= cost ? " affordable" : ""));
   ui.card.disabled = maxed || purse < cost;
@@ -142,9 +144,9 @@ export function renderTable() {
   }
   setText(el("tableNote"), "Every flight now pays three kinds of jelly, one for each result, and each kind feeds its own lines. In hand: " + kindsText() + "." +
     (challengeActive(game) ? " Nothing here works inside a trial, like the rest of the lineage." : ""));
-  setText(el("tableEnds"), "A new matriline clears the table and starts the prices over. " +
+  setText(el("tableEnds"), inWords("A new matriline clears the table and starts the prices over. " +
     (levels ? "Its " + levels + (levels === 1 ? " level adds " : " levels add ") + tenths(levels * TABLE.haplotype) +
-      " to the Haplotype that matriline pays." : "Each level adds " + tenths(TABLE.haplotype) + " to the Haplotype that matriline pays."));
+      " to the Haplotype that matriline pays." : "Each level adds " + tenths(TABLE.haplotype) + " to the Haplotype that matriline pays.")));
   for (const line of TABLE_LINES) {
     const level = tableLevel(game, line.id);
     fill(tableCards[line.id], line, level, step(level, n => TABLE_WORDS[line.id](tableMultAt(line.id, n))),

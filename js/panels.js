@@ -481,6 +481,10 @@ export function buildSettings(handlers) {
     setSetting("theme", event.target.value);
     handlers.applyTheme();
   };
+  el("setNames").onchange = event => {
+    setSetting("names", event.target.value);
+    handlers.refresh();
+  };
   el("setNotation").onchange = event => {
     setSetting("notation", event.target.value);
     handlers.applyLayout();
@@ -588,6 +592,12 @@ export function renderSettings() {
     : screen === "compact"
       ? "One column and a menu along the bottom, whatever the size of the screen."
       : "The menu down the left, the tab in the middle and the colony on the right, once the window is wide enough for all three.";
+  el("setNames").value = game.settings.names || "";
+  el("namesNote").textContent = game.settings.names === "legacy"
+    ? "The scientific names stand large, the everyday ones small beside them."
+    : game.settings.names === "everyday"
+      ? "The everyday names stand large, the scientific ones small beside them."
+      : "Every ant and every trait of a matriline has two names. Pick which one you want to read.";
   el("setNotation").value = game.settings.notation || "suffix";
   const assistant = game.settings.tutorial !== false;
   el("setAssistant").checked = assistant;

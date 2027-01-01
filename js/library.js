@@ -473,15 +473,15 @@ export const LIBRARY = [
     full: "No ladder ends any more, because a track that finishes is a bar that pays nothing for the rest of the run. The softcap is what stops one number running away with the rest: the growth-driven tracks police themselves, but exiling ants and destroying eggs are free and repeatable, and could otherwise be farmed for tiers forever." },
 
   // ------------------------------------------------------------ matriline
-  { id: "matriline", group: "matriline", term: "Matriline",
+  { id: "matriline", group: "matriline", term: "Matriline", both: "matriline",
     known: game => matrilineVisible(game),
     short: "The line of queens itself. A colony ends with a flight; a matriline ends when the line becomes something else.",
     done: game => matrilineCount(game) > 0,
     full: "Beginning one clears everything the Royal Lineage ever gave you \u2014 the jelly, every adaptation \u2014 and commits the line to a single species for the whole run. What survives is only what the matriline tree has bought the right to inherit, which is why its first purchases are the ones that make a second matriline bearable. Colonies really are matrilineal: every worker descends from the queen, and each nest is founded by her daughter." },
 
-  { id: "species", group: "matriline", term: "Species",
+  { id: "species", group: "matriline", term: "Species", both: "species",
     known: game => matrilineVisible(game),
-    short: "What the line becomes. Six real subfamilies, each with a half that rewrites the game and a half that pays for ever.",
+    short: "What the line becomes. Six real genera, each with a half that rewrites the game and a half that pays for ever.",
     done: game => SPECIES.some(s => speciesFinished(game, s.id)),
     full: "The active half rewrites a mechanic and runs only while you are playing that species. The passive half is a plain modifier and pays at full strength for ever once the species is finished, whichever line you play next. So no matriline is ever wasted and no choice is ever regretted: what a run buys is another permanent passive, and what it costs is only the time. Finishing one takes twenty points \u2014 two for a trial level cleared as it, one for a nuptial flight as it, four for each of its own two adaptations \u2014 so the trials are the fast road and never the only one." },
 
@@ -491,7 +491,7 @@ export const LIBRARY = [
     done: game => (game.instincts || []).length > 0,
     full: "Every tier the line has ever earned is one point, and all eight instincts draw on the same pool, so buying one leaves fewer for the others. Spending never lowers your achievement level \u2014 the level is what the tiers scored, and this is what the same tiers can be spent on besides. Nothing here is ever lost: an instinct is held through a nuptial flight, a matriline and a trial alike, which makes it the only thing in the game that only ever grows. Four of the eight move the growth loop \u2014 population cap, brood chambers, hatch speed \u2014 which is the part of the game every other permanent reward turned out not to touch." },
 
-  { id: "haplotype", group: "matriline", term: "Haplotype",
+  { id: "haplotype", group: "matriline", term: "Haplotype", both: "haplotype",
     known: game => matrilineVisible(game),
     short: "What a matriline pays. It buys the matriline tree, and nothing else spends it.",
     done: game => haplotype(game) > 0,

@@ -36,9 +36,9 @@ const CASES = [
   ["assistant, Do border",     "accent", "panel2", 3.0],
   ["assistant, Dismiss",       "dim",    "panel2", 4.5],
   ["assistant, hovered",       "text",   "hover",  4.5],
-  ["species pick, chosen",     "text",   "panel",  4.5],
-  ["species pick, resting",    "dim",    "panel",  4.5],
-  ["species pick, hovered",    "dim",    "hover",  4.5],
+  ["what she can become",     "text",   "panel",  4.5],
+  ["...its small line",        "dim",    "panel",  4.5],
+  ["...under the mouse",    "dim",    "hover",  4.5],
   ["caste choice, selected",   "text",   "panel",  4.5],
   ["caste choice, hovered",    "dim",    "hover",  4.5],
   ["sub-tab, active",          "text",   "panel",  4.5],
@@ -55,8 +55,8 @@ const CASES = [
 
 // the declarations these depend on must actually be in the file
 const REQUIRED = [
-  ".species-pick {\n  background: transparent;",
-  ".species-pick.active { color: var(--text); border-color: var(--accent); }",
+  ".ant-card { display: block; text-align: left; background: var(--panel); color: var(--text);",
+  ".ant-card.active { border-color: var(--accent);",
   ".tutorial button {\n  background: transparent;",
   "#tutorialDo { color: var(--text); border-color: var(--accent); font-weight: 600; }",
   ".tutorial button:hover:not(:disabled)",

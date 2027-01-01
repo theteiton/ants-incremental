@@ -21,6 +21,7 @@
 // forks.js, the price of a soldier in ants.js eggCurve, the shares in game.js
 // managedCaste.
 import { boost } from "./boosts.js";
+import { anAnt, capital } from "./words.js";
 import { tableMult } from "./royaltable.js";
 import { nomadic, dulosis, gardenActive } from "./matriline.js";
 import { dangerRule } from "./danger.js";
@@ -65,9 +66,9 @@ export function waysOpen(game) {
 
 // Why this line cannot live so, or null.
 export function wayBarred(game, id) {
-  if (nomadic(game) && (id === "mine" || id === "herd")) return "An Army ant has no nest, so she has no mine and no barn.";
+  if (nomadic(game) && (id === "mine" || id === "herd")) return capital(anAnt("eciton")) + " has no nest, so she has no mine and no barn.";
   if (dulosis(game) && (id === "mine" || id === "herd")) return "A Slave-Maker lays only soldiers, who neither dig nor milk.";
-  if (gardenActive(game) && id !== "gather") return "A Leafcutter lives on her fungus, and it grows on nothing but leaves from outside.";
+  if (gardenActive(game) && id !== "gather") return capital(anAnt("atta")) + " lives on her fungus, and it grows on nothing but leaves from outside.";
   return null;
 }
 

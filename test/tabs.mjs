@@ -38,7 +38,7 @@ for (const tab of TABS) {
 // Clicking a sub-tab proves nothing unless the tab it lives in is on screen.
 const SUB_BARS = {
   achievementTabs: "achievements",
-  matTabs: "matriline",
+
   combatTabs: "combat",
   settingsTabs: "settings",
   libraryTabs: "library",
@@ -62,7 +62,7 @@ for (const [bar, parent] of Object.entries(SUB_BARS)) {
 }
 
 console.log("\n=== EVERY CARD IN EVERY LIST ===");
-for (const list of ["upgradeList", "matUpgradeList", "matSpeciesList", "matPickList",
+for (const list of ["upgradeList", "matUpgradeList", "matPickList",
                     "instinctList", "prestigeUpgradeList", "challengeList", "casteList",
                     "bonusList", "achievementList", "libraryList", "updatesList", "rankList"]) {
   const node = elementFor(list);

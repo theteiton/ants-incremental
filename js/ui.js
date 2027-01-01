@@ -1,4 +1,6 @@
 import { HAPLO_TRIAL, MATRILINE_JELLY_FLOOR, MATRILINE_JELLY_PER_LEVEL } from "./matriline.js";
+import { buildMatriline, renderMatriline } from "./matrilineui.js";
+import { bothWords, capital, inWords, pickNames, shownAnt, theAnt, withAn, word } from "./words.js";
 import { buildWays, renderWayNow, renderWays, sharesNote } from "./waysui.js";
 import { buildWings as buildSelfFlights, renderWings as renderSelfFlights } from "./autoflightui.js";
 import { buildDanger, raidDangerText, renderDanger } from "./dangerui.js";
@@ -39,13 +41,12 @@ import { jellyInHand } from "./royaltable.js";
 import { setAway } from "./raids.js";
 import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
 import { nests as nestList } from "./supercolony.js";
-import { keptByTrials, keptIds } from "./keepers.js";
 import { buildMoments, momentsSeen, renderMoments, renderNews } from "./momentsui.js";
 import { announce, closeMoment, closeMoments, defineMoment, momentState } from "./moments.js";
 import { buildTrialStrip, renderTrialStrip, trialAsking, trialButtonText, trialConfirmed, trialDecides, trialDetail,
   trialGoalRaised, trialGoalText, trialListed, trialPays, trialRule, trialRunning } from "./trialcards.js";
 import { buildSuper, renderSuper } from "./superpanel.js";
-import { buildResets, flightNestsText, matrilineEnds, renderEndNotes, renderKin, renderTable, tableAffordable }
+import { buildResets, flightNestsText, renderEndNotes, renderKin, renderTable, tableAffordable }
   from "./resetsui.js";
 import { combatPerCaste, combatPower, homeDefence, huntRate, inHiding, nestFound, raidUnlockAt, HIDING_LOSS_STREAK,
   attackerPower, monsterPower, raidInterval, regionDefence, guardsPerRegion, proteinPerSecond, raidsSeen, raidsUnlocked, RAID_WARNING,
@@ -82,31 +83,17 @@ import {
   GENERIC,
   SPECIES,
   SPECIES_TARGET,
-  MATRILINE_UPGRADES,
   currentSpecies,
-  speciesName,
   speciesFinished,
   speciesPoints,
-  speciesTrialLevels,
-  speciesFlights,
-  speciesFlightPoints,
-  speciesBranch,
-  speciesBranchOwned,
-  matrilineUpgradeOwned,
-  buyMatrilineUpgrade,
   buyInstinct,
   affordableInstincts,
-  doMatrilineReset,
   matrilineReady,
   matrilineVisible,
   matrilineCount,
   matrilineJellyNeeded,
-  matrilineFlights,
   matrilineTrialLevels,
-  haplotype,
-  haplotypeEarned,
   jellyBanked,
-  lineageComplete,
   buyPrestigeUpgrade,
   canLay,
   doFlight,
@@ -280,7 +267,7 @@ let combatTabChosen = false;
 // left, and everything does when the window changes size.
 const HOLD_MS = 60000;
 // rows that wrap: they hold their height too, though they hold boxes and not text
-const WRAPS = ".land-strip, .panel-head, .upgrade-head, .mutant-head, .species-head, " +
+const WRAPS = ".land-strip, .panel-head, .upgrade-head, .mutant-head, .ant-head, " +
   ".lay-buttons, .tutorial, .hunt-controls, .train-row, .exchange-row, .study-acts, .nest-acts, .subtabs, .tabs, #casteChoice, .formula-parts";
 // columns as wide as their number: the text beside them moves when they change
 const COLUMNS = ".caste-count, .exile-cell, .rank-count, .rank-train, .formula-part i";
@@ -579,25 +566,25 @@ function milestoneText() {
   if (!matrilineCount(game) && (!matrilineVisible(game) || !matrilineReady(game))) {
     const need = matrilineJellyNeeded(game);
     const have = jellyBanked(game);
-    return "The lineage is complete. Next is the Matriline, at " + fmt(need) +
+    return "The lineage is complete. Next is the " + word("matriline") + ", at " + fmt(need) +
       " Royal Jelly gathered in all — " + fmt(have) + " so far. Every trial level the line " +
       "masters takes three off that figure.";
   }
   const line = currentSpecies(game);
   if (line === GENERIC) {
-    return "The Matriline is open. Begin one, and the line commits to a species for the whole run.";
+    return inWords("The Matriline is open. Begin one, and the line becomes a kind of its own.");
   }
   const done = SPECIES.filter(s => speciesFinished(game, s.id)).length;
   const points = speciesPoints(game, line);
   if (points < SPECIES_TARGET) {
-    return "This line is " + speciesName(line) + " — " + points + " of " + SPECIES_TARGET +
+    return "The line is " + theAnt(line) + " — " + points + " of " + SPECIES_TARGET +
       " points towards finishing her, and " + done + " of " + SPECIES.length +
       " species finished. A trial level as her is worth two, a flight one and one more for every winged queen past the third.";
   }
   if (done < SPECIES.length) {
     const sc = superProgress();
-    return speciesName(line) + " is finished — " + done + " of " + SPECIES.length +
-      " species banked. Begin another matriline to commit to the next one." +
+    return capital(theAnt(line)) + " is finished — " + done + " of " + SPECIES.length +
+      " species banked. " + inWords("Begin another matriline to become the next one.") +
       (sc.have < sc.need ? " Finish " + sc.need + " and the Supercolony tab opens." : "");
   }
   return "Every species is finished and every milestone this line has is behind her. " +
@@ -1248,7 +1235,7 @@ function drawAtlas(ctx, size, index) {
         ctx.strokeStyle = ATLAS_INK.ink;
         ctx.lineWidth = 1.5;
         ctx.stroke();
-        if (size >= 480) atlasLabel(ctx, c.rival, a.x, a.y + mark * 2, px * 0.8, ATLAS_INK.rival, "bold");
+        if (size >= 480) atlasLabel(ctx, shownAnt(c.rival), a.x, a.y + mark * 2, px * 0.8, ATLAS_INK.rival, "bold");
       } else if (c.seat) {
         ctx.beginPath();
         ctx.arc(a.x, a.y, mark * 1.25, 0, Math.PI * 2);
@@ -1409,7 +1396,7 @@ function renderWorldInfo() {
   const word = heightWord(cell);
   setText(el("huntHint"), (kind ? kind.name : cell.kind) + (word ? ", " + word : "") + ". " +
     (kind ? kind.note : "") +
-    (cell.rival ? " A " + cell.rival + " colony holds it." : ""));
+    (cell.rival ? " " + capital(withAn(shownAnt(cell.rival))) + " colony holds it." : ""));
 }
 
 // what a boss is, or which boss stands over this one
@@ -1450,11 +1437,11 @@ function territoryLine(event) {
   const dead = Object.values(event.dead || {}).reduce((n, v) => n + v, 0);
   if (event.kind.startsWith("foe-")) return foeLine(game, event);
   if (event.kind === "sortie") {
-    return "Took " + where + (event.foe ? " from " + event.foe : "") + (event.rival ? " and the " + event.rival + " nest in it" : "") +
+    return "Took " + where + (event.foe ? " from " + event.foe : "") + (event.rival ? " and the " + shownAnt(event.rival) + " nest in it" : "") +
       (event.captured > 0 ? ", " + fmt(event.captured) + " brood carried home" : "") +
       (dead > 0 ? ", " + fmt(dead) + " lost" : ", nobody lost") + ".";
   }
-  return (event.won ? "Patrollers held " : "Lost ") + where + " to the " + event.rival +
+  return (event.won ? "Patrollers held " : "Lost ") + where + " to the " + shownAnt(event.rival) +
     " colony" + (dead > 0 ? ", " + fmt(dead) + " Patrollers lost" : "") + ".";
 }
 
@@ -1492,9 +1479,9 @@ function renderTerritory(cells) {
     const word = heightWord(cell);
     hint = (kind ? kind.name : cell.kind) + (word ? ", " + word : "") + ". " + (kind ? kind.note : "");
     if (cell.held) {
-      hint += cell.taken ? " Taken from a " + cell.taken + " colony; it is the colony's now." : " The colony holds it.";
+      hint += cell.taken ? " Taken from " + withAn(shownAnt(cell.taken)) + " colony; it is the colony's now." : " The colony holds it.";
     } else {
-      if (cell.rival) hint += " A " + cell.rival + " colony holds it.";
+      if (cell.rival) hint += " " + capital(withAn(shownAnt(cell.rival))) + " colony holds it.";
       hint += foeCellText(game, cell);
       hint += reachable(game, pick)
         ? " Taking it needs " + fmt(targetPower(game, cell)) + (cut > 0 ? " after the Sprayers" : "") +
@@ -2088,12 +2075,11 @@ function buildLibrary() {
       row.className = "library-entry";
       row.innerHTML = '<b></b><span class="library-text"></span>' +
         '<span class="library-more" hidden></span>';
-      row.querySelector("b").textContent = entry.term;
       watch(row, { title: entry.term, body: entry.short,
         note: () => entryState(game, entry) >= 2
           ? entry.full
           : "The colony knows of this but has not done it yet. Do it once and it is written up in full." });
-      libraryRows[entry.id] = { row, section,
+      libraryRows[entry.id] = { row, section, term: row.querySelector("b"),
         text: row.querySelector(".library-text"),
         more: row.querySelector(".library-more") };
       section.appendChild(row);
@@ -2193,6 +2179,7 @@ function renderLibrary() {
       ui.row.hidden = at < 1 || !onThisPage;
       if (at >= 1) shown++;
       ui.row.classList.toggle("full", at >= 2);
+      setText(ui.term, entry.both ? bothWords(entry.both) : entry.term);
       setText(ui.text, entry.short);
       ui.more.hidden = at < 2;
       if (at >= 2) setText(ui.more, entry.full);
@@ -2675,7 +2662,7 @@ function buildChallenges() {
 // whether to clear them first, and the answer stood only in the Library.
 function trialsBefore() {
   const n = matrilineTrialLevels(game), each = HAPLO_TRIAL * 100;
-  return "Trials before a new matriline: each level this line clears adds " + each + "% to the Haplotype it pays (" +
+  return inWords("Trials before a new matriline: each level this line clears adds ") + each + inWords("% to the Haplotype it pays (") +
     (n ? "+" + fmt(n * each) + "% now" : "none yet") + ")" +
     (matrilineJellyNeeded(game) > MATRILINE_JELLY_FLOOR ? " and lowers the Royal Jelly it needs by " + MATRILINE_JELLY_PER_LEVEL : "") +
     ". What a trial teaches is kept for good.";
@@ -2703,7 +2690,7 @@ function renderChallenges() {
     // nothing -- and is not meant to climb all of them. Which masteries this
     // line needs is the whole decision: the food ones or the fighting ones.
     (currentSpecies(game) !== GENERIC
-      ? " As " + speciesName(currentSpecies(game)) + " the ladders start from zero, but every " +
+      ? " As " + theAnt(currentSpecies(game)) + " the ladders start from zero, but every " +
         "bonus already earned keeps paying. Climb them again for her species points and the food " +
         "a cleared level pays."
       : " Every species has one more trial, which is hers alone and opens while the line plays her.");
@@ -2803,6 +2790,7 @@ function setHidden(node, value) {
 }
 
 function render() {
+  pickNames(game.settings.names);
   const reserves = el("readoutReserves");
   setHidden(reserves, game.emerged > 0);
   // Before the wings are shed there is no food, no brood and no population to
@@ -2840,6 +2828,7 @@ function render() {
   setHidden(el("tabButton-plans"), !plansOpen(game));
   setHidden(el("tabButton-prestige"), !prestigeUnlocked(game));
   setHidden(el("tabButton-matriline"), !matrilineVisible(game));
+  setText(el("matTabName"), word("matriline"));
   setHidden(el("tabButton-supercolony"), !superOpen());
   setHidden(el("tabButton-challenges"), !challengesUnlocked(game));
   setHidden(el("tabButton-library"), !libraryUnlocked(game));
@@ -2881,7 +2870,7 @@ function render() {
     else if (combatTab === "trophies") renderTrophies();
   }
   else if (activeTab === "prestige") renderPrestige();
-  else if (activeTab === "matriline") { renderMatriline(); renderNetworkGoal(); }
+  else if (activeTab === "matriline") { renderMatriline(trialsBefore()); renderNetworkGoal(); }
   else if (activeTab === "supercolony") { renderSuper(); renderKin(); }
   else if (activeTab === "challenges") renderChallenges();
   else if (activeTab === "library") {
@@ -3036,215 +3025,6 @@ function renderDig() {
   setHidden(el("digLogHead"), !d.log.length);
   fillList(el("digLog"), d.log.map(x => fmtDepth(x.depth) + ": " +
     x.text.replace("{n}", fmt(x.n || 0)).replace("{f}", fmt(x.f || 0))));
-}
-
-// ---------------------------------------------------------- the Matriline
-//
-// Layer 2. The species cards say what each one rewrites and what it banks for
-// good; the tree says what carries through a reset. Cards are built once and
-// updated in place, never reparented -- a node detached between mousedown and
-// mouseup never receives its click, which is what once made upgrades unbuyable.
-
-const speciesCards = {};
-const matUpgradeCards = {};
-let matPick = null;
-// "line" is the matriline itself -- the reset, the overview and the tree that
-// every species shares. Each species then has its own tab holding only its own
-// adaptations, which is what keeps their buffs from reading as one pile.
-let matSubTab = "line";
-
-function buildMatrilineTabs() {
-  const bar = el("matTabs");
-  const tabs = [{ id: "line", name: "The line" }].concat(
-    SPECIES.map(s => ({ id: s.id, name: s.name })));
-  for (const tab of tabs) {
-    const button = document.createElement("button");
-    button.textContent = tab.name;
-    button.dataset.tab = tab.id;
-    button.addEventListener("click", () => { matSubTab = tab.id; render(); });
-    bar.appendChild(button);
-  }
-}
-
-function buildMatriline() {
-  buildMatrilineTabs();
-  const list = el("matSpeciesList");
-  for (const s of SPECIES) {
-    const card = document.createElement("section");
-    card.className = "species-card";
-    card.innerHTML = '<div class="species-head"><b></b>' +
-      '<span class="species-state"></span></div>' +
-      '<p class="species-flavour"></p>' +
-      '<p class="species-active"></p>' +
-      '<p class="species-passive"></p>' +
-      '<p class="species-progress"></p>';
-    list.appendChild(card);
-    speciesCards[s.id] = {
-      card,
-      name: card.querySelector("b"),
-      state: card.querySelector(".species-state"),
-      flavour: card.querySelector(".species-flavour"),
-      active: card.querySelector(".species-active"),
-      passive: card.querySelector(".species-passive"),
-      progress: card.querySelector(".species-progress")
-    };
-    watch(card, {
-      title: s.name,
-      body: s.flavour,
-      note: () => "WHILE YOU ARE PLAYING IT\n  · " + s.activeText +
-        "\n\nONCE IT IS FINISHED, FOR GOOD\n  · " + s.passiveName + " — " + s.passiveText +
-        "\n\nFINISHING IT\n  · " + SPECIES_TARGET + " points. A trial level as this species is worth " +
-        "2, a nuptial flight as it is worth 1 and one more for every winged queen past the third, and each of its two adaptations is worth 4 — " +
-        "so the trials are the fast road and the flights are the patient one, and neither is forced.",
-      warn: false });
-  }
-
-  const pick = el("matPickList");
-  for (const s of SPECIES) {
-    const button = document.createElement("button");
-    button.className = "species-pick";
-    button.textContent = s.name;
-    button.addEventListener("click", () => { matPick = s.id; render(); });
-    pick.appendChild(button);
-    speciesCards[s.id].pick = button;
-  }
-
-  const tree = el("matUpgradeList");
-  for (const u of MATRILINE_UPGRADES) {
-    const card = document.createElement("button");
-    card.className = "upgrade mat-upgrade " + u.group;
-    card.innerHTML = '<div class="upgrade-head"><b></b><span class="upgrade-level"></span></div>' +
-      '<span class="upgrade-desc"></span><span class="upgrade-cost"></span>';
-    card.addEventListener("click", () => { if (buyMatrilineUpgrade(u.id)) render(); });
-    tree.appendChild(card);
-    matUpgradeCards[u.id] = {
-      card,
-      name: card.querySelector("b"),
-      level: card.querySelector(".upgrade-level"),
-      desc: card.querySelector(".upgrade-desc"),
-      cost: card.querySelector(".upgrade-cost")
-    };
-    watch(card, { title: u.name, body: u.desc,
-      note: () => "COSTS\n  · " + u.cost + " Haplotype" +
-        (u.species ? "\n\nCOUNTS TOWARDS\n  · Finishing " + speciesName(u.species) +
-          ", worth 4 of the " + SPECIES_TARGET + " points it needs." : ""),
-      warn: false });
-  }
-
-  el("btnMatriline").addEventListener("click", () => {
-    const button = el("btnMatriline");
-    // asked on the button itself, as a trial does: confirm() returns false
-    // inside a blocked embed and reads as a dead button
-    if (!trialConfirmed(button, render)) { render(); return; }
-    doMatrilineReset(matPick);
-    matPick = null;
-    render();
-  });
-}
-
-function renderMatriline() {
-  const m = game.matriline || {};
-  const line = currentSpecies(game);
-  const onLine = matSubTab === "line";
-  for (const button of el("matTabs").children) {
-    button.classList.toggle("active", button.dataset.tab === matSubTab);
-  }
-  // the reset only belongs on the line's own tab; a species tab is its
-  // adaptations and nothing else
-  el("matResetBox").hidden = !onLine;
-  el("matSpeciesHead").textContent = onLine ? "The species" : speciesName(matSubTab);
-  el("matUpgradeHead").textContent = onLine
-    ? "Matriline adaptations" : speciesName(matSubTab) + " adaptations";
-  el("matUpgradeNote").textContent = onLine
-    ? "Held by the line itself, whichever species it becomes."
-    : "Held by " + speciesName(matSubTab) + " through every new matriline, and paying only while she is the one " +
-      "being played \u2014 which is why one species' adaptations never turn up in another's.";
-  el("matHaploTally").textContent = fmt(haplotype(game)) + " Haplotype";
-  el("matSpeciesTally").textContent = "this line: " + speciesName(line);
-  el("matResetTally").textContent = matrilineCount(game) === 1
-    ? "1 matriline behind her" : fmt(matrilineCount(game)) + " matrilines behind her";
-
-  const ready = matrilineReady(game);
-  const needed = matrilineJellyNeeded(game);
-  el("matDesc").textContent =
-    "A queen's daughter founds the next colony; her daughters found the next line. " +
-    "Beginning a matriline clears everything the Royal Lineage ever gave you — the jelly, " +
-    "the adaptations, all of it — and commits the line to one species for the whole run. " +
-    "What survives is what the matriline tree below has bought the right to inherit" +
-    (keptByTrials(game).length ? ", and what the trials keep: " + keptByTrials(game).map(k => k.name).join(", ") + "."
-      : ". One level of the right trial keeps an automation for good.");
-
-  const last = flightReady() ? 1 : 0;
-  const earned = haplotypeEarned(game, last);
-  el("matYield").textContent = ready
-    ? "Beginning one now would pay " + fmt(earned) + " Haplotype — " +
-      fmt(matrilineFlights(game) + last) + (matrilineFlights(game) + last === 1 ? " flight and " : " flights and ") +
-      fmt(matrilineTrialLevels(game)) + (matrilineTrialLevels(game) === 1 ? " trial level" : " trial levels") +
-      " behind this line. " + matrilineEnds()
-    : "";
-  el("matGate").textContent = ready
-    ? "Ready. Choose what the line becomes."
-    : !lineageComplete(game)
-    ? "The Royal Lineage has to be complete first — every adaptation bought."
-    : "The lineage is complete. " + fmt(jellyBanked(game)) + " of " + fmt(needed) +
-      " Royal Jelly gathered in all. Every trial level the line has ever mastered cuts " +
-      "that figure by " + MATRILINE_JELLY_PER_LEVEL + ", so clearing trials is the fast road here and never the only one.";
-
-  setText(el("matTrials"), trialsBefore() +
-    " A species the line has not been yet starts with no levels, and without the food they pay.");
-
-  el("matSpeciesPick").hidden = !ready;
-  const button = el("btnMatriline");
-  button.hidden = !ready;
-  button.disabled = ready && !matPick;
-  setText(button, !matPick
-    ? "Choose a species first"
-    : trialAsking(button)
-    ? "Really begin as " + speciesName(matPick) + "? This clears the lineage."
-    : "Begin a matriline as " + speciesName(matPick));
-
-  for (const s of SPECIES) {
-    const ui = speciesCards[s.id];
-    ui.card.hidden = !onLine && matSubTab !== s.id;
-    const finished = speciesFinished(game, s.id);
-    const playing = line === s.id;
-    const points = speciesPoints(game, s.id);
-    setText(ui.name, s.name);
-    setText(ui.state, playing ? "you are this" : finished ? "finished" : "not yet finished");
-    ui.card.classList.toggle("playing", playing);
-    ui.card.classList.toggle("finished", finished);
-    setText(ui.flavour, s.flavour);
-    setText(ui.active, (playing ? "Active now — " : "Active only while chosen — ") + s.activeText);
-    setText(ui.passive, s.passiveName + (finished ? " (paying) — " : " (once finished) — ") +
-      s.passiveText);
-    setText(ui.progress, finished
-      ? "Banked at full strength, whichever species the line becomes next" + (superOpen() ? ", until a crossing." : ".")
-      : points + " of " + SPECIES_TARGET + " points — " +
-        speciesTrialLevels(game, s.id) + " trial levels, " +
-        speciesFlights(game, s.id) + " flights worth " + speciesFlightPoints(game, s.id) + ", " +
-        speciesBranchOwned(game, s.id) + " of " + speciesBranch(s.id).length + " adaptations.");
-    if (ui.pick) {
-      ui.pick.classList.toggle("active", matPick === s.id);
-      setText(ui.pick, s.name + (finished ? " ✓" : ""));
-    }
-  }
-
-  for (const u of MATRILINE_UPGRADES) {
-    const ui = matUpgradeCards[u.id];
-    ui.card.hidden = onLine ? !!u.species : u.species !== matSubTab;
-    const owned = matrilineUpgradeOwned(game, u.id);
-    const afford = haplotype(game) >= u.cost;
-    setText(ui.name, u.name);
-    setText(ui.level, u.species ? speciesName(u.species) : u.group);
-    const kept = u.effect.type === "inherit" && keptIds(game).indexOf(u.effect.prestige) >= 0 &&
-      (!u.effect.also || keptIds(game).indexOf(u.effect.also) >= 0);
-    setText(ui.desc, u.desc + (kept && !owned ? " The trials already keep this." : ""));
-    setText(ui.cost, owned ? "bought" : fmt(u.cost) + " Haplotype");
-    ui.cost.classList.toggle("affordable", !owned && afford);
-    ui.cost.classList.toggle("owned-tag", owned);
-    ui.card.classList.toggle("owned", owned);
-    ui.card.disabled = owned || !afford;
-  }
 }
 
 // ------------------------------------------------------- the away report
@@ -3996,7 +3776,7 @@ buildPrestige(render);
 buildChallenges();
 buildLibrary();
 buildUpdates();
-buildMatriline();
+buildMatriline(render);
 buildResets(render);
 buildAwayReport();
 setInstinctBuyer(id => { if (buyInstinct(id)) render(); });

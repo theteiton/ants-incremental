@@ -1,7 +1,7 @@
 import { monsterById } from "./bestiary.js";
 import { RELICS } from "./dig.js";
 import { challengeById, challengeFailed, challengeLevel, trialMet } from "./challenges.js";
-import { speciesName } from "./species.js";
+import { antBoth } from "./words.js";
 import { LEVELS } from "./worldmap.js";
 import { heldCount, territory } from "./territory.js";
 
@@ -120,7 +120,7 @@ defineMoment("trialLost", { big: true, tab: "challenges",
   title: m => trialName(m.a) + " is lost",
   text: () => "This colony cannot meet the goal any more. Give it up on the Trials tab to try again." });
 defineMoment("species", { big: true, tab: "matriline",
-  title: m => speciesName(m.a) + " is finished",
+  title: m => "Finished: " + antBoth(m.a),
   text: () => "What she knows is kept by every line from now on. Another matriline can begin another species." });
 defineMoment("supercolony", { big: true, tab: "supercolony",
   title: () => "The Supercolony is open",
