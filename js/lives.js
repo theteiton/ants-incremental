@@ -63,7 +63,9 @@ export const LIVES = {
   keeper: { digs: true, way: "herd", lacks: [], shut: [],
     shares: { forager: 0, excavator: 3, digger: 8, nurse: 5, soldier: 10, scout: 0, herder: 20, gardener: 2 } },
   elem: { digs: true, lacks: NO_FARM, shut: ["aphids"],
-    shares: { forager: 0, excavator: 3, digger: 16, nurse: 5, soldier: 8, scout: 0 } }
+    shares: { forager: 0, excavator: 3, digger: 16, nurse: 5, soldier: 8, scout: 0 } },
+  rooted: { digs: false, lacks: NO_FARM, shut: ["gallery", "aphids"],
+    shares: { forager: 0, excavator: 6, digger: 15, nurse: 5, soldier: 9, scout: 0 } }
 };
 
 const OF_ELEMENT = {
