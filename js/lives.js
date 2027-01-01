@@ -54,7 +54,9 @@ export const MAIN = "forager";
 const NO_FARM = ["herder", "gardener"];
 export const LIVES = {
   root: { digs: false, lacks: ["digger", ...NO_FARM], shut: ["workings", "aphids"],
-    shares: { forager: 0, excavator: 3, nurse: 5, soldier: 5, scout: 0 } }
+    shares: { forager: 0, excavator: 3, nurse: 5, soldier: 5, scout: 0 } },
+  lone: { digs: false, lacks: ["digger", ...NO_FARM], shut: ["workings", "aphids"],
+    shares: { forager: 0, excavator: 3, nurse: 5, soldier: 7, scout: 0 } }
 };
 
 const OF_ELEMENT = {
