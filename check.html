@@ -21,5 +21,5 @@ function show(){const L=[];for(const r of res)if(r.bad.length||r.n||r.err.length
  L.push("DONE "+res.length+" of "+jobs.length);
  if(mode==="text"){const count={};for(const s in texts)for(const t of new Set([...texts[s]].map(norm)))count[t]=(count[t]||0)+1;
   for(const s in texts){L.push("== "+s);const did=new Set();for(const t of texts[s]){const k=norm(t);if(did.has(k))continue;did.add(k);if(OWN.test(t)||count[k]<=+(q.get("rare")||1)&&/[a-z]{3}/.test(t))L.push((OWN.test(t)?"* ":"  ")+t.replace(/\s+/g," "));}}}
- out.textContent=L.join("\n");}
+ out.textContent=L.join("\n");if(mode==="text")grid.remove();}
 </script>
