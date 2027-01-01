@@ -238,5 +238,60 @@
   "file": "90-strategy.json",
   "name": "90. Score, Danger, ways and automatic flights",
   "about": "A finished lineage with jelly of all three kinds, three winged queens ready and Danger 5 open."
+ },
+ {
+  "file": "100-start.json",
+  "name": "100. Start: Primordial ant, 20 minutes old",
+  "about": "Nobody digs. Every worker hunts and fights, and eats by the fights won lately."
+ },
+ {
+  "file": "101-lone-hunter.json",
+  "name": "101. Lone hunters: Dawn ant, 20 minutes old",
+  "about": "Nobody digs. A hunter gets better with age, so a nest that grows fast hunts worse."
+ },
+ {
+  "file": "102-pack.json",
+  "name": "102. Pack hunters: Clonal ant, 20 minutes old",
+  "about": "No foragers and no diggers. The army brings the food, and eats by the fights won lately."
+ },
+ {
+  "file": "103-trail.json",
+  "name": "103. Trail makers: Pharaoh ant, 20 minutes old",
+  "about": "One trail feeds her. It pays more the longer it stays open and fades when it is shut."
+ },
+ {
+  "file": "104-keeper.json",
+  "name": "104. Keepers: Yellow ant, 20 minutes old",
+  "about": "She lives on aphids from the first days. You say whether the herd breeds, is milked or is eaten."
+ },
+ {
+  "file": "105-light.json",
+  "name": "105. Elementals: Light ant, 20 minutes old",
+  "about": "Nobody digs. Light outside comes and goes, eight minutes a turn. You say what its best hour feeds: the store, the brood or the army."
+ },
+ {
+  "file": "106-fire.json",
+  "name": "106. Elementals: Scorch ant, 20 minutes old",
+  "about": "Fire outside comes and goes, eight minutes a turn. You say what its best hour feeds: the store, the brood or the army."
+ },
+ {
+  "file": "107-overgrown.json",
+  "name": "107. Overgrown: Thorn ant, 20 minutes old",
+  "about": "Nobody digs. The plant round her makes the room, faster with tenders and with held ground."
+ },
+ {
+  "file": "108-amber.json",
+  "name": "108. Sleepers: Amber ant, 20 minutes old",
+  "about": "Nobody digs. The resin round her makes the room, and gives more food than the world outside."
+ },
+ {
+  "file": "109-joined.json",
+  "name": "109. Joined: Chain ant, 20 minutes old",
+  "about": "Nobody digs. The ants are the nest: each link you lay makes room for about thirteen others."
+ },
+ {
+  "file": "110-unburied.json",
+  "name": "110. Unburied: Vigil ant, 20 minutes old",
+  "about": "No diggers are laid. The dead come back to dig, and they take no room."
  }
 ]
