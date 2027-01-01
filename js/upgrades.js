@@ -67,6 +67,7 @@ import {
   monsterRamp,
   raidRewards,
   raidsUnlocked,
+  nestFound,
   SOLDIER_COMBAT,
   BASE_COMBAT
 } from "./raids.js";
@@ -89,6 +90,7 @@ import { queenBroodMult } from "./alates.js";
 import { herdPay, minePay, outsidePay, wayById } from "./ways.js";
 import { tableMult } from "./royaltable.js";
 import { STUDIES, studied, studyAwayHours, studyCombat, studyGarden, studyHatch } from "./research.js";
+import { linkRoom, outsideLife, sourceLife, standIn } from "./lives.js";
 import { roomBroodCap, aphidFood, roomPopCap, diggers, digMining, digFoodMult, entranceClosed, layRate, surfaceMult } from "./dig.js";
 import { colonySleeps, isWinter, storeRate } from "./winter.js";
 import { eventFoodMult } from "./events.js";
@@ -101,9 +103,9 @@ export function upgradeLockText(game, upgrade) {
   const parts = [];
   if (upgradeNeedsRaid(game, upgrade)) parts.push("survive your first raid");
   const req = levelReq(upgrade, Math.min(upgradeLevel(game, upgrade) + 1, upgradeMaxLevel(game, upgrade)));
-  const have = runPeakCount(game, req.caste);
+  const caste = standIn(game, req.caste), have = runPeakCount(game, caste);
   if (req.count > 0 && have < req.count) {
-    const label = req.caste === "population" ? "ants" : CASTES[req.caste].name.toLowerCase() + "s";
+    const label = req.caste === "population" ? "ants" : CASTES[caste].name.toLowerCase() + "s";
     parts.push("needs " + fmt(req.count) + " " + label + " (you have " + fmt(have) + ")");
   }
   return parts.length ? "Locked: " + parts.join(", and ") : "";
@@ -273,13 +275,13 @@ function sharedFoodFactor(game) {
   return globalFoodMultiplier(game) * foodPenalty(game);
 }
 
-const asWay = (game, pay) => [pay !== 1 && row("they live as " + wayById(game.way).name, "×" + f(pay))];
+const asWay = (game, pay) => [pay !== 1 && row(game.way && !game.life ? "they live as " + wayById(game.way).name : "how this colony lives", "×" + f(pay))];
 
 function colonyFoodFormula(game) {
   const rows = [];
   for (const caste of ["nanitic", "forager", "excavator", "nurse", "soldier"]) {
     // how the colony lives is a factor of its own under each source (ways.js)
-    const pay = caste === "forager" ? outsidePay(game) : 1;
+    const pay = caste === "forager" ? outsidePay(game) * outsideLife(game, !nestFound(game)) : 1;
     const each = casteFoodPerSecond(game, caste) * pay;
     const held = game.ants[caste];
     if (held <= 0 || each <= 0) continue;
@@ -287,12 +289,12 @@ function colonyFoodFormula(game) {
       " at " + fmt(each) + "/s", fmt(held * each) + "/s", asWay(game, pay)));
   }
   if (bigBodies(game) > 0) {
-    rows.push(row("big foragers, gathering like " + fmt(bigBodies(game)) + " foragers", fmt(bigBodies(game) * casteFoodPerSecond(game, "forager") * outsidePay(game)) + "/s", asWay(game, outsidePay(game))));
+    rows.push(row("big foragers, gathering like " + fmt(bigBodies(game)) + " foragers", fmt(bigBodies(game) * casteFoodPerSecond(game, "forager") * outsidePay(game) * outsideLife(game, !nestFound(game))) + "/s", asWay(game, outsidePay(game) * outsideLife(game, !nestFound(game)))));
   }
   if (preyFood(game) > 0) rows.push(row(fmt(huntersOut(game)) + " hunters bring prey", fmt(preyFood(game)) + "/s"));
   if (surfaceMult(game) !== 1) rows.push(row((entranceClosed(game) ? "entrance closed" : colonySleeps(game) ? "the colony sleeps" : isWinter(game) ? "winter" : surfaceMult(game) < 1 ? "river over its bank" : "rich river bank") +
     ": everything from outside", "×" + f(surfaceMult(game))));
-  if (diggers(game) > 0) rows.push(row(fmt(diggers(game)) + " diggers mining", fmt(digMining(game)) + "/s", asWay(game, minePay(game))));
+  if (diggers(game) > 0) rows.push(row(fmt(diggers(game)) + " diggers mining", fmt(digMining(game)) + "/s", asWay(game, minePay(game) * sourceLife(game, !nestFound(game)))));
   if (aphidFood(game) > 0) rows.push(row("honeydew from the aphid barn", fmt(aphidFood(game)) + "/s", asWay(game, herdPay(game))));
   if (rootFood(game) > 0) rows.push(row(fmt(rootWorkers(game)) + " foragers in the root hall" + (surfaceMult(game) < 1 ? "" : ", over what they gather outside"), fmt(rootFood(game)) + "/s"));
   if (storeRate(game) > 0) rows.push(row("out of the winter store", fmt(storeRate(game)) + "/s"));
@@ -343,6 +345,7 @@ function foodFormula(game, caste) {
 function capFormula(game) {
   return formula(fmt(populationCap(game)), [
     row("gallery, level " + fmt((game.dig && game.dig.gallery) || 0), fmt(roomPopCap(game))),
+    linkRoom(game) > 0 && row("+ " + CASTES.digger.name.toLowerCase() + "s", fmt(linkRoom(game))),
     galleryMult(game) !== 1 && row("× wider tunnels", "×" + f(galleryMult(game))),
     tableMult(game, "room") > 1 && row("× royal table", "×" + f(tableMult(game, "room"))),
     prestigeBaseCap(game) > 0 && row("+ lineage", fmt(prestigeBaseCap(game))),

@@ -29,6 +29,7 @@
 import { spacesTaken } from "./buildings.js";
 import { landRng, newLandSeed } from "./terrain.js";
 import { startRegion } from "./worldmap.js";
+import { plantGrows, reach } from "./lives.js";
 
 // exported so the balance sims can try other values
 export const RIVER = { first: 240, calm: 420, rising: 90, flood: 45, silt: 165,
@@ -221,7 +222,7 @@ const ROOM_KEYS = ["gallery", "brood", "royal", "workings", "garden", "guard", "
 // takes one more with every third level (buildings.js). Infinity everywhere else.
 export function roomSpaces(game) {
   if (!onLand(game, "hills")) return Infinity;
-  const depth = (game.dig && game.dig.depth) || 0;
+  const depth = reach(game);
   return HILLS.spaces + Math.floor(depth / HILLS.layersPerSpace);
 }
 
@@ -232,7 +233,7 @@ export function outOfRock(game, kind) {
 
 export function roomsCut(game) {
   const d = game.dig || {};
-  return ROOM_KEYS.reduce((n, k) => n + (outOfRock(game, k) ? 0 : spacesTaken(d[k] || 0)), 0);
+  return ROOM_KEYS.reduce((n, k) => n + (outOfRock(game, k) || k === "gallery" && plantGrows(game) ? 0 : spacesTaken(d[k] || 0)), 0);
 }
 
 export function spacesFree(game) {

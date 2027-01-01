@@ -15,91 +15,93 @@
   root.setAttribute("data-screen", s.screen === "desk" || s.screen === "compact" ? s.screen : innerWidth < 1000 ? "compact" : "desk");
 })();
 </script>
-<link rel="stylesheet" href="style.css?v=20270102a">
-<!-- Every file carries ?v=20270102a: bump it on every deploy, and list a new js file
+<link rel="stylesheet" href="style.css?v=20270102b">
+<!-- Every file carries ?v=20270102b: bump it on every deploy, and list a new js file
      here, or a returning browser mixes new html with cached old modules. -->
 <script type="importmap">
 { "imports": {
-  "./js/achievements.js": "./js/achievements.js?v=20270102a",
-  "./js/alates.js": "./js/alates.js?v=20270102a",
-  "./js/alatesui.js": "./js/alatesui.js?v=20270102a",
-  "./js/ants.js": "./js/ants.js?v=20270102a",
-  "./js/atlas.js": "./js/atlas.js?v=20270102a",
-  "./js/bestiary.js": "./js/bestiary.js?v=20270102a",
-  "./js/boosts.js": "./js/boosts.js?v=20270102a",
-  "./js/builders.js": "./js/builders.js?v=20270102a",
-  "./js/buildings.js": "./js/buildings.js?v=20270102a",
-  "./js/buildui.js": "./js/buildui.js?v=20270102a",
-  "./js/challenges.js": "./js/challenges.js?v=20270102a",
-  "./js/dev.js": "./js/dev.js?v=20270102a",
-  "./js/devlog.js": "./js/devlog.js?v=20270102a",
-  "./js/dig.js": "./js/dig.js?v=20270102a",
-  "./js/events.js": "./js/events.js?v=20270102a",
-  "./js/eventsui.js": "./js/eventsui.js?v=20270102a",
-  "./js/fights.js": "./js/fights.js?v=20270102a",
-  "./js/forks.js": "./js/forks.js?v=20270102a",
-  "./js/forksui.js": "./js/forksui.js?v=20270102a",
-  "./js/ways.js": "./js/ways.js?v=20270102a",
-  "./js/waysui.js": "./js/waysui.js?v=20270102a",
-  "./js/autoflight.js": "./js/autoflight.js?v=20270102a",
-  "./js/autoflightui.js": "./js/autoflightui.js?v=20270102a",
-  "./js/combatui.js": "./js/combatui.js?v=20270102a",
-  "./js/danger.js": "./js/danger.js?v=20270102a",
-  "./js/dangerui.js": "./js/dangerui.js?v=20270102a",
-  "./js/game.js": "./js/game.js?v=20270102a",
-  "./js/halls.js": "./js/halls.js?v=20270102a",
-  "./js/homeground.js": "./js/homeground.js?v=20270102a",
-  "./js/humid.js": "./js/humid.js?v=20270102a",
-  "./js/humidui.js": "./js/humidui.js?v=20270102a",
-  "./js/hunt.js": "./js/hunt.js?v=20270102a",
-  "./js/instincts.js": "./js/instincts.js?v=20270102a",
-  "./js/keepers.js": "./js/keepers.js?v=20270102a",
-  "./js/kin.js": "./js/kin.js?v=20270102a",
-  "./js/landing.js": "./js/landing.js?v=20270102a",
-  "./js/landingui.js": "./js/landingui.js?v=20270102a",
-  "./js/library.js": "./js/library.js?v=20270102a",
-  "./js/matriline.js": "./js/matriline.js?v=20270102a",
-  "./js/matrilineui.js": "./js/matrilineui.js?v=20270102a",
-  "./js/moments.js": "./js/moments.js?v=20270102a",
-  "./js/momentsui.js": "./js/momentsui.js?v=20270102a",
-  "./js/mutants.js": "./js/mutants.js?v=20270102a",
-  "./js/mutantui.js": "./js/mutantui.js?v=20270102a",
-  "./js/names.js": "./js/names.js?v=20270102a",
-  "./js/nestmap.js": "./js/nestmap.js?v=20270102a",
-  "./js/oldnest.js": "./js/oldnest.js?v=20270102a",
-  "./js/panels.js": "./js/panels.js?v=20270102a",
-  "./js/plans.js": "./js/plans.js?v=20270102a",
-  "./js/plansui.js": "./js/plansui.js?v=20270102a",
-  "./js/prestige.js": "./js/prestige.js?v=20270102a",
-  "./js/raids.js": "./js/raids.js?v=20270102a",
-  "./js/regions.js": "./js/regions.js?v=20270102a",
-  "./js/research.js": "./js/research.js?v=20270102a",
-  "./js/resetsui.js": "./js/resetsui.js?v=20270102a",
-  "./js/rival.js": "./js/rival.js?v=20270102a",
-  "./js/rivalui.js": "./js/rivalui.js?v=20270102a",
-  "./js/royaltable.js": "./js/royaltable.js?v=20270102a",
-  "./js/save.js": "./js/save.js?v=20270102a",
-  "./js/score.js": "./js/score.js?v=20270102a",
-  "./js/scoreui.js": "./js/scoreui.js?v=20270102a",
-  "./js/species.js": "./js/species.js?v=20270102a",
-  "./js/sprites.js": "./js/sprites.js?v=20270102a",
-  "./js/supercolony.js": "./js/supercolony.js?v=20270102a",
-  "./js/superpanel.js": "./js/superpanel.js?v=20270102a",
-  "./js/terrain.js": "./js/terrain.js?v=20270102a",
-  "./js/territory.js": "./js/territory.js?v=20270102a",
-  "./js/anttrials.js": "./js/anttrials.js?v=20270102a",
-  "./js/autotrial.js": "./js/autotrial.js?v=20270102a",
-  "./js/trialcards.js": "./js/trialcards.js?v=20270102a",
-  "./js/tree.js": "./js/tree.js?v=20270102a",
-  "./js/traits.js": "./js/traits.js?v=20270102a",
-  "./js/trials.js": "./js/trials.js?v=20270102a",
-  "./js/trophies.js": "./js/trophies.js?v=20270102a",
-  "./js/ui.js": "./js/ui.js?v=20270102a",
-  "./js/upgrades.js": "./js/upgrades.js?v=20270102a",
-  "./js/winter.js": "./js/winter.js?v=20270102a",
-  "./js/winterui.js": "./js/winterui.js?v=20270102a",
-  "./js/words.js": "./js/words.js?v=20270102a",
-  "./js/worldmap.js": "./js/worldmap.js?v=20270102a"
+  "./js/achievements.js": "./js/achievements.js?v=20270102b",
+  "./js/alates.js": "./js/alates.js?v=20270102b",
+  "./js/alatesui.js": "./js/alatesui.js?v=20270102b",
+  "./js/ants.js": "./js/ants.js?v=20270102b",
+  "./js/atlas.js": "./js/atlas.js?v=20270102b",
+  "./js/bestiary.js": "./js/bestiary.js?v=20270102b",
+  "./js/boosts.js": "./js/boosts.js?v=20270102b",
+  "./js/builders.js": "./js/builders.js?v=20270102b",
+  "./js/buildings.js": "./js/buildings.js?v=20270102b",
+  "./js/buildui.js": "./js/buildui.js?v=20270102b",
+  "./js/challenges.js": "./js/challenges.js?v=20270102b",
+  "./js/dev.js": "./js/dev.js?v=20270102b",
+  "./js/devlog.js": "./js/devlog.js?v=20270102b",
+  "./js/dig.js": "./js/dig.js?v=20270102b",
+  "./js/events.js": "./js/events.js?v=20270102b",
+  "./js/eventsui.js": "./js/eventsui.js?v=20270102b",
+  "./js/fights.js": "./js/fights.js?v=20270102b",
+  "./js/forks.js": "./js/forks.js?v=20270102b",
+  "./js/forksui.js": "./js/forksui.js?v=20270102b",
+  "./js/ways.js": "./js/ways.js?v=20270102b",
+  "./js/waysui.js": "./js/waysui.js?v=20270102b",
+  "./js/livesui.js": "./js/livesui.js?v=20270102b",
+  "./js/autoflight.js": "./js/autoflight.js?v=20270102b",
+  "./js/autoflightui.js": "./js/autoflightui.js?v=20270102b",
+  "./js/combatui.js": "./js/combatui.js?v=20270102b",
+  "./js/danger.js": "./js/danger.js?v=20270102b",
+  "./js/dangerui.js": "./js/dangerui.js?v=20270102b",
+  "./js/game.js": "./js/game.js?v=20270102b",
+  "./js/halls.js": "./js/halls.js?v=20270102b",
+  "./js/homeground.js": "./js/homeground.js?v=20270102b",
+  "./js/humid.js": "./js/humid.js?v=20270102b",
+  "./js/humidui.js": "./js/humidui.js?v=20270102b",
+  "./js/hunt.js": "./js/hunt.js?v=20270102b",
+  "./js/instincts.js": "./js/instincts.js?v=20270102b",
+  "./js/keepers.js": "./js/keepers.js?v=20270102b",
+  "./js/kin.js": "./js/kin.js?v=20270102b",
+  "./js/landing.js": "./js/landing.js?v=20270102b",
+  "./js/landingui.js": "./js/landingui.js?v=20270102b",
+  "./js/library.js": "./js/library.js?v=20270102b",
+  "./js/matriline.js": "./js/matriline.js?v=20270102b",
+  "./js/matrilineui.js": "./js/matrilineui.js?v=20270102b",
+  "./js/moments.js": "./js/moments.js?v=20270102b",
+  "./js/momentsui.js": "./js/momentsui.js?v=20270102b",
+  "./js/mutants.js": "./js/mutants.js?v=20270102b",
+  "./js/mutantui.js": "./js/mutantui.js?v=20270102b",
+  "./js/names.js": "./js/names.js?v=20270102b",
+  "./js/nestmap.js": "./js/nestmap.js?v=20270102b",
+  "./js/oldnest.js": "./js/oldnest.js?v=20270102b",
+  "./js/panels.js": "./js/panels.js?v=20270102b",
+  "./js/plans.js": "./js/plans.js?v=20270102b",
+  "./js/plansui.js": "./js/plansui.js?v=20270102b",
+  "./js/prestige.js": "./js/prestige.js?v=20270102b",
+  "./js/raids.js": "./js/raids.js?v=20270102b",
+  "./js/regions.js": "./js/regions.js?v=20270102b",
+  "./js/research.js": "./js/research.js?v=20270102b",
+  "./js/resetsui.js": "./js/resetsui.js?v=20270102b",
+  "./js/rival.js": "./js/rival.js?v=20270102b",
+  "./js/rivalui.js": "./js/rivalui.js?v=20270102b",
+  "./js/royaltable.js": "./js/royaltable.js?v=20270102b",
+  "./js/save.js": "./js/save.js?v=20270102b",
+  "./js/score.js": "./js/score.js?v=20270102b",
+  "./js/scoreui.js": "./js/scoreui.js?v=20270102b",
+  "./js/species.js": "./js/species.js?v=20270102b",
+  "./js/sprites.js": "./js/sprites.js?v=20270102b",
+  "./js/supercolony.js": "./js/supercolony.js?v=20270102b",
+  "./js/superpanel.js": "./js/superpanel.js?v=20270102b",
+  "./js/terrain.js": "./js/terrain.js?v=20270102b",
+  "./js/territory.js": "./js/territory.js?v=20270102b",
+  "./js/anttrials.js": "./js/anttrials.js?v=20270102b",
+  "./js/autotrial.js": "./js/autotrial.js?v=20270102b",
+  "./js/trialcards.js": "./js/trialcards.js?v=20270102b",
+  "./js/tree.js": "./js/tree.js?v=20270102b",
+  "./js/lives.js": "./js/lives.js?v=20270102b",
+  "./js/traits.js": "./js/traits.js?v=20270102b",
+  "./js/trials.js": "./js/trials.js?v=20270102b",
+  "./js/trophies.js": "./js/trophies.js?v=20270102b",
+  "./js/ui.js": "./js/ui.js?v=20270102b",
+  "./js/upgrades.js": "./js/upgrades.js?v=20270102b",
+  "./js/winter.js": "./js/winter.js?v=20270102b",
+  "./js/winterui.js": "./js/winterui.js?v=20270102b",
+  "./js/words.js": "./js/words.js?v=20270102b",
+  "./js/worldmap.js": "./js/worldmap.js?v=20270102b"
 } }
 </script>
 </head>
@@ -240,6 +242,7 @@
   </nav>
 
   <section class="panel tab" id="tab-ants">
+    <div id="lifeBox" hidden></div>
     <p class="way-now" id="wayNow" hidden><b id="wayNowName"></b> <span id="wayNowText"></span></p>
     <ul id="casteList"></ul>
     <div id="mutantBox" hidden>
@@ -279,7 +282,7 @@
         <div class="nest-acts" id="nestActs"></div>
       </div>
     </div>
-    <h2>The shaft</h2>
+    <h2 id="shaftHead">The shaft</h2>
     <p id="digCrew"></p>
     <span class="bar dig-bar"><i id="digProgress"></i></span>
     <p id="digNext"></p>
@@ -511,7 +514,7 @@
     </div>
   </section>
 
-  <section class="panel tab" id="tab-achievements" hidden>
+  <section class="panel tab" id="tab-achievements" data-plain hidden>
     <div class="panel-head">
       <span class="tally" id="achievementLevel"></span>
       <span class="dim" id="achievementPoints"></span>
@@ -591,7 +594,7 @@
     <div class="prestige-flight-box" id="wingsBox" hidden></div>
   </section>
 
-  <section class="panel tab" id="tab-matriline" hidden>
+  <section class="panel tab" id="tab-matriline" data-plain hidden>
     <div class="panel-head">
       <span class="tally" id="matHaploTally">0 Haplotype</span>
       <span class="dim" id="matResetTally"></span>
@@ -676,7 +679,7 @@
     <div id="challengeList"></div>
   </section>
 
-  <section class="panel tab" id="tab-library" hidden>
+  <section class="panel tab" id="tab-library" data-plain hidden>
     <!-- head first, then the sub-tabs, which is the order every other tab uses.
          With the bar first and the head nested a level deeper inside the terms
          panel, this tab sat at a different height with a differently painted
@@ -702,7 +705,7 @@
     </div>
   </section>
 
-  <section class="panel tab" id="tab-settings" hidden>
+  <section class="panel tab" id="tab-settings" data-plain hidden>
     <div class="subtabs" id="settingsTabs"></div>
 
     <div id="settingsPanel-colony">
@@ -953,6 +956,6 @@
   </div>
 </div>
 
-<script type="module" src="js/ui.js?v=20270102a"></script>
+<script type="module" src="js/ui.js?v=20270102b"></script>
 </body>
 </html>

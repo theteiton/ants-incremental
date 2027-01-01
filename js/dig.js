@@ -1,7 +1,7 @@
 import { casteFoodPerSecond, runPeakCount, effectTotal, foodCap, foodPerSecond, isUnlocked,
   population, populationCap, soldierCount } from "./ants.js";
 import { hallPriceMult, trait } from "./traits.js";
-import { EGG_PROTEIN_COST, homeDefence, monsterPower, raidsUnlocked } from "./raids.js";
+import { EGG_PROTEIN_COST, homeDefence, monsterPower, nestFound, raidsUnlocked } from "./raids.js";
 import { rosterFor } from "./hunt.js";
 import { inRoster, monsterById } from "./bestiary.js";
 import { sealedActive, singleQueen, speciesTrialScale, underSky } from "./challenges.js";
@@ -22,6 +22,8 @@ import { LAYER_EXP, teach } from "./mutants.js";
 import { boost } from "./boosts.js";
 import { hallBase, raiseHall } from "./halls.js";
 import { herdPay, herdsWatched, minePay, minePlacesMult, pasture, shutInWorker, wayOf, wayRoomPrice } from "./ways.js";
+import { roomNames, roomShort, roomText, roomWord } from "./words.js";
+import { herdMilk, herdSize, lifeDigs, lives, reach, scraps, shutRoom, sourceLife } from "./lives.js";
 
 // The shaft. Diggers, a caste of their own, dig straight down and mine, and whatever the ground holds turns up as they go: seeds, roots,
 // grubs, water, fungus, a chamber nobody is using, now and then something very
@@ -82,11 +84,11 @@ export const ROOMS = {
     text: "Where the queen lays. Three levels double how many eggs she can lay." },
   workings: { name: "Working faces", short: "More ants can mine.", base: MINE_PLACES, cost: 1500,
     names: ["Working faces", "Long faces", "Mine", "Deep mine", "Great mine"],
-    unlock: game => isUnlocked(game, "digger"),
+    unlock: game => isUnlocked(game, "digger") || diggers(game) > 0,
     text: "Faces cut into the shaft wall. Three levels double how many ants can mine at once." },
   garden: { name: "Fungus garden", short: "More of all food, best where it is wet.", cost: 40000,
     names: ["Fungus garden", "Fungus terraces", "Fungus hall", "Fungus forest"],
-    unlock: game => ((game.dig && game.dig.depth) || 0) >= GARDEN_DEPTH,
+    unlock: game => reach(game) >= GARDEN_DEPTH,
     text: "A bed of cultivated fungus. Each level adds 2.4% to all food, and up to 7% where it is wet." },
   guard: { name: "Guard chamber", short: "Posts for soldiers and more strength, best near the entrance.", base: 5, cost: 40000,
     names: ["Guard chamber", "Guard hall", "Gatehouse", "Bastion", "Citadel"],
@@ -120,15 +122,21 @@ export const ROOMS = {
     text: "Old fighters bite young ones until they bite back. Each level makes mutants and heroes learn 2% faster, and 5% next to the guard chamber." },
   masons: { name: "Masons' yard", short: "Cheaper buildings, best next to stone.", cost: 150000,
     names: ["Masons' yard", "Masons' hall", "Great masons' hall"],
-    unlock: game => ((game.dig && game.dig.gallery) || 0) >= 12,
+    unlock: game => ((game.dig && game.dig.gallery) || 0) >= 12 || lives(game, "joined") && reach(game) >= 14,
     text: "Pebbles sorted by size, ready to be laid. Each level makes buildings 0.6% cheaper, and 1.6% next to stone." }
 };
 export const ROOM_KINDS = Object.keys(ROOMS);
+// called by how the colony lives, as its workers are (words.js)
+for (const kind of ROOM_KINDS) {
+  const { name, names, short, text } = ROOMS[kind];
+  const read = { name: () => roomWord(kind, name), names: () => roomNames(kind, names), short: () => roomShort(kind, short), text: () => roomText(kind, text) };
+  for (const key in read) Object.defineProperty(ROOMS[kind], key, { get: read[key], enumerable: true });
+}
 const GRANTED = ["gallery", "brood", "royal", "workings"];
 
 export function roomOpen(game, kind) {
   const room = ROOMS[kind];
-  return !!room && (!room.unlock || room.unlock(game));
+  return !!room && !shutRoom(game, kind) && (!room.unlock || room.unlock(game));
 }
 export const LAYER_CM = 10;
 const LAYER_WORK = 600;
@@ -204,14 +212,14 @@ export function digBarred(game) {
   return null;
 }
 
+// (the Joined have nobody at a face: who stands in the diggers' place is the nest)
 export function diggers(game) {
-  if (digBarred(game)) return 0;
+  if (digBarred(game) || lives(game, "joined")) return 0;
   return game.ants.digger || 0;
 }
 
 export function mineMult(game) {
-  const depth = (game.dig && game.dig.depth) || 0;
-  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth) * landMineMult(game) * winterMineMult(game) * minePay(game) * underSky(game, "water");
+  return Math.min(MINE.max, MINE.base + MINE.perLayer * reach(game)) * sourceLife(game, !nestFound(game)) * (lifeDigs(game) ? landMineMult(game) : 1) * winterMineMult(game) * minePay(game) * underSky(game, "water");
 }
 
 export function minePlaces(game) {
@@ -284,12 +292,12 @@ export function entranceClosed(game) {
 
 export function surfaceMult(game) {
   const out = landSurfaceMult(game) * winterSurfaceMult(game) * underSky(game, "fire");
-  return entranceClosed(game) ? Math.min(out, CLOSED_SURFACE + (studyStores(game) + trait(game, "sidedoor")) * out) : out;
+  return Math.max(scraps(game), entranceClosed(game) ? Math.min(out, CLOSED_SURFACE + (studyStores(game) + trait(game, "sidedoor")) * out) : out);
 }
 
 export function closeResearchReady(game) {
   const d = game.dig;
-  return !!d && !d.research && (d.depth || 0) >= CLOSE_DEPTH;
+  return !!d && !d.research && reach(game) >= CLOSE_DEPTH;
 }
 
 export function closeResearchCost(game) {
@@ -356,7 +364,7 @@ export function builderMult(game) {
 const HERDED = 4;
 export function aphidPlaces(game) {
   const n = (game.dig && game.dig.aphids) || 0;
-  return n > 0 && !digBarred(game) ? Math.round(places(game, "aphids", n - 1) * pasture(game, surfaceMult(game))) : 0;
+  return n > 0 && !digBarred(game) ? Math.round(places(game, "aphids", n - 1) * herdSize(game) * pasture(game, surfaceMult(game))) : 0;
 }
 // herds with a herder; among Herders (ways.js) also with a soldier to watch them
 export function herdersAtWork(game) {
@@ -370,7 +378,7 @@ export function aphidFood(game) {
   const tended = herdersAtWork(game);
   // a herd on open ground gives nothing with nobody beside it
   const herds = wayOf(game) === "herd" ? HERDED * tended : n + (HERDED - 1) * tended;
-  return herds * casteFoodPerSecond(game, "forager") * boost(game, "aphid") * herdPay(game) * (1 + trait(game, "smallherd"));
+  return herds * casteFoodPerSecond(game, "forager") * boost(game, "aphid") * herdPay(game) * herdMilk(game) * (1 + trait(game, "smallherd"));
 }
 
 // -------------------------------------------------------- the unique buildings
@@ -510,7 +518,7 @@ export function layerWork(depth) {
 }
 
 export function digSpeed(game) {
-  if (digBarred(game)) return 0;
+  if (digBarred(game) || !lifeDigs(game)) return 0;
   const n = crew(game) + landExtraCrew(game);
   if (n <= 0) return 0;
   return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game) * boost(game, "dig") *

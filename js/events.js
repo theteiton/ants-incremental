@@ -10,6 +10,7 @@ import { isWinter } from "./winter.js";
 import { challengeActive } from "./challenges.js";
 import { nomadic } from "./matriline.js";
 import { trait } from "./traits.js";
+import { lifeDigs } from "./lives.js";
 
 // Something at the entrance. Every ten minutes or so something turns up at the
 // nest, or inside it, and the player picks one of two answers. Each says what
@@ -330,7 +331,7 @@ export const EVENTS = [
       told: "A lost aphid was carried home and eaten." } },
 
   { id: "cricket", place: "nest", needsNest: true, title: "A tunnel that is not yours",
-    when: g => digUnlocked(g) && !digBarred(g) && diggers(g) > 0,
+    when: g => digUnlocked(g) && !digBarred(g) && lifeDigs(g) && diggers(g) > 0,
     story: "The diggers have broken into a mole cricket's tunnel. It runs steeply down, and the cricket is at the end of it.",
     fact: (g, f, t) => {
       const left = digSecondsLeft(g);
@@ -361,7 +362,7 @@ export const EVENTS = [
       },
       told: "Thief ants cut into the brood rooms, and the colony dug them out." },
     b: { label: "Bring the wall down",
-      says: (g, f, t) => "+" + f(proteinFor(g, PAY.small)) + " protein. " + (diggers(g) > 0
+      says: (g, f, t) => "+" + f(proteinFor(g, PAY.small)) + " protein. " + (lifeDigs(g) && diggers(g) > 0
         ? "The shaft goes no deeper for " + minutes(4) + "; mining goes on."
         : "Nobody is digging, so nothing is held up."),
       act: g => { giveProtein(g, proteinFor(g, PAY.small)); const d = digState(g); d.blocked = Math.max(d.blocked, 240); },

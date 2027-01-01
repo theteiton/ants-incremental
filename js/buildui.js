@@ -12,6 +12,8 @@ import { automationUnlocked, buildRoom, easyPrice, queenBound, raiseUnique, setB
 import { ROOMS, ROOM_KINDS, aphidFood, aphidPlaces, excavatorMult, hallPrice, digBarred, diggers, guardPosts, layRate, minePlaces, roomCost,
   roomFits, roomOpen, roomPayable, byInstalments } from "./dig.js";
 import { buildingName } from "./buildings.js";
+import { lifeDigs } from "./lives.js";
+import { hers, livingAs, roomWord } from "./words.js";
 import { AIR, levelOf, rooms, roomPays, spotGrade } from "./humid.js";
 import { startPlacing } from "./humidui.js";
 import { HALLS, HALL_IDS, LEVELS_PER_CLEAR, anyHallOpen, hallBuilt, hallOpen, partLevel, partTop } from "./halls.js";
@@ -118,8 +120,8 @@ export function buildBuildings(list, render) {
       if (AIR[kind] && !levelOf(c.game, kind)) startPlacing(kind); else buildRoom(kind);
       redraw();
     };
-    watch(card, { title: ROOMS[kind].name, body: ROOMS[kind].text,
-      note: () => (c.state === "poor" ? (spotGrade(c.game, kind) === "none" ? "It has no spot yet and stands in the outer nest. Digging deeper opens spots. "
+    watch(card, { get title() { return ROOMS[kind].name; }, body: () => ROOMS[kind].text,
+      note: () => (c.state === "poor" ? (spotGrade(c.game, kind) === "none" ? "It has no spot yet and stands in the outer nest. " + (lifeDigs(c.game) ? "Digging deeper" : "A larger colony") + " opens spots. "
         : "It stands in a poor spot. Tap it on the map to move it. ") : "") + (c.game && levelOf(c.game, kind) ? "Now " + [doesNow(c.game, kind), airNow(c.game, kind)].filter(Boolean).join("; ") + ". " : "") +
         "Every level costs twice the last one. Excavators make all buildings cheaper: they save " +
         points(1 - excavatorMult(c.game || { ants: {} })) + " now.", warn: false });
@@ -128,7 +130,7 @@ export function buildBuildings(list, render) {
   }
 }
 
-function put(n, text) { if (n.textContent !== text) n.textContent = text; }
+function put(n, raw) { const text = hers(raw); if (n.textContent !== text) n.textContent = text; }
 function hide(n, on) { if (n.hidden !== !!on) n.hidden = !!on; }
 
 export function renderBuildings(game) {
@@ -144,7 +146,7 @@ export function renderBuildings(game) {
     const back = holdsBack(game, kind);
     if (c.back !== back) { c.back = back; c.card.classList.toggle("wanted", back); }
     // the grown name on its own hides which building it is, and the map uses the plain one
-    const plain = CALLED[kind] || shortName(kind), grownName = buildingName(ROOMS[kind], Math.max(1, n));
+    const plain = livingAs() && roomWord(kind, "") ? shortName(kind) : CALLED[kind] || shortName(kind), grownName = buildingName(ROOMS[kind], Math.max(1, n));
     put(c.name, grownName);
     const grade = n ? spotGrade(game, kind) : "";
     const off = !roomPayable(game, kind) || !roomFits(game, kind);

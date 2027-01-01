@@ -5,6 +5,7 @@ import { cleanWinter } from "./winter.js";
 import { cleanAlates } from "./alates.js";
 import { cleanPlan } from "./plans.js";
 import { cleanResearch } from "./research.js";
+import { cleanLife, cleanLifeShares } from "./lives.js";
 import { cleanKills, cleanWay, cleanWayShares } from "./ways.js";
 import { cleanWings } from "./autoflight.js";
 import { cleanDanger, dangerForSave } from "./danger.js";
@@ -261,6 +262,7 @@ export function applySave(game, fresh, data) {
   game.settings.next.way = cleanWay(game.settings.next.way);
   game.settings.wings = cleanWings(game.settings.wings);
   game.settings.wayShares = cleanWayShares(game.settings.wayShares);
+  game.settings.lifeShares = cleanLifeShares(game.settings.lifeShares);
   const seen = data.seen || {};
   game.seen = { upgrades: seen.upgrades || 0, tracks: seen.tracks || null,
     library: seen.library || 0, updates: seen.updates || "" };
@@ -337,10 +339,11 @@ export function applySave(game, fresh, data) {
   // ...and the same for what its score is counted from. A nest without one was
   // running before there was a score (score.js oldTally).
   game.way = cleanWay(data.way);
+  game.life = cleanLife(data.life);
   game.kills = cleanKills(data.kills);
   game.danger = cleanDanger(data.danger);
   if (Array.isArray(game.nests)) {
-    for (const n of game.nests) if (n && typeof n === "object") { n.way = cleanWay(n.way); n.kills = cleanKills(n.kills); n.danger = cleanDanger(n.danger); }
+    for (const n of game.nests) if (n && typeof n === "object") { n.way = cleanWay(n.way); n.life = cleanLife(n.life); n.kills = cleanKills(n.kills); n.danger = cleanDanger(n.danger); }
   }
   game.tally = data.tally ? cleanTally(data.tally) : oldTally(game);
   if (Array.isArray(game.nests)) {

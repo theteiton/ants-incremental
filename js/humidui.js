@@ -10,7 +10,7 @@
 // Every number on the map is worked out by humid.js for the rooms as they
 // stand; the only writes go through game.js.
 
-import { fmt } from "./panels.js";
+import { fmt, setText } from "./panels.js";
 import { buildRoom, moveRoom } from "./game.js";
 import { costLine, doesNow, raised } from "./buildui.js";
 import { LAYER_CM, ROOMS, digBarred, moveCost, roomCost, roomFits, roomOpen, roomPayable } from "./dig.js";
@@ -267,11 +267,7 @@ function card(game) {
 
 let acts = [];
 
-function put(n, text) {
-  if (n.__text === text) return;
-  n.__text = text;
-  n.textContent = text;
-}
+const put = setText;
 
 function renderCard(game) {
   const box = node("nestCard");

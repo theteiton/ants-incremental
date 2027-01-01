@@ -11,6 +11,8 @@
 // Teiton's ask, 2 January: "x minutes of trial plays auto while player waits few
 // seconds". How many minutes, and what makes them grow, is in AUTO, so the ways
 // he named can be held against each other.
+import { lifeShares, lives, setLifeOrder } from "./lives.js";
+import { casteShares, setCasteShares } from "./ways.js";
 import { game, canPlayAside, openAside, playAside, bankAside, tick, automationOn, buyUpgrade, carryOutSick,
   challengeCount, challengeMet, sendWatch, shedWings, startRally, rallyReady, stripReady, stripWing, watchSize } from "./game.js";
 import { broodCapacity, foodPerSecond, maxMarches, nextLevelCost, population, populationCap, upgradeLevel, upgradeMaxed,
@@ -61,6 +63,13 @@ const SHARES = {
   k_trail: { digger: 8, soldier: 14, nurse: 6 }
 };
 
+// the shares this colony goes by: its own, where it lives in its own way (lives.js)
+const laysTo = () => lifeShares(game) ? casteShares(game) : game.settings.ratios;
+function layTo(shares) {
+  const all = Object.assign({}, laysTo(), shares);
+  if (lifeShares(game)) setCasteShares(game, all); else game.settings.ratios = all;
+}
+
 export function autoBegin(id) {
   const p = game.prestige, s = game.settings;
   for (const u of ["autoShed", "prestige_9", "prestige_14", "prestige_10", "prestige_11"]) if (p.upgrades.indexOf(u) < 0) p.upgrades.push(u);
@@ -68,10 +77,12 @@ export function autoBegin(id) {
   s.buildOrder = "need";
   s.foodReserve = 0;
   s.wings = Object.assign({}, s.wings, { on: false });
-  if (SHARES[id]) s.ratios = Object.assign({}, s.ratios, SHARES[id]);
+  if (SHARES[id]) layTo(SHARES[id]);
+  // a pack has no soldiers to raise more of, so it closes its ranks
+  if (SHARES[id] && SHARES[id].soldier >= 40 && lives(game, "pack")) setLifeOrder(game, 2);
   if (id === "k_chain") {
     const kinds = chainKinds(game), share = Math.floor(96 / kinds.length);
-    s.ratios = Object.assign(Object.fromEntries(Object.keys(s.ratios).map(k => [k, 0])), Object.fromEntries(kinds.map(k => [k, share])));
+    layTo(Object.assign(Object.fromEntries(Object.keys(s.ratios).map(k => [k, 0])), Object.fromEntries(kinds.map(k => [k, share]))));
   }
 }
 
@@ -88,7 +99,7 @@ export function autoPlay() {
   // soldiers are raised before the siege of the three tests begins, not in it
   if (ch.stages) {
     const army = trialStage(game, ch) === 1 || trialStage(game, ch) === 0 && challengeCount() > challengeTargetAmount(game, ch) * 0.6;
-    if ((game.settings.ratios.soldier === FIGHTS.soldier) !== army) game.settings.ratios = Object.assign({}, game.settings.ratios, { soldier: army ? FIGHTS.soldier : 8 });
+    if ((laysTo().soldier === FIGHTS.soldier) !== army) layTo({ soldier: army ? FIGHTS.soldier : 8 });
   }
   if (now.kind === "watch" && watchSize() > 0 && population(game) > 40 && combatPower(game) < monsterPower(game) * 1.3) sendWatch();
   if (now.kind === "lone" && !marchesOut(game).length) {

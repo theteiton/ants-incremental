@@ -10,7 +10,7 @@ import { aphidFood, digMining, surfaceMult, digFoodMult, digHatchMult, digBroodM
   roomPopCap, roomBroodCap, roomEggMult, guardPosts } from "./dig.js";
 import { rootFood } from "./forks.js";
 import { moreColumns, outsidePay, preyPay, soldierPrice, wayUnlock } from "./ways.js";
-import { huntBonus, huntersOut } from "./raids.js";
+import { huntBonus, huntersOut, nestFound } from "./raids.js";
 import { tableMult } from "./royaltable.js";
 import {
   instinctBaseCap, instinctBrood, instinctHatch, instinctOfflineHours, instinctEggCost
@@ -37,7 +37,9 @@ import {
   prestigeBroodSlots,
   prestigeNaniticMult
 } from "./prestige.js";
+import { casteSays, casteWord } from "./words.js";
 import { bigBodies, bigMouths } from "./mutants.js";
+import { lacksCaste, linkRoom, lives, mainCaste, outsideLife, packFigure, packPay, roomless, standIn } from "./lives.js";
 
 export const CASTES = {
   nanitic: {
@@ -147,6 +149,14 @@ export const CASTES = {
     role: "Sprays formic acid before the fight starts, so whatever holds the ground meets the column already weakened."
   }
 };
+
+// A worker is called by how her colony lives (words.js). The names are read when they
+// are shown, because the player can change them.
+for (const id in CASTES) {
+  const name = CASTES[id].name, role = CASTES[id].role;
+  Object.defineProperty(CASTES[id], "name", { get: () => casteWord(id, name), enumerable: true });
+  Object.defineProperty(CASTES[id], "role", { get: () => casteSays(id, role), enumerable: true });
+}
 
 // Rank is a ladder, and the trade runs the whole way up it: power multiplies,
 // hunting falls to nothing. Promotion is free but slow -- veterans are made by
@@ -740,7 +750,7 @@ export function upgradeUnlocked(game, upgrade) {
   if (overAllowance(game)) return false;
   const next = Math.min(upgradeLevel(game, upgrade) + 1, upgradeMaxLevel(game, upgrade));
   const req = levelReq(upgrade, next);
-  return runPeakCount(game, req.caste) >= req.count;
+  return runPeakCount(game, standIn(game, req.caste)) >= req.count;
 }
 
 // what buying the next level of this line costs, in both currencies
@@ -1038,7 +1048,7 @@ export function offlineCapSeconds(game) {
 export function foodPerSecond(game) {
   let rate = 0;
   // how much gathering outside is worth to this colony (ways.js)
-  const pay = outsidePay(game), trail = trailMult(game);
+  const pay = outsidePay(game) * outsideLife(game, !nestFound(game)), trail = trailMult(game);
   for (const id in game.ants) rate += game.ants[id] * casteFoodPerSecond(game, id) * (id === "forager" ? pay * trail : 1);
   // what comes from outside is cut while the entrance is closed; what the
   // diggers mine under the nest is not (dig.js)
@@ -1047,6 +1057,10 @@ export function foodPerSecond(game) {
 
 // what soldiers bring home, in a colony that lives by hunting (ways.js)
 export function preyFood(game) {
+  // pack hunters bring prey before anything has found the nest, too (lives.js)
+  if (lives(game, "pack")) {
+    return huntersOut(game) * casteFoodPerSecond(game, "forager") * packPay(game, !nestFound(game));
+  }
   const each = game.way === "hunt" ? preyPay(game, huntBonus(game)) : 0;
   return each > 0 ? huntersOut(game) * casteFoodPerSecond(game, "forager") * each : 0;
 }
@@ -1058,7 +1072,7 @@ export function preyFood(game) {
 // How many columns can be in the field at once. One always, plus what War
 // Parties has bought.
 export function maxMarches(game) {
-  return 1 + sumEffect(game, "marchCount") + moreColumns(game) + (traitDeep(game, "allout") ? 1 : 0);
+  return 1 + sumEffect(game, "marchCount") + moreColumns(game) + (lives(game, "pack") ? packFigure(game, "columns") : 0) + (traitDeep(game, "allout") ? 1 : 0);
 }
 
 // How much more the galleries hold than their level says: the Excavation line,
@@ -1080,8 +1094,8 @@ export function populationCap(game) {
   if (room) return Math.floor(room);
   if (sealedActive(game)) room = (BASE_POPULATION_CAP + prestigeBaseCap(game)) * sealedCapScale(game);
   else if (nomadic(game)) room = nomadCap(game) + instinctBaseCap(game) + digCapAdd(game);
-  else room = roomPopCap(game) * galleryMult(game) + prestigeBaseCap(game) + instinctBaseCap(game) + digCapAdd(game);
-  return Math.max(1, Math.floor(room * roomMults(game))) + housedGuards(game);
+  else room = (roomPopCap(game) + linkRoom(game)) * galleryMult(game) + prestigeBaseCap(game) + instinctBaseCap(game) + digCapAdd(game);
+  return Math.max(1, Math.floor(room * roomMults(game))) + housedGuards(game) + (sealedActive(game) ? 0 : roomless(game));
 }
 
 // soldiers of any grade living in the guard chamber
@@ -1179,7 +1193,7 @@ export function casteStock(game, casteId) {
 // WHICH curve, and `game` is optional so nothing that does not care has to pass
 // it. The three callers that price a real egg all have it.
 export function eggCurve(game, casteId) {
-  if (casteId === "soldier" && game && dulosis(game)) return CASTE_COSTS.forager;
+  if (casteId === "soldier" && game && (dulosis(game) || lives(game, "pack"))) return CASTE_COSTS.forager;
   if (casteId === "soldier" && game) {
     const price = soldierPrice(game) * jarPrice(game);
     if (price !== 1) return { base: CASTE_COSTS.soldier.base * price, exponent: CASTE_COSTS.soldier.exponent };
@@ -1326,7 +1340,7 @@ export function eggCost(game, casteId) {
 export function casteUnlockAt(game, casteId) {
   // under dulosis the soldier is the only thing that can be laid, so she cannot
   // also be gated behind a colony size that only soldiers could reach
-  if (dulosis(game) && casteId === "soldier") return 0;
+  if (casteId === "soldier" && (dulosis(game) || lives(game, "pack"))) return 0;
   if (casteId === "soldier" && siegeActive(game)) return SIEGE_UNLOCK;
   if (trialFrom(game) && (kindOn(game, "chain") || casteId === "soldier")) return Math.min(trialFrom(game), CASTES[casteId].unlockAt);
   return wayUnlock(game, casteId, CASTES[casteId].unlockAt);
@@ -1334,9 +1348,16 @@ export function casteUnlockAt(game, casteId) {
 
 export function isUnlocked(game, casteId) {
   // a kind that works in one building waits until it stands
+  if (lacksCaste(game, casteId)) return false;
   const needs = CASTES[casteId].needs;
   if (needs && !((game.dig && game.dig[needs]) > 0)) return false;
   return runPeakCount(game, "population") >= casteUnlockAt(game, casteId);
+}
+
+// A kind this colony's queen never raises, whatever its size: by how she lives, or
+// because a column on the march digs nothing and builds nothing.
+export function neverLaid(game, casteId) {
+  return lacksCaste(game, casteId) || nomadic(game) && (casteId === "digger" || casteId === "excavator");
 }
 
 export function layableCastes(game) {
@@ -1344,7 +1365,13 @@ export function layableCastes(game) {
   // Polyergus lays nothing but soldiers. Every worker in the nest is brood
   // taken from a raid, which is what dulosis actually is.
   if (game && dulosis(game)) return all.filter(id => id === "soldier");
-  return all;
+  return game ? all.filter(id => !neverLaid(game, id)) : all;
+}
+
+// who is laid when nothing else is asked for: the workers who bring the food
+export function plainCaste(game) {
+  const can = layableCastes(game), main = mainCaste(game);
+  return can.indexOf(main) >= 0 ? main : can[0] || main;
 }
 
 export function emergingCaste(game, egg, queuePosition) {

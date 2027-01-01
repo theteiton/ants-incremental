@@ -2,7 +2,7 @@
 // of places reached, and the lower part of the nest map. forks.js keeps the
 // model; the only writes here go through game.js.
 
-import { fmt } from "./panels.js";
+import { fmt, setText } from "./panels.js";
 import { homeDefence, huntRate } from "./raids.js";
 import { effectTotal } from "./ants.js";
 import { LAYER_CM, digBarred, entranceClosed, miningDiggers } from "./dig.js";
@@ -15,11 +15,7 @@ import { dotsFor, jitter, labelSize } from "./nestmap.js";
 const node = id => document.getElementById(id);
 const metres = cm => (cm / 100).toFixed(cm % 100 ? 1 : 0) + " m";
 
-function put(n, text) {
-  if (n.__text === text) return;
-  n.__text = text;
-  n.textContent = text;
-}
+const put = setText;
 
 function hide(n, value) {
   if (n.__gone === value) return;

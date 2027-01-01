@@ -2,7 +2,7 @@
 // is to learn. plans.js and research.js keep the model; every write goes
 // through game.js.
 
-import { fmt, fmtTime } from "./panels.js";
+import { fmt, fmtTime, setText } from "./panels.js";
 import { foodPerSecond } from "./ants.js";
 import { onLand } from "./landing.js";
 import { ROOMS, ROOM_KINDS, digBarred, entranceClosed, roomOpen } from "./dig.js";
@@ -14,11 +14,7 @@ import { addPlanStep, addPlanWay, beginStudy, changePlanStep, dropPlanWay, game,
 const node = id => document.getElementById(id);
 const pct = x => Math.round(x * 100) + "%";
 
-function put(n, text) {
-  if (n.__text === text) return;
-  n.__text = text;
-  n.textContent = text;
-}
+const put = setText;
 
 function hide(n, value) {
   if (n.__gone === value) return;

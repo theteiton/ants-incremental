@@ -302,3 +302,157 @@ export function inWords(text) {
   return picked !== "everyday" ? text
     : text.replace(/\bHaplotype\b/g, "Family Marks").replace(/\bMatriline\b/g, "Queen Line").replace(/\bmatriline\b/g, "queen line");
 }
+
+// ------------------------------------------- workers and buildings by her life
+//
+// What a worker or a building is called in the colony being played, by how it
+// lives (lives.js). Same order as above: everyday, legacy, which one is large until
+// the player picks. Whatever is not here keeps the name it always had, and so does
+// everything in a colony of Common ants or of the six old ones.
+// Elementals stand here by their element.
+const CASTE_WORDS = {
+  root: { forager: ["Stalker", "Ambush Hunter", 0], excavator: ["Nest Scraper", "Nidifier", 0] },
+  lone: { forager: ["Huntress", "Solitary Forager", 0], excavator: ["Den Maker", "Nidifier", 0] },
+  pack: { soldier: ["Prowler", "Group Predator", 0], forager: ["Captive", "Host Worker", 0],
+    digger: ["Prey Carrier", "Retriever", 0], excavator: ["Camp Builder", "Bivouacker", 0] },
+  trail: { forager: ["Trail Walker", "Mass Recruit", 0] },
+  keeper: { forager: ["Gleaner", "Generalist", 0], digger: ["Root Cutter", "Rhizotome", 0] },
+  light: { forager: ["Light Collector", "Photophore", 0], digger: ["Lamp Tender", "Photophile", 0], excavator: ["Glass Setter", "Nidifier", 0] },
+  fire: { forager: ["Ember Carrier", "Pyrophore", 0], digger: ["Ash Digger", "Pyrophile", 0], excavator: ["Kiln Builder", "Nidifier", 0] },
+  water: { forager: ["Drop Carrier", "Hydrophore", 0], digger: ["Well Keeper", "Hydrophile", 0], excavator: ["Clay Shaper", "Nidifier", 0] },
+  stone: { forager: ["Grain Picker", "Lithophore", 0], digger: ["Stone Cutter", "Lithophile", 0], excavator: ["Wall Layer", "Nidifier", 0] },
+  wind: { forager: ["Wind Catcher", "Anemophore", 0], digger: ["Draught Keeper", "Anemophile", 0], excavator: ["Tower Builder", "Nidifier", 0] },
+  rooted: { forager: ["Nectar Picker", "Nectarivore", 0], digger: ["Sap Drinker", "Opophage", 0], excavator: ["Shoot Tender", "Phytophile", 0] },
+  amber: { forager: ["Gum Gatherer", "Retinophore", 0], digger: ["Resin Drinker", "Retinophage", 0], excavator: ["Resin Tender", "Retinophile", 0] },
+  joined: { forager: ["Long Reacher", "Tarsophore", 0], digger: ["Link", "Catenary", 0], excavator: ["Knot Maker", "Desmophore", 0] },
+  unburied: { forager: ["Dusk Walker", "Nyctophore", 0], digger: ["Shade", "Skiophore", 0], excavator: ["Crypt Builder", "Taphophore", 0] }
+};
+const ROOM_WORDS = {
+  root: { gallery: ["Burrow", "Latebra", 0], garden: ["Kill Heap", "Necrotheca", 0] },
+  lone: { gallery: ["Den", "Cubile", 0], garden: ["Carving Floor", "Laniarium", 0] },
+  pack: { gallery: ["Camp", "Statarium", 0], workings: ["Prey Cache", "Carnarium", 0], garden: ["Meat Store", "Macellum", 0] },
+  keeper: { workings: ["Root Cutting", "Rhizotomium", 0] },
+  light: { gallery: ["Lit Hall", "Solarium", 0], workings: ["Light Well", "Photarium", 0], garden: ["Glow Bed", "Photocultura", 0] },
+  fire: { gallery: ["Warm Hall", "Caldarium", 0], workings: ["Heat Vents", "Fumarole", 0], garden: ["Ash Bed", "Cinerarium", 0] },
+  water: { gallery: ["Damp Hall", "Nymphaeum", 0], workings: ["Spring Pool", "Crenarium", 0], garden: ["Algae Pool", "Algarium", 0] },
+  stone: { gallery: ["Cut Hall", "Lithoecium", 0], workings: ["Quarry", "Latomia", 0], garden: ["Salt Lick", "Salinarium", 0] },
+  wind: { gallery: ["Airy Hall", "Aulaeum", 0], workings: ["Wind Tower", "Anemarium", 0], garden: ["Seed Net", "Anemochory", 0] },
+  rooted: { gallery: ["Hollow Stem", "Domatium", 0], workings: ["Sap Vein", "Phloem", 0], garden: ["Nectar Cups", "Nectarium", 0] },
+  amber: { gallery: ["Resin Chamber", "Resinarium", 0], workings: ["Resin Vein", "Resinoduct", 0], garden: ["Gum Bed", "Gummarium", 0] },
+  joined: { gallery: ["Living Wall", "Vinculum", 0], garden: ["Hanging Bed", "Pensile Bed", 0] },
+  unburied: { gallery: ["Tomb Hall", "Hypogeum", 0], workings: ["Catacomb", "Catacumba", 0], garden: ["Grave Mould", "Mycotheca", 0] }
+};
+// Whose colony is on the screen. ui.js says so before it draws, as with the names
+// the player picked, and no rule reads it.
+let living = "", stamp = "";
+export function liveAs(life) {
+  const key = life ? life.e || life.g : "";
+  if (key !== living) swaps = null;
+  living = key;
+  stamp = key + "|" + picked;
+}
+export const livingAs = () => stamp;
+const SWAP = [["forager", "forager"], ["digger", "digger"], ["excavator", "excavator"]];
+const wordOf = (table, id) => { const row = (table[living] || {})[id]; return row ? row[large(row)] : ""; };
+export const casteWord = (id, usual) => wordOf(CASTE_WORDS, id) || usual;
+export const roomWord = (id, usual) => wordOf(ROOM_WORDS, id) || usual;
+// the same for a life that is not being played: for the card that offers it
+export function casteWordOf(life, id, usual) {
+  const row = life && (CASTE_WORDS[life.e || life.g] || {})[id];
+  return row ? row[large(row)] : usual;
+}
+// a building that has grown two storeys and more
+const GROWN = ["", "Wide ", "Great ", "Vast ", "Old "];
+export function roomNames(id, usual) {
+  const own = wordOf(ROOM_WORDS, id);
+  return own ? GROWN.map(g => g + own) : usual;
+}
+
+// Sentences written for foragers, diggers and galleries, told with the words of
+// this colony. Names of ants and buildings only; the sentence stays as it is.
+const plural = w => /s$/.test(w) ? w : /y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s";
+let swaps = null, swapStamp = "";
+function swapList() {
+  if (swaps && swapStamp === stamp) return swaps;
+  const list = {};
+  const add = (from, many, to) => { if (to) { list[from] = to; list[many] = plural(to); } };
+  for (const [id, w] of SWAP) add(w, w + "s", wordOf(CASTE_WORDS, id));
+  if (living === "pack") add("soldier", "soldiers", wordOf(CASTE_WORDS, "soldier"));
+  // what a sentence says of foragers holds for the ones who bring the food
+  if (living === "pack") add("forager", "foragers", wordOf(CASTE_WORDS, "soldier"));
+  add("gallery", "galleries", wordOf(ROOM_WORDS, "gallery"));
+  add("fungus garden", "fungus gardens", wordOf(ROOM_WORDS, "garden"));
+  if (list["fungus garden"]) { list.garden = list["fungus garden"]; }
+  const face = wordOf(ROOM_WORDS, "workings");
+  if (face) { list["working faces"] = face; list["working face"] = face; }
+  if (face && living !== "fire" && living !== "stone" && living !== "keeper" && living !== "unburied") list["the mine"] = "the " + face;
+  swapStamp = stamp;
+  const keys = Object.keys(list).sort((a, b) => b.length - a.length);
+  return swaps = { list, find: keys.length ? new RegExp("\\b(an? )?(" + keys.join("|") + ")\\b", "gi") : null };
+}
+export function hers(text) {
+  if (!living || !text) return text;
+  const s = swapList();
+  if (!s.find) return text;
+  return text.replace(s.find, (all, article, w) => {
+    const to = s.list[w.toLowerCase()], low = w[0] === w[0].toLowerCase();
+    const said = low ? to.toLowerCase() : to.charAt(0) + to.slice(1).toLowerCase();
+    return article ? (article[0] === "A" ? capital(withAn(said)) : withAn(said)) : said;
+  });
+}
+
+// What such a worker does. Each begins with the job everybody knows, so the row can
+// be told at a glance whatever she is called.
+const COLLECTS = "Forager. Brings in the most at the height of her hour.";
+const CASTE_SAYS = {
+  root: { forager: "Forager, hunter and guard in one. Fights eight times as hard as any other worker, and brings more when fights were won lately." },
+  lone: { forager: "Forager. Hunts alone, and twice as well once she is old and practised." },
+  pack: { soldier: "Forager and soldier in one. There are no others: the pack brings home what it kills.",
+    forager: "Forager, taken from another nest. Gathers food outside for her captors.",
+    digger: "Brings in what the pack has killed from the prey cache. More fights won, more to carry. Never goes outside." },
+  trail: { forager: "Forager. Walks the one trail, which pays more the longer it stays open." },
+  keeper: { forager: "Forager. Picks up what the herd does not give.", digger: "Digger. Cuts through to fresh roots for the herd, and mines a little on the way." },
+  light: { forager: COLLECTS, digger: "Stands at the light well, in the diggers' place. Brings the most while the light outside is low. Never goes outside." },
+  fire: { forager: COLLECTS, digger: "Digger. Opens heat vents under the nest and mines them, best when the embers outside are cold." },
+  water: { forager: COLLECTS, digger: "Stands at the spring pool, in the diggers' place. Brings the most while it is dry outside. Never goes outside." },
+  stone: { forager: COLLECTS, digger: "Digger. Cuts the quarry under the nest, best while little is found outside." },
+  wind: { forager: COLLECTS, digger: "Stands in the wind tower, in the diggers' place. Brings the most in still air. Never goes outside." },
+  rooted: { forager: "Forager. Picks nectar on the plant and around it.", digger: "Drinks sap at the sap vein, in the diggers' place. Never goes outside.",
+    excavator: "Excavator. Tends the shoots: the more there are, the faster the plant makes room and the cheaper every building." },
+  amber: { forager: "Forager. Brings little home: most food is in the resin.", digger: "Drinks at the resin vein, in the diggers' place. Never goes outside.",
+    excavator: "Excavator. Opens new resin chambers: the more there are, the faster the nest grows and the cheaper every building." },
+  joined: { forager: "Forager. Feeds the whole chain.", digger: "Part of the nest itself. Holds on to the next one and makes room for about thirteen others. Brings no food." },
+  unburied: { forager: "Forager. When she dies, she may come back to dig.", digger: "Digger. One of the dead. Digs and mines, takes no room, and fades with time. She cannot be laid." }
+};
+export const casteSays = (id, usual) => (CASTE_SAYS[living] || {})[id] || usual;
+const ROOM_SAYS = {
+  workings: { pack: ["More carriers can work.", "Where the kills are laid down. Three levels double how many carriers can work here at once."],
+    light: ["More tenders can work.", "A hole lined with wax that leads light down. Three levels double the places at it."],
+    water: ["More keepers can work.", "Where the water under the nest comes up. Three levels double the places at it."],
+    wind: ["More keepers can work.", "A tower that catches every draught. Three levels double the places in it."],
+    rooted: ["More ants can drink.", "Where the sap runs close under the bark. Three levels double the places at it."],
+    amber: ["More ants can drink.", "Where the resin is still soft. Three levels double the places at it."] }
+};
+const FOODROOM = ["More of all food, best where it is wet.", "Where food is made ready, so nothing of it is lost. Each level adds 2.4% to all food, and up to 7% where it is wet."];
+const roomSays = id => (ROOM_SAYS[id] || {})[living] || (id === "garden" && wordOf(ROOM_WORDS, "garden") ? FOODROOM : null);
+export const roomShort = (id, usual) => (roomSays(id) || [usual])[0];
+export const roomText = (id, usual) => (roomSays(id) || [0, usual])[1];
+
+// A life in one line, for the card that offers the ant and for the day she begins.
+const LIFE_SAYS = {
+  root: "Nobody digs. Every worker hunts and fights, and eats by the fights won lately.",
+  lone: "Nobody digs. A hunter gets better with age, so a nest that grows fast hunts worse.",
+  pack: "No foragers and no diggers. The army brings the food, and eats by the fights won lately.",
+  trail: "One trail feeds her. It pays more the longer it stays open and fades when it is shut.",
+  keeper: "She lives on aphids from the first days. You say whether the herd breeds, is milked or is eaten.",
+  rooted: "Nobody digs. The plant round her makes the room, faster with tenders and with held ground.",
+  amber: "Nobody digs. The resin round her makes the room, and gives more food than the world outside.",
+  joined: "Nobody digs. The ants are the nest: each link you lay makes room for about thirteen others.",
+  unburied: "No diggers are laid. The dead come back to dig, and they take no room."
+};
+const ELEMENTS = { light: "light", fire: "fire", water: "water", stone: "stone", wind: "wind" };
+export function lifeSays(life) {
+  if (!life) return "";
+  return life.e ? (life.e === "fire" || life.e === "stone" ? "" : "Nobody digs. ") + capital(ELEMENTS[life.e]) +
+    " outside comes and goes, eight minutes a turn. You say what its best hour feeds: the store, the brood or the army." : LIFE_SAYS[life.g];
+}

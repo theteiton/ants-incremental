@@ -26,6 +26,7 @@ import { tableMult } from "./royaltable.js";
 import { nomadic, dulosis, gardenActive } from "./matriline.js";
 import { dangerRule } from "./danger.js";
 import { otherFood, roadCarries } from "./challenges.js";
+import { lifeFor, lifeShares, lifeWay, livesByFights, packFigure, picksWay } from "./lives.js";
 
 // exported so the balance sims can try other values; every number is Claude's
 export const WAY = {
@@ -67,6 +68,8 @@ export function waysOpen(game) {
 
 // Why this line cannot live so, or null.
 export function wayBarred(game, id) {
+  const next = lifeFor(game.matriline && game.matriline.species);
+  if (next && !picksWay({ life: next }) && lifeWay({ life: next }) !== id) return capital(anAnt(game.matriline.species)) + " lives one way only, and it is not this one.";
   if (nomadic(game) && (id === "mine" || id === "herd")) return capital(anAnt("eciton")) + " has no nest, so she has no mine and no barn.";
   if (dulosis(game) && (id === "mine" || id === "herd")) return "A Slave-Maker lays only soldiers, who neither dig nor milk.";
   if (gardenActive(game) && id !== "gather") return capital(anAnt("atta")) + " lives on her fungus, and it grows on nothing but leaves from outside.";
@@ -76,7 +79,7 @@ export function wayBarred(game, id) {
 // A queen has landed: `id` is what was picked for her colony. What the picked
 // way cannot be for this line is no way at all.
 export function beginWay(game, id) {
-  const way = cleanWay(id);
+  const way = lifeWay(game) || (picksWay(game) ? cleanWay(id) : null);
   game.way = way && !wayBarred(game, way) ? way : null;
   game.kills = 0;
   // she came down with an aphid in her jaws
@@ -94,11 +97,14 @@ export function wayShares(game, id) {
 }
 
 export function casteShares(game) {
+  const hers = lifeShares(game);
+  if (hers) return (game.settings.lifeShares && game.settings.lifeShares[game.life.g]) || hers;
   return (game.way ? wayShares(game, game.way) : game.settings.ratios) || {};
 }
 
 export function setCasteShares(game, shares) {
-  if (game.way) game.settings.wayShares = Object.assign({}, game.settings.wayShares, { [game.way]: shares });
+  if (lifeShares(game)) game.settings.lifeShares = Object.assign({}, game.settings.lifeShares, { [game.life.g]: shares });
+  else if (game.way) game.settings.wayShares = Object.assign({}, game.settings.wayShares, { [game.way]: shares });
   else game.settings.ratios = shares;
 }
 
@@ -191,11 +197,11 @@ export function moreColumns(game) {
 }
 
 export function pushWait(game) {
-  return game.way === "hunt" ? WAY.hunt.push : 1;
+  return game.way === "hunt" ? WAY.hunt.push : packFigure(game, "push");
 }
 
 export function killMade(game) {
-  if (game.way === "hunt") game.kills = (game.kills || 0) + 1;
+  if (game.way === "hunt" || livesByFights(game)) game.kills = (game.kills || 0) + 1;
 }
 
 export function waysTick(game, dt) {

@@ -18,8 +18,10 @@ import {
   UPGRADES,
   upgradeOwned,
   upgradeUnlocked } from "./ants.js";
-import { combatPerCaste, combatPerSoldier, huntBonus } from "./raids.js";
-import { rankOf } from "./ants.js";
+import { combatPerCaste, combatPerSoldier, huntBonus, nestFound } from "./raids.js";
+import { galleryMult, neverLaid, rankOf, roomMults } from "./ants.js";
+import { lifeDigs, linkRoom, lives, outsideLife, packPay } from "./lives.js";
+import { hers, livingAs } from "./words.js";
 import {
   buyUpgrade,
   automationOn,
@@ -198,9 +200,10 @@ export function renderInspector() {
     el("inspectNote").textContent = "";
     return;
   }
-  el("inspectTitle").textContent = entry.title || "";
-  el("inspectBody").textContent = typeof entry.body === "function" ? entry.body() : entry.body || "";
-  const note = typeof entry.note === "function" ? entry.note() : entry.note || "";
+  const say = entry.plain ? text => text : hers;
+  el("inspectTitle").textContent = say(entry.title || "");
+  el("inspectBody").textContent = say(typeof entry.body === "function" ? entry.body() : entry.body || "");
+  const note = say(typeof entry.note === "function" ? entry.note() : entry.note || "");
   lastNoteText = note;
   paintNote(el("inspectNote"), note);
   el("inspectNote").className = entry.warn ? "inspect-note warn" : "inspect-note";
@@ -232,11 +235,19 @@ export { paintNote };
 // instinct feel like it stuck. Skipping the unchanged ones is free.
 export function setText(node, value) {
   if (!node) return;
-  const text = String(value);
+  const raw = String(value), as = livingAs();
+  if (node.__raw === raw && node.__as === as) return;
+  node.__raw = raw;
+  node.__as = as;
+  const text = ownWords(node) ? raw : hers(raw);
   if (node.__text === text) return;
   node.__text = text;
   node.textContent = text;
 }
+// The Library, the achievements and the settings speak of every colony the line has
+// had, so they keep the words that hold for all of them.
+// So does a line marked `plain`, which is about these words themselves.
+const ownWords = node => node.plain || !!(node.closest && node.closest("[data-plain]"));
 
 export function setClass(node, value) {
   if (!node) return;
@@ -301,8 +312,8 @@ export function buildAnts(onChange) {
     list.appendChild(row);
 
     watch(row, {
-      title: CASTES[id].name,
-      body: CASTES[id].role,
+      get title() { return CASTES[id].name; },
+      body: () => CASTES[id].role,
       note: () => casteEffectText(id) || "None in the colony yet."
     });
     casteRows[id] = {
@@ -332,7 +343,9 @@ function casteEffectText(id) {
   }
   if (id === "digger") {
     if (held <= 0) return "";
+    if (lives(game, "joined")) return "room for " + fmt(linkRoom(game) * galleryMult(game) * roomMults(game)) + " ants in all" + armed;
     const face = miningDiggers(game);
+    if (!lifeDigs(game)) return fmt(digMining(game)) + "/s total · " + fmt(face) + " of " + fmt(held) + " at work (" + fmt(minePlaces(game)) + " places)" + armed;
     return "mining " + fmt(digMining(game)) + "/s total · " + fmt(face) + " of " + fmt(held) +
       " at a face (" + fmt(minePlaces(game)) + " places)" + armed;
   }
@@ -362,9 +375,10 @@ function casteEffectText(id) {
     const rank = rankOf(id);
     return fmt(held * each) + " fighting strength (" + fmt(each) + " each)" +
       (rank.hunt > 0 ? " · hunts at " + fmt(rank.hunt * 100) + "%" : " · never hunts") +
+      (lives(game, "pack") && rank.hunt > 0 ? " · brings " + fmt(packPay(game, !nestFound(game)) * rank.hunt * casteFoodPerSecond(game, "forager")) + " food a second each" : "") +
       (game.way === "hunt" && rank.hunt > 0 ? " · brings " + fmt(preyPay(game, huntBonus(game)) * rank.hunt * casteFoodPerSecond(game, "forager")) + " food a second each" : "");
   }
-  const each = casteFoodPerSecond(game, id) * (id === "forager" ? outsidePay(game) : 1);
+  const each = casteFoodPerSecond(game, id) * (id === "forager" ? outsidePay(game) * outsideLife(game, !nestFound(game)) : 1);
   // a specialist gathers nothing: what she is worth is her strength
   if (held > 0 && each === 0) return armed.replace(/^ · /, "");
   return held > 0 ? fmt(each * held) + "/s total (" + fmt(each) + " each)" + armed : "";
@@ -380,7 +394,7 @@ export function renderAnts() {
     ui.row.hidden = id === "mutant" || held === 0 && coming === 0 && (!CASTES[id].layable || !isUnlocked(game, id));
     ui.name.textContent = CASTES[id].name;
     ui.role.textContent = CASTES[id].role;
-    ui.effect.textContent = casteEffectText(id);
+    ui.effect.textContent = hers(casteEffectText(id));
     ui.held.textContent = fmt(held);
     ui.pending.textContent = coming > 0 ? "+" + fmt(coming) + " pending" : "";
 
@@ -554,9 +568,8 @@ function buildAutomation(handlers) {
       handlers.refresh();
     };
     const label = document.createElement("span");
-    label.textContent = CASTES[id].name + " %";
     field.append(input, label);
-    ratioRows[id] = { field, input };
+    ratioRows[id] = { field, input, label };
     el("ratioList").appendChild(field);
   });
 }
@@ -576,6 +589,8 @@ function renderAutomation() {
   const ratios = casteShares(game);
   layableCastes().forEach(id => {
     const ui = ratioRows[id];
+    if (ui.field.hidden !== neverLaid(game, id)) ui.field.hidden = neverLaid(game, id);
+    setText(ui.label, CASTES[id].name + " %");
     if (document.activeElement !== ui.input) ui.input.value = String(ratios[id] || 0);
     ui.field.classList.toggle("locked", !isUnlocked(game, id));
   });

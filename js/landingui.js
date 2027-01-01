@@ -5,6 +5,7 @@
 
 import { game, flightLands, landingOffers, queenSpace, setEntrance } from "./game.js";
 import { fmt, fmtTime } from "./panels.js";
+import { lifeDigs } from "./lives.js";
 import { digBarred, digUnlocked, entranceClosed, roomPayable, roomOpen, LAYER_CM, ROOM_KINDS } from "./dig.js";
 import { AREAS, CELLS, newBoard, bossesLeft, heldCells, circlesTaken, huntUnlocked } from "./hunt.js";
 import { POOLS, runRoster } from "./bestiary.js";
@@ -162,7 +163,7 @@ function riverState(L) {
 function hillState() {
   if (digBarred(game)) return { text: "A column on the march digs no nest here." };
   if (!digUnlocked(game)) return { text: "The nest is cut into rock. A building will need one space for every three levels." };
-  const next = " The next opens at " + nextSpaceAt(game) * LAYER_CM + " cm.";
+  const next = lifeDigs(game) ? " The next opens at " + nextSpaceAt(game) * LAYER_CM + " cm." : " The next opens as the colony grows.";
   const free = spacesFree(game);
   if (free > 0) {
     // the colony leaves these to the player, so say it as soon as one can be paid for
@@ -171,7 +172,7 @@ function hillState() {
       " free. The colony cuts only the room it is short of and keeps the last " + HILLS_KEEP + " for galleries; the rest is for you to say." + next,
     due, act: due && el("tab-dig") && el("tab-dig").hidden ? "rooms" : null };
   }
-  return { text: "All " + roomSpaces(game) + " spaces in the rock are used." + next + " More diggers reach it sooner." };
+  return { text: "All " + roomSpaces(game) + " spaces in the rock are used." + next + (lifeDigs(game) ? " More diggers reach it sooner." : "") };
 }
 
 function farmState(L) {

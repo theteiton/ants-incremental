@@ -15,7 +15,7 @@
 
 import { population } from "./ants.js";
 import { deepHeight, deepShown, drawDeep } from "./forksui.js";
-import { LAYER_CM, digBarred, entranceClosed, miningDiggers, miningWorkers } from "./dig.js";
+import { LAYER_CM, ROOMS, digBarred, entranceClosed, miningDiggers, miningWorkers } from "./dig.js";
 import { COLS, ROWS, dampAt, groundOf, levelOf, openRows, roomAt, spotOpen } from "./humid.js";
 
 const SKY = "#cfe0e6";
@@ -194,7 +194,7 @@ export function drawNest(ctx, game, w, h, now, k, marks) {
   ctx.textAlign = "left";
   ctx.fillStyle = LABEL;
   if ((game.dig && game.dig.workings) > 0 || miningDiggers(game) > 0) {
-    ctx.fillText("Working faces", L.cx + L.faceW / 2 + 6 * k, L.bottom);
+    ctx.fillText(ROOMS.workings.name, L.cx + L.faceW / 2 + 6 * k, L.bottom);
   }
   const depthCm = (game.dig && game.dig.depth || 0) * LAYER_CM;
   if (deepShown(game)) drawDeep(ctx, game, L, w, h, now, { TUNNEL, ROOM_FLOOR, LABEL, ANT, dot });

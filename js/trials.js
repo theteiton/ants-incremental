@@ -129,4 +129,9 @@ export const LINE_ASK = {
   sealed: { polyergus: 0.07, atta: 0.15 },
   callow: { polyergus: 0.6 }
 };
+// The same for a colony that lives in a way of its own (lives.js): in rock that cannot
+// be dug a pack has no cache to carry from, a herd no barn, and the dead nothing to dig.
+export const LIFE_ASK = {
+  sealed: { pack: 0.4, unburied: 0.5, keeper: 0.6, amber: 0.85 }
+};
 export const LINE_FOES = { siege: { eciton: 0.6, myrmecocystus: 0.3 } };

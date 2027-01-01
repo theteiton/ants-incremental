@@ -12,6 +12,7 @@
 // page. The sums (mutantSum) are read by ants.js, dig.js, raids.js and hunt.js.
 
 import { trait } from "./traits.js";
+import { deepest, lifeDigs } from "./lives.js";
 import { boost } from "./boosts.js";
 import { dangerFoe } from "./danger.js";
 import { barrenActive, sealedActive, callowActive, bestTrialLevel } from "./challenges.js";
@@ -77,9 +78,9 @@ export const TRAITS = {
     trial("sealed", "Sealed Nest")),
   iron: { kind: "digger", name: "Iron Jaw", pays: "mine", each: 0.012, say: x => "mining +" + pct(x) },
   deep: { kind: "digger", name: "Deep Digger", pays: "finds", each: 0.015, say: x => "finds in the shaft +" + pct(x),
-    when: g => stat(g, "deepestDig") >= 100, how: "Dig 1 m down." },
+    when: g => deepest(g) >= 100, how: "Dig 1 m down." },
   claw: { kind: "digger", name: "Quick Claw", pays: "dig", each: 0.015, say: x => "the shaft goes down " + pct(x) + " faster",
-    when: g => stat(g, "deepestDig") >= 200, how: "Dig 2 m down." },
+    when: g => deepest(g) >= 200, how: "Dig 2 m down." },
   honey: { kind: "herder", name: "Honey Thumb", pays: "aphid", each: 0.02, say: x => "honeydew +" + pct(x) },
   spores: { kind: "gardener", name: "Spore Keeper", pays: "tend", each: 0.03, say: x => "tended beds pay " + pct(x) + " more" },
   legs: { kind: "scout", name: "Long-legged Scout", pays: "march", each: 0.05, say: x => "columns march " + pct(x) + " faster" },
@@ -102,7 +103,7 @@ export function traitOpen(game, id) {
 }
 
 export function poolFor(game, kind) {
-  return TRAIT_IDS.filter(id => TRAITS[id].kind === kind && traitOpen(game, id));
+  return TRAIT_IDS.filter(id => TRAITS[id].kind === kind && traitOpen(game, id) && (lifeDigs(game) || id !== "deep" && id !== "claw"));
 }
 
 export function mutantsOf(game) { return Array.isArray(game.mutants) ? game.mutants : (game.mutants = []); }

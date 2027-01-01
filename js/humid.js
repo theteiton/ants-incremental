@@ -33,6 +33,7 @@ import { hallSum } from "./halls.js";
 import { boostOffMap } from "./boosts.js";
 import { trait, traitDeep } from "./traits.js";
 import { traitLevel } from "./tree.js";
+import { reach } from "./lives.js";
 
 export const COLS = 4;
 export const ROWS = 12;
@@ -119,7 +120,7 @@ export function groundOf(game) {
 }
 
 export function openRows(game) {
-  const depth = (game.dig && game.dig.depth) || 0;
+  const depth = reach(game);
   return Math.min(ROWS, FIRST_ROWS + Math.floor(depth / LAYERS_PER_ROW));
 }
 

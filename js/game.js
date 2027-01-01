@@ -49,7 +49,7 @@ import {
   upgradeBranch,
   upgradeOwned,
   upgradeUnlocked, spawnRate,
-  maxMarches, eggPricer, LARVA_FROM, LARVA_TO, runPeakCount} from "./ants.js";
+  maxMarches, plainCaste, eggPricer, LARVA_FROM, LARVA_TO, runPeakCount} from "./ants.js";
 import {
   foodPerProtein,
   EGG_PROTEIN_COST,
@@ -151,7 +151,7 @@ import { BUILD_EXP, TRAITS, hatchMutant, mutantName, mutantTick, isHero, rankUp 
 import { monsterById } from "./bestiary.js";
 import { aphidFood, digMining, digTick, entranceClosed, researchClose as research, setEntrance as entrance,
   buildRoom as build, moveRoom as move, grantRoomsForSave, queenEggs, useQueenEggs, diggers,
-  minePlaces, roomOpen, digBarred, digUnlocked, roomCost, places, ROOMS } from "./dig.js";
+  minePlaces, builderMult, roomOpen, digBarred, digUnlocked, roomCost, places, ROOMS } from "./dig.js";
 import { grown, needsSpace } from "./buildings.js";
 import { oldNest } from "./oldnest.js";
 import * as forks from "./forks.js";
@@ -184,6 +184,7 @@ import { EVOLVE_HAPLOTYPE, FLIGHT_COUNTS, sizeNeeded, sizeReached } from "./matr
 import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, noteHomes } from "./kin.js";
 import { blankKinds, feedTable as feed, jellyInHand } from "./royaltable.js";
 import { blankWings, buyWings as purchaseWings, cleanWings, wingsHeld, wingsNext, wingsOwned, wingsPlace, WINGS } from "./autoflight.js";
+import { roomHow, LIFE, beginLife, lifeTick, lifeWay, lives, mainCaste, setLifeOrder } from "./lives.js";
 import { beginWay, casteShares, cleanWay, herdsWatched, wayBarred, waysOpen, waysTick } from "./ways.js";
 import { beginDanger, blankDanger, dangerLevel, dangerOpen, dangerReach, daughterDanger, keepDangerOpen, openByFlight, stepDown } from "./danger.js";
 import { blankTally, recordFlight, setAside, sheet, steadyRate, tallyTick } from "./score.js";
@@ -257,6 +258,8 @@ function blankGame() {
     tally: blankTally(),
     // how it lives and how hard it has it, both picked at the landing (ways.js, danger.js)
     way: null,
+    // how it lives, by the ant who founded it (lives.js); null is the life of Common ants
+    life: null,
     kills: 0,
     danger: blankDanger(),
     // the orders the player left for this nest (plans.js), and what the line has learned (research.js)
@@ -465,7 +468,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "mutants", "mu
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "nextCaste", "traits",
   "lastRaid", "fights", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "winter", "seat", "events", "alates",
-  "challenge", "plan", "since", "tally", "way", "kills", "danger", "refill"];
+  "challenge", "plan", "since", "tally", "way", "life", "kills", "danger", "refill"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -554,7 +557,7 @@ export function budNest(cellIndex, traitIds) {
     nest.since = { ants: hers, won: 0 };
   }
   // the line sends some of its own with her (kin.js)
-  nest.ants.forager += kinParty(game);
+  nest.ants[mainCaste(nest)] += kinParty(game);
   taken += kinParty(game);
   nest.winter = daughterWinter(game);
   nest.danger = daughterDanger(game);
@@ -577,6 +580,8 @@ function blankNest(traits) {
   nest.runTime = 0;
   nest.wingsShed = true;
   nest.wings = 0;
+  // she lives as she was brought up
+  nest.life = game.life ? Object.assign({}, game.life) : null;
   return nest;
 }
 
@@ -761,6 +766,9 @@ export function managedCaste() {
   for (const id of layableCastes(game)) {
     // where nothing can be built an excavator has no work
     if (id === "excavator" && digBarred(game)) continue;
+    // where the ants themselves are the nest, one more link is the next room
+    if (id === "digger" && lives(game, "joined") && digBarred(game)) continue;
+    if (id === "digger" && lives(game, "joined") && broodSpace() <= Math.max(2, pop * 0.04) && isUnlocked(game, id) && !beyondFoodCap(id)) return id;
     // and one more than there are places to work at would only stand about
     if (id === "herder" && casteStock(game, id) >= aphidPlaces(game)) continue;
     if (id === "gardener" && casteStock(game, id) >= gardenBeds(game)) continue;
@@ -771,7 +779,7 @@ export function managedCaste() {
   }
   // with every share met the surplus goes to food, not to whatever caste
   // happened to be chosen last -- otherwise the ratios overshoot badly
-  return want || layableCastes(game)[0] || "forager";
+  return want || plainCaste(game);
 }
 
 // what the automation will lay next, which is not necessarily what the player
@@ -787,7 +795,7 @@ export function foodReserve() {
 
 export function autoCaste() {
   const caste = automationOn("autoRatio") ? managedCaste() : game.nextCaste;
-  const fallback = layableCastes(game)[0] || "forager";
+  const fallback = plainCaste(game);
   if (!isUnlocked(game, caste)) return fallback;
   // under dulosis the queen lays nothing but soldiers, so a stale selection
   // has to fall through to what she can actually lay
@@ -892,7 +900,9 @@ export function broodSpace() {
 // has ready, whatever the room.
 export function broodSlots(casteId) {
   if (lastBroodOn(game)) return 0;
-  return Math.max(0, Math.min(Math.floor(queenEggs(game)), nestSlots()));
+  // a link takes no room, she makes it: so a few can always be laid
+  const more = casteId === "digger" && lives(game, "joined") && !digBarred(game) ? 3 + Math.floor(population(game) * 0.06) : 0;
+  return Math.max(0, Math.min(Math.floor(queenEggs(game)), Math.max(0, broodSpace() + more)));
 }
 
 function nestSlots() {
@@ -972,7 +982,7 @@ export const TUTORIAL_STEPS = [
     when: () => population(game) >= 8 && !isUnlocked(game, "excavator"),
     text: "Keep laying. At 16 ants the Dig tab opens, where the colony builds: a gallery is the room you are about to run out of." },
   { id: "gallery",
-    when: () => isUnlocked(game, "excavator") && !digBarred(game) && !(game.dig.gallery > 0),
+    when: () => isUnlocked(game, "excavator") && !digBarred(game) && roomOpen(game, "gallery") && !(game.dig.gallery > 0),
     text: () => "The nest holds " + populationCap(game) + " ants and not one more. Build a gallery on the Dig tab: it costs " +
       fmtAmount(roomCost(game, "gallery")) + " food, and every level after it twice the last.",
     act: () => buildRoom("gallery"), label: "Build a gallery" },
@@ -1014,7 +1024,7 @@ export const ASSISTANT_STEPS = [
       return line ? "Buy " + line.name : "Buy it";
     } },
   { id: "dig",
-    when: () => !lastBroodOn(game) && broodSpace() <= 0 && !digBarred(game) && digUnlocked(game),
+    when: () => !lastBroodOn(game) && broodSpace() <= 0 && !digBarred(game) && digUnlocked(game) && roomOpen(game, "gallery"),
     text: () => "The nest is full. The next level of the gallery costs " + fmtAmount(roomCost(game, "gallery")) +
       " food, on the Dig tab, and holds " + fmtAmount(places(game, "gallery", (game.dig.gallery || 0) + 1)) + " ants.",
     act: () => buildRoom("gallery"), label: "Raise the gallery" },
@@ -1110,7 +1120,7 @@ export function colonyBottleneck() {
     const cap = populationCap(game);
     if (!digBarred(game)) {
       return { key: "cap", text: "The nest is full — " + population(game) + " ants in room for " +
-        cap + ". The next level of the gallery makes more." };
+        cap + ". " + (roomHow(game) || "The next level of the gallery makes more.") };
     }
     return { key: "sealed", text: "The nest is full at " + cap +
       " and nothing here widens it. What the ants you have produce is the whole game." };
@@ -1347,7 +1357,7 @@ export function feedableEggs() {
 }
 
 export function exileUnlocked() {
-  return game.ants.forager > 0 || game.stats.exiled > 0;
+  return game.ants[mainCaste(game)] > 0 || game.stats.exiled > 0;
 }
 
 export function canExile(casteId) {
@@ -1809,7 +1819,7 @@ export function doFlight(offer, auto) {
   refoundColony(null, true, offer);
   foundTogether(game, together);
   // the ants who walked along (Colony Fission)
-  game.ants.forager += trait(game, "fission");
+  game.ants[mainCaste(game)] += trait(game, "fission");
   // what was picked for the next colony is this one's from here on
   beginWay(game, game.settings.next.way);
   settleRooms(game);
@@ -2019,6 +2029,16 @@ function refoundColony(extra, keepFood, offer) {
     spawnTimer: 0, advanceTimer: 0 };
   // ...and the land under it is rolled here, or is the one she picked
   landAt(game, offer, !digBarred(game));
+  settleLife();
+}
+
+// The colony lives like the ant who founds it, and goes on so while it stands.
+function settleLife() {
+  beginLife(game);
+  if (lifeWay(game)) beginWay(game, null);
+  // nobody is sent to die for a shaft that cannot be dug
+  if (lives(game, "unburied") && digBarred(game)) setLifeOrder(game, 0);
+  if (game.life) game.nextCaste = plainCaste(game);
 }
 
 // One trial at a time for the whole line: the ladder is the line's, not a nest's.
@@ -2273,7 +2293,7 @@ export function doMatrilineReset(id, how) {
     // what she dared was the old line's strength, and she starts again without it
     nest.danger = blankDanger();
     // a way the new kind of ant cannot live by would only cost her the food
-    if (nest.way && wayBarred(game, nest.way)) nest.way = null;
+    if (nest.way && !nest.life && wayBarred(game, nest.way)) nest.way = null;
     // ...and neither what they beat nor what they put by is this line's
     nest.tally = Object.assign(blankTally(), { aside: (nest.food || 0) + ((nest.plan && nest.plan.saved) || 0),
       from: nest.runTime || 0, look: nest.runTime || 0 });
@@ -2321,6 +2341,7 @@ export function becomeAnt(id) {
   m.species = antById(id) ? id : null;
   m.path = m.species ? wayTo(id) : [];
   suitShares(was);
+  settleLife();
 }
 
 // ------------------------------------------------------------- layer 3
@@ -2578,8 +2599,23 @@ export function tick(dt, background) {
   }
   spillOver();
   waysTick(game, dt);
+  lifeTick(game, dt, { closed: entranceClosed(game), winter, rally: game.rallyTime > 0, build: 1 / Math.sqrt(builderMult(game)),
+    meat: n => slaughter(n) });
   tallyTick(game, dt, steady);
   outsideTick(dt, background);
+}
+
+// what the Keepers make of a part of the herd: a full one is worth this many minutes of hunting
+function slaughter(n) {
+  const got = n * LIFE.keeper.meat * aphidPlaces(steadyLand(game)) * 2;
+  game.protein += got;
+  game.stats.proteinEarned += got;
+}
+
+export function giveLifeOrder(o) {
+  if (!setLifeOrder(game, o)) return false;
+  save();
+  return true;
 }
 
 // Winged queens are fed before the workers' brood. In the last brood they eat food
@@ -2708,7 +2744,7 @@ function outsideTick(dt, background) {
   }
 
   if (!isUnlocked(game, game.nextCaste) || layableCastes(game).indexOf(game.nextCaste) < 0) {
-    game.nextCaste = layableCastes(game)[0] || "forager";
+    game.nextCaste = plainCaste(game);
   }
   checkAchievements();
   checkSpeciesFinished(game);

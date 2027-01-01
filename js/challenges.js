@@ -1,9 +1,12 @@
 import { PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
 import { currentSpecies } from "./species.js";
 import { nomadCap, nomadic } from "./matriline.js";
-import { CHAIN, LINE_ASK, LINE_FOES, RAIDER_ASK, RAIDER_INTERVAL, at, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialPowerAt, trialScaleAt } from "./trials.js";
+import { CHAIN, LIFE_ASK, LINE_ASK, LINE_FOES, RAIDER_ASK, RAIDER_INTERVAL, at, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialPowerAt, trialScaleAt } from "./trials.js";
 import { ANT_TRIALS, GREAT_TRIALS } from "./anttrials.js";
 import { antById, tierOf } from "./tree.js";
+import { lifeFor } from "./lives.js";
+
+const lifeGroupFor = ant => (lifeFor(ant) || {}).g;
 
 // A trial founds a colony under conditions that should kill it. Each one takes
 // one thing away, asks for the thing it is about, and pays that same thing back
@@ -194,7 +197,7 @@ export function challengeTargetAmount(game, challenge) {
   // taken from it, so it is measured against the Slave-Maker's own ladder
   const line = currentSpecies(game);
   if (line === "polyergus" && now.id !== "dulosis" && !now.species && counted) goal = Math.min(goal, ask("dulosis") * RAIDER_ASK.ants);
-  goal *= (LINE_ASK[now.id] || {})[line] || 1;
+  goal *= (LINE_ASK[now.id] || {})[line] || (LIFE_ASK[now.id] || {})[lifeGroupFor(line)] || 1;
   // a column that cannot grow past its ceiling is not asked to
   const ceiling = counted && nomadic(game) ? nomadCap(game) * masteryCap(game) * NOMAD_ASK : Infinity;
   return tidyGoal(Math.min(goal, ceiling));

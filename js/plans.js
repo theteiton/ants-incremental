@@ -17,6 +17,7 @@
 // (research.js).
 
 import { lastBroodOn } from "./alates.js";
+import { deepest, reach } from "./lives.js";
 import { foodCap, foodPerSecond } from "./ants.js";
 import { attackerPower, homeDefence, inHiding, raidsUnlocked } from "./raids.js";
 import { ROOMS, buildRoom, byInstalments, digBarred, digState, entranceClosed, note, roomCost, roomFits, roomOpen, setEntrance } from "./dig.js";
@@ -90,7 +91,7 @@ function releaseSaved(game) {
 // ------------------------------------------------------------- reading it
 
 export function plansOpen(game) {
-  return ((game.stats && game.stats.deepestDig) || 0) >= OPEN_DEPTH * 10 || STUDIES.some(s => studied(game, s.id) > 0) || !!currentStudy(game);
+  return deepest(game) >= OPEN_DEPTH * 10 || STUDIES.some(s => studied(game, s.id) > 0) || !!currentStudy(game);
 }
 
 export function planRoom(game) {
@@ -116,7 +117,7 @@ export function studyLocked(game, study) {
   if (study.after && studied(game, study.after[0]) < study.after[1]) {
     return "Needs " + studyById(study.after[0]).name + (study.after[1] > 1 ? " " + study.after[1] : "") + ".";
   }
-  if (study.depth && ((game.stats && game.stats.deepestDig) || 0) < study.depth * 10) return "From " + study.depth / 10 + " m down.";
+  if (study.depth && deepest(game) < study.depth * 10) return "From " + study.depth / 10 + " m down.";
   if (study.raids && !raidsUnlocked(game)) return "Once something has attacked the nest.";
   if (study.garden && !roomOpen(game, "garden")) return "From the first fungus garden.";
   if (study.river && !onLand(game, "river")) return "Only learned on a river bank.";
@@ -356,7 +357,7 @@ function doorTick(game, p, dt) {
   const rain = studied(game, "rain") > 0 && p.rain;
   if ((!doors && !rain) || digBarred(game)) return;
   const d = digState(game);
-  if (doors && !d.research && d.depth >= OPEN_DEPTH) d.research = true;
+  if (doors && !d.research && reach(game) >= OPEN_DEPTH) d.research = true;
   if (!d.research) return;
   const water = rain && p.on && waterDue(game, dt);
   if (!entranceClosed(game)) {

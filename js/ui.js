@@ -1,8 +1,10 @@
 import { HAPLO_AUTO, HAPLO_TRIAL, matrilineAutoLevels, MATRILINE_JELLY_FLOOR, MATRILINE_JELLY_PER_LEVEL, sizeNeeded, sizeReached } from "./matriline.js";
 import { speciesById } from "./species.js";
 import { buildMatriline, renderMatriline } from "./matrilineui.js";
-import { ANT_WORDS, antBoth, bothWords, capital, inWords, pickNames, shownAnt, theAnt, withAn, word } from "./words.js";
+import { livingAs, ANT_WORDS, antBoth, bothWords, capital, inWords, hers, liveAs, pickNames, shownAnt, theAnt, withAn, word } from "./words.js";
 import { becomes, tierOf } from "./tree.js";
+import { buildLives, renderLives } from "./livesui.js";
+import { lifeDigs, roomHow, scraps } from "./lives.js";
 import { buildWays, renderWayNow, renderWays, sharesNote } from "./waysui.js";
 import { buildWings as buildSelfFlights, renderWings as renderSelfFlights } from "./autoflightui.js";
 import { buildDanger, raidDangerText, renderDanger } from "./dangerui.js";
@@ -24,6 +26,7 @@ import {
   foodPerSecond,
   isUnlocked,
   layableCastes,
+  neverLaid,
   population,
   populationCap,
   rallyActive,
@@ -222,7 +225,7 @@ import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
 import { fmtFactor } from "./panels.js";
 import { plansOpen, plansWaiting } from "./plans.js";
 import { buildPlans, doorText, renderPlans } from "./plansui.js";
-import { digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, digSpeed,
+import { roomOpen, digState, digUnlocked, digBarred, diggers, digMining, mineMult, digSecondsLeft, digSpeed,
   stratumAt, ROOMS, wildFungusMult, digCapAdd, RELICS, LAYER_CM, roomCost, roomPayable,
   entranceClosed, closeResearchReady, closeResearchCost, minePlaces, miningDiggers, miningWorkers,
   shutInRate, layRate, queenEggs, roomFoodMult, roomCombatMult } from "./dig.js";
@@ -597,16 +600,18 @@ function renderMilestone() {
 function renderRally() {
   const state = el("rallyState");
   el("btnRally").disabled = !rallyReady();
+  setText(el("btnRally"), "Rally the foragers");
   state.classList.toggle("live", rallyActive(game));
   if (rallyActive(game)) {
     state.textContent = "Her call is out — ×" + RALLY_MULT + " forager food for another " +
       Math.ceil(game.rallyTime) + "s, the colony on " + fmt(foodPerSecond(game)) + "/s.";
+    state.textContent = hers(state.textContent);
   } else if (game.rallyCooldown > 0) {
-    state.textContent = "The foragers are resting. She can call again in " +
+    state.textContent = hers("The foragers are resting. She can call again in ") +
       Math.ceil(game.rallyCooldown) + "s.";
   } else {
     state.textContent = "She can drive them onto the trails: ×" + RALLY_MULT +
-      " forager food for " + RALLY_DURATION + "s, then " + RALLY_COOLDOWN + "s to recover.";
+      hers(" forager food for ") + RALLY_DURATION + "s, then " + RALLY_COOLDOWN + "s to recover.";
   }
 }
 
@@ -618,7 +623,7 @@ function layLimitText() {
       (digUnlocked(game) ? "The royal chamber on the Dig tab and The queen on the Upgrades tab raise it." : "The queen on the Upgrades tab raises it.");
     case "brood": return "Pace set by the brood: every slot has an egg. A brood room holds more, and nurses hurry them.";
     case "nest": return digBarred(game) ? "Pace set by the nest: it is full, and nothing here widens it."
-      : "Pace set by the nest: it is full. The gallery makes room.";
+      : "Pace set by the nest: it is full. " + (roomHow(game) || "The gallery makes room.");
     case "food": return "Pace set by food: the next egg waits for its price.";
     case "way": return "Laying waits: the food is kept for the building this way of living needs next.";
     case "last": return "The last brood: no more workers' eggs are laid.";
@@ -640,10 +645,12 @@ function renderBrood() {
     const cost = eggCost(game);
     el("eggCost").textContent = "A " + CASTES[emerging].name.toLowerCase() + " egg costs " +
       fmt(cost.amount) + " " + cost.resource + ". Chamber space: " + fmt(space) + "." + queenText;
+  } else if (roomHow(game) && !digBarred(game)) {
+    el("eggCost").textContent = hers("The nest is full at " + fmt(populationCap(game)) + ". " + roomHow(game));
   } else if (!digBarred(game) && digUnlocked(game)) {
     const cost = roomCost(game, "gallery");
     el("eggCost").textContent = "The nest is full at " + fmt(populationCap(game)) +
-      ". The next level of the gallery, on the Dig tab, makes room for " + fmt(cost) + " food" +
+      hers(". The next level of the gallery, on the Dig tab, makes room for ") + fmt(cost) + " food" +
       (roomPayable(game, "gallery") ? "." : ", and the colony has " + fmt(game.food) + ".");
   } else {
     el("eggCost").textContent = "The nest is full at " + fmt(populationCap(game)) +
@@ -667,6 +674,8 @@ function renderBrood() {
   layableCastes().forEach(id => {
     const button = casteButtons[id];
     const unlocked = isUnlocked(game, id);
+    setHidden(button, neverLaid(game, id));
+    if (neverLaid(game, id)) return;
     button.disabled = !unlocked;
     button.classList.toggle("selected", game.nextCaste === id);
     setText(button, unlocked
@@ -2492,6 +2501,7 @@ const prestigeCards = {};
 function buildPrestige(onChange) {
   buildScore(render);
   buildWays(render);
+  buildLives(render);
   buildDanger(render);
   buildSelfFlights(render);
   const list = el("prestigeUpgradeList");
@@ -2864,6 +2874,7 @@ function setHidden(node, value) {
 
 function render() {
   pickNames(game.settings.names);
+  liveAs(game.life);
   const reserves = el("readoutReserves");
   setHidden(reserves, game.emerged > 0);
   // Before the wings are shed there is no food, no brood and no population to
@@ -2925,7 +2936,7 @@ function render() {
   renderBrood();
   renderCombatBar();
   renderRaid();
-  if (activeTab === "ants") { renderAnts(); renderWayNow(); renderMutants(game); }
+  if (activeTab === "ants") { renderAnts(); renderLives(); renderWayNow(); renderMutants(game); }
   else if (activeTab === "dig") renderDig();
   else if (activeTab === "plans") renderPlans();
   else if (activeTab === "upgrades") renderUpgrades();
@@ -2975,13 +2986,13 @@ function fmtDepth(cm) {
 }
 
 function fillList(node, lines) {
-  const key = lines.join("\n");
+  const key = livingAs() + lines.join("\n");
   if (node.__key === key) return;
   node.__key = key;
   node.textContent = "";
   for (const text of lines) {
     const li = document.createElement("li");
-    li.textContent = text;
+    li.textContent = hers(text);
     node.appendChild(li);
   }
 }
@@ -3032,8 +3043,13 @@ function renderDig() {
   const d = digState(game);
   const cm = d.depth * LAYER_CM;
   setHidden(el("digIntro"), (game.stats.deepestDig || 0) > 0 || (game.stats.flightsEver || 0) > 0);
-  setText(el("digDepth"), d.depth > 0 ? fmtDepth(cm) + " down" : "At the surface");
-  setText(el("digStratum"), (wayText(game, "") ? "Below the forks" : stratumAt(d.depth).name + " below") +
+  const shaft = lifeDigs(game), source = shaft || roomOpen(game, "workings");
+  setText(el("digDepth"), !shaft ? "Nobody digs here" : d.depth > 0 ? fmtDepth(cm) + " down" : "At the surface");
+  setHidden(el("shaftHead"), !source);
+  setHidden(el("digCrew"), !source);
+  setHidden(el("digProgress").parentElement, !shaft);
+  setText(el("shaftHead"), shaft ? "The shaft" : ROOMS.workings.name);
+  setText(el("digStratum"), !shaft ? "" : (wayText(game, "") ? "Below the forks" : stratumAt(d.depth).name + " below") +
     ((game.stats.deepestDig || 0) > cm ? " · deepest ever " + fmtDepth(game.stats.deepestDig) : ""));
   const barred = digBarred(game);
   setHidden(el("digBarred"), !barred);
@@ -3045,15 +3061,15 @@ function renderDig() {
   let crewText;
   if (n <= 0 && workers <= 0) crewText = "No diggers yet. Pick Digger in the brood to lay some.";
   else {
-    crewText = fmt(atFace) + " of " + fmt(n) + " diggers at a face" +
+    crewText = fmt(atFace) + " of " + fmt(n) + (shaft ? " diggers at a face" : " diggers at work") +
       (workers > 0 ? " and " + fmt(workers) + " foragers mining at " + Math.round(shutInRate(game) * 100) + "% of their rate" : "") +
-      ", " + fmt(digMining(game)) + "/s in all. " + fmt(minePlaces(game)) + " places at the working faces" +
+      ", " + fmt(digMining(game)) + "/s in all. " + fmt(minePlaces(game)) + (shaft ? " places at the working faces" : " places") +
       (fish > 0 ? "; " + fmt(fish) + " more fish the stream below" : "") +
       (n > atFace + fish ? "; the other " + fmt(n - atFace - fish) + " diggers wait for room." : ".");
   }
   if (!barred && nestFlooded(game)) crewText = "The lower rooms are under water. Nothing hatches and nobody mines or digs until it drains, in " + fmtTime(game.landing.wet) + ".";
   else if (!barred && colonySleeps(game)) crewText += " The colony sleeps, so they work at half their rate until the thaw.";
-  else if (!barred && n <= 0 && landExtraCrew(game) > 0) crewText += " Until then the excavators cut the rock, slowly.";
+  else if (!barred && shaft && n <= 0 && landExtraCrew(game) > 0) crewText += " Until then the excavators cut the rock, slowly.";
   setText(el("digCrew"), crewText);
   const need = nextLayerWork(game);
   setWidth(el("digProgress"), Math.min(100, 100 * d.work / need).toFixed(1) + "%");
@@ -3075,12 +3091,13 @@ function renderDig() {
   let entrance;
   if (!d.research) {
     entrance = closeResearchReady(game)
-      ? "The colony can learn to close the entrance from inside: no attack finds the nest and nothing marches out, but nothing is gathered outside, so the foragers mine instead. Costs " + fmt(closeResearchCost(game)) + " food" +
+      ? "The colony can learn to close the entrance from inside: no attack finds the nest and nothing marches out, but nothing is gathered outside, so the foragers work below instead. Costs " + fmt(closeResearchCost(game)) + " food" +
         (game.food < closeResearchCost(game) ? "; switching off laying for a moment banks it." : ".")
-      : "From 1 m down the colony can learn to close the entrance from inside.";
+      : (shaft ? "From 1 m down" : "From about 260 ants on") + " the colony can learn to close the entrance from inside.";
   } else {
     entrance = doorText() ? doorText() : closed
-      ? "Closed. No attack finds the nest and nothing marches or pushes out. Nothing comes in from outside; the foragers mine in any free places. Held ground outside still fights for itself."
+      ? "Closed. No attack finds the nest and nothing marches or pushes out. " +
+        (scraps(game) ? "Nothing comes in from outside, so the colony lives on what crawls into the nest, " + Math.round(scraps(game) * 100) + "% of the usual." : "Nothing comes in from outside; the foragers mine in any free places.") + " Held ground outside still fights for itself."
       : "Open. The colony knows how to close it whenever it wants.";
   }
   setText(el("entranceText"), entrance);

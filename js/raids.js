@@ -1,4 +1,5 @@
 import { added, boost } from "./boosts.js";
+import { columnHunts, lifeLost, lives, packFigure, soldierLife, strengthLife, theDead } from "./lives.js";
 import { crowdMult, effectTotal, housedGuards, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
   SOLDIER_RANKS, FIGHTER_IDS, rankOf, specialistOf, SPECIALISTS, soldierCount } from "./ants.js";
 import { territoryHuntMult, PATROL_LOSS, PATROL_BREAK_LOSS } from "./territory.js";
@@ -93,7 +94,7 @@ export const VETERAN_MAX_RANK = 1;
 
 
 export function combatPerSoldier(game) {
-  return SOLDIER_COMBAT * (1 + effectTotal(game, "soldierPower")) *
+  return SOLDIER_COMBAT * soldierLife(game) * (1 + effectTotal(game, "soldierPower")) *
     prestigeSoldierMult(game) * masterySoldier(game);
 }
 
@@ -109,7 +110,7 @@ export function combatPerCaste(game, caste) {
   if (job) return combatPerSoldier(game) * job.gate;
   if (caste === "mutant") return combatPerCaste(game, "forager") * MUTANT_COMBAT;
   const effect = COMBAT_EFFECT[caste];
-  return ((BASE_COMBAT[caste] || 0) + (effect ? effectTotal(game, effect) : 0)) * (traitDeep(game, "solenopsin") ? 2 : 1);
+  return ((BASE_COMBAT[caste] || 0) * strengthLife(game, caste) + (effect ? effectTotal(game, effect) : 0)) * (traitDeep(game, "solenopsin") ? 2 : 1);
 }
 
 // Everything that multiplies the whole army, in one place. The nest, a
@@ -239,7 +240,7 @@ const hadSoldiers = game => runPeakCount(game, "soldier") > 0;
 // be on half food from its first ant after every flight, trial and matriline.
 // From there it has one full wait between attacks to raise its first soldier.
 export function nestFound(game) {
-  return raidsUnlocked(game) && (runPeakCount(game, "population") >= raidUnlockAt(game) || soldierCount(game) > 0);
+  return raidsUnlocked(game) && (runPeakCount(game, "population") >= raidUnlockAt(game) || soldierCount(game) > 0 && !lives(game, "pack"));
 }
 
 // The streak clears the moment the colony can hold the next one, which is what
@@ -273,12 +274,12 @@ export const MARCH_HUNT_SHARE = 0.5;
 // soldiers out after prey, counted in plain ones; a column on the march brings
 // back half
 export function huntersOut(game) {
-  return (traitDeep(game, "column") ? 1 : 1 - marchShare(game) * (1 - MARCH_HUNT_SHARE)) * huntingSoldiers(game);
+  return (traitDeep(game, "column") ? 1 : 1 - marchShare(game) * (1 - columnHunts(game, MARCH_HUNT_SHARE))) * huntingSoldiers(game);
 }
 
 export function huntRate(game) {
   if (!hunting(game)) return 0;
-  return huntersOut(game) * HUNT_PROTEIN_PER_SOLDIER * huntBonus(game);
+  return huntersOut(game) * HUNT_PROTEIN_PER_SOLDIER * huntBonus(game) * packFigure(game, "protein");
 }
 
 // everything that makes a hunt bring more
@@ -510,6 +511,8 @@ export const CAPTURE_DIGGERS = 0.25;
 // excavator line is deep and she wins 299 raids in a day. At 2 she lands near
 // twice the field, which is what a species that grows only by war should be.
 export const CAPTURE_DIGGER_CAP = 2;
+// the Joined build no galleries, so more of the catch has to hold the nest together
+const CAPTURE_LINKS = 8;
 
 export function raidUnlockAt(game) {
   if (siegeActive(game)) return SIEGE_UNLOCK;
@@ -565,6 +568,7 @@ function killSoldiers(game, toll) {
   }
   // a Guard who died is no longer holding a door
   if (dead.guard) clampGarrisons(game);
+  theDead(game, bodies(dead));
   return dead;
 }
 
@@ -575,7 +579,7 @@ function killSoldiers(game, toll) {
 export function winToll(game, defence, power) {
   if (!(defence > 0)) return 0;
   const closeness = Math.min(1, power / defence);
-  return Math.floor(soldierCount(game) * WIN_LOSS_SHARE * Math.pow(closeness, 3) / boost(game, "shield") * (1 - trait(game, "carriedhome")) *
+  return Math.floor(soldierCount(game) * WIN_LOSS_SHARE * Math.pow(closeness, 3) / boost(game, "shield") * (1 - trait(game, "carriedhome")) * packFigure(game, "toll") *
     (dangerRule(game, "toll") ? DANGER.toll : 1));
 }
 
@@ -588,7 +592,7 @@ export function promoteVeterans(game) {
   for (let i = Math.min(VETERAN_MAX_RANK - 1, SOLDIER_RANKS.length - 2); i >= 0; i--) {
     const from = SOLDIER_RANKS[i].id;
     const to = SOLDIER_RANKS[i + 1].id;
-    const n = Math.floor((game.ants[from] || 0) * VETERAN_SHARE);
+    const n = Math.floor((game.ants[from] || 0) * VETERAN_SHARE * packFigure(game, "veterans"));
     if (n <= 0) continue;
     game.ants[from] -= n;
     game.ants[to] = (game.ants[to] || 0) + n;
@@ -620,6 +624,7 @@ function killAnts(game, toll) {
     remaining -= met;
   }
   if (dead.guard) clampGarrisons(game);
+  theDead(game, bodies(dead) - (dead.digger || 0));
   return dead;
 }
 
@@ -651,10 +656,11 @@ function captureBrood(game, less) {
   // excavators, and under dulosis no other can ever be had: they are what makes
   // her buildings cheaper. A column on the march has nothing to build.
   const diggers = nomadic(game) ? 0
-    : Math.min(taken, CAPTURE_DIGGER_CAP * speciesCaptureDiggerMult(game), Math.max(1, Math.round(taken * CAPTURE_DIGGERS)));
+    : Math.min(taken, CAPTURE_DIGGER_CAP * (lives(game, "joined") ? CAPTURE_LINKS : 1) * speciesCaptureDiggerMult(game), Math.max(1, Math.round(taken * CAPTURE_DIGGERS)));
   const rest = taken - diggers;
   if (diggers <= 0 && rest <= 0) return 0;
-  game.ants.excavator += diggers;
+  // where the ants themselves are the nest, those are the ones who hold on
+  game.ants[lives(game, "joined") ? "digger" : "excavator"] += diggers;
   game.ants.forager += rest;
   return diggers + rest;
 }
@@ -797,6 +803,7 @@ export function resolveRaid(game, cell, attacking, share) {
     const fell = Math.min(workers, game.ants.forager || 0);
     game.ants.forager = Math.max(0, (game.ants.forager || 0) - fell);
     if (fell > 0) dead.forager = fell;
+    theDead(game, fell);
     // the guards who stood on it die with it. Those who came to help turn back
     // from a fight they cannot win: a colony left alone bled its army dry on
     // ground it could not have kept
@@ -821,7 +828,7 @@ export function resolveRaid(game, cell, attacking, share) {
   game.stats.proteinEarned = (game.stats.proteinEarned || 0) + salvage;
   game.raidsLost++;
   const took = cell ? null : plunder(game);
-  if (!cell) tallyLoss(game, power);
+  if (!cell) { tallyLoss(game, power); lifeLost(game); }
   // a held region that falls fought alone; the nest's army never met it, so it
   // is no defeat of the nest and does not count towards going to ground
   if (!region) game.lossStreak = (game.lossStreak || 0) + 1;
@@ -834,6 +841,7 @@ export function resolveRaid(game, cell, attacking, share) {
   return game.lastRaid;
 }
 
+const bodies = dead => Object.values(dead).reduce((n, x) => n + x, 0);
 function sumDead(...lists) {
   const all = {};
   for (const list of lists) for (const id in list) all[id] = (all[id] || 0) + list[id];

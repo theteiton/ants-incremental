@@ -97,6 +97,8 @@ export function renderMoments() {
   const spec = momentKind(m.k);
   shown.card.classList.toggle("folded", big(m) && stood(m) >= whole(m));
   setText(shown.title, spec.title(m, fmt));
+  // what is told may be about another colony than the one on the page
+  shown.title.plain = shown.text.plain = true;
   setText(shown.text, spec.text(m, fmt));
 }
 

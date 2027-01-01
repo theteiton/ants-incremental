@@ -1,7 +1,8 @@
 import { monsterById } from "./bestiary.js";
 import { RELICS } from "./dig.js";
 import { challengeById, challengeFailed, challengeLevel, trialMet } from "./challenges.js";
-import { antBoth, inWords } from "./words.js";
+import { antBoth, inWords, lifeSays } from "./words.js";
+import { lifeFor } from "./lives.js";
 import { antById } from "./tree.js";
 import { LEVELS } from "./worldmap.js";
 import { heldCount, territory } from "./territory.js";
@@ -131,7 +132,7 @@ defineMoment("species", { big: true, tab: "matriline",
   text: () => inWords("What she knows is kept by every line from now on, and a new line may begin with her.") });
 defineMoment("newAnt", { big: true, tab: "matriline",
   title: m => antBoth(m.a),
-  text: m => "The line has become her. " + antById(m.a).line });
+  text: m => "The line has become her. " + antById(m.a).line + (lifeFor(m.a) ? " " + lifeSays(lifeFor(m.a)) : "") });
 defineMoment("supercolony", { big: true, tab: "supercolony",
   title: () => "The Supercolony is open",
   text: () => "A daughter can walk out and found a second nest that runs beside this one." });

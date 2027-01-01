@@ -11,13 +11,14 @@ import { buyMatrilineUpgrade, currentSpecies, doMatrilineReset, flightReady, gam
   PRESTIGE_UPGRADES, SPECIES_TARGET, speciesFinished, speciesPoints } from "./game.js";
 import { EVOLVE_HAPLOTYPE, FLIGHT_COUNTS, matrilineAutoLevels, MATRILINE_JELLY_PER_LEVEL, sizeNeeded, sizeReached } from "./matriline.js";
 import { GENERIC, speciesById } from "./species.js";
+import { lifeFor } from "./lives.js";
 import { FIRST_ANT, TOP_TIER, TRAIT_TOP, antById, becomes, givesOf, pathAfter, pathOf, sideOf, tierOf, traitLevel, traitsOfPath } from "./tree.js";
 import { TRAITS, traitFigure, traitList, traitSays } from "./traits.js";
 import { challengeById, greatLevel } from "./challenges.js";
 import { keptByTrials, keptIds } from "./keepers.js";
 import { matrilineEnds } from "./resetsui.js";
 import { trialAsking, trialConfirmed } from "./trialcards.js";
-import { antName, antOther, antShort, anAnt, capital, groupName, haplo, inWords, traitName, traitOther, upgradeName, upgradeOther, word } from "./words.js";
+import { antName, antOther, antShort, anAnt, capital, groupName, haplo, inWords, lifeSays, traitName, traitOther, upgradeName, upgradeOther, word } from "./words.js";
 
 const el = id => document.getElementById(id);
 const hide = (node, on) => { if (node.hidden !== !!on) node.hidden = !!on; };
@@ -52,7 +53,7 @@ function renderWho() {
   hide(who.small, !ant);
   who.other(id);
   setText(who.line, ant ? ant.line : "No kind of her own yet. The first " + word("matriline").toLowerCase() + " gives her one.");
-  setText(who.rule, own ? own.rule : "");
+  setText(who.rule, own ? own.rule : lifeSays(lifeFor(id)));
   setText(who.points, !own ? "" : speciesFinished(game, id) ? "Finished. " + traitName(ant.trait) + " stays with every later line."
     : speciesPoints(game, id) + " of " + SPECIES_TARGET + " points until she is finished and leaves " + traitName(ant.trait) +
       " to every later line. A flight is 1, a trial level 2, each of her first two adaptations 4.");
@@ -110,7 +111,7 @@ function renderChoices(list) {
       setText(row.was, g.was);
     });
     setText(card.rule, c.how === "stay" ? "Another " + word("matriline").toLowerCase() + " as she is. It pays, and adds no trait."
-      : own ? "Her own rule: " + own.rule : "");
+      : own ? "Her own rule: " + own.rule : lifeSays(lifeFor(c.id)) ? "How she lives: " + lifeSays(lifeFor(c.id)) : "");
     hide(card.rule, !card.rule.textContent);
     setText(card.why, c.how === "up" && now ? capital(now.to[c.id]) + "." : c.how === "start" && now ? "The traits of this line end with it." : "");
     hide(card.why, !card.why.textContent);

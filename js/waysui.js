@@ -13,6 +13,8 @@ import { aphidPlaces, digBarred, entranceClosed, herdersAtWork, minePlaces, mini
 import { CELLS } from "./hunt.js";
 import { dulosis } from "./matriline.js";
 import { dangerRule } from "./danger.js";
+import { lifeFor, lifeShares, picksWay } from "./lives.js";
+import { capital, lifeSays, theAnt } from "./words.js";
 import { WAY, WAYS, herdsWatched, minePay, outsidePay, preyPay, regionsHeld, wayBarred, wayById, wayShares, waysOpen } from "./ways.js";
 
 const el = id => document.getElementById(id);
@@ -73,7 +75,7 @@ export function nextWay() {
 
 const CHOICES = [null].concat(WAYS.map(w => w.id));
 const cards = [], chips = [];
-let detail = null, ownShares = null;
+let detail = null, ownShares = null, oneWay = null, lists = [];
 
 function make(parent, tag, className, text) {
   const node = document.createElement(tag);
@@ -102,8 +104,11 @@ export function buildWays(redraw) {
   const box = el("nextWay");
   make(box, "h3", "", "Way of living");
   make(box, "p", "dim", "What the next colony lives on, from its landing to its flight.");
+  oneWay = make(box, "p", "way-now");
+  oneWay.plain = true;
   ownShares = make(box, "p", "dim", "The shares each way lays by can be changed in Settings once it is picked; your own are kept for colonies without a way.");
   const list = group(box, "way-list");
+  lists.push(list);
   for (const id of CHOICES) {
     const t = WAY_TEXT[id || "none"], node = option(list, "land-offer way-card", id, redraw);
     make(node, "b", "", wayName(id));
@@ -116,7 +121,9 @@ export function buildWays(redraw) {
   make(small, "h3", "", "How they live there");
   const row = group(small, "way-chips");
   for (const id of CHOICES) chips.push({ id, node: option(row, "chip", id, redraw) });
+  lists.push(row);
   detail = make(small, "p", "way-detail dim");
+  detail.plain = true;
 }
 
 function mark(list, now) {
@@ -135,7 +142,17 @@ export function renderWays() {
   hide(el("nextWay"), !open);
   hide(el("modalWay"), !open);
   if (!open) return;
-  hide(ownShares, !automationUnlocked(game, "autoRatio"));
+  // an ant who lives one way only has nothing to pick
+  const life = lifeFor(game.matriline.species), picks = !life || picksWay({ life });
+  for (const node of lists) hide(node, !picks);
+  hide(oneWay, picks);
+  hide(ownShares, !picks || !automationUnlocked(game, "autoRatio"));
+  if (!picks) {
+    const says = capital(theAnt(game.matriline.species)) + " lives one way only. " + lifeSays(life);
+    setText(oneWay, says);
+    setText(detail, says);
+    return;
+  }
   const now = nextWay();
   mark(cards, now);
   mark(chips, now);
@@ -177,6 +194,7 @@ export function renderWayNow() {
 
 // over the shares in Settings: whose they are
 export function sharesNote() {
-  hide(el("ratioWay"), !game.way);
-  if (game.way) setText(el("ratioWay"), "This colony lives as " + wayName(game.way) + ", and these are the shares for that. What you change is kept for the next colony that lives so. Your own shares are untouched and come back with a colony that has no way.");
+  hide(el("ratioWay"), !game.way && !lifeShares(game));
+  if (lifeShares(game)) setText(el("ratioWay"), "These are the shares for how this colony lives. What you change is kept for the next colony that lives so; your own shares are untouched.");
+  else if (game.way) setText(el("ratioWay"), "This colony lives as " + wayName(game.way) + ", and these are the shares for that. What you change is kept for the next colony that lives so. Your own shares are untouched and come back with a colony that has no way.");
 }
