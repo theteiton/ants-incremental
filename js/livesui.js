@@ -22,7 +22,7 @@ const ORDERS = {
     { name: "Close ranks", text: () => "The pack stays close: " + x(P.guard[2]) + " strength, and " + pct(1 - P.hunt[2]) + " less food." }
   ],
   keeper: [
-    { name: "Breed", text: () => "The herd grows to " + x(K.most) + " its size, doubling in " + fmtTime(K.breed) + ". It gives little meanwhile." },
+    { name: "Breed", text: () => "The herd grows to " + x(K.most) + " its size, doubling in " + fmtTime(K.breed) + ". It gives little until you milk it, and that is when it pays." },
     { name: "Milk", text: () => "The herd gives the most honeydew and keeps its usual size." },
     { name: "Eat", text: () => "The herd shrinks by half every " + fmtTime(K.cull) + ", and the meat is protein." }
   ],
@@ -32,9 +32,9 @@ const ORDERS = {
     { name: "Army", text: () => "At its best hour, every ant fights up to " + pct(E.jaws * own(2)) + " harder." }
   ],
   unburied: [
-    { name: "Nobody goes", text: () => "Only those who die in fights come back as diggers." },
-    { name: "A few go", text: () => pct2(U.go[1]) + " of the foragers walk out each minute, and " + pct(U.back) + " of them come back as diggers." },
-    { name: "Many go", text: () => pct2(U.go[2]) + " of the foragers walk out each minute, and " + pct(U.back) + " of them come back as diggers." }
+    { name: "Stay", text: () => "Nobody walks out, and the living bring " + pct(U.living[0] - 1) + " more food from outside. Only those who die in fights come back." },
+    { name: "Dig", text: () => pct2(U.go[1]) + " of the foragers walk out each minute. " + pct(U.back) + " of them come back to dig, and mine " + U.mine[1] + " times as hard." },
+    { name: "Guard", text: () => pct2(U.go[2]) + " of the foragers walk out each minute. " + pct(U.back) + " of them come back to stand at the door. Each fights like " + U.bones[2] + " soldiers and mines half as much." }
   ]
 };
 const pct2 = n => Math.round(n * 1000) / 10 + "%";

@@ -138,7 +138,7 @@ const DECIDES = {
   k_herd: "Herders for every place, a soldier for each of them, and buildings that give more places.",
   k_skies: "Having two kinds of food, and eggs laid before the stone comes.",
   k_root: "Soldiers first. Every region they take is room for more of them.",
-  k_chain: "The caste you have the fewest of. Set equal shares in Settings under Automation.",
+  k_chain: "When to stop growing. Raise a crowd of foragers first, then set equal shares in Settings under Automation.",
   k_watch: "How many to send, and when. Too early and they have faded, too many and nobody is left to lay for.",
   great4: "The same colony has to grow on little food, hold the nest, and then hold its food."
 };

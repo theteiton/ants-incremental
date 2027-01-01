@@ -68,7 +68,7 @@ Object.assign(TRIAL_FIGURES, {
   k_root: { goals: [5, 7, 9, 13, 17], base: 60, each: [30, 28, 26, 24, 22], from: 4,
     foes: [0.43, 0.5, 0.6, 0.7, 0.75], foesLearn: ["soldier", "food"], foesBy: 0.385 },
   // kinds of ant in a chain
-  k_chain: { goals: [600, 600, 600, 600, 650], learns: GROWTH, power: [0.2, 0.29, 0.31, 0.33, 0.36], kinds: [3, 4, 5, 6, 7], from: 16 },
+  k_chain: { goals: [150, 210, 270, 300, 325], learns: GROWTH, power: [0.2, 0.29, 0.31, 0.33, 0.36], kinds: [3, 4, 5, 6, 7], from: 16 },
   // what one ant outside is worth in soldiers, and how long until half of that is gone
   k_watch: { goals: [8, 10, 12, 14, 16], every: 90, worth: 4, half: 240, from: 64, foes: [65, 80, 100, 120, 160], foesLearn: FIGHT, foesBy: 0.36 },
   // the attempt of its three core trials it begins with, counted from 0

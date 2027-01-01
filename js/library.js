@@ -524,7 +524,7 @@ export const LIBRARY = [
     known: game => !!game.life,
     short: "A colony lives like the ant who founded it. It decides which workers the queen lays, what is built and whether anybody digs.",
     done: game => !!game.life && (game.runTime || 0) > 1800,
-    full: "The Primordial ant hunts and fights with every worker. Lone hunters get better with age. Pack hunters live by their army. Trail makers keep one trail warm. Keepers breed, milk or eat their herd. Elementals wait for their hour and say what it feeds. The Overgrown and the Sleepers let a plant or the resin make the room. The Joined make room out of themselves. The Unburied dig with their dead. Where nobody digs, what opens with depth opens with the size of the colony, and closing the entrance is learned at about 260 ants. A life begins at a landing and lasts as long as the colony; the traits of the line are untouched by it." },
+    full: "The Primordial ant hunts and fights with every worker. Lone hunters get better with age. Pack hunters live by their army. Trail makers keep one trail warm. Keepers breed, milk or eat their herd. Elementals wait for their hour and say what it feeds. The Overgrown and the Sleepers let a plant or the resin make the room. The Joined make room out of themselves. The Unburied have their dead dig or stand guard. Where nobody digs, what opens with depth opens with the size of the colony, and closing the entrance is learned at about 260 ants. A life begins at a landing and lasts as long as the colony; the traits of the line are untouched by it." },
 
   { id: "garden", group: "matriline", term: "Fungus garden",
     known: game => gardenActive(game) || speciesFinished(game, "atta"),

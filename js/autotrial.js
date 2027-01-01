@@ -80,11 +80,18 @@ export function autoBegin(id) {
   if (SHARES[id]) layTo(SHARES[id]);
   // a pack has no soldiers to raise more of, so it closes its ranks
   if (SHARES[id] && SHARES[id].soldier >= 40 && lives(game, "pack")) setLifeOrder(game, 2);
-  if (id === "k_chain") {
-    const kinds = chainKinds(game), share = Math.floor(96 / kinds.length);
-    layTo(Object.assign(Object.fromEntries(Object.keys(s.ratios).map(k => [k, 0])), Object.fromEntries(kinds.map(k => [k, share]))));
-  }
+  if (SHARES[id] && SHARES[id].soldier >= 40 && lives(game, "unburied")) setLifeOrder(game, 2);
+  if (id === "k_chain") layTo(chainShares(GATHER));
 }
+
+// Chains: a crowd that feeds itself first, then the same number of every kind.
+const GATHER = { digger: 15, excavator: 3, nurse: 8, soldier: 3 };
+function chainShares(shares) {
+  const kinds = chainKinds(game), all = Object.fromEntries(Object.keys(game.settings.ratios).map(k => [k, 0]));
+  return Object.assign(all, shares || Object.fromEntries(kinds.map(k => [k, Math.floor(96 / kinds.length)])));
+}
+export const chainsNow = () => population(game) >= CHAIN_FROM * challengeTargetAmount(game, challengeById("k_chain"));
+const CHAIN_FROM = 2;
 
 // once a second of the trial
 export function autoPlay() {
@@ -101,6 +108,7 @@ export function autoPlay() {
     const army = trialStage(game, ch) === 1 || trialStage(game, ch) === 0 && challengeCount() > challengeTargetAmount(game, ch) * 0.6;
     if ((laysTo().soldier === FIGHTS.soldier) !== army) layTo({ soldier: army ? FIGHTS.soldier : 8 });
   }
+  if (now.kind === "chain" && laysTo().soldier === GATHER.soldier && laysTo().nurse === GATHER.nurse && chainsNow()) layTo(chainShares());
   if (now.kind === "watch" && watchSize() > 0 && population(game) > 40 && combatPower(game) < monsterPower(game) * 1.3) sendWatch();
   if (now.kind === "lone" && !marchesOut(game).length) {
     const next = nextRegion(game);

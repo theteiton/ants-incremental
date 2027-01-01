@@ -451,7 +451,7 @@ const LIFE_SAYS = {
   rooted: "Nobody digs. The plant round her makes the room, faster with tenders and with held ground.",
   amber: "Nobody digs. The resin round her makes the room, and gives more food than the world outside.",
   joined: "Nobody digs. The ants are the nest: each link you lay makes room for about thirteen others.",
-  unburied: "No diggers are laid. The dead come back to dig, and they take no room."
+  unburied: "No diggers are laid. The dead come back and take no room. You say whether the living stay, and whether the dead dig or stand guard."
 };
 const ELEMENTS = { light: "light", fire: "fire", water: "water", stone: "stone", wind: "wind" };
 export function lifeSays(life) {

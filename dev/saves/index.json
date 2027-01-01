@@ -292,6 +292,21 @@
  {
   "file": "110-unburied.json",
   "name": "110. Unburied: Vigil ant, 20 minutes old",
-  "about": "No diggers are laid. The dead come back to dig, and they take no room."
+  "about": "No diggers are laid. The dead come back and take no room. You say whether the living stay, and whether the dead dig or stand guard."
+ },
+ {
+  "file": "111-water.json",
+  "name": "111. Elementals: Marsh ant, 20 minutes old",
+  "about": "Nobody digs. Water outside comes and goes, eight minutes a turn. You say what its best hour feeds: the store, the brood or the army."
+ },
+ {
+  "file": "112-stone.json",
+  "name": "112. Elementals: Pebble ant, 20 minutes old",
+  "about": "Stone outside comes and goes, eight minutes a turn. You say what its best hour feeds: the store, the brood or the army."
+ },
+ {
+  "file": "113-wind.json",
+  "name": "113. Elementals: Breeze ant, 20 minutes old",
+  "about": "Nobody digs. Wind outside comes and goes, eight minutes a turn. You say what its best hour feeds: the store, the brood or the army."
  }
 ]

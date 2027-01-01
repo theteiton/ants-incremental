@@ -1,5 +1,5 @@
 import { added, boost } from "./boosts.js";
-import { columnHunts, lifeLost, lives, packFigure, soldierLife, strengthLife, theDead } from "./lives.js";
+import { columnHunts, lifeLost, lives, packFigure, shadeFights, soldierLife, strengthLife, theDead } from "./lives.js";
 import { crowdMult, effectTotal, housedGuards, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
   SOLDIER_RANKS, FIGHTER_IDS, rankOf, specialistOf, SPECIALISTS, soldierCount } from "./ants.js";
 import { territoryHuntMult, PATROL_LOSS, PATROL_BREAK_LOSS } from "./territory.js";
@@ -109,6 +109,7 @@ export function combatPerCaste(game, caste) {
   const job = specialistOf(caste);
   if (job) return combatPerSoldier(game) * job.gate;
   if (caste === "mutant") return combatPerCaste(game, "forager") * MUTANT_COMBAT;
+  if (caste === "digger" && shadeFights(game) > 0) return combatPerSoldier(game) * shadeFights(game);
   const effect = COMBAT_EFFECT[caste];
   return ((BASE_COMBAT[caste] || 0) * strengthLife(game, caste) + (effect ? effectTotal(game, effect) : 0)) * (traitDeep(game, "solenopsin") ? 2 : 1);
 }

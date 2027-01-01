@@ -42,8 +42,9 @@ export const LIFE = {
   // founder is
   joined: { founder: 0.2, each: 15, by: 0.97, pay: 1.1, grow: 0.097 },
   // share of the dead who come back, seconds until half of them are gone, and the
-  // workers let go each minute under each order
-  unburied: { back: 0.7, half: 2400, go: [0, 0.004, 0.012], pay: 1, grow: 0.097 }
+  // workers let go each minute under each order; what the living bring while nobody
+  // goes, what one of the dead mines, and what each fights like in soldiers
+  unburied: { back: 0.7, half: 2400, go: [0, 0.008, 0.008], living: [1.15, 1, 1], mine: [1, 2.5, 0.5], bones: [0, 0, 1.5], pay: 1, grow: 0.097 }
 };
 
 export const MAIN = "forager";
@@ -203,6 +204,7 @@ function outside(game, calm) {
   if (life.g === "lone") return f.young + (f.old - f.young) * life.x;
   if (life.g === "trail") return f.cold + (f.warm - f.cold) * life.x;
   if (life.g === "elem") return f.pay * (1 + f.swing * hourNow(game)) * (1 + elementGives(game, "food"));
+  if (life.g === "unburied") return f.pay * f.living[life.o];
   return f.pay || 1;
 }
 // what an ant at the working faces, or at what stands in their place, is worth
@@ -211,6 +213,7 @@ function source(game, calm) {
   const life = game.life, f = LIFE[life.g];
   if (life.g === "pack") return f.cache * fightsPay(game, calm);
   if (life.g === "elem") return f.well * (1 - f.source * hourNow(game));
+  if (life.g === "unburied") return f.mine[life.o];
   return f.sap || 1;
 }
 export const herdSize = game => lives(game, "keeper") ? game.life.x : 1;
@@ -221,6 +224,8 @@ export function strengthLife(game, caste) {
   if (lives(game, "root") && caste === "forager") return LIFE.root.strong;
   return 1;
 }
+// what one of the dead fights like, in soldiers, while she is told to stand at the door
+export const shadeFights = game => lives(game, "unburied") ? LIFE.unburied.bones[game.life.o] : 0;
 export const soldierLife = game => lives(game, "pack") ? LIFE.pack.strong * LIFE.pack.guard[game.life.o] : 1;
 export const packPay = (game, calm) => grown(game) * fightsPay(game, calm) * LIFE.pack.hunt[game.life.o];
 // what an ant away with a column still sends home, as a share
