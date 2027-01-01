@@ -58,7 +58,8 @@ export const LIVES = {
   lone: { digs: false, lacks: ["digger", ...NO_FARM], shut: ["workings", "aphids"],
     shares: { forager: 0, excavator: 3, nurse: 5, soldier: 7, scout: 0 } },
   pack: { digs: false, main: "soldier", lacks: ["forager", ...NO_FARM], shut: ["scent", "aphids"],
-    shares: { soldier: 0, digger: 14, excavator: 3, nurse: 5, scout: 0 } }
+    shares: { soldier: 0, digger: 14, excavator: 3, nurse: 5, scout: 0 } },
+  trail: { digs: true, lacks: [], shut: [] }
 };
 
 const OF_ELEMENT = {
