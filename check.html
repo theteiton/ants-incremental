@@ -15,6 +15,7 @@ async function run(j,f){f.width=j.w;f.height=h;f.src="check-frame.html?save="+j.
  const sh={};for(const s of win.__shift)sh[s]=(sh[s]||0)+1;
  const tx=seen(win);texts[j.s]=new Set([...(texts[j.s]||[]),...tx]);
  res.push({j,bad:[...new Set(bad)].slice(0,6),shift:Object.entries(sh).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x.join(" x")),n:win.__shift.length,err:win.__err});}
+await wait(5000);
 if(mode==="look"){for(const j of jobs){const f=document.createElement("iframe");grid.append(f);run(j,f).then(()=>{if(res.length===jobs.length)show();});}}
 else{const queue=jobs.slice();await Promise.all(Array.from({length:par},async()=>{const f=document.createElement("iframe");grid.append(f);while(queue.length)await run(queue.shift(),f);}));show();}
 function show(){const L=[];for(const r of res)if(r.bad.length||r.n||r.err.length)L.push(r.j.s+" "+r.j.t+" "+r.j.w+": "+[r.bad.join("; "),r.n?"SHIFT "+r.n+" "+r.shift.join(" | "):"",r.err.join("; ")].filter(Boolean).join(" || "));
