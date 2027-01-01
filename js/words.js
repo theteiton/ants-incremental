@@ -430,7 +430,7 @@ const CASTE_SAYS = {
     excavator: "Excavator. Tends the shoots: the more there are, the faster the plant makes room and the cheaper every building." },
   amber: { forager: "Forager. Brings little home: most food is in the resin.", digger: "Drinks at the resin vein, in the diggers' place. Never goes outside.",
     excavator: "Excavator. Opens new resin chambers: the more there are, the faster the nest grows and the cheaper every building." },
-  joined: { forager: "Forager. Feeds the whole chain.", digger: "Part of the nest itself. Holds on to the next one and makes room for about thirteen others. Brings no food." },
+  joined: { forager: "Forager. Feeds the whole chain.", digger: "Part of the nest itself. Holds on to the next one and makes room for thirteen others or more. Brings no food." },
   unburied: { forager: "Forager. When she dies, she may come back to dig.", digger: "Digger. One of the dead. Digs and mines, takes no room, and fades with time. She cannot be laid." }
 };
 export const casteSays = (id, usual) => (CASTE_SAYS[living] || {})[id] || usual;
@@ -456,7 +456,7 @@ const LIFE_SAYS = {
   keeper: "She lives on aphids from the first days. You say whether the herd breeds, is milked or is eaten.",
   rooted: "Nobody digs. The plant round her makes the room, faster with tenders and with held ground.",
   amber: "Nobody digs. The resin round her makes the room, and gives more food than the world outside.",
-  joined: "Nobody digs. The ants are the nest: each link you lay makes room for about thirteen others.",
+  joined: "Nobody digs. The ants are the nest: each link you lay makes room for thirteen others or more.",
   unburied: "No diggers are laid. The dead come back and take no room. You say whether the living stay, and whether the dead dig or stand guard."
 };
 const ELEMENTS = { light: "light", fire: "fire", water: "water", stone: "stone", wind: "wind" };

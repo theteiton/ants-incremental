@@ -323,6 +323,6 @@ export function cleanLifeShares(data) {
 // How she gets room, where there is no gallery to raise. null where there is.
 export function roomHow(game) {
   if (plantGrows(game)) return "Room comes as the nest grows by itself, faster with more excavators and more held ground.";
-  if (lives(game, "joined")) return "More diggers make room: each holds the nest together for about thirteen others.";
+  if (lives(game, "joined")) return "More diggers make room: each holds the nest together for thirteen others or more.";
   return null;
 }

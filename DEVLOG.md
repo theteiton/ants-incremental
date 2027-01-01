@@ -45,6 +45,15 @@ places and the pictures stay, and each row still begins with the job.
 **Wrong, and repaired.** An Army ant went on laying diggers and excavators who had
 nothing to do.
 
+**After a second look.** The trial of the Joined took 88 minutes at level 1 and takes
+about 11: goals of 150 to 325 chains, and the auto trial raises foragers before it
+evens the shares. The Unburied choose between Stay, Dig and Guard, each best at
+something else; before, two of three orders gave the same. What raises mining gives the
+Joined room, where it gave nothing. Test saves 111 to 113 add water, stone and wind.
+Every group was read on five pages at two widths: sentences that had a worker dig
+where nobody does, "the huntress bring", "A ember carrier", names cut off in the brood
+list, and a winter strip that flickered between two lengths.
+
 ---
 
 ## 0.7.1.0 — preview, January 2027
