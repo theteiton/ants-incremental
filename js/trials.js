@@ -19,7 +19,7 @@ export const TRIAL_FIGURES = {
   blight: { goals: [500, 800, 1200, 1900, 2600], learns: GROWTH, power: [0.38, 0.371, 0.358, 0.345, 0.341] },
   dulosis: { goals: [320, 600, 850, 1700, 2800], learns: GROWTH, power: [0.294, 0.278, 0.282, 0.265, 0.255] },
   repletes: { goals: [1.5e5, 5e5, 1.1e6, 1.4e6, 1.8e6], learns: GROWTH, power: [0.63, 0.565, 0.52, 0.51, 0.5] },
-  sealed: { goals: [1.1e6, 1.9e6, 2.7e6, 4e6, 4.5e6], learns: ["food", "cap", "nanitic"], power: [0.907, 0.896, 0.895, 0.89, 0.882] },
+  sealed: { goals: [1.1e6, 1.9e6, 2.7e6, 4e6, 4.1e6], learns: ["food", "cap", "nanitic"], power: [0.907, 0.896, 0.895, 0.89, 0.86] },
   barren: { goals: [600, 800, 900, 1000, 1050], learns: GROWTH, power: [0.378, 0.383, 0.397, 0.407, 0.424] },
   // attacks beaten back at the nest. Its foes learn as well, or a strong line would
   // sit it out: `foesBy` as in the trials by ant below
@@ -121,4 +121,12 @@ export function haltedThreatAt(level) {
 // What a line that raids for its workers is asked in the colony trials: a share
 // of the Slave-Maker's headcount, and of what a sealed nest full of foragers
 // would gather.
-export const RAIDER_ASK = { ants: 0.5, sealed: 0.07 };
+export const RAIDER_ASK = { ants: 0.5 };
+// The old ants whose own rule makes a core trial far easier or far harder than it
+// is for everybody else: what of its goal they are asked, and how strong its
+// attackers are for them. Measured one by one (TRIALS.md).
+export const LINE_ASK = {
+  sealed: { polyergus: 0.07, atta: 0.15 },
+  callow: { polyergus: 0.6 }
+};
+export const LINE_FOES = { siege: { eciton: 0.6, myrmecocystus: 0.3 } };

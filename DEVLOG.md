@@ -15,6 +15,43 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.7.1.0 — preview, January 2027
+
+Teiton asked for trials that fit the ant a line has become, big trials at the big
+tiers that reset the lower ones, and something like Synergism's auto challenge, where
+a known trial plays itself in seconds. The plan and every table are TRIALS.md in the
+project folder. Which trials there are, their rules, names, goals and pay are Claude's.
+
+**Trials by ant.** `js/anttrials.js`: eight, one for each way of life in the tree, a
+level more with each tier. None is offered to an ant whose own rule forbids it.
+
+**The Three Tests**, at tier 4: Drought, Endless Siege and The Repletes with one
+colony. Entering it sets back the line's levels in all other trials and the food they
+paid. Masteries, achievements and automations stay. It pays what passes through a
+reset: studies, the Matriline's adaptations, a trait.
+
+**Auto trial.** `js/autotrial.js`. The trial is played in a colony of its own that is
+swapped into `game` for a slice of work at a time, so the colony on the page runs on
+and is the one that is saved. 5 minutes of it, and one more for every step of the
+achievement Trials cleared. Measured against a food bonus on known levels and against
+minutes by tier: 5 minutes clear 28 to 32 of 48 known levels, the bonus adds 2 to 3,
+16 minutes clear 42 to 43.
+
+**Every goal set again**, by simulated players: about 10 minutes for the first clear of
+level 1 and about 30 for level 5 on an empty line, 12 to 40 for level 5 on the
+strongest one. Before, a strong line cleared most of them in 2 to 9 minutes, and the
+Nanitic Line got easier with every level. A level played again never asks for more
+than it did.
+
+**Wrong, and repaired.** Endless Siege ended with a lost column or region and counted
+fights that were not at the nest. The Repletes could be cleared in a second by the food
+of one won fight, which nobody could have held. Sealed Nest did not hold the Army ant:
+her column kept its own size and cleared the fourth level in a minute. The egg window
+changed its height with every egg that hatched. Sending a column said nothing when none
+could leave.
+
+---
+
 ## 0.7.0.0 — preview, January 2027
 
 Teiton asked for a matriline that branches: a line starts as the Primordial ant and

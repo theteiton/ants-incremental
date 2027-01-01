@@ -153,9 +153,11 @@ export function trialDecides(challenge) {
 }
 
 // what one level of each mastery is worth, in words a player can use
+// 1.15 - 1 is a hair under 0.15, and a figure is cut and not rounded
+const share = n => pct(Math.round(n * 1e6) / 1e6);
 const PAYS = {
   food: s => "× " + s + " food",
-  losses: s => pct(1 - s) + " fewer ants lost to anything",
+  losses: s => share(1 - s) + " fewer ants lost to anything",
   capture: s => "× " + s + " workers taken in a raid, for lines that take them",
   offline: s => "× " + s + " time away that still counts",
   cap: s => "× " + s + " room in the nest",
@@ -164,18 +166,18 @@ const PAYS = {
   upgrades: s => "every adaptation one level deeper and × " + s + " as strong",
   garden: s => "× " + s + " garden, for " + theAnt("atta"),
   queens: s => "× " + s + " of the many-queened nest's extra room, for " + theAnt("solenopsis"),
-  symbiont: s => pct(1 - s) + " less protein to feed the brood",
+  symbiont: s => share(1 - s) + " less protein to feed the brood",
   column: s => "× " + s + " ants in the column, for " + theAnt("eciton"),
   crop: s => "× " + s + " food held by each ant, for " + theAnt("myrmecocystus"),
   sabre: s => "× " + s + " workers taken in a raid, for lines that take them",
-  field: s => "columns fight " + pct(s - 1) + " harder",
-  rally: s => "a rally brings " + pct(s - 1) + " more",
-  march: s => "columns walk " + pct(s - 1) + " faster",
-  aphid: s => pct(s - 1) + " more honeydew",
-  mine: s => pct(s - 1) + " more from the mine",
-  gallery: s => "galleries hold " + pct(s - 1) + " more",
-  build: s => "buildings cost " + pct(1 - 1 / s) + " less",
-  gate: s => "the nest defends itself " + pct(s - 1) + " harder",
+  field: s => "columns fight " + share(s - 1) + " harder",
+  rally: s => "a rally brings " + share(s - 1) + " more",
+  march: s => "columns walk " + share(s - 1) + " faster",
+  aphid: s => share(s - 1) + " more honeydew",
+  mine: s => share(s - 1) + " more from the mine",
+  gallery: s => "galleries hold " + share(s - 1) + " more",
+  build: s => "buildings cost " + share(1 - 1 / s) + " less",
+  gate: s => "the nest defends itself " + share(s - 1) + " harder",
   nanitic: s => "founders × " + s + " better, and from the first level they never die of old age"
 };
 

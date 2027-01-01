@@ -1078,8 +1078,8 @@ export function roomMults(game) {
 export function populationCap(game) {
   let room = trialRoom(game);
   if (room) return Math.floor(room);
-  if (nomadic(game)) room = nomadCap(game) + instinctBaseCap(game) + digCapAdd(game);
-  else if (sealedActive(game)) room = (BASE_POPULATION_CAP + prestigeBaseCap(game)) * sealedCapScale(game);
+  if (sealedActive(game)) room = (BASE_POPULATION_CAP + prestigeBaseCap(game)) * sealedCapScale(game);
+  else if (nomadic(game)) room = nomadCap(game) + instinctBaseCap(game) + digCapAdd(game);
   else room = roomPopCap(game) * galleryMult(game) + prestigeBaseCap(game) + instinctBaseCap(game) + digCapAdd(game);
   return Math.max(1, Math.floor(room * roomMults(game))) + housedGuards(game);
 }

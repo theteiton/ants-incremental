@@ -714,6 +714,7 @@ export const UPDATES = [
       "Every goal was set again. The first clear of a level takes about 10 minutes on the first and about 30 on the fifth, however much your line has learned, and no goal falls from one level to the next. A level you cleared before never asks for more than it did then.",
       "Endless Siege counts attacks on the nest and nothing else. A column or a region lost used to end it. It asks for 8 to 16 attacks, one a minute, and says what is at home, what is out and what comes next.",
       "The Repletes can no longer be cleared in a second by the food of one won fight.",
+      "Trial cards say less, and the egg window keeps one height while eggs hatch.",
       "On the map: before a column leaves it says what stays at the nest, and when none can leave it says why."
     ] },
   { version: "0.7.0.0", name: "The family tree",

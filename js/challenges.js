@@ -1,7 +1,7 @@
 import { PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
 import { currentSpecies } from "./species.js";
 import { nomadCap, nomadic } from "./matriline.js";
-import { CHAIN, RAIDER_ASK, RAIDER_INTERVAL, at, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialPowerAt, trialScaleAt } from "./trials.js";
+import { CHAIN, LINE_ASK, LINE_FOES, RAIDER_ASK, RAIDER_INTERVAL, at, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialPowerAt, trialScaleAt } from "./trials.js";
 import { ANT_TRIALS, GREAT_TRIALS } from "./anttrials.js";
 import { antById, tierOf } from "./tree.js";
 
@@ -192,10 +192,9 @@ export function challengeTargetAmount(game, challenge) {
   const counted = kind === "population" || kind === "healthy";
   // a line that takes its workers in raids grows by the raid, whatever else is
   // taken from it, so it is measured against the Slave-Maker's own ladder
-  if (currentSpecies(game) === "polyergus" && now.id !== "dulosis" && !now.species) {
-    if (counted) goal = Math.min(goal, ask("dulosis") * RAIDER_ASK.ants);
-    if (now.id === "sealed") goal *= RAIDER_ASK.sealed;
-  }
+  const line = currentSpecies(game);
+  if (line === "polyergus" && now.id !== "dulosis" && !now.species && counted) goal = Math.min(goal, ask("dulosis") * RAIDER_ASK.ants);
+  goal *= (LINE_ASK[now.id] || {})[line] || 1;
   // a column that cannot grow past its ceiling is not asked to
   const ceiling = counted && nomadic(game) ? nomadCap(game) * masteryCap(game) * NOMAD_ASK : Infinity;
   return tidyGoal(Math.min(goal, ceiling));
@@ -934,7 +933,7 @@ export function siegeThreatScaleAt(level) {
 
 export function siegeThreatScale(game) {
   if (!siegeActive(game)) return 1;
-  return siegeThreatScaleAt(attemptAt(game, "siege")) * foesLearned(game, "siege");
+  return siegeThreatScaleAt(attemptAt(game, "siege")) * foesLearned(game, "siege") * (LINE_FOES.siege[currentSpecies(game)] || 1);
 }
 
 // What the trials themselves pay: a small buff for every level cleared
