@@ -145,6 +145,7 @@ if (part("names")) {
   W.pickNames(""); W.liveAs(null);
   note(A.CASTES.forager.name === "Forager" && D.ROOMS.gallery.name === "Gallery" && W.hers("A digger") === "A digger", "Common ants lost their names");
   W.liveAs({ g: "elem", e: "fire" });
+  note(W.hers("Gallery Wardens, a Big Forager and termite galleries") === "Gallery Wardens, a Big Forager and termite galleries", "a name of its own was changed");
   note(W.hers("A digger and foragers") === "An ash digger and ember carriers", "words: " + W.hers("A digger and foragers"));
   W.liveAs(null);
 }

@@ -372,6 +372,8 @@ export function roomNames(id, usual) {
 // this colony. Names of ants and buildings only; the sentence stays as it is.
 const plural = w => /s$/.test(w) ? w : /y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s";
 let swaps = null, swapStamp = "";
+// Names of an adaptation, a trait or a place keep the words they were given.
+const NAMED = /\b(big|deep|deeper|vault|vaulted|master|blighted|termite) $/i;
 function swapList() {
   if (swaps && swapStamp === stamp) return swaps;
   const list = {};
@@ -388,13 +390,14 @@ function swapList() {
   if (face && living !== "fire" && living !== "stone" && living !== "keeper" && living !== "unburied") list["the mine"] = "the " + face;
   swapStamp = stamp;
   const keys = Object.keys(list).sort((a, b) => b.length - a.length);
-  return swaps = { list, find: keys.length ? new RegExp("\\b(an? )?(" + keys.join("|") + ")\\b", "gi") : null };
+  return swaps = { list, find: keys.length ? new RegExp("\\b(an? )?(" + keys.join("|") + ")\\b(?! wardens)", "gi") : null };
 }
 export function hers(text) {
   if (!living || !text) return text;
   const s = swapList();
   if (!s.find) return text;
-  return text.replace(s.find, (all, article, w) => {
+  return text.replace(s.find, (all, article, w, at) => {
+    if (!article && NAMED.test(text.slice(0, at))) return all;
     const to = s.list[w.toLowerCase()], low = w[0] === w[0].toLowerCase();
     const said = low ? to.toLowerCase() : to.charAt(0) + to.slice(1).toLowerCase();
     return article ? (article[0] === "A" ? capital(withAn(said)) : withAn(said)) : said;
