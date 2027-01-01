@@ -370,7 +370,7 @@ export function roomNames(id, usual) {
 
 // Sentences written for foragers, diggers and galleries, told with the words of
 // this colony. Names of ants and buildings only; the sentence stays as it is.
-const plural = w => /s$/.test(w) ? w : /y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s";
+const plural = w => /ss$/.test(w) ? w + "es" : /s$/.test(w) ? w : /y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s";
 let swaps = null, swapStamp = "";
 // Names of an adaptation, a trait or a place keep the words they were given.
 const NAMED = /\b(big|deep|deeper|vault|vaulted|master|blighted|termite) $/i;
@@ -382,15 +382,18 @@ function swapList() {
   if (living === "pack") add("soldier", "soldiers", wordOf(CASTE_WORDS, "soldier"));
   // what a sentence says of foragers holds for the ones who bring the food
   if (living === "pack") add("forager", "foragers", wordOf(CASTE_WORDS, "soldier"));
+  // nobody in the diggers' place at all: whoever does most of the work stands in
+  if (living === "root" || living === "lone") add("digger", "diggers", wordOf(CASTE_WORDS, "forager"));
   add("gallery", "galleries", wordOf(ROOM_WORDS, "gallery"));
   add("fungus garden", "fungus gardens", wordOf(ROOM_WORDS, "garden"));
   if (list["fungus garden"]) { list.garden = list["fungus garden"]; }
   const face = wordOf(ROOM_WORDS, "workings");
   if (face) { list["working faces"] = face; list["working face"] = face; }
-  if (face && living !== "fire" && living !== "stone" && living !== "keeper" && living !== "unburied") list["the mine"] = "the " + face;
+  if (face && living !== "fire" && living !== "stone" && living !== "keeper" && living !== "unburied") { list["the mine"] = "the " + face; list["mining +"] = face + " +"; }
+  if (living === "joined") list["mining +"] = "room in the links +";
   swapStamp = stamp;
   const keys = Object.keys(list).sort((a, b) => b.length - a.length);
-  return swaps = { list, find: keys.length ? new RegExp("\\b(an? )?(" + keys.join("|") + ")\\b(?! wardens)", "gi") : null };
+  return swaps = { list, find: keys.length ? new RegExp("\\b(an? )?(" + keys.map(k => k.endsWith("+") ? k.replace("+", "\\+") : k + "\\b").join("|") + ")(?! wardens)", "gi") : null };
 }
 export function hers(text) {
   if (!living || !text) return text;
@@ -398,7 +401,10 @@ export function hers(text) {
   if (!s.find) return text;
   return text.replace(s.find, (all, article, w, at) => {
     if (!article && NAMED.test(text.slice(0, at))) return all;
-    const to = s.list[w.toLowerCase()], low = w[0] === w[0].toLowerCase();
+    const to = s.list[w.toLowerCase()], own = to.slice(0, -w.length);
+    // already said in her words: the Digger in an Ash Digger
+    if (own && to.toLowerCase() === (own + w).toLowerCase() && text.slice(0, at).toLowerCase().endsWith(own.toLowerCase())) return all;
+    const low = w[0] === w[0].toLowerCase();
     const said = low ? to.toLowerCase() : to.charAt(0) + to.slice(1).toLowerCase();
     return article ? (article[0] === "A" ? capital(withAn(said)) : withAn(said)) : said;
   });

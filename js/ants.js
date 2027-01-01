@@ -1094,7 +1094,7 @@ export function populationCap(game) {
   if (room) return Math.floor(room);
   if (sealedActive(game)) room = (BASE_POPULATION_CAP + prestigeBaseCap(game)) * sealedCapScale(game);
   else if (nomadic(game)) room = nomadCap(game) + instinctBaseCap(game) + digCapAdd(game);
-  else room = (roomPopCap(game) + linkRoom(game)) * galleryMult(game) + prestigeBaseCap(game) + instinctBaseCap(game) + digCapAdd(game);
+  else room = (roomPopCap(game) + linkRoom(game) * boost(game, "mine")) * galleryMult(game) + prestigeBaseCap(game) + instinctBaseCap(game) + digCapAdd(game);
   return Math.max(1, Math.floor(room * roomMults(game))) + housedGuards(game) + (sealedActive(game) ? 0 : roomless(game));
 }
 

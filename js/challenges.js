@@ -409,7 +409,7 @@ export const CHALLENGES = [
     name: "Sealed Nest",
     open: true,
     kind: "sealed",
-    flavour: "The soil sets like stone. However many diggers she raises, the chambers do not widen.",
+    flavour: "The soil sets like stone. However many ants she raises, the chambers do not widen.",
     debuff: "Nothing can be built, and the bare nest is smaller with every attempt.",
     // it denies you room, so it gives room back
     target: { kind: "runFood" },

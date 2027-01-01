@@ -18,6 +18,7 @@ import {
   UPGRADES,
   upgradeOwned,
   upgradeUnlocked } from "./ants.js";
+import { boost } from "./boosts.js";
 import { combatPerCaste, combatPerSoldier, huntBonus, nestFound } from "./raids.js";
 import { galleryMult, neverLaid, rankOf, roomMults } from "./ants.js";
 import { lifeDigs, linkRoom, lives, outsideLife, packPay } from "./lives.js";
@@ -343,7 +344,7 @@ function casteEffectText(id) {
   }
   if (id === "digger") {
     if (held <= 0) return "";
-    if (lives(game, "joined")) return "room for " + fmt(linkRoom(game) * galleryMult(game) * roomMults(game)) + " ants in all" + armed;
+    if (lives(game, "joined")) return "room for " + fmt(linkRoom(game) * boost(game, "mine") * galleryMult(game) * roomMults(game)) + " ants in all" + armed;
     const face = miningDiggers(game);
     if (!lifeDigs(game)) return fmt(digMining(game)) + "/s total · " + fmt(face) + " of " + fmt(held) + " at work (" + fmt(minePlaces(game)) + " places)" + armed;
     return "mining " + fmt(digMining(game)) + "/s total · " + fmt(face) + " of " + fmt(held) +

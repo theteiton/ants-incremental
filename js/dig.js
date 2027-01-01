@@ -22,7 +22,7 @@ import { LAYER_EXP, teach } from "./mutants.js";
 import { boost } from "./boosts.js";
 import { hallBase, raiseHall } from "./halls.js";
 import { herdPay, herdsWatched, minePay, minePlacesMult, pasture, shutInWorker, wayOf, wayRoomPrice } from "./ways.js";
-import { roomNames, roomShort, roomText, roomWord } from "./words.js";
+import { roomNames, roomShort, roomText, roomWord, withAn } from "./words.js";
 import { herdMilk, herdSize, lifeDigs, lives, reach, scraps, shutRoom, sourceLife } from "./lives.js";
 
 // The shaft. Diggers, a caste of their own, dig straight down and mine, and whatever the ground holds turns up as they go: seeds, roots,
@@ -672,13 +672,13 @@ function openLayer(game, d, depth) {
     const power = monsterPower(game) * HAZARD_SCALE * Math.pow(HAZARD_GROWTH, Math.min(HAZARD_DEEPEST, Math.max(0, depth - 10)));
     if (homeDefence(game) >= power) {
       const got = giveProtein(game, eggsWorth(game, 0.02, depth));
-      note(d, cm, "The shaft broke into the burrow of a " + beast.name +
+      note(d, cm, "The shaft broke into the burrow of " + withAn(beast.name) +
         ". The nest drove it off: +{n} protein.", got);
     } else {
       const lost = Math.min(game.ants.digger || 0, Math.ceil(diggers(game) * HAZARD_LOSS));
       game.ants.digger = (game.ants.digger || 0) - lost;
       d.blocked = HAZARD_BLOCK;
-      note(d, cm, "The shaft broke into the burrow of a " + beast.name +
+      note(d, cm, "The shaft broke into the burrow of " + withAn(beast.name) +
         ". {n} diggers died, and nobody digs for three minutes.", lost);
     }
   }

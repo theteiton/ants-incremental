@@ -333,8 +333,8 @@ button.danger { background: var(--danger); color: #fff; }
 .dig-list .dim { margin-right: 6px; }
 
 #eggSlots { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
-/* wide enough for "Excavator · larva ·feeding" on one line */
-.slot { display: grid; grid-template-columns: 172px 1fr; gap: 10px; align-items: center; }
+/* wide enough for "Light Collector · larva ·feeding" on one line */
+.slot { display: grid; grid-template-columns: 208px 1fr; gap: 10px; align-items: center; }
 .slot-caste { font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .slot.empty { opacity: 0.35; }
 .slot .bar { height: 10px; }

@@ -83,7 +83,7 @@ function renderCard(game, row, m) {
   put(row.name, mutantName(game, m));
   put(row.rank, RANKS[m.r].name + ", level " + m.l);
   if (row.r !== m.r) { row.r = m.r; row.box.dataset.rank = String(m.r); }
-  put(row.traits, traitLine(game, m));
+  say(row.traits, traitLine(game, m));
   const w = Math.min(100, Math.floor(100 * m.x / expNeed(m))) + "%";
   if (row.w !== w) { row.w = w; row.bar.style.width = w; }
   put(row.line, stands(game, m));
@@ -144,7 +144,7 @@ export function renderMutants(game) {
     if (row.open !== open) { row.open = open; row.row.classList.toggle("locked", !open); }
     put(row.name, t.name);
     const n = all.filter(m => m.t.indexOf(id) >= 0).length;
-    put(row.text, KINDS[t.kind].name + ". " + (open ? "A newborn: " + t.say(t.each * flightMult(game)) + ". " + fmt(n) + " carry it." : "Locked. " + t.how));
+    say(row.text, KINDS[t.kind].name + ". " + (open ? "A newborn: " + t.say(t.each * flightMult(game)) + ". " + fmt(n) + " carry it." : "Locked. " + t.how));
   }
 }
 

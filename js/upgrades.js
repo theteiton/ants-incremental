@@ -275,6 +275,7 @@ function sharedFoodFactor(game) {
   return globalFoodMultiplier(game) * foodPenalty(game);
 }
 
+const paysIn = u => u.mastery === "soldier" ? "soldier strength" : u.mastery;
 const asWay = (game, pay) => [pay !== 1 && row(game.way && !game.life ? "they live as " + wayById(game.way).name : "how this colony lives", "×" + f(pay))];
 
 function colonyFoodFormula(game) {
@@ -345,7 +346,7 @@ function foodFormula(game, caste) {
 function capFormula(game) {
   return formula(fmt(populationCap(game)), [
     row("gallery, level " + fmt((game.dig && game.dig.gallery) || 0), fmt(roomPopCap(game))),
-    linkRoom(game) > 0 && row("+ " + CASTES.digger.name.toLowerCase() + "s", fmt(linkRoom(game))),
+    linkRoom(game) > 0 && row("+ " + CASTES.digger.name.toLowerCase() + "s", fmt(linkRoom(game) * boost(game, "mine"))),
     galleryMult(game) !== 1 && row("× wider tunnels", "×" + f(galleryMult(game))),
     tableMult(game, "room") > 1 && row("× royal table", "×" + f(tableMult(game, "room"))),
     prestigeBaseCap(game) > 0 && row("+ lineage", fmt(prestigeBaseCap(game))),
@@ -777,7 +778,7 @@ export function buildUpgrades(onChange) {
           lines.push("", "RIGHT NOW", ownedEffect(upgrade));
           if (upgrade.mastery) {
             lines.push("", "Clearing another level of the trial that pays in " +
-              upgrade.mastery + " raises this cap.");
+              paysIn(upgrade) + " raises this cap.");
           }
           return lines.join("\n");
         }
@@ -866,7 +867,7 @@ export function renderUpgrades() {
 
     setText(ui.lock, isOwned
       ? (upgrade.mastery
-          ? "Clear another level of the trial that pays in " + upgrade.mastery + " to raise this cap."
+          ? "Clear another level of the trial that pays in " + paysIn(upgrade) + " to raise this cap."
           : "")
       : upgradeLockText(game, upgrade));
     // A hidden card is not read, and the preview is the most expensive thing

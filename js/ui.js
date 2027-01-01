@@ -643,7 +643,7 @@ function renderBrood() {
     : "";
   if (space > 0) {
     const cost = eggCost(game);
-    el("eggCost").textContent = "A " + CASTES[emerging].name.toLowerCase() + " egg costs " +
+    el("eggCost").textContent = capital(withAn(CASTES[emerging].name.toLowerCase())) + " egg costs " +
       fmt(cost.amount) + " " + cost.resource + ". Chamber space: " + fmt(space) + "." + queenText;
   } else if (roomHow(game) && !digBarred(game)) {
     el("eggCost").textContent = hers("The nest is full at " + fmt(populationCap(game)) + ". " + roomHow(game));
