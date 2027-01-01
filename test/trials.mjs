@@ -73,7 +73,13 @@ G.enterChallenge("sp_myrmecocystus");
 game.wingsShed = true; game.emerged = 5000; game.ants.forager = 5000; game.ants.nurse = 200;
 game.settings.autoLay = false; game.settings.autoBuy = game.settings.autoBuild = false;
 G.tick(0.1);
-game.food = C.challengeTargetAmount(game, C.activeChallenge(game)) + 1;
+const asked = C.challengeTargetAmount(game, C.activeChallenge(game)) + 1;
+// more than the ants can hold is not held: a won fight used to clear it at once
+game.food = asked * 50;
+G.tick(0.1);
+must(!G.challengeMet(), "food nobody can hold counted");
+game.ants.forager = Math.ceil(asked / A.foodCap(game) * (A.population(game) + 1)) * 2;
+game.food = asked;
 G.tick(0.1);
 must(G.challengeMet(), "the Broken Jars were not met");
 game.food = 0;

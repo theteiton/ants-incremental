@@ -120,6 +120,12 @@ defineMoment("trialMet", { big: true, tab: "challenges",
 defineMoment("trialLost", { big: true, tab: "challenges",
   title: m => trialName(m.a) + " is lost",
   text: () => "This colony cannot meet the goal any more. Give it up on the Trials tab to try again." });
+defineMoment("trialStage", { tab: "challenges",
+  title: m => trialName(m.a) + ": one test passed",
+  text: () => "The next one has begun, with the same colony." });
+defineMoment("autoTrial", { tab: "challenges",
+  title: m => m.a ? m.a + times(m.a, " trial level", " trial levels") + " cleared by themselves" : "The auto trial cleared nothing",
+  text: m => m.b ? m.b + times(m.b, " trial needs", " trials need") + " more minutes than it had. The Trials tab says how far each came." : "Every level you knew is cleared again." });
 defineMoment("species", { big: true, tab: "matriline",
   title: m => "Finished: " + antBoth(m.a),
   text: () => inWords("What she knows is kept by every line from now on, and a new line may begin with her.") });

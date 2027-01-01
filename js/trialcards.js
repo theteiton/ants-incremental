@@ -80,7 +80,7 @@ const RULES = {
   sp_camponotus: L => "A larva that gets no protein develops at × " + pct(trialScaleAt("sp_camponotus", L)) +
     " speed on this attempt, and feeding one costs × " + fmt(1 / trialScaleAt("sp_camponotus", L)) + " the protein.",
   sp_eciton: L => "The column holds " + fmt(columnRoom(L)) + " ants on this attempt, and what comes for it is ×" +
-    fmt(haltedThreatAt(L)) + " stronger. A column cannot dig.",
+    fmt(haltedThreatAt(L)) + " stronger, and more for a line that has learned to fight. A column cannot dig.",
   sp_myrmecocystus: L => "Each living ant holds " + pct(trialScaleAt("sp_myrmecocystus", L) * masteryCrop(game)) +
     " of the food she should on this attempt. Whatever is gathered beyond that is lost.",
   sp_polyergus: L => "On this attempt only " + pct(trialScaleAt("sp_polyergus", L)) + " of raids bring home the diggers " +

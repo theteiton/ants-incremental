@@ -614,7 +614,29 @@ ul { list-style: none; margin: 0; padding: 0; }
 .challenge-rule { font-size: 12px; color: var(--text); }
 .challenge-target { font-size: 12px; color: var(--good); }
 .challenge-reward { font-size: 12px; color: var(--accent-soft); }
-.challenge-enter { align-self: flex-start; margin-top: 4px; }
+.challenge-do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.challenge-resets { font-size: 12px; color: var(--accent); }
+.challenge-resets:empty, .challenge-reward:empty, .challenge-target:empty, .challenge-hint:empty { display: none; }
+.challenge.great { border-left-width: 5px; }
+/* a name over each kind of trial, as wide as the list */
+.trial-group { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 6px; }
+.trial-group[hidden] { display: none; }
+.trial-group b { font-size: 14px; }
+.trial-group span { font-size: 12px; color: var(--dim); }
+/* the trial that plays itself: as tall with its longest text as with none */
+.auto-trial { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; padding: 10px 12px; margin: 0 0 12px;
+  background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--accent-soft); border-radius: 6px; }
+.auto-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; }
+.auto-text b { font-size: 14px; }
+#autoLine { min-height: 2.8em; min-height: 2lh; }
+#autoMore { min-height: 1.4em; min-height: 1lh; }
+.auto-trial button { min-width: 11em; }
+.auto-trial .auto-bar { grid-column: 1 / -1; height: 6px; }
+@media (max-width: 560px) {
+  .auto-trial { grid-template-columns: 1fr; }
+  #autoLine { min-height: 5.6em; min-height: 4lh; }
+  #autoMore { min-height: 2.8em; min-height: 2lh; }
+}
 .modal-box .challenge-running,
 .challenge-running {
   border-left: 2px solid var(--accent);
@@ -1708,6 +1730,8 @@ body.map-open { overflow: hidden; }
 #awayRows .away-label { white-space: nowrap; }
 #awayRows .away-value { text-align: right; }
 .study-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.hunt-stays { flex: 1 1 100%; font-size: 12px; }
+#huntWhy:empty { display: none; }
 /* the running trial, over every tab like the land she chose */
 .trial-strip { border-left-color: var(--accent); }
 .trial-strip.due { border-left-color: var(--good); }

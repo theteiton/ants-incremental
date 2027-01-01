@@ -17,7 +17,7 @@ import { broodCapacity, foodPerSecond, maxMarches, nextLevelCost, population, po
   upgradeUnlocked, UPGRADES } from "./ants.js";
 import { blightShare, CHALLENGES, challengeById, challengeFailed,
   challengeTargetAmount, chainKinds, facing, levelsToRepeat, trialStage } from "./challenges.js";
-import { ACHIEVEMENT_TRACKS, trackTier } from "./achievements.js";
+import { ACHIEVEMENT_TRACKS, trackNext, trackTier } from "./achievements.js";
 import { combatPower, monsterPower } from "./raids.js";
 import { nextRegion } from "./homeground.js";
 import { marchesOut, sendMarch } from "./hunt.js";
@@ -39,7 +39,8 @@ export function autoMinutes(g) {
   const ant = g.matriline && g.matriline.species;
   return AUTO.base + AUTO.perAchievement * trackTier(g, track) + AUTO.perTier * (ant ? tierOf(ant) : 0);
 }
-export function autoTier(g) { return trackTier(g, track); }
+// how many levels cleared by hand bring the next minute
+export function autoNext(g) { return trackNext(g, track); }
 
 // what can be played by itself right now, and how many levels that is
 export function autoCan(g) {

@@ -140,6 +140,31 @@
   "about": "CRAFTED line, then played with nobody carried out."
  },
  {
+  "file": "42-known-levels.json",
+  "name": "42. Known trial levels, for the auto trial",
+  "about": "CRAFTED record: an earlier line cleared 27 levels, this one (tier 3) none. Play all on the Trials tab."
+ },
+ {
+  "file": "43-four-skies.json",
+  "name": "43. In the middle of Four Skies",
+  "about": "CRAFTED lineage, then played. The trial made for an elemental ant, seven minutes in."
+ },
+ {
+  "file": "44-before-the-great-trial.json",
+  "name": "44. Before the first great trial",
+  "about": "CRAFTED record, tier 4, 29 levels cleared by this line. Entering The Three Tests sets them back."
+ },
+ {
+  "file": "45-siege-half-way.json",
+  "name": "45. Endless Siege, half way",
+  "about": "Five attacks beaten back. The strip says what is home, what is out and what comes."
+ },
+ {
+  "file": "46-third-test.json",
+  "name": "46. The great trial, third test",
+  "about": "Drought and siege passed, the food store to fill."
+ },
+ {
   "file": "50-buildings.json",
   "name": "50. Buildings to raise",
   "about": "A first colony after 16 minutes, by hand, with 2M food banked (CRAFTED)."

@@ -1091,7 +1091,8 @@ export function kindThreat(game) {
   const ch = activeChallenge(game);
   if (!ch || !trialFigures(ch.id).foes) return 1;
   const pack = ch.kind === "pack" ? Math.pow(trialFigures(ch.id).step, packAt(game)) : 1;
-  return figure(game, ch.id, "foes") * foesLearned(game, ch.id) * pack;
+  const by = figure(game, ch.id, "foes") * foesLearned(game, ch.id) * pack;
+  return ch.kind === "species" ? Math.max(1, by) : by;   // never weaker than outside the trial
 }
 
 // Attacks on the nest, counted since the trial began. A save from the middle of a

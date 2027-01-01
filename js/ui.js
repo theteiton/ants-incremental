@@ -1,4 +1,4 @@
-import { HAPLO_TRIAL, MATRILINE_JELLY_FLOOR, MATRILINE_JELLY_PER_LEVEL, sizeNeeded, sizeReached } from "./matriline.js";
+import { HAPLO_AUTO, HAPLO_TRIAL, matrilineAutoLevels, MATRILINE_JELLY_FLOOR, MATRILINE_JELLY_PER_LEVEL, sizeNeeded, sizeReached } from "./matriline.js";
 import { speciesById } from "./species.js";
 import { buildMatriline, renderMatriline } from "./matrilineui.js";
 import { ANT_WORDS, antBoth, bothWords, capital, inWords, pickNames, shownAnt, theAnt, withAn, word } from "./words.js";
@@ -46,7 +46,9 @@ import { nests as nestList } from "./supercolony.js";
 import { buildMoments, momentsSeen, renderMoments, renderNews } from "./momentsui.js";
 import { announce, closeMoment, closeMoments, defineMoment, momentState } from "./moments.js";
 import { buildTrialStrip, renderTrialStrip, trialAsking, trialButtonText, trialConfirmed, trialDecides, trialDetail,
-  trialGoalRaised, trialGoalText, trialListed, trialPays, trialRule, trialRunning } from "./trialcards.js";
+  trialGoalRaised, trialGoalText, trialListed, trialLost, trialPays, trialRule, trialRunning, trialSetsBack } from "./trialcards.js";
+import { AUTO, autoCan, autoLevels, autoMinutes, autoNext, autoOpen, autoRunning, autoState, startAuto, stopAuto, workAuto } from "./autotrial.js";
+import { challengeById, challengeTop, levelsToRepeat, openTrialLevels } from "./challenges.js";
 import { buildSuper, renderSuper } from "./superpanel.js";
 import { buildResets, flightNestsText, renderEndNotes, renderKin, renderTable, tableAffordable }
   from "./resetsui.js";
@@ -127,7 +129,6 @@ import {
   QUEEN_RESERVES,
   abandonChallenge,
   CHALLENGES,
-  CHALLENGE_MAX_LEVEL,
   bestTrialLevel,
   masteryFood,
   masterySoldier,
@@ -1535,6 +1536,17 @@ function renderHunt() {
   const empty = cell && !cell.monster && !cell.held && canOccupyCell(game, cell);
   const canSend = !entranceClosed(game) && !colonySleeps(game) && population(game) > 0 && marchReady(game, maxMarches(game)) && cell && (cell.monster || empty);
   setHidden(el("huntControls"), !canSend);
+  if (canSend) {
+    const going = Math.min(1 - marchShare(game), Number(el("huntShare").value) || 0.5), now = homeDefence(game);
+    const stays = now * (1 - going / Math.max(0.01, 1 - marchShare(game)));
+    setText(el("huntStays"), !raidsUnlocked(game) ? "" : "Leaves " + fmt(stays) + " of " + fmt(now) + " at the nest. The next attack is " + fmt(attackerPower(game)) +
+      " strong, in " + fmtTime(Math.max(0, raidCountdown())) + (stays < attackerPower(game) ? ", and would get in." : "."));
+  }
+  // the controls used to go without a word when the only column was out by itself
+  const allOut = !canSend && cell && (cell.monster || empty) && !entranceClosed(game) && !colonySleeps(game) && population(game) > 0 && !marchReady(game, maxMarches(game));
+  setText(el("huntWhy"), !allOut ? "" : (maxMarches(game) === 1 ? "The colony can have one column out, and it is out now." : "All " + maxMarches(game) + " columns are out.") +
+    (pushAuto(game) && marchesOut(game).some(m => m.auto) ? " It was sent by itself: untick \"push outward on its own\" to keep it for yourself, or wait until it is home." : " Wait until it is home, or call it back.") +
+    (maxMarches(game) < 4 ? " War Parties in Adaptations allows more at once." : ""));
   if (canSend && empty) {
     setText(el("huntTarget"), "Empty " + groundText(cell).toLowerCase() + " at ring " + cell.ring +
       ", nothing on it. A column of any size takes it by walking there.");
@@ -2605,59 +2617,122 @@ function listNames(names) {
 // it. Entering and abandoning both cost the colony, so both arm on the button
 // itself -- confirm() returns false inside a blocked embed, which is what made
 // the erase button look dead.
+// Three kinds of trial, each under its own line. The one being played comes first.
+const TRIAL_GROUPS = [
+  { id: "great", name: "Great trials", says: "Each one sets back every level of the others, and pays something nothing else does." },
+  { id: "ant", name: "Made for her", says: "Only for the way of life she has evolved into. Every tier opens one more level." },
+  { id: "core", name: "Core trials", says: "For every line, whoever she is." }
+];
+const groupOf = challenge => challenge.group || (challenge.species ? "ant" : "core");
+const groupHeads = {};
+
 function buildChallenges() {
   const list = el("challengeList");
-  CHALLENGES.forEach(challenge => {
-    const card = document.createElement("div");
-    card.className = "challenge";
-    card.innerHTML =
-      '<div class="challenge-head"><b></b><span class="challenge-level"></span></div>' +
-      '<span class="challenge-flavour"></span>' +
-      '<span class="challenge-rule"></span>' +
-      '<span class="challenge-hint"></span>' +
-      '<span class="challenge-target"></span>' +
-      '<span class="challenge-reward"></span>';
-    card.querySelector("b").textContent = challenge.name;
-    card.querySelector(".challenge-flavour").textContent = challenge.flavour;
+  for (const group of TRIAL_GROUPS) {
+    const head = document.createElement("div");
+    head.className = "trial-group";
+    head.innerHTML = "<b></b><span></span>";
+    head.querySelector("b").textContent = group.name;
+    head.querySelector("span").textContent = group.says;
+    groupHeads[group.id] = head;
+    list.appendChild(head);
+    CHALLENGES.filter(challenge => groupOf(challenge) === group.id).forEach(challenge => buildTrialCard(list, challenge));
+  }
+  el("autoAll").onclick = () => {
+    if (autoRunning()) stopAuto(); else startAuto(autoCan(game).map(c => c.id));
+    render();
+  };
+}
 
-    const button = document.createElement("button");
-    button.className = "challenge-enter";
-    button.onclick = () => {
-      if (!challenge.open) return;
-      const running = activeChallenge(game);
-      const mine = !!running && running.id === challenge.id;
-      if (!trialConfirmed(button, render)) { render(); return; }
-      if (mine && challengeMet()) completeChallenge();
-      else if (mine) abandonChallenge(); else enterChallenge(challenge.id);
-      render();
-    };
-    card.appendChild(button);
+function buildTrialCard(list, challenge) {
+  const card = document.createElement("div");
+  card.className = "challenge";
+  card.innerHTML =
+    '<div class="challenge-head"><b></b><span class="challenge-level"></span></div>' +
+    '<span class="challenge-flavour"></span>' +
+    '<span class="challenge-rule"></span>' +
+    '<span class="challenge-hint"></span>' +
+    '<span class="challenge-target"></span>' +
+    '<span class="challenge-resets"></span>' +
+    '<span class="challenge-reward"></span>' +
+    '<div class="challenge-do"></div>';
+  card.querySelector(".challenge-flavour").textContent = challenge.flavour;
 
-    watch(card, {
-      title: challenge.name,
-      body: challenge.flavour,
-      note: () => trialDetail(challenge),
-      warn: false
-    });
+  const button = document.createElement("button");
+  button.className = "challenge-enter";
+  button.onclick = () => {
+    if (!challenge.open) return;
+    const running = activeChallenge(game);
+    const mine = !!running && running.id === challenge.id;
+    if (!trialConfirmed(button, render)) { render(); return; }
+    if (mine && challengeMet()) completeChallenge();
+    else if (mine) abandonChallenge(); else { stopAuto(); enterChallenge(challenge.id); }
+    render();
+  };
+  const auto = document.createElement("button");
+  auto.className = "challenge-auto";
+  auto.onclick = () => { startAuto([challenge.id]); render(); };
+  card.querySelector(".challenge-do").append(button, auto);
 
-    challengeCards[challenge.id] = {
-      card, button,
-      level: card.querySelector(".challenge-level"),
-      rule: card.querySelector(".challenge-rule"),
-      hint: card.querySelector(".challenge-hint"),
-      target: card.querySelector(".challenge-target"),
-      reward: card.querySelector(".challenge-reward")
-    };
-    list.appendChild(card);
+  watch(card, {
+    get title() { return challenge.name; },
+    body: challenge.flavour,
+    note: () => trialDetail(challenge),
+    warn: false
   });
+
+  challengeCards[challenge.id] = {
+    card, button, auto,
+    name: card.querySelector("b"),
+    level: card.querySelector(".challenge-level"),
+    rule: card.querySelector(".challenge-rule"),
+    hint: card.querySelector(".challenge-hint"),
+    target: card.querySelector(".challenge-target"),
+    resets: card.querySelector(".challenge-resets"),
+    reward: card.querySelector(".challenge-reward")
+  };
+  list.appendChild(card);
+}
+
+// The auto trial: what it can play, what it is playing, and how the last went.
+function renderAutoTrial() {
+  const open = autoOpen(game), state = autoState(), on = autoRunning(), can = open ? autoLevels(game) : 0;
+  const levels = n => n + (n === 1 ? " level" : " levels");
+  const track = autoNext(game), minutes = autoMinutes(game);
+  let title = "Auto trial", line;
+  if (!open) line = "Opens with the first new matriline. From then on a level you have cleared before can be played by itself in a few seconds.";
+  else if (on) {
+    const now = state.now, ch = challengeById(now.id);
+    title = ch.name + ", level " + now.level;
+    line = fmtTime(now.t) + " of " + state.minutes + " minutes played · " + fmt(now.count) + " of " + fmt(now.goal) + " " + targetKind(ch).noun +
+      " · " + state.done.length + " of " + levels(state.levels) + " cleared";
+  } else if (state && state.over) {
+    const short = state.short.filter(x => !x.off);
+    title = state.done.length ? levels(state.done.length) + " cleared" : "No level cleared";
+    line = short.length ? "Not in " + state.minutes + " minutes: " + listNames(short.slice(0, 3).map(x => challengeById(x.id).name + " " + x.level +
+        (x.lost ? " (lost)" : x.stage ? " (test " + (x.stage + 1) + ")" : " (" + pct(Math.min(0.99, Math.floor(100 * x.count / Math.max(1, x.goal)) / 100)) + ")"))
+        .concat(short.length > 3 ? [(short.length - 3) + " more"] : [])) + ". Play them by hand, or come back with more minutes." : state.stopped ? "Stopped. What was cleared stays cleared."
+      : "Every level you knew is cleared again.";
+  } else line = can ? levels(can) + " you have cleared before can be played again by themselves: " + minutes + " minutes of each in about " +
+      AUTO.seconds + " seconds. The colony on the page goes on as it is."
+    : "No level to play again. A new kind of ant, or a great trial, sets levels back.";
+  setText(el("autoTitle"), title);
+  setText(el("autoLine"), line);
+  setText(el("autoMore"), open ? minutes + " minutes now. One more at " + fmt(track) + " levels cleared by hand." : "");
+  const fill = on ? Math.min(1, Math.max(state.now.t / (state.minutes * 60), 0)) : 0;
+  el("autoFill").style.width = (100 * fill).toFixed(1) + "%";
+  setText(el("autoAll"), on ? "Stop" : "Play all " + levels(can));
+  el("autoAll").disabled = !on && !can;
+  keepPlace(el("autoAll"), open);
 }
 
 // What a trial does for a matriline still to come, on both tabs: a player asked
 // whether to clear them first, and the answer stood only in the Library.
 function trialsBefore() {
-  const n = matrilineTrialLevels(game), each = HAPLO_TRIAL * 100;
-  return inWords("Trials before a new matriline: each level this line clears adds ") + each + inWords("% to the Haplotype it pays (") +
-    (n ? "+" + fmt(n * each) + "% now" : "none yet") + ")" +
+  const n = matrilineTrialLevels(game), auto = matrilineAutoLevels(game), each = HAPLO_TRIAL * 100;
+  return inWords("Trials before a new matriline: each level this line clears adds ") + each + inWords("% to the Haplotype it pays") +
+    (autoOpen(game) ? ", or " + HAPLO_AUTO * 100 + "% if it played itself" : "") +
+    " (" + (n || auto ? "+" + fmt(n * each + auto * HAPLO_AUTO * 100) + "% now" : "none yet") + ")" +
     (matrilineJellyNeeded(game) > MATRILINE_JELLY_FLOOR ? " and lowers the Royal Jelly it needs by " + MATRILINE_JELLY_PER_LEVEL : "") +
     ". What a trial teaches is kept for good.";
 }
@@ -2680,25 +2755,21 @@ function renderChallenges() {
     "automation comes along, its multipliers do not; achievements and upgrades work as normal. " +
     "Pick a trial for the details. Entering one leaves this colony behind, and abandoning one costs the " +
     "trial's colony and nothing else. What a trial asks grows with what the line has learned in the others." +
-    // Trial clears are per species now, so a new line starts these ladders from
-    // nothing -- and is not meant to climb all of them. Which masteries this
-    // line needs is the whole decision: the food ones or the fighting ones.
+    // levels are a line's own, so a new kind of ant starts from nothing; what
+    // they taught is everybody's
     (currentSpecies(game) !== GENERIC
-      ? " As " + theAnt(currentSpecies(game)) + " the ladders start from zero, but every " +
-        "bonus already earned keeps paying. Climb them again for the food a cleared level pays" +
-        (speciesById(currentSpecies(game)) ? " and for the points that finish her." : ".")
-      : " Six of the ants have one more trial, which is hers alone and opens while the line is her.");
+      ? " Cleared levels belong to the ant you are now and pay her food; what they taught you is kept by every line."
+      : " From tier 2 on there is a trial made for the kind of ant you have become, and a great trial opens at tier 4.");
   setText(el("trialsBefore"), running || !matrilineVisible(game) ? "" : trialsBefore());
 
   const note = el("challengeRunning");
   note.hidden = !running;
   if (running) {
-    const rk = targetKind(running);
+    const rk = targetKind(running, game);
     const rt = { amount: challengeTargetAmount(game, running) };
     const lost = challengeFailed(game);
-    const lostRule = challengeFailKind(running);
     setText(note, lost
-      ? running.name + " — " + lostRule.lost
+      ? running.name + " — " + trialLost(running)
       : met
       ? running.name + " is met — " + fmt(challengeCount()) + " of " + fmt(rt.amount) + " " +
         rk.noun + ". It stays met. Claim it to bank the level and found a fresh colony."
@@ -2710,34 +2781,43 @@ function renderChallenges() {
     note.classList.toggle("failed", challengeFailed(game));
   }
 
+  const shown = {}, playing = autoRunning(), wait = (!!running || !!trialElsewhere() || playing);
   CHALLENGES.forEach(challenge => {
     const ui = challengeCards[challenge.id];
     setHidden(ui.card, !trialListed(challenge));
     if (ui.card.hidden) return;
-    const level = challengeLevel(game, challenge.id);
+    shown[groupOf(challenge)] = true;
+    const level = challengeLevel(game, challenge.id), top = challengeTop(challenge), open = openTrialLevels(game, challenge);
     const mine = !!running && running.id === challenge.id;
+    setText(ui.name, challenge.name);
     ui.card.classList.toggle("locked", !challenge.open);
     ui.card.classList.toggle("running", mine);
+    ui.card.classList.toggle("great", challenge.group === "great");
     ui.card.classList.toggle("failed", mine && challengeFailed(game));
-    const mastered = challengeMastered(game, challenge.id);
-    ui.card.classList.toggle("mastered", mastered);
-    setText(ui.level, !challenge.open ? "not playable yet"
-      : mastered ? "mastered"
-      : level > 0 ? level + " of " + CHALLENGE_MAX_LEVEL + " cleared"
-      : "0 of " + CHALLENGE_MAX_LEVEL + " cleared");
+    const mastered = challengeMastered(game, challenge.id), done = !mastered && level >= open, live = challenge.open && !mastered && !done;
+    ui.card.classList.toggle("mastered", mastered || done);
+    setText(ui.level, mastered ? "mastered" : level + " of " + top + " cleared" + (open < top && !done ? ", " + open + " open" : ""));
     setText(ui.rule, !challenge.open ? challenge.plan
       : mastered ? "Every level survived. Nothing here is left to prove."
+      : done ? "Every level open to her is cleared. Level " + (open + 1) + " opens one tier up."
       : trialRule(challenge, level) + (challengeFailKind(challenge) ? " " + challengeFailKind(challenge).rule : ""));
-    setText(ui.hint, challenge.open && !mastered ? "What decides it: " + trialDecides(challenge) : "");
-    setText(ui.target, challenge.open && !mastered
+    setText(ui.hint, live ? "What decides it: " + trialDecides(challenge) : "");
+    setText(ui.target, live
       ? "Clear it by " + trialGoalText(challenge) + "." + goalWhy(challenge) + (mine ? " You have " + fmt(challengeCount()) + "." : "")
       : "");
-    setText(ui.reward, challenge.open && !mastered ? trialPays(challenge) : "");
-    ui.button.hidden = !challenge.open || mastered;
-    ui.button.disabled = !challenge.open || mastered || (!!running && !mine) || (!mine && !!trialElsewhere());
+    setText(ui.resets, live && !mine ? trialSetsBack(challenge) : "");
+    setText(ui.reward, live || challenge.gives ? trialPays(challenge) : "");
+    setHidden(ui.button, !live);
+    ui.button.disabled = !live || (!!running && !mine) || (!mine && !!trialElsewhere());
     ui.button.classList.toggle("danger", mine && !met);
     setText(ui.button, trialButtonText(mine, met, trialAsking(ui.button)));
+    const known = autoOpen(game) && live && !mine ? levelsToRepeat(game, challenge) : 0;
+    setHidden(ui.auto, !known);
+    ui.auto.disabled = wait;
+    setText(ui.auto, "Play " + known + " known " + (known === 1 ? "level" : "levels") + " by itself");
   });
+  for (const group of TRIAL_GROUPS) setHidden(groupHeads[group.id], !shown[group.id]);
+  renderAutoTrial();
 }
 
 // Settings was one 2,282px column of everything. Same sub-tab pattern as
@@ -3911,9 +3991,21 @@ function workAway() {
   seedSeenTracks(game);
   return false;
 }
+let autoAt = 0;
+// A few milliseconds of every frame for a trial that plays itself, and the rest
+// for the page and the colony on it.
+function playAuto() {
+  const now = performance.now(), waited = Math.min(0.1, (now - autoAt) / 1000);
+  autoAt = now;
+  if (!autoRunning() || workAuto(8, waited) || activeTab === "challenges") return;
+  const did = autoState();
+  if (did.done.length || did.short.length) announce(game, "autoTrial", did.done.length, did.short.length);
+}
+
 function frame() {
   if (workAway()) { requestAnimationFrame(frame); return; }
   catchUp();
+  playAuto();
   render();
   // a new colony, a trial or another nest: the heights the last one needed go with it
   if (game.runTime < lastRun) { resetSteady(); said = null; }

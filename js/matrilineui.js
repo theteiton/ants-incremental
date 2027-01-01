@@ -9,10 +9,11 @@ import { buyMatrilineUpgrade, currentSpecies, doMatrilineReset, flightReady, gam
   flightAnts, haplotype, jellyBanked, lineageComplete, matrilineChoices, matrilineCount, matrilinePays, matrilineFlights, matrilineJellyNeeded,
   matrilineReady, matrilineTrialLevels, matrilineUpgradeOwned, MATRILINE_UPGRADES, passiveScale, prestigeUpgradeOwned,
   PRESTIGE_UPGRADES, SPECIES_TARGET, speciesFinished, speciesPoints } from "./game.js";
-import { EVOLVE_HAPLOTYPE, FLIGHT_COUNTS, MATRILINE_JELLY_PER_LEVEL, sizeNeeded, sizeReached } from "./matriline.js";
+import { EVOLVE_HAPLOTYPE, FLIGHT_COUNTS, matrilineAutoLevels, MATRILINE_JELLY_PER_LEVEL, sizeNeeded, sizeReached } from "./matriline.js";
 import { GENERIC, speciesById } from "./species.js";
 import { FIRST_ANT, TOP_TIER, TRAIT_TOP, antById, becomes, givesOf, pathAfter, pathOf, sideOf, tierOf, traitLevel, traitsOfPath } from "./tree.js";
 import { TRAITS, traitFigure, traitList, traitSays } from "./traits.js";
+import { challengeById, greatLevel } from "./challenges.js";
 import { keptByTrials, keptIds } from "./keepers.js";
 import { matrilineEnds } from "./resetsui.js";
 import { trialAsking, trialConfirmed } from "./trialcards.js";
@@ -263,10 +264,12 @@ export function renderMatriline(trialsText) {
   renderTraits();
   setText(el("matDesc"), inWords("The Royal Jelly and the Royal Lineage begin again. " + (picked && picked.how === "stay" ? "The line stays as it is and keeps its traits."
     : picked && picked.how === "start" && currentSpecies(game) !== GENERIC ? "A new line begins without the traits of this one. What finished ants left stays." : end && !picked ? "" : "The line goes one tier up and keeps its traits.") +
-    (keptByTrials(game).length ? " The trials keep " + keptByTrials(game).map(k => k.name).join(", ") + "." : "")));
+    (keptByTrials(game).length ? " The trials keep " + keptByTrials(game).map(k => k.name).join(", ") + "." : "") +
+    (greatLevel(game) >= 1 ? " The studies stay, thanks to " + challengeById("great4").name + "." : "") +
+    (greatLevel(game) >= 3 && picked && picked.how === "start" && currentSpecies(game) !== GENERIC ? " One level of this line's strongest trait stays as well." : "")));
   const last = flightReady() ? 1 : 0, flights = matrilineFlights(game) + last, levels = matrilineTrialLevels(game);
   setText(el("matYield"), matrilineReady(game)
-    ? "It pays " + haplo(matrilinePays(picked ? picked.how : "stay"), fmt) + ", for " + count(flights, "flight")+ " and " + count(levels, "trial level") + (picked && picked.how === "up" ? ", and " + EVOLVE_HAPLOTYPE + " for the step" : "") + ". " + inWords(matrilineEnds())
+    ? "It pays " + haplo(matrilinePays(picked ? picked.how : "stay"), fmt) + ", for " + count(flights, "flight")+ " and " + count(levels, "trial level") + (matrilineAutoLevels(game) ? ", " + matrilineAutoLevels(game) + " more that played themselves" : "") + (picked && picked.how === "up" ? ", and " + EVOLVE_HAPLOTYPE + " for the step" : "") + ". " + inWords(matrilineEnds())
     : "Each trial level ever cleared takes " + MATRILINE_JELLY_PER_LEVEL + " off the Royal Jelly it asks for.");
   setText(el("matTrials"), trialsText);
   renderButton(list);

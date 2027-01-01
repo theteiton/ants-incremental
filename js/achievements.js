@@ -8,7 +8,7 @@ import { ACHIEVEMENT_FOOD_RATE, ACHIEVEMENT_HATCH_RATE, ACHIEVEMENT_JELLY_RATE,
 import { autoShedOn, autoShedUnlocked } from "./game.js";
 import {
   CHALLENGES, CHALLENGE_MAX_LEVEL, CHALLENGE_REWARD_STEP,
-  bestTrialLevel, trialLevelsEver, trialsWithMastery
+  bestTrialLevel, challengeTop, trialLevelsEver, trialsWithMastery
 } from "./challenges.js";
 import { FLIGHT_MULT, TUNE, flightMult } from "./mutants.js";
 import { populationCap,
@@ -573,14 +573,15 @@ const BONUS_BOXES = [
 const MASTERY_WORDS = { food: "food", losses: "ants lost", capture: "workers taken", offline: "time away", cap: "room",
   brood: "brood slots", soldier: "soldier strength", upgrades: "adaptations", garden: "garden", queens: "many-queened room",
   symbiont: "protein for the brood", column: "ants in the column", crop: "food held by each ant", sabre: "workers taken",
-  nanitic: "founders" };
+  nanitic: "founders", field: "column strength", rally: "rally", march: "column speed", aphid: "honeydew", mine: "food from the mine",
+  gallery: "room in galleries", build: "for the price of buildings", gate: "strength at the nest" };
 
 // One box per trial, because each trial gives back the thing it took. The
 // Drought starves the colony and pays in food; the others will pay in cap,
 // brood and soldiers when they are built.
 const TRIAL_BOXES = trialsWithMastery().map(challenge => ({
   id: "mastery_" + challenge.id,
-  name: challenge.mastery.name,
+  get name() { return challenge.mastery.name; },
   desc: challenge.mastery.desc,
   value: game => "×" + fmt(Math.pow(challenge.mastery.step, bestTrialLevel(game, challenge.id))) +
     " " + (MASTERY_WORDS[challenge.mastery.type] || challenge.mastery.type),
@@ -590,8 +591,8 @@ const TRIAL_BOXES = trialsWithMastery().map(challenge => ({
   note: game => {
     const level = bestTrialLevel(game, challenge.id);
     return "Highest clear of " + challenge.name + ": level " + level + " of " +
-      CHALLENGE_MAX_LEVEL + "." +
-      (level < CHALLENGE_MAX_LEVEL
+      challengeTop(challenge) + "." +
+      (level < challengeTop(challenge)
         ? " Level " + (level + 1) + " would take it to ×" +
           fmt(Math.pow(challenge.mastery.step, level + 1)) + "."
         : " Every level of it is behind you.") +

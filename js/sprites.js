@@ -156,5 +156,8 @@ export function spriteFor(casteId, scale) {
   const canvas = document.createElement("canvas");
   canvas.className = "sprite";
   drawSprite(canvas, casteId, scale || 3);
+  // a browser short of memory may empty a canvas and say so; a player had a list
+  // of ants with no ants in it
+  if (canvas.addEventListener) canvas.addEventListener("contextrestored", () => drawSprite(canvas, casteId, scale || 3));
   return canvas;
 }

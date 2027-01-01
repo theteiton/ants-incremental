@@ -3,6 +3,8 @@ import { CASTES, isUnlocked, peakCasteCount, population, runPeakCount,
 import { PLUNDER, raidsUnlocked, raidsSeen } from "./raids.js";
 import { SCORE } from "./score.js";
 import { challengesUnlocked, challengeLevelsTotal, bestTrialLevel } from "./challenges.js";
+import { ANT_TRIALS } from "./anttrials.js";
+import { AUTO } from "./autotrial.js";
 import { SPECIES, currentSpecies, speciesFinished, matrilineVisible, matrilineCount,
   gardenActive, haplotype } from "./matriline.js";
 import { ANTS, antOpen, becomes, pathOf } from "./tree.js";
@@ -460,7 +462,26 @@ export const LIBRARY = [
     known: game => challengesUnlocked(game),
     short: "A colony founded on purpose under conditions that should kill it. Claim it or abandon it; you lose only the colony.",
     done: game => challengeLevelsTotal(game) > 0,
-    full: "The lineage's automation comes with you and its strength does not, and everything earned on the Achievements tab still pays. Each trial asks for the thing it is about: most ask for a colony of a size, the Blight counts only the healthy, Sealed Nest and the Nanitic Line ask for what one colony can gather, the Repletes for food standing in the nest, and Endless Siege for fifteen attacks held without losing one. A goal once met stays met until you claim it. Every species has one more trial, which is hers alone." },
+    full: "The lineage's automation comes with you and its strength does not, and everything earned on the Achievements tab still pays. Each trial asks for the thing it is about: most ask for a colony of a size, the Blight counts only the healthy, Sealed Nest and the Nanitic Line ask for what one colony can gather, the Repletes for food standing in the nest, and Endless Siege for attacks on the nest beaten back without losing one. A goal once met stays met until you claim it. A cleared level belongs to the kind of ant who cleared it and pays her food; what it taught is kept by every line." },
+
+  { id: "trialsbyant", group: "trials", term: "Trials made for her",
+    known: game => challengesUnlocked(game),
+    short: "From tier 2 on every ant has a trial made for the way of life she has evolved into.",
+    done: game => ANT_TRIALS.some(t => bestTrialLevel(game, t.id) > 0),
+    full: "Lone hunters get a nest of a few ants who each fight like many. Packs are attacked by whole packs, trail ants live on one road, keepers on their herds, elemental ants under four skies, trees and amber ants on held ground alone, chains only count whole, and the unburied hold the door from outside. Each tier opens one more of the five levels. Six ants with a rule of their own also have a trial of their own." },
+
+  { id: "greattrial", group: "trials", term: "Great trial",
+    known: game => challengesUnlocked(game),
+    short: "Three trials in a row with one colony. The first opens at tier 4.",
+    done: game => bestTrialLevel(game, "great4") > 0,
+    full: "Entering it sets back every level this line has cleared in the other trials, and the food those levels paid. What they taught stays, as do achievements and automations. It pays what nothing else does: studies that stay through a new matriline, adaptations of the Matriline that stay through the crossing, and a trait left to every later line. Its own levels are never set back." },
+
+  { id: "autotrial", group: "trials", term: "Auto trial",
+    known: game => challengesUnlocked(game),
+    short: "A level you have cleared before can be played by itself: some minutes of it in a few seconds.",
+    done: game => !!(game.matriline && game.matriline.autoLevels),
+    full: "It opens with the first new matriline. The colony founds the trial beside the one on the page, by the same rules, and plays it as well as a careful player. If it meets the goal in the minutes it has, the level counts; if not, nothing is lost, and you can play it by hand. It begins with " + AUTO.base + " minutes, and every tier of the achievement Trials cleared adds " + AUTO.perAchievement + ". A level cleared this way pays its food and a smaller share of Haplotype, and no points towards finishing an ant." },
+
 
   { id: "mastery", group: "trials", term: "Mastery",
     known: game => challengesUnlocked(game),
@@ -497,7 +518,7 @@ export const LIBRARY = [
     known: game => matrilineVisible(game),
     short: "What a matriline pays. It buys the matriline tree, and nothing else spends it.",
     done: game => haplotype(game) > 0,
-    full: "A haplotype is a set of alleles inherited together, and mitochondrial haplotypes are how a matriline is actually traced in biology \u2014 so it is the accurate word for what passes down a line of queens. It is paid on what the matriline did rather than on the colony standing at the end of it: the flights it took and the trial levels it cleared. Every level adds an eighth, and a step up the tree pays ten more." },
+    full: "A haplotype is a set of alleles inherited together, and mitochondrial haplotypes are how a matriline is actually traced in biology \u2014 so it is the accurate word for what passes down a line of queens. It is paid on what the matriline did rather than on the colony standing at the end of it: the flights it took and the trial levels it cleared. Every level cleared by hand adds an eighth, one that played itself a twentieth, and a step up the tree pays ten more." },
 
   { id: "garden", group: "matriline", term: "Fungus garden",
     known: game => gardenActive(game) || speciesFinished(game, "atta"),
@@ -685,6 +706,16 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.7.1.0", name: "Trials for the ant you are",
+    changes: [
+      "Three kinds of trial. The core ones are for every line. From tier 2 on there is one made for the kind of ant you have become, eight in all, each with a way of playing of its own. At tier 4 the first great trial opens.",
+      "A great trial sets back every level your line has cleared in the others, and the food they paid. What the trials taught you stays. It pays studies that survive a matriline, adaptations that survive the crossing, and a trait left to later lines.",
+      "Auto trial: levels you have cleared before play themselves. " + AUTO.base + " minutes of a trial pass in about " + AUTO.seconds + " seconds, and more minutes come with the achievement Trials cleared. It opens with the first new matriline.",
+      "Every goal was set again. The first clear of a level takes about 10 minutes on the first and about 30 on the fifth, however much your line has learned, and no goal falls from one level to the next. A level you cleared before never asks for more than it did then.",
+      "Endless Siege counts attacks on the nest and nothing else. A column or a region lost used to end it. It asks for 8 to 16 attacks, one a minute, and says what is at home, what is out and what comes next.",
+      "The Repletes can no longer be cleared in a second by the food of one won fight.",
+      "On the map: before a column leaves it says what stays at the nest, and when none can leave it says why."
+    ] },
   { version: "0.7.0.0", name: "The family tree",
     changes: [
       "A matriline is a step in a tree now. Your line starts as the Primordial ant, and each new matriline offers only the ants who can follow the one you are. 67 ants are open, in six tiers. Tiers 7 to 10 come later.",

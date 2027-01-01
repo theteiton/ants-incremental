@@ -4,7 +4,7 @@
 import { game, buyKin, doCrossing, feedTable, flightAnts, flightGate, flightReady, trialElsewhere } from "./game.js";
 import { fmt, setClass, setText } from "./panels.js";
 import { inWords } from "./words.js";
-import { challengeActive, challengeById } from "./challenges.js";
+import { challengeActive, challengeById, greatLevel } from "./challenges.js";
 import { automationUnlocked, PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
 import { nestCount, nests, SUPER_SPECIES_NEEDED } from "./supercolony.js";
 import { AREAS, kinGround } from "./hunt.js";
@@ -207,6 +207,7 @@ function renderCrossing() {
   const pays = crossingYield();
   hide(el("crossYield"), !pays);
   setText(el("crossYield"), pays);
+  setText(el("crossGreat"), greatLevel(game) >= 2 ? challengeById("great4").name + " keeps your Haplotype, its adaptations and the traits older lines left." : "");
   setText(el("crossGate"), crossingGate());
   el("btnCrossing").disabled = !ready;
   setText(el("btnCrossing"), ready && trialAsking(el("btnCrossing")) ? "Really cross? Every nest and both layers below end." : "Cross the sea");

@@ -15,89 +15,91 @@
   root.setAttribute("data-screen", s.screen === "desk" || s.screen === "compact" ? s.screen : innerWidth < 1000 ? "compact" : "desk");
 })();
 </script>
-<link rel="stylesheet" href="style.css?v=20270101q">
-<!-- Every file carries ?v=20270101q: bump it on every deploy, and list a new js file
+<link rel="stylesheet" href="style.css?v=20270102a">
+<!-- Every file carries ?v=20270102a: bump it on every deploy, and list a new js file
      here, or a returning browser mixes new html with cached old modules. -->
 <script type="importmap">
 { "imports": {
-  "./js/achievements.js": "./js/achievements.js?v=20270101q",
-  "./js/alates.js": "./js/alates.js?v=20270101q",
-  "./js/alatesui.js": "./js/alatesui.js?v=20270101q",
-  "./js/ants.js": "./js/ants.js?v=20270101q",
-  "./js/atlas.js": "./js/atlas.js?v=20270101q",
-  "./js/bestiary.js": "./js/bestiary.js?v=20270101q",
-  "./js/boosts.js": "./js/boosts.js?v=20270101q",
-  "./js/builders.js": "./js/builders.js?v=20270101q",
-  "./js/buildings.js": "./js/buildings.js?v=20270101q",
-  "./js/buildui.js": "./js/buildui.js?v=20270101q",
-  "./js/challenges.js": "./js/challenges.js?v=20270101q",
-  "./js/dev.js": "./js/dev.js?v=20270101q",
-  "./js/devlog.js": "./js/devlog.js?v=20270101q",
-  "./js/dig.js": "./js/dig.js?v=20270101q",
-  "./js/events.js": "./js/events.js?v=20270101q",
-  "./js/eventsui.js": "./js/eventsui.js?v=20270101q",
-  "./js/fights.js": "./js/fights.js?v=20270101q",
-  "./js/forks.js": "./js/forks.js?v=20270101q",
-  "./js/forksui.js": "./js/forksui.js?v=20270101q",
-  "./js/ways.js": "./js/ways.js?v=20270101q",
-  "./js/waysui.js": "./js/waysui.js?v=20270101q",
-  "./js/autoflight.js": "./js/autoflight.js?v=20270101q",
-  "./js/autoflightui.js": "./js/autoflightui.js?v=20270101q",
-  "./js/combatui.js": "./js/combatui.js?v=20270101q",
-  "./js/danger.js": "./js/danger.js?v=20270101q",
-  "./js/dangerui.js": "./js/dangerui.js?v=20270101q",
-  "./js/game.js": "./js/game.js?v=20270101q",
-  "./js/halls.js": "./js/halls.js?v=20270101q",
-  "./js/homeground.js": "./js/homeground.js?v=20270101q",
-  "./js/humid.js": "./js/humid.js?v=20270101q",
-  "./js/humidui.js": "./js/humidui.js?v=20270101q",
-  "./js/hunt.js": "./js/hunt.js?v=20270101q",
-  "./js/instincts.js": "./js/instincts.js?v=20270101q",
-  "./js/keepers.js": "./js/keepers.js?v=20270101q",
-  "./js/kin.js": "./js/kin.js?v=20270101q",
-  "./js/landing.js": "./js/landing.js?v=20270101q",
-  "./js/landingui.js": "./js/landingui.js?v=20270101q",
-  "./js/library.js": "./js/library.js?v=20270101q",
-  "./js/matriline.js": "./js/matriline.js?v=20270101q",
-  "./js/matrilineui.js": "./js/matrilineui.js?v=20270101q",
-  "./js/moments.js": "./js/moments.js?v=20270101q",
-  "./js/momentsui.js": "./js/momentsui.js?v=20270101q",
-  "./js/mutants.js": "./js/mutants.js?v=20270101q",
-  "./js/mutantui.js": "./js/mutantui.js?v=20270101q",
-  "./js/names.js": "./js/names.js?v=20270101q",
-  "./js/nestmap.js": "./js/nestmap.js?v=20270101q",
-  "./js/oldnest.js": "./js/oldnest.js?v=20270101q",
-  "./js/panels.js": "./js/panels.js?v=20270101q",
-  "./js/plans.js": "./js/plans.js?v=20270101q",
-  "./js/plansui.js": "./js/plansui.js?v=20270101q",
-  "./js/prestige.js": "./js/prestige.js?v=20270101q",
-  "./js/raids.js": "./js/raids.js?v=20270101q",
-  "./js/regions.js": "./js/regions.js?v=20270101q",
-  "./js/research.js": "./js/research.js?v=20270101q",
-  "./js/resetsui.js": "./js/resetsui.js?v=20270101q",
-  "./js/rival.js": "./js/rival.js?v=20270101q",
-  "./js/rivalui.js": "./js/rivalui.js?v=20270101q",
-  "./js/royaltable.js": "./js/royaltable.js?v=20270101q",
-  "./js/save.js": "./js/save.js?v=20270101q",
-  "./js/score.js": "./js/score.js?v=20270101q",
-  "./js/scoreui.js": "./js/scoreui.js?v=20270101q",
-  "./js/species.js": "./js/species.js?v=20270101q",
-  "./js/sprites.js": "./js/sprites.js?v=20270101q",
-  "./js/supercolony.js": "./js/supercolony.js?v=20270101q",
-  "./js/superpanel.js": "./js/superpanel.js?v=20270101q",
-  "./js/terrain.js": "./js/terrain.js?v=20270101q",
-  "./js/territory.js": "./js/territory.js?v=20270101q",
-  "./js/trialcards.js": "./js/trialcards.js?v=20270101q",
-  "./js/tree.js": "./js/tree.js?v=20270101q",
-  "./js/traits.js": "./js/traits.js?v=20270101q",
-  "./js/trials.js": "./js/trials.js?v=20270101q",
-  "./js/trophies.js": "./js/trophies.js?v=20270101q",
-  "./js/ui.js": "./js/ui.js?v=20270101q",
-  "./js/upgrades.js": "./js/upgrades.js?v=20270101q",
-  "./js/winter.js": "./js/winter.js?v=20270101q",
-  "./js/winterui.js": "./js/winterui.js?v=20270101q",
-  "./js/words.js": "./js/words.js?v=20270101q",
-  "./js/worldmap.js": "./js/worldmap.js?v=20270101q"
+  "./js/achievements.js": "./js/achievements.js?v=20270102a",
+  "./js/alates.js": "./js/alates.js?v=20270102a",
+  "./js/alatesui.js": "./js/alatesui.js?v=20270102a",
+  "./js/ants.js": "./js/ants.js?v=20270102a",
+  "./js/atlas.js": "./js/atlas.js?v=20270102a",
+  "./js/bestiary.js": "./js/bestiary.js?v=20270102a",
+  "./js/boosts.js": "./js/boosts.js?v=20270102a",
+  "./js/builders.js": "./js/builders.js?v=20270102a",
+  "./js/buildings.js": "./js/buildings.js?v=20270102a",
+  "./js/buildui.js": "./js/buildui.js?v=20270102a",
+  "./js/challenges.js": "./js/challenges.js?v=20270102a",
+  "./js/dev.js": "./js/dev.js?v=20270102a",
+  "./js/devlog.js": "./js/devlog.js?v=20270102a",
+  "./js/dig.js": "./js/dig.js?v=20270102a",
+  "./js/events.js": "./js/events.js?v=20270102a",
+  "./js/eventsui.js": "./js/eventsui.js?v=20270102a",
+  "./js/fights.js": "./js/fights.js?v=20270102a",
+  "./js/forks.js": "./js/forks.js?v=20270102a",
+  "./js/forksui.js": "./js/forksui.js?v=20270102a",
+  "./js/ways.js": "./js/ways.js?v=20270102a",
+  "./js/waysui.js": "./js/waysui.js?v=20270102a",
+  "./js/autoflight.js": "./js/autoflight.js?v=20270102a",
+  "./js/autoflightui.js": "./js/autoflightui.js?v=20270102a",
+  "./js/combatui.js": "./js/combatui.js?v=20270102a",
+  "./js/danger.js": "./js/danger.js?v=20270102a",
+  "./js/dangerui.js": "./js/dangerui.js?v=20270102a",
+  "./js/game.js": "./js/game.js?v=20270102a",
+  "./js/halls.js": "./js/halls.js?v=20270102a",
+  "./js/homeground.js": "./js/homeground.js?v=20270102a",
+  "./js/humid.js": "./js/humid.js?v=20270102a",
+  "./js/humidui.js": "./js/humidui.js?v=20270102a",
+  "./js/hunt.js": "./js/hunt.js?v=20270102a",
+  "./js/instincts.js": "./js/instincts.js?v=20270102a",
+  "./js/keepers.js": "./js/keepers.js?v=20270102a",
+  "./js/kin.js": "./js/kin.js?v=20270102a",
+  "./js/landing.js": "./js/landing.js?v=20270102a",
+  "./js/landingui.js": "./js/landingui.js?v=20270102a",
+  "./js/library.js": "./js/library.js?v=20270102a",
+  "./js/matriline.js": "./js/matriline.js?v=20270102a",
+  "./js/matrilineui.js": "./js/matrilineui.js?v=20270102a",
+  "./js/moments.js": "./js/moments.js?v=20270102a",
+  "./js/momentsui.js": "./js/momentsui.js?v=20270102a",
+  "./js/mutants.js": "./js/mutants.js?v=20270102a",
+  "./js/mutantui.js": "./js/mutantui.js?v=20270102a",
+  "./js/names.js": "./js/names.js?v=20270102a",
+  "./js/nestmap.js": "./js/nestmap.js?v=20270102a",
+  "./js/oldnest.js": "./js/oldnest.js?v=20270102a",
+  "./js/panels.js": "./js/panels.js?v=20270102a",
+  "./js/plans.js": "./js/plans.js?v=20270102a",
+  "./js/plansui.js": "./js/plansui.js?v=20270102a",
+  "./js/prestige.js": "./js/prestige.js?v=20270102a",
+  "./js/raids.js": "./js/raids.js?v=20270102a",
+  "./js/regions.js": "./js/regions.js?v=20270102a",
+  "./js/research.js": "./js/research.js?v=20270102a",
+  "./js/resetsui.js": "./js/resetsui.js?v=20270102a",
+  "./js/rival.js": "./js/rival.js?v=20270102a",
+  "./js/rivalui.js": "./js/rivalui.js?v=20270102a",
+  "./js/royaltable.js": "./js/royaltable.js?v=20270102a",
+  "./js/save.js": "./js/save.js?v=20270102a",
+  "./js/score.js": "./js/score.js?v=20270102a",
+  "./js/scoreui.js": "./js/scoreui.js?v=20270102a",
+  "./js/species.js": "./js/species.js?v=20270102a",
+  "./js/sprites.js": "./js/sprites.js?v=20270102a",
+  "./js/supercolony.js": "./js/supercolony.js?v=20270102a",
+  "./js/superpanel.js": "./js/superpanel.js?v=20270102a",
+  "./js/terrain.js": "./js/terrain.js?v=20270102a",
+  "./js/territory.js": "./js/territory.js?v=20270102a",
+  "./js/anttrials.js": "./js/anttrials.js?v=20270102a",
+  "./js/autotrial.js": "./js/autotrial.js?v=20270102a",
+  "./js/trialcards.js": "./js/trialcards.js?v=20270102a",
+  "./js/tree.js": "./js/tree.js?v=20270102a",
+  "./js/traits.js": "./js/traits.js?v=20270102a",
+  "./js/trials.js": "./js/trials.js?v=20270102a",
+  "./js/trophies.js": "./js/trophies.js?v=20270102a",
+  "./js/ui.js": "./js/ui.js?v=20270102a",
+  "./js/upgrades.js": "./js/upgrades.js?v=20270102a",
+  "./js/winter.js": "./js/winter.js?v=20270102a",
+  "./js/winterui.js": "./js/winterui.js?v=20270102a",
+  "./js/words.js": "./js/words.js?v=20270102a",
+  "./js/worldmap.js": "./js/worldmap.js?v=20270102a"
 } }
 </script>
 </head>
@@ -429,7 +431,9 @@
             </select>
           </label>
           <button id="huntSend">Send them</button>
+          <span class="dim hunt-stays" id="huntStays"></span>
         </div>
+        <p class="dim" id="huntWhy"></p>
         <div class="hunt-controls" id="huntGarrison" hidden>
           <span id="huntGarrisonState"></span>
           <button id="huntPost">Post a Guard</button>
@@ -644,7 +648,7 @@
     <button id="superSend">Send her out</button>
     <div class="prestige-flight-box" id="crossBox">
       <h2>The crossing</h2>
-      <p>A ship carries a queen and a few workers over the sea, and a new supercolony begins on the far shore. It ends every nest, the circles you have taken, and both layers below: Royal Jelly, the lineage and the royal table, then Haplotype, its adaptations, the studies, the finished species and their trial levels. It keeps kin scent, achievements, trial masteries and the automations they keep, instincts and trophies. Daughters can walk out on the new shore from the start.</p>
+      <p>A ship carries a queen and a few workers over the sea, and a new supercolony begins on the far shore. It ends every nest, the circles you have taken, and both layers below: Royal Jelly, the lineage and the royal table, then Haplotype, its adaptations, the studies, the finished species and their trial levels. It keeps kin scent, achievements, trial masteries and the automations they keep, instincts and trophies. Daughters can walk out on the new shore from the start. <span id="crossGreat"></span></p>
       <p class="flight-yield" id="crossYield" hidden></p>
       <p class="milestone" id="crossGate"></p>
       <button id="btnCrossing" class="danger">Cross the sea</button>
@@ -664,6 +668,11 @@
     <p id="trialsBefore"></p>
     <p id="trialEnds" hidden></p>
     <p class="challenge-running" id="challengeRunning" hidden></p>
+    <div class="auto-trial" id="autoTrial">
+      <div class="auto-text"><b id="autoTitle">Auto trial</b><span id="autoLine"></span><span class="dim" id="autoMore"></span></div>
+      <button id="autoAll">Play all</button>
+      <span class="bar auto-bar"><i id="autoFill"></i></span>
+    </div>
     <div id="challengeList"></div>
   </section>
 
@@ -944,6 +953,6 @@
   </div>
 </div>
 
-<script type="module" src="js/ui.js?v=20270101q"></script>
+<script type="module" src="js/ui.js?v=20270102a"></script>
 </body>
 </html>
