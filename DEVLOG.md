@@ -15,6 +15,40 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.7.0.0 — preview, January 2027
+
+Teiton asked for a matriline that branches: a line starts as the Primordial ant and
+each matriline is a step to one of the ants who can follow her, on the side of real
+ants or of a fantasy world, with a trait at every step that later steps raise. The
+plan is MATRILINE.md in the project folder. This is its steps 1 to 3: the page, the
+27 real ants and the 40 fantasy ants of tiers 1 to 6. Tiers 7 to 10 wait for the
+trials. Every ant, link, trait and number is Claude's.
+
+**The tree.** `js/tree.js` holds all 109 ants; `LAST_TIER` and `FANTASY_OPEN` say what
+is open. Nobody picks from a list of everything: the tab shows who she is, the two to
+six ants that can follow her, and what each would give, from what to what.
+
+**29 traits.** `js/traits.js`. Six are the passives the finished ants paid before. Each
+counts for one source or one job, and no trait multiplies all food. From level 3 on a
+trait does one thing more. In Step and Wide Halls did next to nothing as a number
+alone, so In Step also makes a rally longer and Wide Halls makes buildings cheaper.
+
+**The old six** keep their rule, their trials and the twenty points. A finished one
+leaves a level of her trait to every later line, as her passive did, and a new line may
+begin as her. A save in the middle of one gets the usual way to her.
+
+**The step.** 120 Royal Jelly since the last matriline, 30 at most from one flight, and
+from the second ant on one flight by hand at the size of her tier. It pays 10 Haplotype
+more than staying.
+
+**Two names.** Every ant, trait, adaptation and word of the layer has an everyday and a
+legacy (scientific) name. Settings picks which is large. Until a player picks, all old
+names stand as they were.
+
+MEASURED_DEV
+
+---
+
 ## 0.6.1.3 — 1 January 2027
 
 Notes from a second player, passed on by Teiton. No rule, price, goal or rate

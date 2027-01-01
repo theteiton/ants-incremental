@@ -101,7 +101,7 @@ const boss = { monster: "aardvark", mod: "plain", ring: 3, boss: true }, beast =
 const at = (cell) => H.cellPower(game, Object.assign({}, game.hunt.cells[0], cell), 1000);
 const withClosed = f => { game.dig.closed = true; const x = f(); game.dig.closed = false; return x; };
 // what to look at, and what one level and three levels make of it
-const B = { scythe: [() => R.attackerPower(game), 0.94, 0.85], solenopsin: [() => R.combatMultiplier(game), 1.5, 1.9],
+const B = { scythe: [() => R.attackerPower(game), 0.9, 0.75], solenopsin: [() => R.combatMultiplier(game), 1.5, 1.7],
   column: [() => R.huntBonus(game), 1.6, 2], endosymbiont: [() => R.raidRewards(game, 1e5).protein, 1.5, 1.8],
   raidinstinct: [() => M.passiveSalvage(game), 1.6, 2], crop: [() => A.offlineCapSeconds(game) / 3600, h => h + 4, h => h + 8],
   gongylidia: [() => M.passiveFeedFree(game), () => 0.25, () => 0.45], kepttrail: [() => { const f = game.ants.forager; const x = A.foodPerSecond(game); game.ants.forager = 0; const y = A.foodPerSecond(game); game.ants.forager = f; return x - y; }, 1.1, 1.25],
@@ -112,7 +112,7 @@ const B = { scythe: [() => R.attackerPower(game), 0.94, 0.85], solenopsin: [() =
   stolenbrood: [() => M.speciesCapture(game), x => x + 0.005, x => x + 0.012],
   widehalls: [() => A.galleryMult(game), 1.06, 1.15], oddeggs: [() => { game.mutants = []; return MU.threshold(game, "forager") + 0.5; }, 1 / 1.1, 1 / 1.25],
   carriedhome: [() => R.winToll(game, 1e5, 9.99e4), 0.94, 0.85],
-  heavydoor: [() => R.attackerPower(game), 0.94, 0.85] };
+  heavydoor: [() => R.attackerPower(game), 0.9, 0.75] };
 if (T.FANTASY_OPEN) Object.assign(B, {
   allout: [() => H.travelTime({ ring: 3 }, game), 1 / 1.1, 1 / 1.25], softearth: [() => D.digSpeed(game), 1.1, 1.25],
   richground: [() => { game.hunt.open = true; for (const c of game.hunt.cells) { c.held = true; c.monster = null; c.area = "forage"; } return H.territoryOf(game, "food") - 1; }, 1.1, 1.25] });
@@ -125,8 +125,8 @@ for (const id in B) {
 }
 // the ones that take more than one look
 colony(); give("scythe", 2); const small = at(beast), large = at(boss);
-give("scythe", 0); ok(near(small, at(beast) * 0.89) && near(large, at(boss)), "Scythe Jaws below level 3 takes something off a boss");
-give("scythe", 3); const now = at(boss); give("scythe", 0); ok(near(now, at(boss) * 0.85), "Scythe Jaws 3 leaves a boss as he was");
+give("scythe", 0); ok(near(small, at(beast) * 0.82) && near(large, at(boss)), "Scythe Jaws below level 3 takes something off a boss");
+give("scythe", 3); const now = at(boss); give("scythe", 0); ok(near(now, at(boss) * 0.75), "Scythe Jaws 3 leaves a boss as he was");
 const wonPays = id => { colony(); give(id, id ? 2 : 0); game.ants.soldier = 1e5; const got = R.resolveRaid(game); return got.won ? got.protein : -1; };
 for (const id of ["scythe", "heavydoor"]) ok(wonPays(id) === wonPays(null), id + " makes a won fight pay " + wonPays(id) + " instead of " + wonPays(null));
 colony(); give("fission", 1); game.ants.forager = 3000; giveQueen(); ok(G.doFlight(null) > 0 && game.ants.forager === 20, "Colony Fission brought " + game.ants.forager);
@@ -176,7 +176,7 @@ console.log("=== EXPRESSION LIFTS THE FIRST LEVEL OF THE OLD SIX ===");
 colony(); game.matriline.upgrades = ["mat_express_3"]; give("solenopsin", 1); const one = R.combatMultiplier(game); give("solenopsin", 2); const two = R.combatMultiplier(game); give("solenopsin", 0);
 const none = R.combatMultiplier(game);
 console.log("  Solenopsin 1 and 2 at three times: " + (one / none).toFixed(2) + ", " + (two / none).toFixed(2));
-ok(near(one / none, 2.5) && near(two / none, 2.7), "Expression lifts the wrong part");
+ok(near(one / none, 2.5) && near(two / none, 2.6), "Expression lifts the wrong part");
 give("scythe", 1); game.matriline.upgrades = []; const bare = R.attackerPower(game); game.matriline.upgrades = ["mat_express_3"]; ok(near(R.attackerPower(game), bare), "Expression lifts a new trait");
 
 console.log("\n--- failures ---");

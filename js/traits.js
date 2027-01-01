@@ -31,8 +31,8 @@ export const REFILL = 0.5;            // the price of an egg while a loss is mad
 export const CROP_KEPT = 0.1;         // of the food, to the next colony
 
 export const TRAITS = {
-  scythe: { v: SMALL, says: (n, deep) => "Every creature you fight is " + pct(n) + " weaker, " + (deep ? "bosses too." : "but not a boss.") },
-  solenopsin: { v: [0.5, 0.7, 0.9, 1.05, 1.2, 1.3, 1.4], old: true,
+  scythe: { v: MIDDLE, says: (n, deep) => "Every creature you fight is " + pct(n) + " weaker, " + (deep ? "bosses too." : "but not a boss.") },
+  solenopsin: { v: [0.5, 0.6, 0.7, 0.78, 0.86, 0.92, 0.98], old: true,
     says: (n, deep) => "Every ant fights " + pct(n) + " harder" + (deep ? ", and workers twice as hard as that." : ".") },
   column: { v: [0.6, 0.8, 1, 1.15, 1.3, 1.4, 1.5], old: true,
     says: (n, deep) => "Soldiers hunt " + pct(n) + " more protein" + (deep ? ", also while a column is out." : ".") },
@@ -57,7 +57,7 @@ export const TRAITS = {
   softearth: { v: MIDDLE, says: n => "The shaft is dug " + pct(n) + " faster." },
   widehalls: { v: SMALL, says: (n, deep, level) => "Galleries hold " + pct(n) + " more ants, and every building costs " + pct(MIDDLE[level - 1]) + " less." },
   dryfeet: { v: LARGE, says: (n, deep) => "A building in the wrong damp loses " + pct(n) + " less" + (deep ? ", and never more than half." : ".") },
-  heavydoor: { v: SMALL, says: (n, deep) => "Whatever attacks the nest is " + pct(n) + " weaker" + (deep ? ", and carries off no food and no queen." : ".") },
+  heavydoor: { v: MIDDLE, says: (n, deep) => "Whatever attacks the nest is " + pct(n) + " weaker" + (deep ? ", and carries off no food and no queen." : ".") },
   richground: { v: MIDDLE, says: (n, deep) => "Held ground gives " + pct(n) + " more " + (deep ? "of everything it gives." : "food.") },
   longwatch: { v: [5, 8, 11, 14, 16, 18, 20], says: (n, deep) => "A region that is lost stays yours for " + n + " minutes. Then the enemy has to win once more" + (deep ? ", at half its strength." : ".") },
   oddeggs: { v: MIDDLE, says: n => "Mutants hatch " + pct(n) + " more often." },

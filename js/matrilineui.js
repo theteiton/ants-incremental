@@ -262,7 +262,7 @@ export function renderMatriline(trialsText) {
   renderGate();
   renderTraits();
   setText(el("matDesc"), inWords("The Royal Jelly and the Royal Lineage begin again. " + (picked && picked.how === "stay" ? "The line stays as it is and keeps its traits."
-    : picked && picked.how === "start" && currentSpecies(game) !== GENERIC ? "A new line begins without the traits of this one. What finished ants left stays." : "The line goes one tier up and keeps its traits.") +
+    : picked && picked.how === "start" && currentSpecies(game) !== GENERIC ? "A new line begins without the traits of this one. What finished ants left stays." : end && !picked ? "" : "The line goes one tier up and keeps its traits.") +
     (keptByTrials(game).length ? " The trials keep " + keptByTrials(game).map(k => k.name).join(", ") + "." : "")));
   const last = flightReady() ? 1 : 0, flights = matrilineFlights(game) + last, levels = matrilineTrialLevels(game);
   setText(el("matYield"), matrilineReady(game)

@@ -80,8 +80,12 @@ index.html          entry point, root, do not move
 style.css           all styling
 js/game.js          state object, tick loop, exiling
 js/prestige.js      prestige formulas, upgrades, flight reset
-js/species.js       the six species: their actives, their passives
-js/matriline.js     layer 2: the reset, the Haplotype, the matriline tree
+js/species.js       the six ants with a rule of their own, and that rule
+js/tree.js          all ants of the matriline and who can follow whom (written by a script)
+js/traits.js        what each trait of a line does, level by level
+js/words.js         both names of every ant, trait and word (written by a script)
+js/matriline.js     layer 2: the reset, the Haplotype, the adaptations
+js/matrilineui.js   the Matriline tab
 js/instincts.js     what achievement tiers buy, and what they do
 js/save.js          save keys, migrations, the one-tab lock, import and export
 js/raids.js         combat strength, monsters, raid resolution, hunting
@@ -217,6 +221,8 @@ Last updated 3 September 2026. Published and playable at the Pages URL below.
 **22 December 2026, digging round 2 (branch `preview/digging`, not live).** Diggers are a caste (unlock 16, cost 6 x n^1.65): each mines MINE_BASE 0.6 of a forager's food rising 0.04 a layer to 1.6, always, plus the layer finds; the forager share of round 1 is gone. Close the entrance (research from 1 m down, costs 120 s of the food rate): while closed, no timed raid finds the nest, nothing marches or pushes on the Territory, soldiers do not hunt, and everything gathered outside comes in x0.5 (foodPerSecond surfaceMult); held regions still fight for themselves. Rooms cap the colony: populationCap is min(old formula, 300 x 2^galleries + found chambers) and broodCapacity min(old, 12 x 2^brood rooms); a gallery costs 500 x 4^n food, a brood room 300 x 4^n; Nest Memory builds them when they bind (game.js autoRooms, also used by the test harness's hand player); an excavator may not dig out past the cap when the galleries hold it. Rooms do not apply where nothing can be dug (Sealed Nest, nomadic). Saves from before get the rooms their nest already is (dig.js grantRoomsForSave). Scouts are a caste (unlock 256, cost 50 x n^1.6, fight at 5): ring 1 of the Doorstep is always seen, ring r needs 5 x 2^(r-2) scouts, beyond that a creature shows as not scouted. Every number is Claude's, not yet confirmed.
 
 **23 December 2026, digging round 3 (branch `preview/digging`, not live).** Diggers mine only at a working face: 10 x 2^n places (Working faces room, 500 x 8^n food); diggers past the places wait. With the entrance closed nothing comes from outside (surfaceMult 0) and foragers/nanitics take free places at 35% of a digger. The queen lays at most 0.5 eggs/s, banked 60 s in dig.queen; game.js broodSlots caps every lay by it; Royal chamber (400 x 4^n) doubles it and the upgrade line queen_laying adds +50/+100/+200%. Rooms are a table (dig.js ROOMS: gallery, brood, royal, workings, garden +10% food, guard +10% strength) with unlock rules; the Dig tab builds rows from it and marks the one holding the colony back; Nest Memory builds royal chambers and working faces when they bind. js/nestmap.js draws the nest from the side on a canvas in the Dig tab. Old saves are granted royal chambers and working faces at load. Every number is Claude's, not yet confirmed.
+
+**1 January 2027, the family tree (0.7.0.0, branch `preview/matriline`, not live; on top of 0.6.1.3).** Teiton: branches from the Primordial ant, real ants or a fantasy side, a fixed trait at every step that evolution raises, tier 10 last, two names for everything. Plan: the project's matriline-branches/MATRILINE.md. js/tree.js is all 109 ants and who follows whom, js/words.js both names of everything, js/traits.js what a level of each of the 29 traits is worth and says. The first two are WRITTEN BY A SCRIPT (matriline-build/make/make_tree.py from tree.json and names.json): change the source, not the file. `LAST_TIER` (6) and `FANTASY_OPEN` say what is open. `matriline.path` is the line from the Primordial ant to `species`, `heirlooms` traits given by hand (tests only), `gate` the jelly since the last matriline with at most `FLIGHT_COUNTS` 30 from one flight (null on an old save: then royalJellyTotal), `big` the largest flight by hand. `traitLevels` = the path, plus one for each finished old ant, 7 at most; a rule asks `trait(game, id)` and gets 0 without it. **No trait multiplies all food.** What a trait takes off an enemy is taken off the fight only: spoils and the score are of the creature as it came (`whole` in resolveRaid). Expression lifts only the first level of the six old traits. The old six keep their rule (`SPECIES`), trials and 20 points; they are no longer all of `species`, so ask `speciesById` before reading a rule. A step up asks for 120 jelly, the lineage and one flight by hand at `SIZES[tier]` (eciton 1,800, polyergus 3,000), and pays `EVOLVE_HAPLOTYPE` 10 more. The Supercolony opens with two finished ants or `SUPER_MATRILINES` 4. Ground lost under the Long Watch keeps `held`, with the creature in `cell.wait`; anything that walks or spawns must skip it. Names go through `antName`, `antOther`, `traitName`, `word` and `inWords`; settings.names is "" until a player picks. test/tree.mjs checks every trait against its card. MEASURED_LINE Every ant, link, trait and number is Claude's, not confirmed one by one.
 
 **1 January 2027, time to read (0.6.1.3, branch `preview/steady-news`, not live).** Nothing over or in the brood may come and go with an egg: a hint stands 8 s and its box keeps its place (`said` in ui.js), and the assistant never offers what a running automation does. Moments take turns (`renderMoments`); time is counted in frames and only while they can be read. `game.moments.past` feeds the News page of the Library; a moment with `act` is about the page and is not kept. An open page asks for a new version every 15 minutes. `goalRaisedBy` must stay built from the parts `lineStrength` multiplies. `layLimit` names what holds the laying back.
 
@@ -713,7 +719,7 @@ on a held cell, so the map is the cap and the Guard supply sets it: there is no
 matures traits, so time is the mechanic and there is no third tree.
 
 **The Supercolony tab and its two choices (24 December 2026, branch `preview/ideas`, not live).**
-Gated behind two finished species, with a tab of its own (js/superpanel.js). The
+Gated behind two finished species (since 0.7.0.0 also the fourth matriline), with a tab of its own (js/superpanel.js). The
 player picks one held region and three traits, then sends the daughter out. Until
 this build neither choice did anything: traits were tested on `game.stats`, which
 is the line's, so every daughter held all of her mother's traits at once, and the
@@ -1072,7 +1078,8 @@ One missing line in the surviving set.
 **Every species has an active half and a passive half, and they are not the same
 kind of thing.** The active rewrites a mechanic and runs only while that species
 is being played. The passive is a plain modifier and pays at full strength for
-ever once the species is finished, chosen or not — so no matriline is wasted and
+ever once the species is finished, chosen or not (since 0.7.0.0 the passive is the
+first level of a trait, js/traits.js) — so no matriline is wasted and
 no choice is regretted. Matriline upgrades lift the **bonus** part of a passive
 rather than the whole figure, so ×1.5 at scale 2 is ×2.0 and an unfinished
 species is always exactly 1. Both halves apply inside trials: a trial suppresses
@@ -1373,7 +1380,8 @@ or flights.
 the tab on *What changed* never cleared it, and it read as a badge that never
 goes away. It is marked when the tab is opened, whichever sub-tab is showing.
 
-**One name per species.** Both a Latin name and a common one meant two things to
+**One name per species** (until 0.7.0.0: now every ant has two and the player picks
+which is large, js/words.js). Both a Latin name and a common one meant two things to
 learn for one animal. The common name is the name; the Latin survives in the
 flavour line, where it reads as colour rather than as a second label. The header
 clock is *matriline age* for the same reason: the word was doing duty as both a

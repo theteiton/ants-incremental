@@ -578,8 +578,9 @@ function milestoneText() {
   const ant = theAnt(line), points = speciesPoints(game, line);
   const finish = !speciesById(line) || speciesFinished(game, line) ? ""
     : " " + points + " of " + SPECIES_TARGET + " points towards finishing her.";
-  if (!becomes(line).length) return "The line is " + ant + ", as far as it goes today." + finish;
-  const size = sizeNeeded(game), best = sizeReached(game, 0), need = matrilineJellyNeeded(game), have = Math.min(need, jellyBanked(game));
+  const need = matrilineJellyNeeded(game), have = Math.min(need, jellyBanked(game));
+  if (!becomes(line).length) return inWords("The line is " + ant + ", the last of her tree for now." + finish + " Another matriline asks for " + fmt(need) + " Royal Jelly (" + fmt(have) + " so far).");
+  const size = sizeNeeded(game), best = sizeReached(game, 0);
   return "The line is " + ant + ", tier " + tierOf(line) + "." + finish + " Her next step asks for " + fmt(need) + " Royal Jelly (" + fmt(have) +
     " so far) and one flight by hand with " + fmt(size) + " ants" + (best >= size ? ", which she has had." : ".");
 }
