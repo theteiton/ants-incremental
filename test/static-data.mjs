@@ -12,6 +12,7 @@ const A = await import("../js/ants.js");
 const C = await import("../js/challenges.js");
 const S = await import("../js/species.js");
 const M = await import("../js/matriline.js");
+const T = await import("../js/tree.js");
 const I = await import("../js/instincts.js");
 const L = await import("../js/library.js");
 const AC = await import("../js/achievements.js");
@@ -77,13 +78,13 @@ console.log(`  ${I.INSTINCTS.length} instincts, ${I.INSTINCTS.reduce((n, i) => n
 
 console.log("\n=== SPECIES ARE WELL FORMED ===");
 for (const s of S.SPECIES) {
-  for (const field of ["name", "latin", "flavour", "activeText", "passiveName", "passiveText"]) {
+  note(!!T.antById(s.id) && T.OLD_TRAIT[s.id] === T.antById(s.id).trait, `${s.id}: not in the tree, or with another trait`);
+  for (const field of ["name", "latin", "flavour", "activeText", "rule"]) {
     note(!!s[field], `${s.id}: missing ${field}`);
   }
-  note(!!S.PASSIVE_KINDS[s.passive.kind], `${s.id}: unknown passive kind ${s.passive.kind}`);
   note(Object.keys(s.active).length > 0, `${s.id}: no active effect at all`);
 }
-console.log(`  ${S.SPECIES.length} species, all with an active and a passive`);
+console.log(`  ${S.SPECIES.length} species, each with a rule of her own`);
 
 console.log("\n=== CSS VARIABLES: every var() used is defined in every theme ===");
 const css = fs.readFileSync(ROOT + "style.css", "utf8");

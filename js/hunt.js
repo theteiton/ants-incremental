@@ -9,6 +9,7 @@
 // sit below everything else: ants.js needs the
 // territory figure and raids.js needs the board, so this has to sit below both.
 
+import { foeLeft } from "./traits.js";
 import { boost } from "./boosts.js";
 import { monsterChoices, monsterById, modifierById, topGradeFor, monsterFullName,
   MODIFIERS, MODIFIER_WEIGHTS, modifierPower, runRoster } from "./bestiary.js";
@@ -643,14 +644,14 @@ export function cellWorth(cell) {
 // the colony has already taken.
 // A boss is BOSS_POWER stronger, and anything a boss guards BOSS_GUARD stronger.
 export function cellPower(game, cell, basePower) {
-  const boss = cell.boss ? BOSS_POWER : (guardOf(game, cell) ? 1 + BOSS_GUARD : 1);
+  const boss = cell.boss ? BOSS_POWER * (1 - (cell.worn || 0)) : (guardOf(game, cell) ? 1 + BOSS_GUARD : 1);
   return plainPower(game, cell, basePower) * modifierPower(monsterById(cell.monster), cell.mod) * boss *
     winterFoeMult(game);
 }
 
 // a plain creature on this ground, with no boss near
 export function plainPower(game, cell, basePower) {
-  return basePower * DOORSTEP_BASE * Math.pow(RING_SCALE, cell.ring - 1);
+  return basePower * DOORSTEP_BASE * Math.pow(RING_SCALE, cell.ring - 1) * foeLeft(game, cell.boss);
 }
 
 // "Great Monitor Lizard", or with a name "Krazhik, Great Monitor Lizard"

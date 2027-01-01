@@ -2,6 +2,7 @@
 // (js/research.js): that a plan does what it says and nothing else, that the
 // door shuts and opens, and that all of it survives what it should.
 import { G, A, R, game, reset, seed, grantAllLineage, giveQueen, play } from "./harness.mjs";
+import { lineAs } from "./line.mjs";
 const P = await import("../js/plans.js"), S = await import("../js/research.js");
 const D = await import("../js/dig.js"), F = await import("../js/forks.js"), L = await import("../js/landing.js"), V = await import("../js/save.js");
 let bad = 0;
@@ -235,7 +236,7 @@ const three = () => { reset(); V.stashSave(JSON.parse(readFileSync(new URL("../d
 three();
 ok("a flight with sisters", G.doFlight(null) > 0 && S.studied(game, "trails") === 2 && game.nests[0].plan.ways.join() === "dark" && game.plan.ways.join() === "wet");
 three();
-G.doMatrilineReset(game.matriline.offer ? game.matriline.offer[0] : "atta");
+lineAs("atta");
 ok("a new matriline ends the studies and leaves every nest its orders", S.studied(game, "trails") === 0 && game.nests.length === 2 && game.nests[0].plan.ways.join() === "dark" && game.plan.ways.join() === "wet", [game.research, game.nests.length]);
 three();
 ok("a crossing", G.doCrossing() > 0);

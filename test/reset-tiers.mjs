@@ -1,6 +1,7 @@
 // Resets go by tier: a higher one ends everything below it and a lower one never
 // touches what is above. Flight, trial, matriline, crossing, and what each pays.
 import { G, A, C, P, S, game, seed, reset, giveQueen, grantAllLineage, play } from "./harness.mjs";
+import { lineAs } from "./line.mjs";
 const M = await import("../js/matriline.js");
 const T = await import("../js/royaltable.js");
 const K = await import("../js/kin.js");
@@ -103,14 +104,14 @@ console.log("=== A NEW MATRILINE ENDS THE LINEAGE, NOT THE NESTS ===");
 {
   play(30 * 60, { hand: true });
   giveQueen();
-  game.prestige.royalJellyTotal = 200;
+  game.prestige.royalJellyTotal = 200; game.matriline.gate = null;
   game.prestige.table = { egg: 1, room: 1, pace: 1 };
   const shown = M.haplotypeEarned(game, 1);
   const bare = M.haplotypeEarned(Object.assign({}, game, { prestige: Object.assign({}, game.prestige, { table: {} }) }), 1);
   note(near(shown / bare, 1 + 3 * T.TABLE.haplotype, 0.01), "three levels on the table add " + (shown / bare));
   SC.nests(game)[0].challenge = "drought";
   const was = above(), count = SC.nests(game).length;
-  const earned = G.doMatrilineReset("atta");
+  const earned = lineAs("atta");
   console.log("  " + earned + " haplotype");
   note(near(earned, shown, 1e-9), "the matriline paid " + earned + ", shown " + shown);
   note(above() === was && count === SC.nests(game).length, "the matriline touched the supercolony");
@@ -319,7 +320,7 @@ console.log("=== JELLY SELLS THE BUILDING, TRIALS KEEP THE AUTOMATIONS ===");
     [Object.fromEntries(KP.KEEPERS.map(k => [k.trial, 1])), automations.concat(["prestige_15"])]]) {
     fresh(trials);
     game.prestige.royalJellyTotal = 500;
-    note(G.doMatrilineReset("atta") > 0, "no matriline");
+    note(lineAs("atta") > 0, "no matriline");
     note(game.prestige.upgrades.slice().sort().join() === want.slice().sort().join(), "a matriline left " + game.prestige.upgrades);
     note(G.automationOn("autoShed") === (want.length > 1), "shedding is " + G.automationOn("autoShed"));
     if (want.length > 1) { play(1500); note(A.population(game) > 60 && game.dig.gallery > 0, "a kept line does not run by itself: " + A.population(game)); }

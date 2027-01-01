@@ -2,6 +2,7 @@
 // the rule, room and size, the last brood, the land, what a flight by itself pays
 // and what it does not count for, resets, trials, the page closed, the screen.
 import { elementFor, descendants } from "./dom.mjs";
+const { lineAs } = await import("./line.mjs");
 await import("../js/ui.js");
 const G = await import("../js/game.js"), A = await import("../js/ants.js"), S = await import("../js/save.js"), P = await import("../js/prestige.js");
 const F = await import("../js/autoflight.js"), Q = await import("../js/alates.js"), M = await import("../js/matriline.js"), K = await import("../js/keepers.js");
@@ -124,7 +125,7 @@ console.log("=== RESETS AND SAVES ===");
   delete o.settings.wings; G.importSave(S.encodeSave(o)); note(JSON.stringify(game.settings.wings) === JSON.stringify(F.blankWings()), "an old save");
   for (const kept of [false, true]) {
     colony(12000); if (kept) game.stats.bestTrial = { generic: { repletes: 1 } };
-    game.prestige.royalJellyTotal = 1e6; note(G.doMatrilineReset("atta") > 0, "no matriline");
+    game.prestige.royalJellyTotal = 1e6; note(lineAs("atta") > 0, "no matriline");
     note(F.wingsOwned(game) === kept, "after a new matriline " + (kept ? "the Repletes did not keep it" : "it is still there"));
   }
   note(/automatic flights/.test(K.KEEPERS.map(k => k.name).join()), "no keeper");

@@ -18,7 +18,7 @@ const HERE = fileURLToPath(new URL("./", import.meta.url));
 const SLOW = new Set(["pacing", "fuzz"]);
 
 // not suites -- shared machinery
-const SUPPORT = new Set(["run", "dom", "stub", "harness"]);
+const SUPPORT = new Set(["run", "dom", "stub", "harness", "line"]);
 
 // writes dev/saves over again, so only by name
 const WRITES = new Set(["make-saves"]);

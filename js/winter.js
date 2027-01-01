@@ -40,6 +40,7 @@
 // game.winter, one for each nest. A leaf: it imports only landing.js. Every
 // number is a first pick, not a settled one.
 
+import { trait } from "./traits.js";
 import { habitatOf } from "./landing.js";
 import { DANGER, dangerRule } from "./danger.js";
 
@@ -116,7 +117,7 @@ export function winterLength(game) {
 
 // food and prey from outside
 export function winterSurfaceMult(game) {
-  return !isWinter(game) ? 1 : colonySleeps(game) ? 0 : WINTER.outside;
+  return !isWinter(game) ? 1 : colonySleeps(game) ? 0 : WINTER.outside + (1 - WINTER.outside) * trait(game, "sidedoor");
 }
 
 export function winterHatchMult(game) { return colonySleeps(game) ? 0 : 1; }

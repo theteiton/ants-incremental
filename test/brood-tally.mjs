@@ -1,4 +1,5 @@
 import "./stub.mjs";
+const { lineAs } = await import("./line.mjs");
 const G = await import("../js/game.js");
 const A = await import("../js/ants.js");
 const P = await import("../js/prestige.js");
@@ -75,7 +76,7 @@ if (G.flightReady()) G.doFlight();
 assertTally("after a flight");
 G.game.stats.challengeLevels = 30;
 G.game.prestige.royalJellyTotal = 200;
-if (G.matrilineReady(G.game)) G.doMatrilineReset("atta");
+if (G.matrilineReady(G.game)) lineAs("atta");
 assertTally("after a matriline reset");
 console.log("  across a flight and a matriline reset:  ", bad.length ? "MISMATCH" : "exact");
 

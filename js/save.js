@@ -10,6 +10,7 @@ import { cleanWings } from "./autoflight.js";
 import { cleanDanger, dangerForSave } from "./danger.js";
 import { bestTrialLevel } from "./challenges.js";
 import { cleanKin } from "./kin.js";
+import { antById, cleanPath } from "./tree.js";
 import { cleanKinds, cleanTable } from "./royaltable.js";
 import { cleanFlights, cleanTally, oldTally } from "./score.js";
 import { cleanRooms } from "./humid.js";
@@ -382,7 +383,12 @@ export function applySave(game, fresh, data) {
     haplotype: savedMat.haplotype || 0,
     haplotypeTotal: savedMat.haplotypeTotal || 0,
     resets: savedMat.resets || 0,
-    species: savedMat.species || null,
+    species: antById(savedMat.species) ? savedMat.species : null,
+    // a save from before the tree stands on the usual way to the ant she is
+    path: cleanPath(savedMat.path, savedMat.species),
+    heirlooms: Array.isArray(savedMat.heirlooms) ? savedMat.heirlooms.slice() : [],
+    gate: typeof savedMat.gate === "number" ? savedMat.gate : null,
+    big: savedMat.big || 0,
     finished: Array.isArray(savedMat.finished) ? savedMat.finished.slice() : [],
     upgrades: Array.isArray(savedMat.upgrades) ? savedMat.upgrades.slice() : [],
     flights: savedMat.flights || 0,

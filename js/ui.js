@@ -1,6 +1,8 @@
-import { HAPLO_TRIAL, MATRILINE_JELLY_FLOOR, MATRILINE_JELLY_PER_LEVEL } from "./matriline.js";
+import { HAPLO_TRIAL, MATRILINE_JELLY_FLOOR, MATRILINE_JELLY_PER_LEVEL, sizeNeeded, sizeReached } from "./matriline.js";
+import { speciesById } from "./species.js";
 import { buildMatriline, renderMatriline } from "./matrilineui.js";
-import { bothWords, capital, inWords, pickNames, shownAnt, theAnt, withAn, word } from "./words.js";
+import { ANT_WORDS, antBoth, bothWords, capital, inWords, pickNames, shownAnt, theAnt, withAn, word } from "./words.js";
+import { becomes, tierOf } from "./tree.js";
 import { buildWays, renderWayNow, renderWays, sharesNote } from "./waysui.js";
 import { buildWings as buildSelfFlights, renderWings as renderSelfFlights } from "./autoflightui.js";
 import { buildDanger, raidDangerText, renderDanger } from "./dangerui.js";
@@ -81,7 +83,6 @@ import {
   doAssistantStep,
   markAwaySeen,
   GENERIC,
-  SPECIES,
   SPECIES_TARGET,
   currentSpecies,
   speciesFinished,
@@ -574,21 +575,13 @@ function milestoneText() {
   if (line === GENERIC) {
     return inWords("The Matriline is open. Begin one, and the line becomes a kind of its own.");
   }
-  const done = SPECIES.filter(s => speciesFinished(game, s.id)).length;
-  const points = speciesPoints(game, line);
-  if (points < SPECIES_TARGET) {
-    return "The line is " + theAnt(line) + " — " + points + " of " + SPECIES_TARGET +
-      " points towards finishing her, and " + done + " of " + SPECIES.length +
-      " species finished. A trial level as her is worth two, a flight one and one more for every winged queen past the third.";
-  }
-  if (done < SPECIES.length) {
-    const sc = superProgress();
-    return capital(theAnt(line)) + " is finished — " + done + " of " + SPECIES.length +
-      " species banked. " + inWords("Begin another matriline to become the next one.") +
-      (sc.have < sc.need ? " Finish " + sc.need + " and the Supercolony tab opens." : "");
-  }
-  return "Every species is finished and every milestone this line has is behind her. " +
-    "Deeper layers are being built for the beta.";
+  const ant = theAnt(line), points = speciesPoints(game, line);
+  const finish = !speciesById(line) || speciesFinished(game, line) ? ""
+    : " " + points + " of " + SPECIES_TARGET + " points towards finishing her.";
+  if (!becomes(line).length) return "The line is " + ant + ", as far as it goes today." + finish;
+  const size = sizeNeeded(game), best = sizeReached(game, 0), need = matrilineJellyNeeded(game), have = Math.min(need, jellyBanked(game));
+  return "The line is " + ant + ", tier " + tierOf(line) + "." + finish + " Her next step asks for " + fmt(need) + " Royal Jelly (" + fmt(have) +
+    " so far) and one flight by hand with " + fmt(size) + " ants" + (best >= size ? ", which she has had." : ".");
 }
 
 function renderMilestone() {
@@ -847,8 +840,8 @@ function renderNetworkGoal() {
   setHidden(el("networkBox"), superOpen());
   if (superOpen()) return;
   const progress = superProgress();
-  setText(el("networkNote"), "Opens when " + progress.need + " species are finished (" +
-    progress.have + " so far). From then the line can send daughters out to nests of their " +
+  setText(el("networkNote"), inWords("Opens with the line's " + ["first", "second", "third", "fourth"][progress.needLines - 1] + " matriline (" +
+    progress.lines + " so far), or when " + progress.need + " of the six ants with a rule of their own are finished (" + progress.have + "). ") + "From then the line can send daughters out to nests of their " +
     "own, and every nest keeps running at once.");
 }
 
@@ -2075,7 +2068,7 @@ function buildLibrary() {
       row.className = "library-entry";
       row.innerHTML = '<b></b><span class="library-text"></span>' +
         '<span class="library-more" hidden></span>';
-      watch(row, { title: entry.term, body: entry.short,
+      watch(row, { title: entry.ant ? antBoth(entry.ant) : entry.term, body: entry.ant ? entry.behind : entry.short,
         note: () => entryState(game, entry) >= 2
           ? entry.full
           : "The colony knows of this but has not done it yet. Do it once and it is written up in full." });
@@ -2179,8 +2172,8 @@ function renderLibrary() {
       ui.row.hidden = at < 1 || !onThisPage;
       if (at >= 1) shown++;
       ui.row.classList.toggle("full", at >= 2);
-      setText(ui.term, entry.both ? bothWords(entry.both) : entry.term);
-      setText(ui.text, entry.short);
+      setText(ui.term, entry.ant ? antBoth(entry.ant) : entry.both ? bothWords(entry.both) : entry.term);
+      setText(ui.text, entry.ant && at >= 2 ? ANT_WORDS[entry.ant][3] + " · tier " + tierOf(entry.ant) + " · " + entry.behind : entry.short);
       ui.more.hidden = at < 2;
       if (at >= 2) setText(ui.more, entry.full);
     });
@@ -2691,9 +2684,9 @@ function renderChallenges() {
     // line needs is the whole decision: the food ones or the fighting ones.
     (currentSpecies(game) !== GENERIC
       ? " As " + theAnt(currentSpecies(game)) + " the ladders start from zero, but every " +
-        "bonus already earned keeps paying. Climb them again for her species points and the food " +
-        "a cleared level pays."
-      : " Every species has one more trial, which is hers alone and opens while the line plays her.");
+        "bonus already earned keeps paying. Climb them again for the food a cleared level pays" +
+        (speciesById(currentSpecies(game)) ? " and for the points that finish her." : ".")
+      : " Six of the ants have one more trial, which is hers alone and opens while the line is her.");
   setText(el("trialsBefore"), running || !matrilineVisible(game) ? "" : trialsBefore());
 
   const note = el("challengeRunning");

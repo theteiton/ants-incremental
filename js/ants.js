@@ -1,4 +1,5 @@
 import { studyAwayHours } from "./research.js";
+import { trailMult, trait } from "./traits.js";
 import { added, boost } from "./boosts.js";
 import { traitFood, traitCap, traitBrood, traitEgg } from "./supercolony.js";
 import { landHatchMult } from "./landing.js";
@@ -1036,11 +1037,11 @@ export function offlineCapSeconds(game) {
 export function foodPerSecond(game) {
   let rate = 0;
   // how much gathering outside is worth to this colony (ways.js)
-  const pay = outsidePay(game);
-  for (const id in game.ants) rate += game.ants[id] * casteFoodPerSecond(game, id) * (id === "forager" ? pay : 1);
+  const pay = outsidePay(game), trail = trailMult(game);
+  for (const id in game.ants) rate += game.ants[id] * casteFoodPerSecond(game, id) * (id === "forager" ? pay * trail : 1);
   // what comes from outside is cut while the entrance is closed; what the
   // diggers mine under the nest is not (dig.js)
-  return (rate + bigBodies(game) * casteFoodPerSecond(game, "forager") * pay + preyFood(game) + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game) + aphidFood(game) + storeRate(game);
+  return (rate + bigBodies(game) * casteFoodPerSecond(game, "forager") * pay * trail + preyFood(game) + wingYield(game)) * surfaceMult(game) + digMining(game) + rootFood(game) + aphidFood(game) + storeRate(game);
 }
 
 // what soldiers bring home, in a colony that lives by hunting (ways.js)
@@ -1062,7 +1063,7 @@ export function maxMarches(game) {
 // How much more the galleries hold than their level says: the Excavation line,
 // the lineage's wider tunnels and a species that cuts instead of digging.
 export function galleryMult(game) {
-  return (1 + sumEffect(game, "galleryRoom") + prestigeRoom(game)) * speciesExcavatorCapMult(game) * boost(game, "gallery");
+  return (1 + sumEffect(game, "galleryRoom") + prestigeRoom(game)) * speciesExcavatorCapMult(game) * boost(game, "gallery") * (1 + trait(game, "widehalls"));
 }
 
 // everything that multiplies room for ants, wherever the room comes from
@@ -1103,7 +1104,7 @@ export function nurseThrift(game) {
 
 export function hatchRate(game) {
   return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game) *
-    landHatchMult(game) * eventHatchMult(game) * nurseSpeed(game) * boost(game, "hatch") * tableMult(game, "pace") * winterHatchMult(game);
+    landHatchMult(game) * eventHatchMult(game) * nurseSpeed(game) * boost(game, "hatch") * tableMult(game, "pace") * winterHatchMult(game) * (1 + trait(game, "instep"));
 }
 
 export function slotsPerNanitic(game) {

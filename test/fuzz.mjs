@@ -79,7 +79,7 @@ const ACTIONS = [
   () => G.buyProtein(Math.floor(rnd() * 20)),
   () => G.raiseQueens(1 + Math.floor(rnd() * 4)),
   () => { if (G.flightReady()) G.doFlight(G.flightLands().length ? pick(G.flightLands()).offer : undefined); },
-  () => { if (G.matrilineReady(G.game)) G.doMatrilineReset(pick(G.SPECIES).id); },
+  () => { const open = G.matrilineChoices().filter(c => c.open); if (open.length) { const c = pick(open); G.doMatrilineReset(c.id, c.how); } },
   () => G.focusNest(Math.floor(rnd() * 3)),
   () => { if (rnd() < 0.05) G.doCrossing(); },
   () => { G.game.settings.autoBuild = rnd() < 0.5; },

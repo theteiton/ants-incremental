@@ -11,6 +11,7 @@
 // A leaf: it reads game state and changes game.mutants, and knows nothing of the
 // page. The sums (mutantSum) are read by ants.js, dig.js, raids.js and hunt.js.
 
+import { trait } from "./traits.js";
 import { boost } from "./boosts.js";
 import { dangerFoe } from "./danger.js";
 import { barrenActive, sealedActive, callowActive, bestTrialLevel } from "./challenges.js";
@@ -167,13 +168,15 @@ export function bigBodies(game) { return sums(game).bodies; }
 export function bigMouths(game) { return sums(game).mouths; }
 export function heroBodies(game) { return sums(game).heroes; }
 
+const learning = game => boost(game, "learn") * (1 + trait(game, "oldhands"));
+
 // ---------------------------------------------------------------------- birth
 
 export function threshold(game, kind) {
   const k = KINDS[kind];
   let n = 0;
   for (const m of mutantsOf(game)) if (m.k === kind) n++;
-  return Math.max(1, Math.round(k.first * Math.pow(k.step, n) / boost(game, "birth")));
+  return Math.max(1, Math.round(k.first * Math.pow(k.step, n) / boost(game, "birth") / (1 + trait(game, "oddeggs"))));
 }
 
 function waits(game) {
@@ -287,7 +290,7 @@ export function mutantTick(game, dt, busy) {
   const list = mutantsOf(game);
   if (!list.length) return;
   const at = now(game);
-  const quick = boost(game, "learn");
+  const quick = learning(game);
   for (const m of list) {
     if (m.w && m.w <= at) { m.w = 0; touchMutants(game); }
     if (isHero(m) || m.l >= TOP_LEVEL && m.x >= expNeed(m)) continue;
@@ -303,7 +306,7 @@ export function mutantTick(game, dt, busy) {
 
 // work done at a stroke: a building raised, a layer dug
 export function teach(game, kind, x) {
-  for (const m of mutantsOf(game)) if (m.k === kind) gainExp(game, m, x * boost(game, "learn"));
+  for (const m of mutantsOf(game)) if (m.k === kind) gainExp(game, m, x * learning(game));
 }
 
 // ------------------------------------------------------------------ the heroes
@@ -323,7 +326,7 @@ export function heroesFought(game, fight) {
     const arm = HERO_BODY * worthOf(m) * soldier;
     const lent = m.t.indexOf("banner") >= 0 ? traitWorth(game, m, "banner") / mutantMult(game, "army") : 0;
     const part = Math.min(1, (army > 0 ? arm / army : 1) + lent);
-    const exp = BATTLE_EXP * hard * (1 + 4 * part) * (boss ? 3 : 1) * (won ? 1 : 0.5) * boost(game, "learn");
+    const exp = BATTLE_EXP * hard * (1 + 4 * part) * (boss ? 3 : 1) * (won ? 1 : 0.5) * learning(game);
     m.part = Math.round(1000 * part) / 1000;
     if (won) m.won = (m.won || 0) + 1;
     const up = gainExp(game, m, exp);

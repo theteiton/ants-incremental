@@ -1,4 +1,5 @@
 import { G, A, C, R, game, seed, reset, grantAllLineage, grantAutomation, play, mins } from "./harness.mjs";
+import { lineAs } from "./line.mjs";
 
 const bad = [];
 const note = (ok, m) => { if (!ok) bad.push(m); };
@@ -41,7 +42,7 @@ const held = game.instincts.slice();
 game.food = 1000000;
 const keptShare = G.instinctKeptFood(game);
 game.stats.challengeLevels = 30; game.prestige.royalJellyTotal = 60;
-G.doMatrilineReset("atta");
+lineAs("atta");
 console.log(`  instincts after a matriline: ${game.instincts.length} of ${held.length}` +
   `   food kept ${Math.round(game.food)} (share ${keptShare})`);
 note(game.instincts.length === held.length, "instincts did not survive the matriline");
@@ -53,7 +54,7 @@ game.challenges = { generic: { drought: 5, siege: 3 } };
 game.stats.bestTrial = { generic: { drought: 5, siege: 3 } };
 game.stats.challengeLevels = 30; game.prestige.royalJellyTotal = 60;
 console.log(`  as generic:  food ×${C.masteryFood(game)}  soldier ×${C.masterySoldier(game)}`);
-G.doMatrilineReset("eciton");
+lineAs("eciton");
 console.log(`  as eciton:   food ×${C.masteryFood(game)}  soldier ×${C.masterySoldier(game)}`);
 note(C.masteryFood(game) === 32, "the food mastery did not carry to a new species");
 console.log(`  species trial levels: eciton ${G.speciesTrialLevels(game, "eciton")},` +
@@ -64,7 +65,7 @@ console.log("\n=== SPECIES BRANCHES STAY ISOLATED WITH FOUR NODES EACH ===");
 for (const s of G.SPECIES) {
   reset(); seed(1); grantAllLineage();
   game.stats.challengeLevels = 30; game.prestige.royalJellyTotal = 60;
-  G.doMatrilineReset(s.id);
+  lineAs(s.id);
   game.matriline.upgrades = G.MATRILINE_UPGRADES.map(u => u.id);
   game.ants.forager = 100; game.ants.nurse = 20; game.ants.excavator = 10;
   console.log(`  ${s.name.padEnd(15)} cap ${String(A.populationCap(game)).padStart(6)}` +
@@ -78,7 +79,7 @@ for (const s of G.SPECIES) {
 console.log("\n=== SAVE ROUND TRIP ===");
 reset(); seed(3); grantAllLineage();
 game.stats.challengeLevels = 30; game.prestige.royalJellyTotal = 60;
-G.doMatrilineReset("myrmecocystus");
+lineAs("myrmecocystus");
 game.matriline.upgrades = ["mat_myr_1", "mat_myr_4", "mat_express_1"];
 game.instincts = ["inst_cap_1", "inst_brood_1"];
 play(600, { rally: true });

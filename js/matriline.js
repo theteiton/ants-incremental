@@ -5,14 +5,15 @@
 // is both the accurate word for what passes down a line of queens and the exact
 // thematic fit, the way Royal Jelly being 10-HDA is.
 //
-// This file owns the upgrade tree, so it also owns the scale that lifts every
-// species passive. species.js deliberately imports nothing; the wrappers the
-// rest of the game calls are here.
+// This file owns the upgrade tree, so it also owns the scale that lifts the six
+// old traits. Who can follow whom is in tree.js, what a trait does in traits.js.
 
 import {
   GENERIC, SPECIES, currentSpecies, playingSpecies, speciesById,
-  speciesFinished, passiveOf, activeValue, activeIs
+  speciesFinished, activeValue, activeIs
 } from "./species.js";
+import { EGG_GARDEN, REFILL, trait, traitDeep } from "./traits.js";
+import { traitLevel, sizeOf, tierOf } from "./tree.js";
 import { PRESTIGE_UPGRADES } from "./prestige.js";
 import { tableHaplotype } from "./royaltable.js";
 import { kinPay, kinWays } from "./kin.js";
@@ -25,7 +26,7 @@ import { CHALLENGES, speciesTrialLevel, dulosisTrial, dulosisCapture,
 // Royalty can hand the next matriline -- at most the tree, never a snowball
 export const LINEAGE_COST = PRESTIGE_UPGRADES.reduce((n, u) => n + u.cost, 0);
 
-export { GENERIC, GENERIC_NAME, SPECIES, PASSIVE_KINDS, currentSpecies, playingSpecies,
+export { GENERIC, GENERIC_NAME, SPECIES, currentSpecies, playingSpecies,
   speciesById, speciesName, speciesFinished, finishedSpecies, activeValue, activeIs } from "./species.js";
 
 // ------------------------------------------------------------------- the gate
@@ -67,9 +68,29 @@ export function matrilineReady(game) {
   return jellyBanked(game) >= matrilineJellyNeeded(game);
 }
 
+// What counts towards the gate. One flight counts for FLIGHT_COUNTS at most, so a
+// single large colony cannot open it alone. A line from before that rule keeps
+// what it had gathered (`gate` is null until its next flight).
+export const FLIGHT_COUNTS = 30;
+
 export function jellyBanked(game) {
-  return (game.prestige && game.prestige.royalJellyTotal) || 0;
+  const m = game.matriline;
+  return m && typeof m.gate === "number" ? m.gate : (game.prestige && game.prestige.royalJellyTotal) || 0;
 }
+
+// ...and the flight by hand she has to take at the size of her tier before the
+// line becomes somebody else. `standing` is a colony that could fly right now,
+// because the matriline counts it as that flight.
+export function sizeNeeded(game) {
+  return tierOf(currentSpecies(game)) ? sizeOf(currentSpecies(game)) : 0;
+}
+
+export function sizeReached(game, standing) {
+  return Math.max((game.matriline && game.matriline.big) || 0, standing || 0);
+}
+
+// what going one tier up pays on top, from the second ant of a line on
+export const EVOLVE_HAPLOTYPE = 10;
 
 export function matrilineCount(game) {
   return (game.matriline && game.matriline.resets) || 0;
@@ -144,13 +165,13 @@ export const MATRILINE_UPGRADES = [
     effect: { type: "keepJelly", share: 0.5 } },
 
   { id: "mat_express_1", name: "Expression", cost: 8, group: "expression",
-    desc: "Every species passive the line has banked pays half again as much.",
+    desc: "The first level of the six oldest traits counts half again as much.",
     effect: { type: "passiveScale", scale: 1.5 } },
   { id: "mat_express_2", name: "Deeper Expression", cost: 16, group: "expression",
-    desc: "Every species passive pays double.",
+    desc: "The first level of the same six traits counts double.",
     effect: { type: "passiveScale", scale: 2 } },
   { id: "mat_express_3", name: "Full Expression", cost: 30, group: "expression",
-    desc: "Every species passive pays triple.",
+    desc: "The first level of the same six traits counts three times.",
     effect: { type: "passiveScale", scale: 3 } },
 
   { id: "mat_atta_1", name: "Wider Beds", cost: 4, group: "species", species: "atta",
@@ -322,44 +343,23 @@ export function jellyKept(game) {
   return share;
 }
 
-// ------------------------------------------------------ the passive wrappers
+// ------------------------------------------------------ the six old traits
 //
-// Everything outside this file reads a passive through one of these, so the
-// scale is applied in exactly one place.
-export function passiveFeedFree(game) {
-  return Math.min(1, passiveOf(game, "feedFree", passiveScale(game)));
-}
+// Everything outside this file reads them through one of these, so the scale
+// Expression puts on their first level is applied in exactly one place.
+const old = (game, id) => trait(game, id, passiveScale(game));
 
-export function passiveCombat(game) {
-  return passiveOf(game, "combat", passiveScale(game));
-}
+export function passiveFeedFree(game) { return Math.min(1, old(game, "gongylidia")); }
+export function passiveCombat(game) { return 1 + old(game, "solenopsin"); }
+export function passiveProtein(game) { return 1 + old(game, "endosymbiont"); }
+export function passiveHunt(game) { return 1 + old(game, "column"); }
+export function passiveOfflineHours(game) { return old(game, "crop"); }
+export function passiveSalvage(game) { return 1 + old(game, "raidinstinct"); }
 
-export function passiveProtein(game) {
-  return passiveOf(game, "proteinYield", passiveScale(game));
-}
-
-export function passiveHunt(game) {
-  return passiveOf(game, "hunt", passiveScale(game));
-}
-
-export function passiveOfflineHours(game) {
-  return passiveOf(game, "offlineHours", passiveScale(game));
-}
-
-export function passiveSalvage(game) {
-  return passiveOf(game, "salvage", passiveScale(game));
-}
-
-// What a finished species' passive takes off the egg price, multiplied across
-// all of them. Not passiveOf(), which sums or scales a named kind -- this is a
-// second effect hanging off a passive of any kind, so it is walked directly.
+// Feeding eggs without protein measured x0.99 to a growing colony: protein is not
+// what it is short of. So a line that knows the garden also pays less food an egg.
 export function passiveEggCost(game) {
-  let total = 1;
-  for (const s of SPECIES) {
-    if (!s.passive || !s.passive.eggCost || !speciesFinished(game, s.id)) continue;
-    total *= s.passive.eggCost;
-  }
-  return total;
+  return traitLevel(game, "gongylidia") ? 1 - EGG_GARDEN * (traitDeep(game, "gongylidia") ? 2 : 1) : 1;
 }
 
 // ------------------------------------------------------- the active wrappers
@@ -453,7 +453,7 @@ export function speciesRaidIntervalMult(game) {
 // after ninety minutes at every level, which is the Polyergus bug again.
 export function speciesCapture(game) {
   const own = activeValue(game, "capture", 0);
-  return Math.max(own, dulosisCapture(game)) * activeMult(game, "captureMult") *
+  return (Math.max(own, dulosisCapture(game)) + trait(game, "stolenbrood")) * activeMult(game, "captureMult") *
     speciesTrialScale(game, "polyergus") * masterySabre(game);
 }
 
@@ -487,7 +487,7 @@ export function speciesFoodCapPerAnt(game) {
 // had; the node now also cheapens the brood, and the reason is the same in
 // every case -- more queens laying, galleries already carved, a full granary.
 export function eggCostMultiplier(game) {
-  return activeMult(game, "eggCostMult");
+  return activeMult(game, "eggCostMult") * (1 - trait(game, "smallsisters")) * (game.refill > 0 ? REFILL : 1);
 }
 
 // ------------------------------------------------- finishing a species

@@ -1,4 +1,5 @@
 import { elementFor } from "./dom.mjs";
+const { lineAs } = await import("./line.mjs");
 await import("../js/ui.js");
 const G = await import("../js/game.js");
 const A = await import("../js/ants.js");
@@ -25,11 +26,11 @@ function veteran(withNode) {
 console.log("=== 5. A VETERAN'S 160,000 ROYAL JELLY ===");
 veteran(false);
 console.log("  without Retained Royalty: haplotype paid", G.haplotypeEarned(G.game));
-G.doMatrilineReset("atta");
+lineAs("atta");
 console.log("    jelly kept:", G.game.prestige.royalJelly, " gate figure:", G.game.prestige.royalJellyTotal);
 veteran(true);
 const paid = G.haplotypeEarned(G.game);
-G.doMatrilineReset("atta");
+lineAs("atta");
 console.log("  with Retained Royalty   : haplotype paid", paid);
 console.log("    jelly kept:", G.game.prestige.royalJelly, " gate figure:", G.game.prestige.royalJellyTotal);
 console.log("    gate met already?", G.matrilineReady(G.game), "(must be false — the gate is re-earned)");

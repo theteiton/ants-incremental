@@ -28,6 +28,7 @@ import { combatPower, monsterPower, huntRate, RAID_INTERVAL } from "./raids.js";
 import { runPeakCount, population } from "./ants.js";
 import { territory, neighbours, touchesHome, reachable, heldCount, offence, patrolDefence,
   sprayCut, remember, TERRITORY_BASE, TERRITORY_RING, PATROL_LOSS, PATROL_BREAK_LOSS } from "./territory.js";
+import { trait } from "./traits.js";
 import { SPECIES } from "./species.js";
 import { winterFoeMult } from "./winter.js";
 import { tallyWin } from "./score.js";
@@ -245,7 +246,7 @@ function settle(game, f, index) {
   f.arms = armsTarget(game) * f.match;
   f.grudge = foeTemper(f).floor;
   f.timer = moveWait(game, f);
-  f.raidTimer = raidWait(f);
+  f.raidTimer = raidWait(game, f);
   f.plan = null;
   // the ground round the nest, the far side of it first; never ground the
   // colony can walk to from its own doorstep
@@ -282,8 +283,8 @@ function arrive(game, f) {
 function moveWait(game, f) {
   return (FOE.moveSeconds + FOE.movePerSector * foeGround(game).length) * foeTemper(f).move;
 }
-function raidWait(f) {
-  return foeTemper(f).raid * (foeKind(f).raid || 1) / (1 + (f.grudge || 0) / 60);
+function raidWait(game, f) {
+  return foeTemper(f).raid * (foeKind(f).raid || 1) / (1 + (f.grudge || 0) / 60) / (1 - trait(game, "fences"));
 }
 
 // She plays by the ground: the nearest empty sector she can still hold.
@@ -409,7 +410,7 @@ export function setStance(game, to) {
   return stance(game);
 }
 
-function provoke(f, by) { f.grudge = clamp((f.grudge || 0) + by, foeTemper(f).floor, 100); }
+function provoke(game, f, by) { f.grudge = clamp((f.grudge || 0) + by * (1 - trait(game, "fences")), foeTemper(f).floor, 100); }
 
 // Called by a push that has just taken one of her sectors (territory.js).
 export function foeLostGround(game, index) {
@@ -420,7 +421,7 @@ export function foeLostGround(game, index) {
   delete cell.foe;
   delete cell.seat;
   if (!f || f.state !== "here") return { fell: false };
-  provoke(f, 20);
+  provoke(game, f, 20);
   f.spent = Math.min(FOE.spentMax, (f.spent || 0) + FOE.spentPushed);
   f.ants = Math.round(f.ants * (seat ? 0.8 : 0.96));
   const left = ground(t);
@@ -470,7 +471,7 @@ export function rob(game, closed) {
   game.stats.proteinEarned += event.loot;
   f.robWait = FOE.robSeconds;
   f.spent = Math.min(FOE.spentMax, (f.spent || 0) + FOE.spentPushed);
-  provoke(f, 25);
+  provoke(game, f, 25);
   remember(t, event);
   return event;
 }
@@ -502,7 +503,7 @@ export function rivalTick(game, dt, closed, roll) {
     // reached. She has a full wait before her first column, like any other
     f.met = true;
     f.timer = moveWait(game, f);
-    f.raidTimer = raidWait(f);
+    f.raidTimer = raidWait(game, f);
     remember(t, { kind: "foe-came", foe: f.name, won: true, cell: seatOf(t) });
     news.push([f.serial ? "next" : "met", f.name]);
   }
@@ -530,13 +531,13 @@ export function rivalTick(game, dt, closed, roll) {
   if (f.plan) {
     if (f.raidTimer <= 0) {
       foeRaid(game);
-      f.raidTimer = raidWait(f);
+      f.raidTimer = raidWait(game, f);
       if (!heldCount(game) && !foeTemper(f).steals) news.push(["swept", f.name]);
     }
   } else if (f.raidTimer <= FOE.raidWarning) {
     f.plan = planRaid(game, f, roll === undefined ? Math.random() : roll);
     // seen gathering for the whole warning, or she looks again later
-    f.raidTimer = f.plan ? FOE.raidWarning : raidWait(f) / 2 + FOE.raidWarning;
+    f.raidTimer = f.plan ? FOE.raidWarning : raidWait(game, f) / 2 + FOE.raidWarning;
   }
   return news;
 }

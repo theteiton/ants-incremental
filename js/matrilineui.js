@@ -1,20 +1,22 @@
 // The Matriline tab: who the line is, what it can become, and what it buys.
 //
-// Rules are in matriline.js and species.js; this file only shows them. Every
+// Rules are in matriline.js, tree.js, traits.js and species.js; this file only shows them. Every
 // name goes through words.js, because the player picks which of its two names is
 // the large one.
 
 import { fmt, setText, watch } from "./panels.js";
 import { buyMatrilineUpgrade, currentSpecies, doMatrilineReset, flightReady, game,
-  haplotype, haplotypeEarned, jellyBanked, lineageComplete, matrilineCount, matrilineFlights, matrilineJellyNeeded,
-  matrilineReady, matrilineTrialLevels, matrilineUpgradeOwned, MATRILINE_UPGRADES, prestigeUpgradeOwned,
+  flightAnts, haplotype, jellyBanked, lineageComplete, matrilineChoices, matrilineCount, matrilinePays, matrilineFlights, matrilineJellyNeeded,
+  matrilineReady, matrilineTrialLevels, matrilineUpgradeOwned, MATRILINE_UPGRADES, passiveScale, prestigeUpgradeOwned,
   PRESTIGE_UPGRADES, SPECIES_TARGET, speciesFinished, speciesPoints } from "./game.js";
-import { MATRILINE_JELLY_PER_LEVEL } from "./matriline.js";
-import { GENERIC, SPECIES, speciesById } from "./species.js";
+import { EVOLVE_HAPLOTYPE, FLIGHT_COUNTS, MATRILINE_JELLY_PER_LEVEL, sizeNeeded, sizeReached } from "./matriline.js";
+import { GENERIC, speciesById } from "./species.js";
+import { FIRST_ANT, TOP_TIER, TRAIT_TOP, antById, becomes, givesOf, pathAfter, pathOf, sideOf, tierOf, traitLevel, traitsOfPath } from "./tree.js";
+import { TRAITS, traitFigure, traitList, traitSays } from "./traits.js";
 import { keptByTrials, keptIds } from "./keepers.js";
 import { matrilineEnds } from "./resetsui.js";
 import { trialAsking, trialConfirmed } from "./trialcards.js";
-import { antName, antOther, antShort, anAnt, haplo, inWords, upgradeName, upgradeOther, word } from "./words.js";
+import { antName, antOther, antShort, anAnt, capital, groupName, haplo, inWords, traitName, traitOther, upgradeName, upgradeOther, word } from "./words.js";
 
 const el = id => document.getElementById(id);
 const hide = (node, on) => { if (node.hidden !== !!on) node.hidden = !!on; };
@@ -39,19 +41,25 @@ function smallLine(parent) {
   };
 }
 
-// ------------------------------------------------------------- what she is
+// ------------------------------------------------------------- who she is
 
-let now = null;
-function renderNow() {
-  const id = currentSpecies(game), own = speciesById(id);
-  setText(now.name, antName(id));
-  hide(now.small.parentElement, id === GENERIC);
-  now.other(id);
-  setText(now.line, own ? own.flavour : "No kind of her own yet. A new " + word("matriline").toLowerCase() + " gives her one.");
-  setText(now.rule, own ? own.rule : "");
-  const done = own && speciesFinished(game, id);
-  setText(now.points, !own ? "" : done ? "Finished. What she knows stays with every later line."
-    : speciesPoints(game, id) + " of " + SPECIES_TARGET + " points until she is finished: 1 for a flight, 2 for a trial level, 4 for each of her first two adaptations.");
+let who = null;
+function renderWho() {
+  const id = currentSpecies(game), ant = antById(id), own = speciesById(id);
+  setText(who.name, antName(id));
+  setText(who.tier, ant ? "Tier " + ant.tier + " · " + groupName(ant.branch) : "");
+  hide(who.small, !ant);
+  who.other(id);
+  setText(who.line, ant ? ant.line : "No kind of her own yet. The first " + word("matriline").toLowerCase() + " gives her one.");
+  setText(who.rule, own ? own.rule : "");
+  setText(who.points, !own ? "" : speciesFinished(game, id) ? "Finished. " + traitName(ant.trait) + " stays with every later line."
+    : speciesPoints(game, id) + " of " + SPECIES_TARGET + " points until she is finished and leaves " + traitName(ant.trait) +
+      " to every later line. A flight is 1, a trial level 2, each of her first two adaptations 4.");
+  const path = pathOf(game);
+  who.dots.forEach((dot, i) => {
+    dot.className = i < path.length - 1 ? "been" : i === path.length - 1 ? "here" : "";
+    setText(dot, path[i] ? antShort(path[i]) : String(i + 1));
+  });
 }
 
 // ------------------------------------------------------ what she can become
@@ -59,38 +67,70 @@ function renderNow() {
 // a choice is kept by who it is, so a list that changes never moves it
 let picked = null;
 const cards = [];
+const same = (a, b) => !!a && !!b && a.id === b.id && a.how === b.how;
 
-function choices() {
-  return SPECIES.map(s => ({ id: s.id, how: currentSpecies(game) === s.id ? "stay" : "up" }));
+// "Kept Trail 1 → 2", and what that means in figures
+function gains(choice) {
+  if (choice.how === "stay") return [];
+  if (choice.how === "start" && choice.id !== FIRST_ANT) return traitsAfter(choice);
+  const scale = passiveScale(game);
+  return givesOf(choice.id).map(([id, n]) => {
+    const from = choice.how === "up" ? traitLevel(game, id) : 0, to = Math.min(TRAIT_TOP, from + n);
+    return { head: traitName(id) + " " + (from ? from + " → " + to : to), raises: from > 0,
+      says: traitSays(id, to, scale), was: from ? "Now " + traitFigure(id, from, scale) + "." : "" };
+  }).sort((a, b) => b.raises - a.raises);
 }
 
-function renderChoices() {
-  const list = choices();
-  if (picked && !list.some(c => c.id === picked.id && c.how === picked.how)) picked = null;
+// a line that begins with one of the six brings what the ants before her gave
+function traitsAfter(choice) {
+  const levels = traitsOfPath(pathAfter(game, choice));
+  return [{ head: Object.keys(levels).map(id => traitName(id) + " " + levels[id]).join(", "), raises: false,
+    says: "The line begins at tier " + tierOf(choice.id) + ", with the traits of the ants before her.", was: "" }];
+}
+
+function renderChoices(list) {
+  if (picked && !list.some(c => same(c, picked))) picked = null;
   cards.forEach((card, i) => {
     const c = list[i];
     hide(card.box, !c);
     if (!c) return;
-    const own = speciesById(c.id);
+    const ant = antById(c.id), own = speciesById(c.id), got = gains(c), now = antById(currentSpecies(game));
     card.choice = c;
     setText(card.name, antName(c.id));
     card.other(c.id);
-    setText(card.mark, c.how === "stay" ? "she is this" : speciesFinished(game, c.id) ? "finished" : "");
-    setText(card.gain, own.passiveName + ", once she is finished. " + own.passiveText);
-    setText(card.rule, own.rule);
-    card.box.classList.toggle("active", !!picked && picked.id === c.id);
+    setText(card.mark, c.how === "stay" ? "stays" : c.how === "start" ? now ? "new line" : "" : got.some(g => g.raises) ? "raises a trait" : "new trait");
+    card.gains.forEach((row, j) => {
+      const g = got[j];
+      hide(row.box, !g);
+      if (!g) return;
+      setText(row.head, g.head);
+      setText(row.says, g.says);
+      hide(row.was, !g.was);
+      setText(row.was, g.was);
+    });
+    setText(card.rule, c.how === "stay" ? "Another " + word("matriline").toLowerCase() + " as she is. It pays, and adds no trait."
+      : own ? "Her own rule: " + own.rule : "");
+    hide(card.rule, !card.rule.textContent);
+    setText(card.why, c.how === "up" && now ? capital(now.to[c.id]) + "." : c.how === "start" && now ? "The traits of this line end with it." : "");
+    hide(card.why, !card.why.textContent);
+    card.box.classList.toggle("active", same(c, picked));
+    card.box.classList.toggle("fantasy", sideOf(c.id) === "fantasy");
   });
-  return list;
 }
 
 // What still stands before the next one, each with how far it is.
 function gates() {
   const owned = PRESTIGE_UPGRADES.filter(u => prestigeUpgradeOwned(game, u)).length;
-  const need = matrilineJellyNeeded(game);
-  return [
+  const need = matrilineJellyNeeded(game), size = sizeNeeded(game);
+  const best = sizeReached(game, flightReady() ? flightAnts() : 0);
+  const rows = [
     { met: lineageComplete(game), text: "Royal Lineage: " + owned + " of " + PRESTIGE_UPGRADES.length + " adaptations" },
-    { met: jellyBanked(game) >= need, text: "Royal Jelly earned since the last one: " + fmt(jellyBanked(game)) + " of " + fmt(need) }
+    { met: jellyBanked(game) >= need, text: "Royal Jelly: " + fmt(Math.min(need, jellyBanked(game))) + " of " + fmt(need) + ". A flight counts for " + FLIGHT_COUNTS + " at most" }
   ];
+  if (size && becomes(currentSpecies(game)).length) {
+    rows.push({ met: best >= size, text: "One flight by hand with " + fmt(size) + " ants" + (best >= size ? "" : best ? ". The largest so far had " + fmt(best) : "") });
+  }
+  return rows;
 }
 
 const gateRows = [];
@@ -104,18 +144,41 @@ function renderGate() {
   });
 }
 
-function renderButton() {
-  const button = el("btnMatriline"), ready = matrilineReady(game);
-  button.disabled = !ready || !picked;
-  setText(button, !ready ? "Not yet"
-    : !picked ? "Pick one above"
+function renderButton(list) {
+  const button = el("btnMatriline"), choice = list.find(c => same(c, picked));
+  button.disabled = !choice || !choice.open;
+  setText(button, !list.some(c => c.open) ? "Not yet"
+    : !choice ? "Pick one above"
+    : !choice.open ? "She needs the larger flight first"
     : trialAsking(button) ? "Sure? This ends the colony and the Royal Lineage."
-    : picked.how === "stay" ? "Stay " + antShort(picked.id) : "Become " + anAnt(picked.id));
+    : choice.how === "stay" ? "Stay " + antShort(choice.id)
+    : choice.how === "start" && currentSpecies(game) !== GENERIC ? "Begin a new line as " + anAnt(choice.id) : "Become " + anAnt(choice.id));
+}
+
+// -------------------------------------------------------- what she carries
+
+const traitRows = [];
+function renderTraits() {
+  const list = traitList(game), scale = passiveScale(game);
+  hide(el("matCarries"), !list.length);
+  while (traitRows.length < list.length) {
+    const box = make(el("matTraits"), "li");
+    traitRows.push({ box, name: make(box, "b"), other: make(box, "span", "ant-other"), says: make(box, "span", "ant-gain") });
+  }
+  traitRows.forEach((row, i) => {
+    const t = list[i];
+    hide(row.box, !t);
+    if (!t) return;
+    setText(row.name, traitName(t.id) + " " + t.level);
+    setText(row.other, traitOther(t.id));
+    setText(row.says, traitSays(t.id, t.level, scale));
+  });
 }
 
 // ---------------------------------------------------------- the adaptations
 
 const upgradeCards = {};
+const OLDEST = Object.keys(TRAITS).filter(id => TRAITS[id].old);
 function buildUpgrades() {
   for (const u of MATRILINE_UPGRADES) {
     const card = make(el(u.species ? "matHerList" : "matUpgradeList"), "button", "upgrade mat-upgrade " + u.group);
@@ -139,7 +202,7 @@ function renderUpgrades() {
       (!u.effect.also || keptIds(game).includes(u.effect.also));
     setText(ui.name, upgradeName(u.id));
     setText(ui.other, upgradeOther(u.id));
-    setText(ui.desc, inWords(u.desc) + (kept && !owned ? " The trials already keep this." : ""));
+    setText(ui.desc, inWords(u.desc) + (u.id === "mat_express_1" ? " They are " + OLDEST.map(traitName).join(", ") + "." : "") + (kept && !owned ? " The trials already keep this." : ""));
     setText(ui.cost, owned ? "bought" : haplo(u.cost, fmt));
     ui.cost.classList.toggle("affordable", !owned && afford);
     ui.cost.classList.toggle("owned-tag", owned);
@@ -155,15 +218,21 @@ export function buildMatriline(render) {
   redraw = render;
   const box = el("matNow");
   const name = make(box, "b", "ant-name"), other = smallLine(box);
-  now = { name, other, small: box.children[1].children[0], line: make(box, "p", "ant-line"), rule: make(box, "p"), points: make(box, "p", "dim") };
-  for (let i = 0; i < 10; i++) {
+  who = { name, other, small: box.children[1], tier: make(box, "span", "ant-tier"), line: make(box, "p", "ant-line"), rule: make(box, "p"), points: make(box, "p", "dim") };
+  const row = make(box, "ol", "ant-path");
+  who.dots = Array.from({ length: TOP_TIER }, () => make(row, "li"));
+  for (let i = 0; i < 9; i++) {
     const card = { box: make(el("matPickList"), "button", "ant-card") };
     const head = make(card.box, "span", "ant-head");
     card.name = make(head, "b");
     card.mark = make(head, "span", "ant-mark");
     card.other = smallLine(card.box);
-    card.gain = make(card.box, "span", "ant-gain");
+    card.gains = [0, 1].map(() => {
+      const box = make(card.box, "span", "ant-gain");
+      return { box, head: make(box, "b"), says: make(box, "span", "ant-says"), was: make(box, "span", "ant-was") };
+    });
     card.rule = make(card.box, "span", "ant-rule");
+    card.why = make(card.box, "span", "ant-why");
     card.box.addEventListener("click", () => { picked = card.choice; redraw(); });
     cards.push(card);
   }
@@ -174,7 +243,7 @@ export function buildMatriline(render) {
     // asked on the button itself, as a trial does: confirm() returns false
     // inside a blocked embed and reads as a dead button
     if (!trialConfirmed(button, render)) { render(); return; }
-    doMatrilineReset(picked.id);
+    doMatrilineReset(picked.id, picked.how);
     picked = null;
     render();
   });
@@ -184,16 +253,20 @@ export function renderMatriline(trialsText) {
   setText(el("matHaploTally"), haplo(haplotype(game), fmt));
   setText(el("matResetTally"), inWords(count(matrilineCount(game), "matriline") + " behind her"));
   setText(el("matBoxHead"), word("matriline"));
-  renderNow();
-  renderChoices();
+  const list = matrilineChoices(), id = currentSpecies(game), end = !!antById(id) && !becomes(id).length;
+  renderWho();
+  setText(el("matNextHead"), end ? "Her line is complete" : id === GENERIC ? "What the line becomes" : "What she can become");
+  hide(el("matEnd"), !end);
+  renderChoices(list);
   renderGate();
-  setText(el("matDesc"), inWords("A new matriline ends this colony, the Royal Jelly and the Royal Lineage." +
+  renderTraits();
+  setText(el("matDesc"), inWords("A new matriline ends this colony, the Royal Jelly and the Royal Lineage. The line goes one tier up and keeps its traits." +
     (keptByTrials(game).length ? " The trials keep " + keptByTrials(game).map(k => k.name).join(", ") + "." : "")));
   const last = flightReady() ? 1 : 0, flights = matrilineFlights(game) + last, levels = matrilineTrialLevels(game);
   setText(el("matYield"), matrilineReady(game)
-    ? "It pays " + haplo(haplotypeEarned(game, last), fmt) + ", for " + count(flights, "flight") + " and " + count(levels, "trial level") + ". " + inWords(matrilineEnds())
+    ? "It pays " + haplo(matrilinePays(picked ? picked.how : "stay"), fmt) + ", for " + count(flights, "flight")+ " and " + count(levels, "trial level") + (picked && picked.how === "up" ? ", and " + EVOLVE_HAPLOTYPE + " for the step" : "") + ". " + inWords(matrilineEnds())
     : "Each trial level ever cleared takes " + MATRILINE_JELLY_PER_LEVEL + " off the Royal Jelly it asks for.");
   setText(el("matTrials"), trialsText);
-  renderButton();
+  renderButton(list);
   renderUpgrades();
 }

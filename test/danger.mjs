@@ -2,6 +2,7 @@
 // leaves behind is, the rules that change, what clears a level and what it pays,
 // that nobody is paid for a level they only sat through, resets, old saves, the screen.
 import { elementFor, descendants } from "./dom.mjs";
+const { lineAs } = await import("./line.mjs");
 await import("../js/ui.js");
 // not the harness: it stands on a page without elements
 const G = await import("../js/game.js"), A = await import("../js/ants.js"), R = await import("../js/raids.js"), S = await import("../js/save.js");
@@ -154,7 +155,7 @@ console.log("=== FLIGHTS ===");
   G.abandonChallenge(); note(game.danger.level === 0, "out of a trial");
   colony(6000, 3); game.prestige.royalJellyTotal = 1e6; game.settings.next.danger = 3;
   const nest = JSON.parse(JSON.stringify(game)); nest.seat = N.daughterSeat(2, "loam", 2, 0); nest.nests = []; game.seat = N.firstSeat(game); game.nests = [nest];
-  note(G.doMatrilineReset("atta") > 0, "no bloodline");
+  note(lineAs("atta") > 0, "no bloodline");
   note(game.danger.level === 0 && game.settings.next.danger === 0 && X.dangerTop(game) === 3 && X.dangerOpen(game) && game.nests[0].danger.level === 0, "a bloodline: " + JSON.stringify([game.danger, game.settings.next, game.stats.dangerTop, game.nests[0].danger]));
   // a daughter
   colony(6000, 3); for (let i = 0; i < 3; i++) attack(1.1);

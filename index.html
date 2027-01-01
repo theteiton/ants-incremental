@@ -88,6 +88,8 @@
   "./js/terrain.js": "./js/terrain.js?v=20270101m",
   "./js/territory.js": "./js/territory.js?v=20270101m",
   "./js/trialcards.js": "./js/trialcards.js?v=20270101m",
+  "./js/tree.js": "./js/tree.js?v=20270101m",
+  "./js/traits.js": "./js/traits.js?v=20270101m",
   "./js/trials.js": "./js/trials.js?v=20270101m",
   "./js/trophies.js": "./js/trophies.js?v=20270101m",
   "./js/ui.js": "./js/ui.js?v=20270101m",
@@ -596,7 +598,8 @@
     </div>
     <div class="ant-now" id="matNow"></div>
     <div class="prestige-flight-box" id="matResetBox">
-      <h2>What she can become</h2>
+      <h2 id="matNextHead">What she can become</h2>
+      <p id="matEnd" hidden>Tiers 7 to 10 come with a later version. Until then she can stay, or a new line can begin.</p>
       <div id="matPickList"></div>
       <h3 id="matBoxHead">Matriline</h3>
       <p id="matDesc"></p>
@@ -604,6 +607,10 @@
       <p class="flight-yield" id="matYield"></p>
       <button id="btnMatriline" class="danger" disabled>Not yet</button>
       <p class="dim" id="matTrials"></p>
+    </div>
+    <div id="matCarries" hidden>
+      <h2>What her line carries</h2>
+      <ul id="matTraits"></ul>
     </div>
     <div id="matHer" hidden>
       <h2>Her adaptations</h2>

@@ -1,5 +1,6 @@
 import { casteFoodPerSecond, runPeakCount, effectTotal, foodCap, foodPerSecond, isUnlocked,
   population, populationCap, soldierCount } from "./ants.js";
+import { hallPriceMult, trait } from "./traits.js";
 import { EGG_PROTEIN_COST, homeDefence, monsterPower, raidsUnlocked } from "./raids.js";
 import { rosterFor } from "./hunt.js";
 import { inRoster, monsterById } from "./bestiary.js";
@@ -283,7 +284,7 @@ export function entranceClosed(game) {
 
 export function surfaceMult(game) {
   const out = landSurfaceMult(game) * winterSurfaceMult(game);
-  return entranceClosed(game) ? CLOSED_SURFACE + studyStores(game) * out : out;
+  return entranceClosed(game) ? Math.min(out, CLOSED_SURFACE + (studyStores(game) + trait(game, "sidedoor")) * out) : out;
 }
 
 export function closeResearchReady(game) {
@@ -346,7 +347,7 @@ export function guardPosts(game) {
 export const TUNE = { saves: 0.11, flown: 0.25 };
 export const excavatorMult = game => 1 / (1 + TUNE.saves * Math.sqrt((game.ants && game.ants.excavator) || 0));
 export function builderMult(game) {
-  return excavatorMult(game) / boost(game, "build") / tableMult(game, "dig") *
+  return excavatorMult(game) / boost(game, "build") / tableMult(game, "dig") * hallPriceMult(game) *
     ((game.prestige && game.prestige.flightsTaken) > 0 ? TUNE.flown : 1);
 }
 
@@ -369,7 +370,7 @@ export function aphidFood(game) {
   const tended = herdersAtWork(game);
   // a herd on open ground gives nothing with nobody beside it
   const herds = wayOf(game) === "herd" ? HERDED * tended : n + (HERDED - 1) * tended;
-  return herds * casteFoodPerSecond(game, "forager") * boost(game, "aphid") * herdPay(game);
+  return herds * casteFoodPerSecond(game, "forager") * boost(game, "aphid") * herdPay(game) * (1 + trait(game, "smallherd"));
 }
 
 // -------------------------------------------------------- the unique buildings

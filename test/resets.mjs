@@ -1,4 +1,5 @@
 import { A, game, seed, reset, giveQueen, grantAllLineage, play } from "./harness.mjs";
+import { lineAs } from "./line.mjs";
 const G = await import("../js/game.js");
 const H = await import("../js/hunt.js");
 const T = await import("../js/trophies.js");
@@ -36,7 +37,7 @@ function deepColony() {
 
 const CASES = [
   ["nuptial flight", () => { giveQueen(); G.doFlight(); }, true],
-  ["matriline reset", () => G.doMatrilineReset("solenopsis"), false],
+  ["matriline reset", () => lineAs("solenopsis"), false],
   ["entering a trial", () => G.enterChallenge("drought"), false],
   ["abandoning a trial", () => { G.enterChallenge("drought"); G.abandonChallenge(); }, false]
 ];
@@ -93,7 +94,7 @@ console.log("=== EVERY TRIAL AND EVERY SPECIES STARTS WITH NOTHING ===");
   }
   for (const sp of S.SPECIES) {
     deepColony();
-    G.doMatrilineReset(sp.id);
+    lineAs(sp.id);
     if (game.food > 0 || game.protein > 0 || A.population(game) > 0) {
       bad.push("a matriline as " + sp.name + " began with " + game.food.toFixed(0) + " food");
       leaks++;

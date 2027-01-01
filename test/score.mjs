@@ -1,6 +1,7 @@
 // The colony score: what it is counted from, what it pays, the last brood, what
 // a lost attack takes, and that no reset and no old save loses or doubles any of it.
 import { A, G, P, R, S, game, seed, reset, giveQueen, grantAllLineage, play } from "./harness.mjs";
+import { lineAs } from "./line.mjs";
 const Q = await import("../js/alates.js");
 const SC = await import("../js/score.js");
 const T = await import("../js/royaltable.js");
@@ -198,7 +199,7 @@ console.log("=== RESETS ===");
   nest.seat = N.daughterSeat(2, "loam", 2, 0); nest.food = 5000; nest.tally.beaten = 777; nest.runTime = 4000;
   game.seat = N.firstSeat(game); game.nests = [nest]; game.alates.ready = [];
   game.flights = [{ size: 1, strength: 1, stores: 1, queens: 1, danger: 0, way: null, land: null, score: 3, jelly: 1, minutes: 9, auto: false }]; game.best.score = 321;
-  note(G.doMatrilineReset("atta") > 0, "no matriline");
+  note(lineAs("atta") > 0, "no matriline");
   note(game.prestige.royalJelly === 22 && T.jellyInHand(game) === 22, "half of 44 is " + game.prestige.royalJelly + ", kinds " + JSON.stringify(game.prestige.kinds));
   const n = game.nests[0];
   note(n.tally.beaten === 0 && n.tally.rate === 0 && n.tally.aside >= 5000 && n.tally.from === 4000 && n.alates.last === 0, "the nest that stands keeps " + JSON.stringify(n.tally));

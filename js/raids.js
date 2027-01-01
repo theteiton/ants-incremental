@@ -108,7 +108,7 @@ export function combatPerCaste(game, caste) {
   if (job) return combatPerSoldier(game) * job.gate;
   if (caste === "mutant") return combatPerCaste(game, "forager") * MUTANT_COMBAT;
   const effect = COMBAT_EFFECT[caste];
-  return (BASE_COMBAT[caste] || 0) + (effect ? effectTotal(game, effect) : 0);
+  return ((BASE_COMBAT[caste] || 0) + (effect ? effectTotal(game, effect) : 0)) * (traitDeep(game, "solenopsin") ? 2 : 1);
 }
 
 // Everything that multiplies the whole army, in one place. The nest, a
@@ -269,7 +269,7 @@ export const MARCH_HUNT_SHARE = 0.5;
 // soldiers out after prey, counted in plain ones; a column on the march brings
 // back half
 export function huntersOut(game) {
-  return (1 - marchShare(game) * (1 - MARCH_HUNT_SHARE)) * huntingSoldiers(game);
+  return (traitDeep(game, "column") ? 1 : 1 - marchShare(game) * (1 - MARCH_HUNT_SHARE)) * huntingSoldiers(game);
 }
 
 export function huntRate(game) {
@@ -349,6 +349,7 @@ export { MONSTERS, BANDS, BAND_TOP_GRADE, bandById } from "./bestiary.js";
 // A real import as well as the re-export: everything below is USED here, and a
 // re-export creates no local binding. That trap has now cost this codebase five
 // separate crashes, each of which only fired on one code path.
+import { foeLeft, gateLeft, trait, traitDeep } from "./traits.js";
 import { MODIFIERS, MODIFIER_WEIGHTS, modifierById, topGradeFor, monsterById,
   monsterChoices, monsterFullName, modifierPower } from "./bestiary.js";
 import { heightEdge } from "./terrain.js";
@@ -416,7 +417,7 @@ export function currentModifier(game) {
 // the attacker's actual strength: its form, and what the ground the colony holds
 // draws after it. This is what the fight is about, so it is what is shown.
 export function attackerPower(game) {
-  return monsterPower(game) * modifierPower(currentMonster(game), game.monsterMod) * eventAttackMult(game) * holdPressure(game);
+  return monsterPower(game) * modifierPower(currentMonster(game), game.monsterMod) * eventAttackMult(game) * holdPressure(game) * gateLeft(game);
 }
 
 export function attackerName(game) {
@@ -568,7 +569,7 @@ function killSoldiers(game, toll) {
 export function winToll(game, defence, power) {
   if (!(defence > 0)) return 0;
   const closeness = Math.min(1, power / defence);
-  return Math.floor(soldierCount(game) * WIN_LOSS_SHARE * Math.pow(closeness, 3) / boost(game, "shield") *
+  return Math.floor(soldierCount(game) * WIN_LOSS_SHARE * Math.pow(closeness, 3) / boost(game, "shield") * (1 - trait(game, "carriedhome")) *
     (dangerRule(game, "toll") ? DANGER.toll : 1));
 }
 
@@ -672,7 +673,7 @@ export function setAway(on) { away = !!on; }
 export function isAway() { return away; }
 
 function plunder(game) {
-  if (away || game.challenge) return null;
+  if (away || game.challenge || traitDeep(game, "heavydoor")) return null;
   const food = Math.round((game.food || 0) * PLUNDER.food);
   game.food -= food;
   const queens = loseQueens(game, lastBroodOn(game) ? PLUNDER.last : PLUNDER.queens);
@@ -724,7 +725,10 @@ export function resolveRaid(game, cell, attacking, share) {
   const kind = retaking ? "retake" : attacking ? "column" : region ? "ground" : "gate", outside = attacking ? 0 : marchShare(game);
   const soldier = combatPerSoldier(game) * combatMultiplier(game);
   const name = cell ? cell.name || null : game.monsterName || null;
-  const reward = raidRewards(game, power, !!cell);
+  // What the line's traits take off an enemy it still pays for: the spoils and
+  // the score are of the creature as it came.
+  const whole = power / (cell ? foeLeft(game, cell.boss) * (1 - (cell.worn || 0)) : gateLeft(game));
+  const reward = raidRewards(game, whole, !!cell);
   // what walks onto held ground is one stray, not a raid worth sacking
   if (region) { reward.protein = Math.max(1, reward.protein * STRAY_SPOILS); reward.food *= STRAY_SPOILS; }
   // a loss salvages from the plain spoils: the boss bonus is for killing it
@@ -743,6 +747,7 @@ export function resolveRaid(game, cell, attacking, share) {
       cell.mod = null;
       cell.boss = false;
       delete cell.name;
+      delete cell.worn;
       cell.held = true;
       cell.lost = false;
     }
@@ -751,7 +756,7 @@ export function resolveRaid(game, cell, attacking, share) {
     game.food += reward.food;
     game.stats.foodEarned += reward.food;
     game.raidsWon++;
-    tallyWin(game, power, reward.food);
+    tallyWin(game, whole, reward.food);
     if (!region) game.lossStreak = 0;
     const heroes = region ? [] : heroesFought(game, { won, power, defence, boss, soldier, army: defence });
     game.stats.raidsWonTotal = (game.stats.raidsWonTotal || 0) + 1;
@@ -793,9 +798,13 @@ export function resolveRaid(game, cell, attacking, share) {
   } else {
     const cap = siegeActive(game) ? SIEGE_LOSS_CAP : LOSS_CAP;
     const toll = Math.max(1, Math.floor(population(game) * cap * shortfall * went *
-      speciesLossMult(game) * masteryLosses(game)));
+      speciesLossMult(game) * masteryLosses(game) * (1 - trait(game, "carriedhome"))));
+    // what eggs are made cheaper for until it is made good
+    if (traitDeep(game, "smallsisters")) game.refill = Math.max(game.refill || 0, population(game));
     dead = killAnts(game, toll);
   }
+  // a boss that was fought keeps a part of it
+  if (boss && attacking) cell.worn = 1 - (1 - (cell.worn || 0)) * (1 - trait(game, "trigger") * Math.min(1, defence / power));
   const salvage = Math.round(plainProtein * (defence / power) *
     passiveSalvage(game) * trophySalvage(game));
   game.protein += salvage;

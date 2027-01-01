@@ -98,7 +98,7 @@ import {
 } from "./challenges.js";
 import { announce, forgetColonyMoments, momentsTick } from "./moments.js";
 import {
-  GENERIC, SPECIES, currentSpecies, speciesById, checkSpeciesFinished,
+  GENERIC, SPECIES, currentSpecies, checkSpeciesFinished,
   matrilineReady, matrilineJellyNeeded, matrilineVisible, matrilineCount, speciesFlightGate,
   haplotypeEarned, haplotype, jellyBanked, jellyKept, inheritedPrestige,
   matrilineUpgradeById, matrilineUpgradeOwned, LINEAGE_COST,
@@ -139,7 +139,7 @@ export { GENERIC, SPECIES, SPECIES_TARGET, currentSpecies, playingSpecies, speci
   lineageComplete, passiveScale, gardenActive, LINEAGE_COST,
   passiveCombat, passiveProtein, passiveHunt, passiveSalvage, passiveFeedFree,
   passiveOfflineHours, dulosis, nomadic } from "./matriline.js";
-export { GENERIC_NAME, PASSIVE_KINDS } from "./species.js";
+export { GENERIC_NAME } from "./species.js";
 // a real import, not a re-export: speciesRatios is USED below, and a re-export
 // creates no local binding
 import { speciesRatios } from "./species.js";
@@ -177,6 +177,9 @@ import { couldHold, homeGroundTick, settleColumn } from "./homeground.js";
 import { rivalTick, rivalStory } from "./rival.js";
 import { alatesTick, beginLast, cleanAlates, endLast, extraQueens, lastBroodOn, lastRoom, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
+import { CROP_KEPT, rallyStretch, trait, traitDeep } from "./traits.js";
+import { antById, choicesOf, pathAfter, wayTo } from "./tree.js";
+import { EVOLVE_HAPLOTYPE, FLIGHT_COUNTS, sizeNeeded, sizeReached } from "./matriline.js";
 import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, noteHomes } from "./kin.js";
 import { blankKinds, feedTable as feed, jellyInHand } from "./royaltable.js";
 import { blankWings, buyWings as purchaseWings, cleanWings, wingsHeld, wingsNext, wingsOwned, wingsPlace, WINGS } from "./autoflight.js";
@@ -269,6 +272,8 @@ function blankGame() {
     raidsWon: 0,
     raidsLost: 0,
     lossStreak: 0,
+    // eggs are cheaper until the nest has this many ants again (Small Sisters, traits.js)
+    refill: 0,
     lastRaid: null,
     // the last fights of this nest, newest first (fights.js)
     fights: [],
@@ -301,8 +306,11 @@ function blankGame() {
     // per species now: challenges[speciesId][trialId]. Everything cleared
     // before layer 2 existed belongs to the generic line, which migrate() does.
     challenges: {},
-    matriline: { haplotype: 0, haplotypeTotal: 0, resets: 0, species: null,
-      finished: [], upgrades: [], flights: 0, trialLevels: 0 },
+    // path: the ants the line has been, the one she is last (tree.js). heirlooms:
+    // what complete lines left behind. gate and big: what counts towards the next
+    // one, the jelly and the largest flight by hand (matriline.js)
+    matriline: { haplotype: 0, haplotypeTotal: 0, resets: 0, species: null, path: [], heirlooms: [],
+      finished: [], upgrades: [], flights: 0, trialLevels: 0, gate: null, big: 0 },
     wings: 0,
     wingStrip: 0,
     queenName: "",
@@ -456,7 +464,7 @@ const NEST_KEYS = ["food", "protein", "reserves", "ants", "eggs", "mutants", "mu
   "raidTimer", "monster", "monsterMod", "monsterName", "raidsWon", "raidsLost", "lossStreak",
   "emerged", "naniticsDied", "nextCaste", "traits",
   "lastRaid", "fights", "rallyTime", "rallyCooldown", "hiding", "dig", "landing", "winter", "seat", "events", "alates",
-  "challenge", "plan", "since", "tally", "way", "kills", "danger"];
+  "challenge", "plan", "since", "tally", "way", "kills", "danger", "refill"];
 
 // A nest that is not focused still runs, and it runs through the REAL tick().
 // The away report already established the rule: anything that progresses in the
@@ -635,12 +643,17 @@ export function focusNest(index) {
   return true;
 }
 
+// Finishing two of the six old ants opens it, as it always did. Most ways through
+// the tree never meet one of them, so the fourth matriline opens it as well.
+export const SUPER_MATRILINES = 4;
+
 export function superReady() {
-  return superUnlocked(game, finishedSpecies(game).length);
+  return superUnlocked(game, finishedSpecies(game).length) || matrilineCount(game) >= SUPER_MATRILINES;
 }
 
 export function superProgress() {
-  return { have: finishedSpecies(game).length, need: SUPER_SPECIES_NEEDED };
+  return { have: finishedSpecies(game).length, need: SUPER_SPECIES_NEEDED,
+    lines: matrilineCount(game), needLines: SUPER_MATRILINES };
 }
 
 export function networkNests() {
@@ -700,7 +713,7 @@ export function rallyReady() {
 
 export function startRally() {
   if (!rallyReady()) return false;
-  game.rallyTime = RALLY_DURATION;
+  game.rallyTime = RALLY_DURATION * rallyStretch(game);
   return true;
 }
 
@@ -1794,6 +1807,8 @@ export function doFlight(offer, auto) {
   const together = queensAt(game, offer);
   refoundColony(null, true, offer);
   foundTogether(game, together);
+  // the ants who walked along (Colony Fission)
+  game.ants.forager += trait(game, "fission");
   // what was picked for the next colony is this one's from here on
   beginWay(game, game.settings.next.way);
   settleRooms(game);
@@ -1883,6 +1898,9 @@ export function stepDangerDown() {
 function bankFlight(auto) {
   const result = sheet(game);
   const earned = result.jelly;
+  const gate = game.matriline;
+  gate.gate = Math.round((jellyBanked(game) + Math.min(FLIGHT_COUNTS, earned)) * 100) / 100;
+  if (!auto) gate.big = Math.max(gate.big || 0, flightAnts());
   // keep the running totals clean: the payout carries one decimal now
   if (result.kinds) {
     const have = Object.assign(blankKinds(), game.prestige.kinds);
@@ -1981,7 +1999,7 @@ function refoundColony(extra, keepFood, offer) {
     plan,
     research: game.research
   };
-  const keptFood = keepFood ? (game.food || 0) * instinctKeptFood(game) : 0;
+  const keptFood = keepFood ? (game.food || 0) * Math.min(1, instinctKeptFood(game) + (traitDeep(game, "crop") ? CROP_KEPT : 0)) : 0;
   Object.assign(game, blankGame());
   Object.assign(game, surviving, extra || {});
   forgetColonyMoments(game);
@@ -2080,11 +2098,29 @@ function keepAutomation() {
 // bought the right to inherit. That is what makes the tree's first purchases
 // worth making: without them a second matriline replays four and a half hours
 // of content the player has already finished.
-export function doMatrilineReset(speciesId) {
+//
+// `how` says which of her choices it is (tree.js choicesOf): an ant one tier up,
+// a new line, or the same ant once more. Only going up asks for a flight of her size.
+export function matrilineChoices() {
+  const ready = matrilineReady(game), sized = evolveSized();
+  return choicesOf(game).map(c => Object.assign({ open: ready && (c.how !== "up" || sized) }, c));
+}
+
+export function evolveSized() {
+  return sizeReached(game, flightReady() ? flightAnts() : 0) >= sizeNeeded(game);
+}
+
+// what a matriline begun now pays
+export function matrilinePays(how) {
+  return Math.round((haplotypeEarned(game, flightReady() ? 1 : 0) + (how === "up" ? EVOLVE_HAPLOTYPE : 0)) * 10) / 10;
+}
+
+export function doMatrilineReset(id, how) {
   touchTrials();
-  if (!matrilineReady(game)) return 0;
+  const choice = matrilineChoices().find(c => c.open && c.id === id && (!how || c.how === how));
+  if (!choice) return 0;
   if (flightReady()) bankFlight();
-  const earned = haplotypeEarned(game);
+  const earned = haplotypeEarned(game) + (choice.how === "up" ? EVOLVE_HAPLOTYPE : 0);
   // Retained Royalty keeps a share of the JELLY IN HAND, uncapped. It used to
   // be capped at the price of the lineage, which meant a player who had banked
   // 160,000 kept 43 of it -- an insulting number for a node costing ten
@@ -2095,11 +2131,15 @@ export function doMatrilineReset(speciesId) {
   const keep = Math.round(jellyInHand(game) * jellyKept(game) * 10) / 10;
   const inherited = inheritedPrestige(game);
   const m = game.matriline;
+  const was = m.species;
 
   m.haplotype = Math.round((m.haplotype + earned) * 100) / 100;
   m.haplotypeTotal = Math.round((m.haplotypeTotal + earned) * 100) / 100;
   m.resets += 1;
-  m.species = speciesById(speciesId) ? speciesId : null;
+  m.path = pathAfter(game, choice);
+  m.species = choice.id;
+  if (choice.how !== "stay") announce(game, "newAnt", choice.id);
+  m.gate = m.big = 0;
   m.flights = 0;
   m.trialLevels = 0;
 
@@ -2122,8 +2162,7 @@ export function doMatrilineReset(speciesId) {
   // A species whose optimum shares differ from the generic ones says so, and
   // committing to her is where they are set -- the automation would otherwise
   // go on laying to a default measured for a different animal.
-  const ratios = speciesRatios(m.species);
-  if (ratios) game.settings.ratios = ratios;
+  suitShares(was);
   // what the old line could hold says nothing about a line with nothing bought
   game.settings.next.danger = 0;
   game.settings.wayShares = {};
@@ -2137,6 +2176,22 @@ export function doMatrilineReset(speciesId) {
     kinds: blankKinds()
   };
   return earned;
+}
+
+// The caste shares go with the ant: hers if she has some, and the ordinary ones
+// back after an ant who had, unless the player has set others since.
+function suitShares(was) {
+  const mine = speciesRatios(currentSpecies(game)), hers = speciesRatios(was), now = game.settings.ratios;
+  if (mine) game.settings.ratios = mine;
+  else if (hers && Object.keys(hers).every(id => hers[id] === now[id])) game.settings.ratios = blankGame().settings.ratios;
+}
+
+// Makes the line an ant without a reset: for test saves and the tests.
+export function becomeAnt(id) {
+  const m = game.matriline, was = m.species;
+  m.species = antById(id) ? id : null;
+  m.path = m.species ? wayTo(id) : [];
+  suitShares(was);
 }
 
 // ------------------------------------------------------------- layer 3
@@ -2607,6 +2662,7 @@ function countsTick(dt, background) {
   }
 
   const pop = population(game);
+  if (game.refill > 0 && pop >= game.refill) game.refill = 0;
   const run = game.run || (game.run = { peakPopulation: 0, peakCastes: {}, peakStrength: 0 });
   game.peakPopulation = Math.max(game.peakPopulation, pop);
   run.peakPopulation = Math.max(run.peakPopulation || 0, pop);

@@ -12,6 +12,7 @@ import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const MU = await import("../js/mutants.js");
 import { A, C, G, P, S, game, seed, reset, giveQueen, grantAutomation, grantAllLineage, play } from "./harness.mjs";
+import { lineAs } from "./line.mjs";
 const W = await import("../js/worldmap.js");
 const M = await import("../js/matriline.js");
 const H = await import("../js/hunt.js");
@@ -100,7 +101,7 @@ game.prestige.royalJelly = Math.max(game.prestige.royalJelly || 0, need);
 if (!M.matrilineReady(game)) throw new Error("matriline not ready after crafting");
 snap("14-matriline-ready.json", "14. Matriline ready", "CRAFTED: full lineage and " + need + " jelly banked. Layer 2 can be taken.", () => M.matrilineReady(game));
 const first = SP.SPECIES[0].id;
-G.doMatrilineReset(first);
+lineAs(first);
 snap("15-first-matriline.json", "15. After the first matriline", "Layer 2 taken, playing " + SP.SPECIES[0].name + ". Haplotype to spend.", () => M.matrilineCount(game) === 1);
 
 // ---- the network: two species marked finished (crafted), with a Hunt board to bud on

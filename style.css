@@ -1161,7 +1161,18 @@ ul { list-style: none; margin: 0; padding: 0; }
 .ant-head b { font-size: 16px; }
 .ant-mark { margin-left: auto; font-size: 11px; color: var(--good); text-align: right; }
 .ant-gain, .ant-rule, .ant-why { display: block; margin-top: 6px; font-size: 13px; line-height: 1.45; }
-.ant-gain b { color: var(--accent-soft); }
+.ant-gain b, #matTraits b { color: var(--accent-soft); }
+.ant-says, .ant-was { display: block; }
+.ant-was { color: var(--dim); font-size: 12px; }
+.ant-card.fantasy { border-left: 3px solid var(--good); }
+.ant-tier { display: block; color: var(--dim); font-size: 12px; }
+/* her line: ten places, and a name on each one that has been somebody */
+.ant-path { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; font-size: 12px; }
+.ant-path li { border: 1px solid var(--line); border-radius: 10px; padding: 2px 9px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.ant-path .been { color: var(--text); border-color: var(--good); }
+.ant-path .here { color: var(--text); border-color: var(--accent); font-weight: 600; }
+#matTraits { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px 18px; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+#matTraits li { border-left: 3px solid var(--good); padding-left: 10px; }
 .ant-why { color: var(--dim); font-style: italic; }
 #matGate { list-style: none; margin: 8px 0; padding: 0; font-size: 14px; line-height: 1.6; color: var(--dim); }
 #matGate .met { color: var(--good); }

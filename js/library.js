@@ -5,6 +5,7 @@ import { SCORE } from "./score.js";
 import { challengesUnlocked, challengeLevelsTotal, bestTrialLevel } from "./challenges.js";
 import { SPECIES, currentSpecies, speciesFinished, matrilineVisible, matrilineCount,
   gardenActive, haplotype } from "./matriline.js";
+import { ANTS, antOpen, becomes, pathOf } from "./tree.js";
 import { automationUnlocked, prestigeUpgradeOwned, PRESTIGE_UPGRADES, PRESTIGE_UNLOCK } from "./prestige.js";
 import { BUILD } from "./builders.js";
 import { BROOD_STAGES } from "./ants.js";
@@ -52,7 +53,8 @@ export const LIBRARY_GROUPS = [
   { id: "trials", name: "The trials" },
   { id: "hunt", name: "The Hunt" },
   { id: "dig", name: "Underground" },
-  { id: "matriline", name: "The matriline" }
+  { id: "matriline", name: "The matriline" },
+  { id: "ants", name: "The ants" }
 ];
 
 const held = (game, caste) => peakCasteCount(game, caste) > 0;
@@ -621,6 +623,17 @@ export function libraryUnlocked(game) {
     Object.keys(game.library || {}).length > 0;
 }
 
+// One entry for each ant of the tree. One that was offered is a name, and one the
+// line has been has her text, so nobody reads ahead of her own line.
+for (const a of ANTS) {
+  if (!antOpen(a.id)) continue;
+  LIBRARY.push({ id: "ant_" + a.id, group: "ants", term: a.id, ant: a.id,
+    known: game => pathOf(game).includes(a.id) || becomes(currentSpecies(game)).includes(a.id),
+    short: "Your line could have become her.",
+    done: game => pathOf(game).includes(a.id),
+    full: a.line, behind: a.behind + "." });
+}
+
 // 0 unseen, 1 known, 2 expanded
 export function entryState(game, entry) {
   return (game.library && game.library[entry.id]) || 0;
@@ -653,7 +666,8 @@ export function libraryCounts(game) {
     if (at >= 1) known++;
     if (at >= 2) expanded++;
   }
-  return { known, expanded, total: LIBRARY.length };
+  // how many ants there are is not said before she has met them
+  return { known, expanded, total: LIBRARY.filter(e => !e.ant || entryState(game, e) >= 1).length };
 }
 
 // what the player has not read yet, for the tab dot

@@ -24,9 +24,10 @@
 // store, and the player says which. Called off, the queens past the ordinary
 // room are lost.
 //
-// Per nest, in the save as game.alates. A leaf: it imports only landing.js and
-// terrain.js, because ants.js reads it.
+// Per nest, in the save as game.alates. A leaf: it imports only landing.js,
+// traits.js and terrain.js, because ants.js reads it.
 
+import { trait } from "./traits.js";
 import { landingOffers } from "./landing.js";
 import { landRng } from "./terrain.js";
 
@@ -106,7 +107,7 @@ export function lastMeal(n) {
 }
 
 export function nextQueenProtein(game) {
-  return queenProtein(queensReady(game) + queensGrowing(game));
+  return queenProtein(queensReady(game) + queensGrowing(game)) * (1 - trait(game, "anydaughter"));
 }
 
 // What growing queens leave of the brood room. In the last brood nothing new is
@@ -176,6 +177,7 @@ export function alatesTick(game, dt, rate, price, spare) {
   const last = lastBroodOn(game);
   if (last && dt > 0) a.last += dt;
   if (!a || !a.growing.length || !(dt > 0) || !(rate > 0)) return out;
+  rate *= 1 + trait(game, "anydaughter");
   for (const q of a.growing) {
     // never billed past the end, or a long step while away would eat for hours
     const step = Math.min(rate * dt, QUEENS.time - q.p);
