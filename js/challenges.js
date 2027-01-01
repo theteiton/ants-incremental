@@ -1,7 +1,9 @@
 import { PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
 import { currentSpecies } from "./species.js";
 import { nomadCap, nomadic } from "./matriline.js";
-import { RAIDER_ASK, RAIDER_INTERVAL, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialPowerAt, trialScaleAt } from "./trials.js";
+import { CHAIN, RAIDER_ASK, RAIDER_INTERVAL, at, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialPowerAt, trialScaleAt } from "./trials.js";
+import { ANT_TRIALS, GREAT_TRIALS } from "./anttrials.js";
+import { antById, tierOf } from "./tree.js";
 
 // A trial founds a colony under conditions that should kill it. Each one takes
 // one thing away, asks for the thing it is about, and pays that same thing back
@@ -21,7 +23,13 @@ export const TARGET_KINDS = {
   runFood: { noun: "food", verb: "Gather", gerund: "gathering", of: "with this one colony" },
   // food STANDING rather than food gathered: there is nowhere to put it, so
   // banking it is the test
-  banked: { noun: "food banked at once", verb: "Hold", gerund: "having", of: "in the bodies of living ants" }
+  banked: { noun: "food banked at once", verb: "Hold", gerund: "having", of: "in the bodies of living ants" },
+  // attacks on the nest itself. A column that wins out there has held nothing
+  held: { noun: "attacks on the nest", verb: "Beat back", gerund: "beating back", of: "with one colony" },
+  waves: { noun: "whole packs", verb: "Beat back", gerund: "beating back", of: "without a single defeat in them" },
+  hunted: { noun: "protein", verb: "Bring home", gerund: "bringing home", of: "with this one colony" },
+  regions: { noun: "regions at once", verb: "Hold", gerund: "holding", of: "round the nest" },
+  chains: { noun: "whole chains", verb: "Have", gerund: "having", of: "in one colony" }
 };
 
 // A trial can be LOST as well as won. Declared per trial so the next ones can
@@ -53,7 +61,11 @@ export const DULOSIS_SCALE = 0.78;
 // The Repletes. Myrmecocystus, whose repletes hang from the ceiling as living
 // jars: what one ant can hold, shrinking with each attempt.
 export const REPLETE_PER_ANT = 800;
-export const REPLETE_SCALE = 0.62;
+export const REPLETE_SCALE = 0.9;
+// ...and growing with what the line has learned, by this power of it. An egg that
+// costs more than the nest can hold is never laid, so with the same jars for
+// everybody a strong line was full after five minutes and could only wait.
+export const REPLETE_LEARNS = 0.12;
 
 export const FAIL_KINDS = {
   blight: {
@@ -62,9 +74,11 @@ export const FAIL_KINDS = {
       "% of it is infected, and that can happen while you are away.",
     lost: "The fungus has the nest. Give the trial up to found a clean colony."
   },
+  // at the nest and nowhere else: a column beaten in the field, or a region
+  // walked over, used to end the siege as well, and nobody could see why
   raidLost: {
-    test: game => (game.raidsLost || 0) > 0,
-    rule: "One defeat ends it, and that can happen while you are away.",
+    test: game => atTheDoor(game).lost > 0,
+    rule: "One lost attack on the nest ends it, and that can happen while you are away. Columns and regions may be lost.",
     lost: "The line broke. The trial is over — give it up to found a fresh colony and try again."
   }
 };
@@ -80,65 +94,115 @@ export function challengeFailed(game) {
   return !!fail && !trialMet(game) && fail.test(game);
 }
 
-export function challengeTarget(challenge) {
-  return (challenge && challenge.target) || { kind: "population" };
+// `game` only matters for a great trial, which asks for something else in each
+// of its stages
+export function challengeTarget(challenge, game) {
+  const now = game ? facing(game, challenge) : challenge;
+  return (now && now.target) || { kind: "population" };
 }
 
-export function targetKind(challenge) {
-  return TARGET_KINDS[challengeTarget(challenge).kind] || TARGET_KINDS.population;
+export function targetKind(challenge, game) {
+  return TARGET_KINDS[challengeTarget(challenge, game).kind] || TARGET_KINDS.population;
 }
 
-// How far the line has come by OTHER trials. What an attempt has learned from
-// its own trial is already in its goals (trials.js), so only what comes on top
-// of that raises them -- a line that has cleared nothing else is exactly 1.
-export function lineStrength(game, id) {
-  return strengthParts(game, id).reduce((total, part) => total * part.by, 1);
+// How far the line has come by everything the trials taught it. What an attempt
+// has learned from the levels before it is already in its goals (trials.js), so
+// only what comes on top of that raises them -- a line that has cleared nothing
+// else is exactly 1.
+export function lineStrength(game, id, level) {
+  return strengthParts(game, id, level).reduce((total, part) => total * part.by, 1);
 }
 
-function strengthParts(game, id) {
+function strengthParts(game, id, level, learns) {
   const own = challengeById(id);
-  const level = challengeLevel(game, id);
-  const learns = trialFigures(id).learns || [];
+  const at = level === undefined ? challengeLevel(game, id) : level;
+  const types = learns || trialFigures(id).learns || [];
   const parts = [];
   for (const challenge of CHALLENGES) {
-    if (!challenge.mastery || learns.indexOf(challenge.mastery.type) < 0) continue;
-    const held = bestTrialLevel(game, challenge.id) - (challenge === own ? level : 0);
+    if (!challenge.mastery || types.indexOf(challenge.mastery.type) < 0) continue;
+    const held = bestTrialLevel(game, challenge.id) - (challenge === own ? at : 0);
     if (held > 0) parts.push({ challenge, own: challenge === own, held, by: Math.pow(challenge.mastery.step, held) });
   }
+  // ...and the food every cleared level of this line brings, its own levels in
+  // this trial aside. Forty of them are worth as much as the whole Drought
+  const clears = types.indexOf("food") < 0 ? 0 : challengeLevelsTotal(game) - (own && own.group !== "great" ? challengeLevel(game, id) : 0);
+  if (clears > 0) parts.push({ clears: true, held: clears, by: Math.pow(CHALLENGE_REWARD_STEP, clears) });
   return parts;
+}
+
+// What a level asked when it was first cleared, which is what it asks again: a
+// line that has learned more since is through it sooner. { g: how much the goal
+// was raised, f: how much its attackers were }. A level from before this was kept
+// asks the square root of what it would ask of the line today.
+function askedBefore(game, id, level) {
+  if (level >= bestTrialLevel(game, id)) return null;
+  const all = (game.stats && game.stats.trialAsk) || {};
+  const kept = all[id] && all[id][level];
+  const g = raisedNow(game, id, level), f = foesNow(game, id, level);
+  // and never more than it would ask of her today: a new ant has less than the
+  // one before her had when she cleared it
+  return kept ? { g: Math.min(kept.g, g), f: Math.min(kept.f, f) } : { g: Math.sqrt(g), f: Math.sqrt(f) };
+}
+
+const raisedNow = (game, id, level) => Math.pow(lineStrength(game, id, level), trialPowerAt(id, level));
+function foesNow(game, id, level) {
+  const f = trialFigures(id);
+  return f.foesBy ? Math.pow(strengthParts(game, id, level, f.foesLearn).reduce((n, p) => n * p.by, 1), at([].concat(f.foesBy), level)) : 1;
+}
+const raised = (game, id, level) => { const was = askedBefore(game, id, level); return was ? was.g : raisedNow(game, id, level); };
+const foesLearned = (game, id) => {
+  const level = attemptAt(game, id), was = game.challenge === id ? askedBefore(game, id, level) : null;
+  return was ? was.f : foesNow(game, id, level);
+};
+
+// what is kept of a level the moment it is cleared for the first time
+export function askNow(game, id, level) {
+  return { g: raisedNow(game, id, level), f: foesNow(game, id, level) };
 }
 
 // What raised this trial's goal above its own figure and by how much each, or
 // null where nothing did or another rule set it (a raiding line, a full column).
+// A level asked for again has only `again`: it stands at what it was.
 export function goalRaisedBy(game, challenge) {
+  if (challenge.stages) return null;
   const level = challengeLevel(game, challenge.id);
   const base = trialGoalAt(challenge.id, level);
-  const power = trialPowerAt(challenge.id, level);
-  const parts = strengthParts(game, challenge.id).map(p => Object.assign(p, { by: Math.pow(p.by, power) }));
-  const by = parts.reduce((total, p) => total * p.by, 1);
+  const by = raised(game, challenge.id, level);
   if (!(by > 1.005) || challengeTargetAmount(game, challenge) !== tidyGoal(base * by)) return null;
-  return { base, by, parts };
+  if (level < bestTrialLevel(game, challenge.id)) return { base, by, again: true, parts: [] };
+  const power = trialPowerAt(challenge.id, level);
+  return { base, by, parts: strengthParts(game, challenge.id, level).map(p => Object.assign(p, { by: Math.pow(p.by, power) })) };
 }
 
 const NOMAD_ASK = 0.6;
 
 export function challengeTargetAmount(game, challenge) {
-  const level = challengeLevel(game, challenge.id);
-  const ask = id => trialGoalAt(id, level) *
-    Math.pow(lineStrength(game, challenge.id), trialPowerAt(id, level));
-  let goal = ask(challenge.id);
-  const kind = challengeTarget(challenge).kind;
+  const now = facing(game, challenge);
+  const level = challenge.stages ? attemptOf(game, challenge) : challengeLevel(game, now.id);
+  const ask = id => trialGoalAt(id, level) * raised(game, id, level);
+  let goal = ask(now.id);
+  if (challenge.stages) {
+    const f = trialFigures(challenge.id), t = trialState(game);
+    goal *= f.asks[trialStage(game, challenge)];
+    // a colony that comes out of a siege could hold this at once, so it is asked
+    // for more than its ants could hold when the test began
+    if (now.kind === "repletes" && game.challenge === challenge.id) goal = Math.max(goal, (t.held || 0) * f.hold);
+  }
+  const kind = challengeTarget(now).kind;
   const counted = kind === "population" || kind === "healthy";
   // a line that takes its workers in raids grows by the raid, whatever else is
   // taken from it, so it is measured against the Slave-Maker's own ladder
-  if (currentSpecies(game) === "polyergus" && challenge.id !== "dulosis" && !challenge.species) {
+  if (currentSpecies(game) === "polyergus" && now.id !== "dulosis" && !now.species) {
     if (counted) goal = Math.min(goal, ask("dulosis") * RAIDER_ASK.ants);
-    if (challenge.id === "sealed") goal *= RAIDER_ASK.sealed;
+    if (now.id === "sealed") goal *= RAIDER_ASK.sealed;
   }
   // a column that cannot grow past its ceiling is not asked to
   const ceiling = counted && nomadic(game) ? nomadCap(game) * masteryCap(game) * NOMAD_ASK : Infinity;
   return tidyGoal(Math.min(goal, ceiling));
 }
+
+// the attempt of the core trials a great one begins with, at its own next level
+function attemptOf(game, challenge) { return challengeLevel(game, challenge.id) + trialFigures(challenge.id).from; }
 
 // the debuff for the level being attempted, and the permanent reward held from
 // levels already cleared. They multiply against each other, which is the race.
@@ -165,7 +229,7 @@ export const CHALLENGE_MAX_LEVEL = 5;
 // anything else does. Its own threat curve is measured against that 16-ant
 // nest rather than the 400-ant one the ordinary game uses.
 export const SIEGE_UNLOCK = 16;
-export const SIEGE_INTERVAL = 90;
+export const SIEGE_INTERVAL = 60;
 export const SIEGE_REFERENCE = 16;
 // 140 is measured, against the raids-won target and the rule that ONE defeat
 // ends the run. Because a win takes ninety seconds, fifteen of them put a hard
@@ -207,7 +271,7 @@ export const SIEGE_LOSS_CAP = 0.5;
 // strength arrives about five minutes in, and measured, that is where levels
 // were being lost rather than at the end where the scaling is meant to bite.
 // Five gentler steps give the colony a run-up, so the trial is decided late.
-export const SIEGE_RAMP = [0.15, 0.3, 0.45, 0.6, 0.8];
+export const SIEGE_RAMP = [0.05, 0.12, 0.25, 0.5, 0.8];
 
 // Barren Brood. Nurses add nothing to the brood at any level -- that is its
 // identity -- so the difficulty has to come from somewhere else, and it comes
@@ -257,7 +321,7 @@ export const STERILE_ALLOWANCE = [10, 7, 4, 2, 0];
 // the trial a longer sitting means a longer half-life inside it, not more
 // crowding.
 export const CALLOW_CROWDING = 0.012;
-export const CALLOW_SCALE = 2.15;
+export const CALLOW_SCALE = 1.25;
 export const CHALLENGE_BASE_DEBUFF = 0.25;
 export const CHALLENGE_LEVEL_SCALE = 0.36;
 export const CHALLENGE_REWARD_STEP = 1.1;
@@ -372,7 +436,7 @@ export const CHALLENGES = [
     debuff: "The first attacker arrives at 16 ants and they come every ninety seconds. Soldiers unlock at 16 too, because nothing else would survive it.",
     // A siege is cleared by outlasting it, not by growing past it -- and it is
     // lost the first time the nest does not hold.
-    target: { kind: "raids" },
+    target: { kind: "held" },
     fail: "raidLost",
     // it demands soldiers, so it gives soldiers back
     mastery: { type: "soldier", step: 2, name: "Hardened Line",
@@ -445,7 +509,7 @@ export const CHALLENGES = [
     flavour: "The column cannot move. A colony that is its own nest and has stopped walking is a colony with no nest at all.",
     debuff: "The column holds a fraction of what it should, and less with every attempt. Nothing can be built, and what hunts it comes as often as ever.",
     // it cannot grow, so it is asked to do what an army does
-    target: { kind: "raids" },
+    target: { kind: "held" },
     mastery: { type: "column", step: 1.5, name: "Statary Phase",
       desc: "What the line learned standing still. Every level lets the column hold more, for good." },
     plan: ""
@@ -488,6 +552,8 @@ export const CHALLENGES = [
   }
 ];
 
+CHALLENGES.push(...ANT_TRIALS, ...GREAT_TRIALS);
+
 const CHALLENGE_INDEX = {};
 for (const challenge of CHALLENGES) CHALLENGE_INDEX[challenge.id] = challenge;
 
@@ -513,7 +579,43 @@ export function challengeActive(game) {
 // A species trial belongs to one species and is only offered while she is the
 // one being played. Everything else is open to any line.
 export function challengeAvailable(game, challenge) {
+  if (challenge.branches) return openTrialLevels(game, challenge) > 0;
+  if (challenge.tier) return tierOf(currentSpecies(game)) >= challenge.tier;
   return !challenge.species || challenge.species === currentSpecies(game);
+}
+
+// How many levels a trial has, and how many of them are open to this ant. A
+// trial by ant opens one with every tier from the second on, a great one with
+// every tier from its own.
+export function challengeTop(challenge) {
+  return challenge.top || CHALLENGE_MAX_LEVEL;
+}
+
+export function openTrialLevels(game, challenge) {
+  const ant = antById(currentSpecies(game)), tier = ant ? ant.tier : 0;
+  if (challenge.branches) {
+    return ant && challenge.branches.includes(ant.branch) && !(challenge.never || []).includes(ant.id)
+      ? Math.min(challengeTop(challenge), tier - 1) : 0;
+  }
+  if (challenge.tier) return Math.max(0, Math.min(challengeTop(challenge), tier - challenge.tier + 1));
+  return !challenge.species || challenge.species === currentSpecies(game) ? challengeTop(challenge) : 0;
+}
+
+// A great trial is made of other ones. Which of them it is at, and the trial whose
+// rule holds right now; for every other trial that is itself.
+export function trialStage(game, challenge) {
+  return challenge.stages && game.challenge === challenge.id ? Math.min(challenge.stages.length - 1, (game.trial && game.trial.stage) || 0) : 0;
+}
+
+export function facing(game, challenge) {
+  return challenge && challenge.stages ? challengeById(challenge.stages[trialStage(game, challenge)]) : challenge;
+}
+
+// The attempt a handicap is at: the trial's own, or what the great one that
+// borrows it begins with.
+export function attemptAt(game, id) {
+  const ch = activeChallenge(game);
+  return ch && ch.stages ? challengeLevel(game, ch.id) + trialFigures(ch.id).from : challengeLevel(game, id);
 }
 
 export function playableChallenges(game) {
@@ -535,23 +637,31 @@ export function speciesTrialScale(game, speciesId) {
   return trialScaleAt(ch.id, challengeLevel(game, ch.id));
 }
 
-// Trial clears are recorded per species. Playing as Atta re-earns the ladders
-// as Atta, and an Atta mastery pays only while the line is Atta -- which is what
-// makes a matriline a fresh run of the whole game rather than a fresh colony.
-// Everything cleared before layer 2 existed belongs to the generic line, which
-// is exactly right: the first run is generic ants.
+// Cleared levels are the line's own: a new ant climbs the ladders again, and so
+// does a line that has entered a great trial. What they taught is not (masteryOf
+// reads the record, bestTrialLevel), and a level in the record can be played by
+// itself in a few seconds (autotrial.js). A great trial stays cleared.
 export function challengeLevel(game, id, speciesId) {
-  const key = speciesId || currentSpecies(game);
-  const mine = (game.challenges && game.challenges[key]) || {};
+  const great = CHALLENGE_INDEX[id] && CHALLENGE_INDEX[id].group === "great";
+  if (great && !speciesId) return bestTrialLevel(game, id);
+  const mine = (game.challenges && game.challenges[speciesId || currentSpecies(game)]) || {};
   return mine[id] || 0;
 }
 
-// how many levels of every trial the colony has behind it, which is what the
-// permanent reward is paid on
+// how many levels the line has cleared now, which is what the food bonus is paid on
 export function challengeLevelsTotal(game) {
+  const mine = (game.challenges && game.challenges[currentSpecies(game)]) || {};
   let total = 0;
-  for (const challenge of CHALLENGES) total += challengeLevel(game, challenge.id);
+  for (const id in mine) if (CHALLENGE_INDEX[id] && CHALLENGE_INDEX[id].group !== "great") total += mine[id] || 0;
   return total;
+}
+
+// how far anyone has come through the great trial of the big tier
+export const greatLevel = game => bestTrialLevel(game, "great4");
+
+// Levels this line has still to climb again: cleared before, by whomever.
+export function levelsToRepeat(game, challenge) {
+  return Math.max(0, Math.min(bestTrialLevel(game, challenge.id), openTrialLevels(game, challenge)) - challengeLevel(game, challenge.id));
 }
 
 // the debuff for the level currently being attempted -- level 1 is the first
@@ -562,19 +672,18 @@ export function challengeDebuffAt(level) {
 }
 
 export function challengeMastered(game, id) {
-  return challengeLevel(game, id) >= CHALLENGE_MAX_LEVEL;
+  return challengeLevel(game, id) >= challengeTop(challengeById(id));
 }
 
 // Only a food trial cuts food. Every other kind changes the shape of the run
 // instead, and reads its own numbers below.
 export function challengeDebuff(game) {
-  const challenge = activeChallenge(game);
-  if (!challenge || challenge.kind !== "food") return 1;
-  return challengeDebuffAt(challengeLevel(game, challenge.id));
+  if (challengeKind(game) !== "food") return 1;
+  return challengeDebuffAt(attemptAt(game, "drought"));
 }
 
 export function challengeKind(game) {
-  const challenge = activeChallenge(game);
+  const challenge = facing(game, activeChallenge(game));
   return challenge ? challenge.kind || "food" : null;
 }
 
@@ -610,7 +719,7 @@ export function dulosisTrial(game) {
 // colony grows. Shrinks with each attempt.
 export function dulosisCapture(game) {
   if (!dulosisTrial(game)) return 0;
-  const level = Math.min(challengeLevel(game, "dulosis"), CHALLENGE_MAX_LEVEL - 1);
+  const level = Math.min(attemptAt(game, "dulosis"), CHALLENGE_MAX_LEVEL - 1);
   return DULOSIS_CAPTURE * Math.pow(DULOSIS_SCALE, level);
 }
 
@@ -652,7 +761,7 @@ export function blightTick(game, pop, dt) {
   const t = trialState(game);
   if (pop < BLIGHT_JUDGED_FROM) { t.sick = 0; return; }
   const share = Math.min(0.9999, Math.max(BLIGHT_SEED, t.sick || 0));
-  const odds = share / (1 - share) * Math.exp(blightRateAt(challengeLevel(game, "blight")) * dt);
+  const odds = share / (1 - share) * Math.exp(blightRateAt(attemptAt(game, "blight")) * dt);
   t.sick = odds / (1 + odds);
 }
 
@@ -661,7 +770,7 @@ export function blightLeft(game) {
   const share = Math.max(BLIGHT_SEED, blightShare(game));
   const odds = s => s / (1 - s);
   return Math.max(0, Math.log(odds(BLIGHT_CEILING) / odds(share)) /
-    blightRateAt(challengeLevel(game, "blight")));
+    blightRateAt(attemptAt(game, "blight")));
 }
 
 // `out` ants were carried out of `pop`, the sick ones first
@@ -704,8 +813,12 @@ export function unfedLarvaSpeed(game) {
 // What the repletes can hold per ant, shrinking with each attempt.
 export function repletePerAnt(game) {
   if (!repleteActive(game)) return 0;
-  const level = Math.min(challengeLevel(game, "repletes"), CHALLENGE_MAX_LEVEL - 1);
-  return REPLETE_PER_ANT * Math.pow(REPLETE_SCALE, level);
+  const t = trialState(game);
+  return t.jar || (t.jar = repleteHolds(game, attemptAt(game, "repletes")));
+}
+export function repleteHolds(game, level) {
+  return Math.round(REPLETE_PER_ANT * Math.pow(REPLETE_SCALE, Math.min(level, CHALLENGE_MAX_LEVEL - 1)) *
+    Math.pow(lineStrength(game, "repletes", level), REPLETE_LEARNS));
 }
 
 // ---------------------------------------------------------------- the masteries
@@ -729,7 +842,7 @@ export function masteryOffline(game) {
 // the half-life of every other one, and each attempt makes the crowding worse.
 export function callowCrowding(game, founders) {
   if (!callowActive(game)) return 1;
-  const level = Math.min(challengeLevel(game, "callow"), CHALLENGE_MAX_LEVEL - 1);
+  const level = Math.min(attemptAt(game, "callow"), CHALLENGE_MAX_LEVEL - 1);
   const weight = CALLOW_CROWDING * Math.pow(CALLOW_SCALE, level);
   return 1 + Math.max(0, founders) * weight;
 }
@@ -752,19 +865,19 @@ export function naniticsImmortal(game) {
 // how much slower the brood runs on this attempt
 export function barrenHatchScale(game) {
   if (!barrenActive(game)) return 1;
-  return Math.pow(BARREN_SCALE, Math.min(challengeLevel(game, "barren"), CHALLENGE_MAX_LEVEL - 1));
+  return Math.pow(BARREN_SCALE, Math.min(attemptAt(game, "barren"), CHALLENGE_MAX_LEVEL - 1));
 }
 
 // how much of the base nest is left on this attempt
 export function sealedCapScale(game) {
   if (!sealedActive(game)) return 1;
-  return Math.pow(SEALED_SCALE, Math.min(challengeLevel(game, "sealed"), CHALLENGE_MAX_LEVEL - 1));
+  return Math.pow(SEALED_SCALE, Math.min(attemptAt(game, "sealed"), CHALLENGE_MAX_LEVEL - 1));
 }
 
 // how many bought adaptation levels the colony may hold at once
 export function sterileAllowance(game) {
   if (!sterileActive(game)) return Infinity;
-  const level = Math.min(challengeLevel(game, "sterile"), STERILE_ALLOWANCE.length - 1);
+  const level = Math.min(attemptAt(game, "sterile"), STERILE_ALLOWANCE.length - 1);
   return STERILE_ALLOWANCE[level];
 }
 
@@ -801,7 +914,7 @@ export function siegeThreatScaleAt(level) {
 
 export function siegeThreatScale(game) {
   if (!siegeActive(game)) return 1;
-  return siegeThreatScaleAt(challengeLevel(game, "siege"));
+  return siegeThreatScaleAt(attemptAt(game, "siege")) * foesLearned(game, "siege");
 }
 
 // What the trials themselves pay: a small buff for every level cleared
@@ -856,12 +969,13 @@ export function bestTrialLevel(game, id) {
   return top;
 }
 
-// what ONE line has done with this trial, which is what finishing a species
-// counts and what the per-species records are for
+// What ONE line has done with this trial by hand, which is what finishing a
+// species counts and what the per-species records are for. A level played by
+// itself (autotrial.js) is not in it, until a deeper one is cleared by hand.
 export function speciesTrialLevel(game, id, speciesId) {
   const key = speciesId || currentSpecies(game);
   const best = (game.stats && game.stats.bestTrial && game.stats.bestTrial[key]) || {};
-  return Math.max(best[id] || 0, challengeLevel(game, id, key));
+  return best[id] || 0;
 }
 
 // The achievement half, paid per trial on that trial's deepest level. Each one
@@ -874,6 +988,14 @@ export function masteryOf(game, type) {
     total *= Math.pow(challenge.mastery.step, bestTrialLevel(game, challenge.id));
   }
   return total;
+}
+
+// What a trial by ant taught, for the sum it pays into (boosts.js asks).
+const BOOST_BY = {};
+for (const challenge of ANT_TRIALS) BOOST_BY[challenge.mastery.type] = challenge;
+export function trialBoost(game, pays) {
+  const by = BOOST_BY[pays];
+  return by ? Math.pow(by.mastery.step, bestTrialLevel(game, by.id)) : 1;
 }
 
 export function masteryGarden(game) { return masteryOf(game, "garden"); }
@@ -907,11 +1029,18 @@ export function trialLevelsEver(game) {
 export function challengeProgress(game, values) {
   const challenge = activeChallenge(game);
   if (!challenge) return 0;
-  const kind = challengeTarget(challenge).kind;
+  const kind = challengeTarget(challenge, game).kind;
   if (kind === "raids") return game.raidsWon || 0;
+  if (kind === "held") return atTheDoor(game).won;
+  if (kind === "waves") return trialState(game).waves || 0;
+  if (kind === "hunted") return Math.floor(((game.stats && game.stats.proteinEarned) || 0) - (trialState(game).from || 0));
+  if (kind === "regions") return regionsNow(game);
+  if (kind === "chains") return (values && values.chains) || 0;
   if (kind === "foodRate") return (values && values.foodRate) || 0;
   if (kind === "runFood") return (values && values.runFood) || 0;
-  if (kind === "banked") return game.food || 0;
+  // what the ants can hold and no more: the food of a fight won lies there for a
+  // moment, and used to clear the trial by itself
+  if (kind === "banked") return values && values.holds > 0 ? Math.min(values.holds, game.food || 0) : game.food || 0;
   const pop = (values && values.population) || 0;
   return kind === "healthy" ? Math.floor(pop * (1 - blightShare(game))) : pop;
 }
@@ -920,14 +1049,146 @@ export function challengeProgress(game, values) {
 export function trialTick(game, values, dt) {
   if (!activeChallenge(game)) return false;
   blightTick(game, values.population, dt);
-  if (trialMet(game) || !challengeTargetMet(game, values)) return false;
-  trialState(game).met = true;
+  const t = trialState(game);
+  if (t.watch > 0) t.watch *= Math.pow(0.5, dt / trialFigures("k_watch").half);
+  if (kindOn(game, "trail")) t.scent = Math.min(1, (t.scent || 0) + dt * (game.rallyTime > 0 ? 2 : 1) / at(trialFigures("k_trail").warm, attemptAt(game, "k_trail")));
+  if (trialMet(game) || !reached(game, values)) return false;
+  const ch = activeChallenge(game);
+  if (testsLeft(game, ch)) {
+    t.stage = trialStage(game, ch) + 1;
+    t.won = t.lost = 0;
+    return "stage";
+  }
+  t.met = true;
   return true;
 }
 
 export function challengeTargetMet(game, values) {
+  return trialMet(game) || !testsLeft(game, activeChallenge(game)) && reached(game, values);
+}
+
+// what is asked for right now, which in a great trial may be one of three
+function reached(game, values) {
   const challenge = activeChallenge(game);
-  if (trialMet(game)) return true;
-  if (!challenge || challengeFailed(game)) return false;
-  return challengeProgress(game, values) >= challengeTargetAmount(game, challenge);
+  return !!challenge && !challengeFailed(game) && challengeProgress(game, values) >= challengeTargetAmount(game, challenge);
+}
+function testsLeft(game, ch) { return !!(ch && ch.stages) && trialStage(game, ch) < ch.stages.length - 1; }
+
+// ------------------------------------------------------- the trials by ant
+//
+// One rule each. Every question is asked from where the thing it changes is
+// worked out, and answers with "nothing" unless that trial is the one running.
+
+const figure = (game, id, key) => at(trialFigures(id)[key], attemptAt(game, id));
+export function kindOn(game, kind) {
+  const ch = activeChallenge(game);
+  return !!ch && ch.kind === kind;
+}
+
+// What the trial makes of an attacker, beside its own rule. Every creature on the
+// map is measured by it too.
+export function kindThreat(game) {
+  const ch = activeChallenge(game);
+  if (!ch || !trialFigures(ch.id).foes) return 1;
+  const pack = ch.kind === "pack" ? Math.pow(trialFigures(ch.id).step, packAt(game)) : 1;
+  return figure(game, ch.id, "foes") * foesLearned(game, ch.id) * pack;
+}
+
+// Attacks on the nest, counted since the trial began. A save from the middle of a
+// siege has only what the colony has won and lost in all.
+export function atTheDoor(game) {
+  const t = trialState(game);
+  if (t.won === undefined) { t.won = game.raidsWon || 0; t.lost = game.raidsLost || 0; }
+  return t;
+}
+
+// An attack on the nest has been fought (raids.js).
+export function doorFought(game, won, fight) {
+  const ch = activeChallenge(game);
+  if (!ch) return;
+  const t = atTheDoor(game);
+  if (won) t.won++; else t.lost++;
+  if (fight) t.last = Object.assign({ won }, fight);
+  // the second of the three tests begins its count again and does not end
+  if (ch.stages && !won) t.won = t.lost = 0;
+  if (ch.kind === "trail" && !won) t.scent = 0;
+  if (ch.kind === "pack") {
+    t.hits = (t.hits || 0) + 1;
+    if (!won) t.broken = true;
+    if (packAt(game) === 0) { if (!t.broken) t.waves = (t.waves || 0) + 1; t.broken = false; }
+  }
+}
+
+// All at Once: how far into a pack the nest is, 0 in the quiet before one
+export function packSize(game) { return figure(game, "k_pack", "pack"); }
+export function packAt(game) { return (trialState(game).hits || 0) % packSize(game); }
+
+// seconds to the next attack where a trial has a clock of its own, otherwise 0
+export function trialClock(game) {
+  if (kindOn(game, "pack")) return packAt(game) ? 2 : trialFigures("k_pack").quiet;
+  if (kindOn(game, "watch")) return trialFigures("k_watch").every;
+  return 0;
+}
+
+// from how many ants on these trials are found and can raise a soldier
+export function trialFrom(game) {
+  const ch = activeChallenge(game);
+  return (ch && trialFigures(ch.id).from) || 0;
+}
+
+// Every Ant Counts, and Room to Grow: what the nest holds, or 0 for the usual
+export function trialRoom(game) {
+  if (kindOn(game, "lone")) return figure(game, "k_lone", "room");
+  if (kindOn(game, "root")) return trialFigures("k_root").base + figure(game, "k_root", "each") * regionsNow(game);
+  return 0;
+}
+export function eachFights(game) { return kindOn(game, "lone") ? trialFigures("k_lone").fight : 1; }
+export function sentByHand(game) { return kindOn(game, "lone"); }
+
+export function regionsNow(game) {
+  const cells = game.hunt && game.hunt.cells;
+  let n = 0;
+  if (cells) for (const c of cells) if (c.held && !c.monster) n++;
+  return n;
+}
+
+// One Road: what it makes of a forager's load
+export function roadCarries(game) {
+  if (!kindOn(game, "trail")) return 1;
+  const f = trialFigures("k_trail"), n = game.ants.forager || 0;
+  return Math.max(0.1, trialState(game).scent || 0) * Math.max(0.5, Math.min(f.most, n / f.crowd));
+}
+
+// What is left of every other source of food where a trial lives on one of them.
+// null where no trial does.
+export function otherFood(game) {
+  return kindOn(game, "trail") ? 0 : kindOn(game, "herd") ? figure(game, "k_herd", "other") : null;
+}
+
+// Four Skies
+export const SKIES = [
+  { id: "fire", name: "Fire", does: "little comes in from outside" },
+  { id: "water", name: "Water", does: "the mine is under water" },
+  { id: "wind", name: "Wind", does: "the brood is cold and hardly develops" },
+  { id: "stone", name: "Stone", does: "the queen hardly lays" }
+];
+export function skyNow(game) {
+  const f = trialFigures("k_skies"), t = (game.runTime || 0) - f.calm;
+  if (t < 0) return { sky: null, next: SKIES[0], left: -t };
+  const i = Math.floor(t / f.lasts);
+  return { sky: SKIES[i % 4], next: SKIES[(i + 1) % 4], left: f.lasts - t % f.lasts };
+}
+export function underSky(game, id) {
+  if (!kindOn(game, "skies")) return 1;
+  const now = skyNow(game).sky;
+  return now && now.id === id ? figure(game, "k_skies", "left") : 1;
+}
+
+// One of Each
+export function chainKinds(game) { return CHAIN.slice(0, figure(game, "k_chain", "kinds")); }
+
+// The Watch Outside: what stands at the door, counted in soldiers, or null where
+// the nest fights for itself
+export function watchOutside(game) {
+  return kindOn(game, "watch") ? (trialState(game).watch || 0) * trialFigures("k_watch").worth : null;
 }

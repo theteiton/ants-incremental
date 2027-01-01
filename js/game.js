@@ -95,6 +95,7 @@ import {
   BLIGHT_SEED,
   unfedLarvaSpeed,
   masteryLosses,
+  askNow, chainKinds, challengeLevel, greatLevel, kindOn, levelsToRepeat, openTrialLevels, trialState,
 } from "./challenges.js";
 import { announce, forgetColonyMoments, momentsTick } from "./moments.js";
 import {
@@ -178,7 +179,7 @@ import { rivalTick, rivalStory } from "./rival.js";
 import { alatesTick, beginLast, cleanAlates, endLast, extraQueens, lastBroodOn, lastRoom, flightPlaces, foundingQueens, foundTogether, queensAt, queensReady, queensGrowing,
   queenRoom, raiseQueens as raise, settleFounders } from "./alates.js";
 import { CROP_KEPT, rallyStretch, trait, traitDeep } from "./traits.js";
-import { antById, choicesOf, pathAfter, wayTo } from "./tree.js";
+import { antById, choicesOf, pathAfter, traitsOfPath, wayTo } from "./tree.js";
 import { EVOLVE_HAPLOTYPE, FLIGHT_COUNTS, sizeNeeded, sizeReached } from "./matriline.js";
 import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, noteHomes } from "./kin.js";
 import { blankKinds, feedTable as feed, jellyInHand } from "./royaltable.js";
@@ -222,7 +223,7 @@ export let lastAway = null;
 
 export function save() {
   // half a night is no colony to keep: the save still says when the player left
-  if (awayJob) return false;
+  if (awayJob || inAside) return false;
   return writeSave(game);
 }
 
@@ -310,7 +311,7 @@ function blankGame() {
     // what complete lines left behind. gate and big: what counts towards the next
     // one, the jelly and the largest flight by hand (matriline.js)
     matriline: { haplotype: 0, haplotypeTotal: 0, resets: 0, species: null, path: [], heirlooms: [],
-      finished: [], upgrades: [], flights: 0, trialLevels: 0, gate: null, big: 0 },
+      finished: [], upgrades: [], flights: 0, trialLevels: 0, autoLevels: 0, climbed: {}, gate: null, big: 0 },
     wings: 0,
     wingStrip: 0,
     queenName: "",
@@ -2028,11 +2029,28 @@ export function trialElsewhere() {
 export function enterChallenge(id) {
   if (!challengesUnlocked(game) || game.challenge || trialElsewhere()) return false;
   const challenge = challengeById(id);
-  if (!challenge || !challenge.open || challengeMastered(game, id) ||
-      !challengeAvailable(game, challenge)) return false;
+  if (!challenge || !challenge.open || challengeLevel(game, id) >= openTrialLevels(game, challenge)) return false;
   if (flightReady()) bankFlight();
-  refoundColony({ challenge: id });
+  setBack(challenge);
+  foundTrial(challenge);
   return true;
+}
+
+// Entering a great trial takes the cleared levels of every trial below it, and
+// with them the food each of them gave. What they taught is read from the record,
+// which nothing takes.
+function setBack(challenge) {
+  if (challenge.group !== "great") return;
+  const line = currentSpecies(game), mine = (game.challenges || {})[line] || {}, left = {};
+  for (const id in mine) if ((challengeById(id) || {}).group === "great") left[id] = mine[id];
+  game.challenges = Object.assign({}, game.challenges, { [line]: left });
+}
+
+function foundTrial(challenge, land) {
+  refoundColony({ challenge: challenge.id }, false, land);
+  // protein brought home is counted for the line's whole life, so from here on
+  game.trial = { from: game.stats.proteinEarned || 0, won: 0, lost: 0 };
+  if (challenge.kind === "herd") beginWay(game, "herd");
 }
 
 export function abandonChallenge() {
@@ -2047,7 +2065,33 @@ export function abandonChallenge() {
 // every figure a trial might be measured against, gathered in one place
 function challengeValues() {
   return { population: population(game), foodRate: foodPerSecond(game),
-    runFood: (game.run && game.run.foodEarned) || 0 };
+    runFood: (game.run && game.run.foodEarned) || 0, holds: foodCap(game),
+    chains: kindOn(game, "chain") ? chainsNow() : 0 };
+}
+
+// One of Each: as many whole chains as there are ants of the rarest kind in them
+function chainsNow() {
+  return Math.min(...chainKinds(game).map(id => id === "soldier" ? soldierCount(game) : game.ants[id] || 0));
+}
+
+// The Watch Outside: a share of everyone indoors goes out for good.
+export const WATCH_SHARE = 0.08;
+export function watchSize() {
+  return Math.max(0, Math.min(Math.floor(population(game)) - 10, Math.ceil(population(game) * WATCH_SHARE)));
+}
+export function sendWatch() {
+  if (!kindOn(game, "watch") || !(watchSize() > 0)) return 0;
+  const share = watchSize() / Math.max(1, CARRIED_OUT.reduce((n, id) => n + (game.ants[id] || 0), 0));
+  let out = 0;
+  for (const id of CARRIED_OUT) {
+    const n = Math.min(game.ants[id] || 0, Math.round((game.ants[id] || 0) * share));
+    game.ants[id] -= n;
+    out += n;
+  }
+  trialState(game).watch = (trialState(game).watch || 0) + out;
+  clampGarrisons(game);
+  save();
+  return out;
 }
 
 export function challengeMet() {
@@ -2064,28 +2108,104 @@ export function completeChallenge() {
   if (!challengeMet()) return false;
   const id = activeChallenge(game).id;
   const line = currentSpecies(game);
-  const cleared = Object.assign({}, game.challenges);
-  const mine = Object.assign({}, cleared[line] || {});
-  mine[id] = (mine[id] || 0) + 1;
-  cleared[line] = mine;
-  game.challenges = cleared;
+  const at = challengeLevel(game, id);
+  // the first time a level is cleared by anyone, what it asked is kept with it
+  if (at >= bestTrialLevel(game, id)) {
+    const asks = Object.assign({}, game.stats.trialAsk);
+    asks[id] = Object.assign({}, asks[id], { [at]: askNow(game, id, at) });
+    game.stats.trialAsk = asks;
+  }
+  const higher = bankLevel(id);
   // the lifetime count stays global: the achievement track reads it, and a
   // track must never lose a tier because the line changed species
   game.stats.challengeLevels = (game.stats.challengeLevels || 0) + 1;
   const best = Object.assign({}, game.stats.bestTrial || {});
   const bestMine = Object.assign({}, best[line] || {});
-  bestMine[id] = Math.max(bestMine[id] || 0, mine[id]);
+  bestMine[id] = Math.max(bestMine[id] || 0, at + 1);
   best[line] = bestMine;
   game.stats.bestTrial = best;
-  const m = game.matriline || (game.matriline = { trialLevels: 0 });
-  m.trialLevels = (m.trialLevels || 0) + 1;
+  if (higher) game.matriline.trialLevels = (game.matriline.trialLevels || 0) + 1;
   refoundColony({ challenge: null });
   keepAutomation();
   return true;
 }
 
-// What the trials keep is the line's from the level that kept it on, so a line
-// that was begun before then has it too (keepers.js).
+// One more level of a trial for this line. Returns whether the line stands higher
+// on it now than ever before: a great trial sets levels back, and the same one
+// climbed twice pays its Haplotype once.
+function bankLevel(id) {
+  const line = currentSpecies(game);
+  const mine = Object.assign({}, (game.challenges || {})[line]);
+  mine[id] = challengeLevel(game, id) + 1;
+  game.challenges = Object.assign({}, game.challenges, { [line]: mine });
+  const m = game.matriline, was = (m.climbed && m.climbed[id]) || 0;
+  m.climbed = Object.assign({}, m.climbed, { [id]: Math.max(was, mine[id]) });
+  return mine[id] > was;
+}
+
+// ----------------------------------------------------- a trial played by itself
+//
+// autotrial.js plays a level somebody in the record has cleared: the same trial,
+// founded and ticked as if the player had entered it, but in a colony of its own
+// beside this one. `aside` is that colony. It takes the place of `game` only
+// while playAside() runs and steps out again before anything else looks, so
+// what is standing here goes on, a raid in there kills nobody, a loss costs
+// nothing, and a page closed in the middle has lost nothing but the few seconds.
+// Only a cleared level comes out of it (bankAside).
+let inAside = false;
+
+function trade(into) {
+  const out = Object.assign({}, game);
+  for (const key in game) if (!(key in into)) delete game[key];
+  Object.assign(game, into);
+  touchBrood();
+  return out;
+}
+
+export function canPlayAside(id) {
+  const challenge = challengeById(id);
+  return !!challenge && !inAside && !awayJob && !game.challenge && !trialElsewhere() && challengesUnlocked(game) &&
+    challengeAvailable(game, challenge) && levelsToRepeat(game, challenge) > 0;
+}
+
+// `ready` sets the colony up as the player would (autotrial.js)
+export function openAside(id, ready) {
+  if (!canPlayAside(id)) return null;
+  const aside = { id, line: currentSpecies(game), resets: game.matriline.resets, level: challengeLevel(game, id), colony: null };
+  const copy = {};
+  // what a new colony leaves behind is not copied: the nests, the brood, the map
+  for (const key in game) if (!["eggs", "nests", "hunt", "dig", "moments"].includes(key)) copy[key] = structuredClone(game[key]);
+  const blank = blankGame();
+  for (const key of ["eggs", "nests", "dig"]) copy[key] = blank[key];
+  copy.hunt = Object.assign({}, blank.hunt, { tier: game.hunt.tier });
+  // on the land the colony stands on: drawing a new one takes longer than the trial
+  const land = game.hunt.land;
+  const stood = trade(copy);
+  inAside = true;
+  try {
+    foundTrial(challengeById(id), land ? { habitat: "hills", land } : null);
+    game.landing = cleanLanding(null);
+    if (ready) ready();
+  } finally { aside.colony = trade(stood); inAside = false; }
+  return aside;
+}
+
+export function playAside(aside, play) {
+  if (inAside) return undefined;
+  const stood = trade(aside.colony);
+  inAside = true;
+  try { return play(); } finally { aside.colony = trade(stood); inAside = false; }
+}
+
+// the level it cleared, if the line is still the one that sent it in
+export function bankAside(aside) {
+  if (currentSpecies(game) !== aside.line || game.matriline.resets !== aside.resets ||
+      challengeLevel(game, aside.id) !== aside.level || !canPlayAside(aside.id)) return false;
+  if (bankLevel(aside.id)) game.matriline.autoLevels = (game.matriline.autoLevels || 0) + 1;
+  save();
+  return true;
+}
+
 function keepAutomation() {
   const p = game.prestige;
   for (const id of keptIds(game)) if (id !== "autoShed" && p.upgrades.indexOf(id) < 0) p.upgrades.push(id);
@@ -2136,12 +2256,14 @@ export function doMatrilineReset(id, how) {
   m.haplotype = Math.round((m.haplotype + earned) * 100) / 100;
   m.haplotypeTotal = Math.round((m.haplotypeTotal + earned) * 100) / 100;
   m.resets += 1;
+  if (choice.how === "start" && greatLevel(game) >= 3) leaveHeirloom(m);
   m.path = pathAfter(game, choice);
   m.species = choice.id;
   if (choice.how !== "stay") announce(game, "newAnt", choice.id);
   m.gate = m.big = 0;
   m.flights = 0;
-  m.trialLevels = 0;
+  m.trialLevels = m.autoLevels = 0;
+  m.climbed = Object.assign({}, (game.challenges || {})[choice.id]);
 
   // the ladder a sister nest was climbing belonged to the old line
   for (const nest of nestList(game)) {
@@ -2158,7 +2280,7 @@ export function doMatrilineReset(id, how) {
     nest.tally = Object.assign(blankTally(), { aside: (nest.food || 0) + ((nest.plan && nest.plan.saved) || 0),
       from: nest.runTime || 0, look: nest.runTime || 0 });
   }
-  refoundColony({ challenge: null, research: cleanResearch(null) });
+  refoundColony({ challenge: null, research: greatLevel(game) >= 1 ? game.research : cleanResearch(null) });
   // A species whose optimum shares differ from the generic ones says so, and
   // committing to her is where they are set -- the automation would otherwise
   // go on laying to a default measured for a different animal.
@@ -2176,6 +2298,15 @@ export function doMatrilineReset(id, how) {
     kinds: blankKinds()
   };
   return earned;
+}
+
+// The third level of the great trial: a line that begins again leaves one level of
+// its strongest trait to every line after it. Of two as strong, the newer one.
+function leaveHeirloom(m) {
+  const had = traitsOfPath(m.path || []);
+  let best = null;
+  for (const id in had) if (!best || had[id] >= had[best]) best = id;
+  if (best) m.heirlooms = (m.heirlooms || []).concat([best]);
 }
 
 // The caste shares go with the ant: hers if she has some, and the ordinary ones
@@ -2226,7 +2357,10 @@ export function doCrossing() {
   game.stats.bestTrial = { past };
   game.stats.speciesFlights = {};
   game.stats.speciesQueens = {};
+  const old = game.matriline;
   game.matriline = blankGame().matriline;
+  if (greatLevel(game) >= 2) for (const key of ["haplotype", "haplotypeTotal", "upgrades"]) game.matriline[key] = old[key];
+  game.matriline.heirlooms = old.heirlooms;
   game.prestige = Object.assign(blankGame().prestige, { upgrades: inheritedPrestige(game).filter(id => id !== "autoShed") });
   save();
   return left.earned;
@@ -2585,7 +2719,7 @@ function outsideTick(dt, background) {
 
   // ...and every other nest in the network runs too. Only the focused nest
   // drives this, or the network would tick itself once per nest per nest.
-  if (!background) {
+  if (!background && !inAside) {
     tickNests(dt);
     followScent();
     wingsTick();
@@ -2653,7 +2787,11 @@ function groundTick(dt, winter, background) {
 // what happens once a step, however long: the trial, the founders, the records
 function countsTick(dt, background) {
   // the running trial: its sickness spreads, and a goal once met stays met
-  if (!background && game.challenge) trialTick(game, challengeValues(), dt);
+  if (!background && game.challenge && trialTick(game, challengeValues(), dt) === "stage") {
+    // the last of the three tests asks for more than these ants can hold now
+    game.trial.held = foodCap(game);
+    announce(game, "trialStage", game.challenge);
+  }
 
   if (!game.naniticsDied && game.runTime >= naniticLifespan(game) && game.ants.nanitic > 0) {
     chronicle("founders", game.ants.nanitic);

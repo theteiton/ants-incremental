@@ -28,7 +28,8 @@ import { CHALLENGES, bestTrialLevel, challengeDebuff, challengeReward, masteryFo
   barrenHatchScale, sealedCapScale, sterileAllowance,
   callowActive, callowCrowding, masteryNanitic, naniticsImmortal,
   blightThrottle, repletePerAnt, masteryOffline,
-  masteryBrood, masteryCap, masteryUpgradeStrength, masteryUpgradeLevels } from "./challenges.js";
+  masteryBrood, masteryCap, masteryUpgradeStrength, masteryUpgradeLevels,
+  kindOn, trialFrom, trialRoom, underSky } from "./challenges.js";
 import {
   prestigeFoodMultiplier,
   prestigeBaseCap,
@@ -1075,7 +1076,8 @@ export function roomMults(game) {
 // in and holds what it holds; under Sealed Nest nothing can be dug, by instinct
 // or by hand. Soldiers housed in the guard chamber take no gallery room.
 export function populationCap(game) {
-  let room;
+  let room = trialRoom(game);
+  if (room) return Math.floor(room);
   if (nomadic(game)) room = nomadCap(game) + instinctBaseCap(game) + digCapAdd(game);
   else if (sealedActive(game)) room = (BASE_POPULATION_CAP + prestigeBaseCap(game)) * sealedCapScale(game);
   else room = roomPopCap(game) * galleryMult(game) + prestigeBaseCap(game) + instinctBaseCap(game) + digCapAdd(game);
@@ -1104,7 +1106,7 @@ export function nurseThrift(game) {
 
 export function hatchRate(game) {
   return achievementHatchBonus(game) * barrenHatchScale(game) * instinctHatch(game) * digHatchMult(game) *
-    landHatchMult(game) * eventHatchMult(game) * nurseSpeed(game) * boost(game, "hatch") * tableMult(game, "pace") * winterHatchMult(game) * (1 + trait(game, "instep"));
+    landHatchMult(game) * eventHatchMult(game) * nurseSpeed(game) * boost(game, "hatch") * tableMult(game, "pace") * winterHatchMult(game) * underSky(game, "wind") * (1 + trait(game, "instep"));
 }
 
 export function slotsPerNanitic(game) {
@@ -1326,6 +1328,7 @@ export function casteUnlockAt(game, casteId) {
   // also be gated behind a colony size that only soldiers could reach
   if (dulosis(game) && casteId === "soldier") return 0;
   if (casteId === "soldier" && siegeActive(game)) return SIEGE_UNLOCK;
+  if (trialFrom(game) && (kindOn(game, "chain") || casteId === "soldier")) return Math.min(trialFrom(game), CASTES[casteId].unlockAt);
   return wayUnlock(game, casteId, CASTES[casteId].unlockAt);
 }
 

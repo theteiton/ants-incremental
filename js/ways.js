@@ -25,6 +25,7 @@ import { anAnt, capital } from "./words.js";
 import { tableMult } from "./royaltable.js";
 import { nomadic, dulosis, gardenActive } from "./matriline.js";
 import { dangerRule } from "./danger.js";
+import { otherFood, roadCarries } from "./challenges.js";
 
 // exported so the balance sims can try other values; every number is Claude's
 export const WAY = {
@@ -118,20 +119,24 @@ export function regionsHeld(game) {
   return n;
 }
 
+// every source but the one she lives on; a trial about one source sets its own share
+const other = game => otherFood(game) ?? WAY.other;
+
 // What a forager outside is worth. Gatherers know every trail by heart: what
 // makes a rally better counts for them all the time (in a rally it is counted
 // already, ants.js rallyMultiplier), and Broad Shoulders carry more home.
 export function outsidePay(game) {
-  if (!game.way) return 1;
-  if (game.way !== "gather") return WAY.other;
+  if (!game.way) return roadCarries(game);
+  if (game.way !== "gather") return other(game);
   return (WAY.gather.out + WAY.gather.region * regionsHeld(game)) *
     (game.rallyTime > 0 ? 1 : boost(game, "rally")) * tableMult(game, "dig");
 }
 
 // what an ant in the mine is worth, on top of what the depth pays anyone
 export function minePay(game) {
-  if (!game.way) return 1;
-  if (game.way !== "mine") return WAY.other;
+  const left = otherFood(game) ?? 1;
+  if (!game.way) return left;
+  if (game.way !== "mine") return other(game);
   return WAY.mine.rate + WAY.mine.layer * Math.min(WAY.mine.deep, (game.dig && game.dig.depth) || 0);
 }
 
@@ -146,8 +151,8 @@ export function shutInWorker(game, usual) {
 
 // honeydew, and the root hall's as well
 export function herdPay(game) {
-  if (!game.way) return 1;
-  return game.way === "herd" ? WAY.herd.milk : WAY.other;
+  if (!game.way) return otherFood(game) ?? 1;
+  return game.way === "herd" ? WAY.herd.milk : other(game);
 }
 
 // How many times the places of the barn there are herds. Every region held is

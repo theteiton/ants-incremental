@@ -108,6 +108,7 @@ export function haplotype(game) {
 export const HAPLO_SCALE = 4;
 export const HAPLO_EXPONENT = 0.7;
 export const HAPLO_TRIAL = 1 / 8;   // what each trial level of this line adds to it
+export const HAPLO_AUTO = 1 / 20;   // ...and each one that was played by itself (autotrial.js)
 
 // The flights this matriline has taken. It reads prestige.flightsTaken rather
 // than a counter of its own: doFlight() incremented both and doMatrilineReset()
@@ -122,6 +123,9 @@ export function matrilineFlights(game) {
 export function matrilineTrialLevels(game) {
   return (game.matriline && game.matriline.trialLevels) || 0;
 }
+export function matrilineAutoLevels(game) {
+  return (game.matriline && game.matriline.autoLevels) || 0;
+}
 
 // `more` is the flight that ends the line and has not been counted yet; what the
 // royal table held is paid for here too, because the new line starts without it
@@ -129,7 +133,7 @@ export function haplotypeEarned(game, more) {
   if (!matrilineReady(game) && matrilineCount(game) === 0) return 0;
   const flights = Math.max(1, matrilineFlights(game) + (more || 0));
   const raw = HAPLO_SCALE * Math.pow(flights, HAPLO_EXPONENT) *
-    (1 + matrilineTrialLevels(game) * HAPLO_TRIAL) * tableHaplotype(game) * kinPay(game);
+    (1 + matrilineTrialLevels(game) * HAPLO_TRIAL + matrilineAutoLevels(game) * HAPLO_AUTO) * tableHaplotype(game) * kinPay(game);
   return Math.max(1, Math.round(raw * 10) / 10);
 }
 

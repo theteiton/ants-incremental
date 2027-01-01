@@ -14,6 +14,7 @@
 
 import { combatPower, defenceLegion, monsterPower, patrolLegion, regionDefence, resolveRaid } from "./raids.js";
 import { boost } from "./boosts.js";
+import { sentByHand } from "./challenges.js";
 import { soldierCount, maxMarches } from "./ants.js";
 import { entranceClosed } from "./dig.js";
 import { colonySleeps, isWinter, winterFoeMult } from "./winter.js";
@@ -86,7 +87,7 @@ export function nextRegion(game) {
 //   ready (next)
 export function pushState(game) {
   const h = game.hunt;
-  if (!pushAuto(game)) return { id: "off" };
+  if (!pushAuto(game) || sentByHand(game)) return { id: "off" };
   if (entranceClosed(game)) return { id: "closed" };
   if (colonySleeps(game)) return { id: "asleep" };
   // a colony gone to ground sends nobody out on its own

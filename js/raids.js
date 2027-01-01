@@ -15,7 +15,8 @@ import {
 import { masterySoldier, siegeActive, siegeThreatScale, challengeFailed,
   SIEGE_UNLOCK, SIEGE_INTERVAL, SIEGE_REFERENCE, SIEGE_BASE, SIEGE_LOSS_CAP,
   masteryLosses, masteryCapture,
-  SIEGE_RAMP, speciesTrialScale, trialRaidInterval, trialThreat } from "./challenges.js";
+  SIEGE_RAMP, speciesTrialScale, trialRaidInterval, trialThreat,
+  doorFought, eachFights, kindThreat, trialClock, trialFrom, watchOutside } from "./challenges.js";
 
 export const RAID_UNLOCK = 256;
 // The gate moved from 400 to 256; the threat curve deliberately did not. Monster
@@ -118,7 +119,7 @@ export function combatPerCaste(game, caste) {
 export function combatMultiplier(game) {
   return passiveCombat(game) * instinctCombat(game) *
     trophyStrength(game) * territoryStrength(game) * digCombatMult(game) * traitCombat(game) * boost(game, "army") *
-    kinCombat(game) * tableMult(game, "fight");
+    eachFights(game) * kinCombat(game) * tableMult(game, "fight");
 }
 
 export function combatPower(game) {
@@ -207,6 +208,9 @@ export function housedStrength(game) {
 // and neither is anything away with the march -- one is a standing commitment
 // and the other is a temporary one, but the nest feels them the same way.
 export function homeDefence(game) {
+  // The Watch Outside: whoever was sent out, and nobody else
+  const watch = watchOutside(game);
+  if (watch !== null) return watch * combatPerSoldier(game) * combatMultiplier(game) * boost(game, "gate");
   const posted = garrisonedGuards(game) * combatPerRank(game, "guard");
   return Math.max(0, combatPower(game) + (housedStrength(game) * HOUSED_BONUS - posted) * combatMultiplier(game)) *
     (1 - marchShare(game)) * boost(game, "gate");
@@ -323,7 +327,7 @@ export function monsterPower(game, plain) {
   const reference = monsterReference(game);
   const reach = Math.max(reference, runPeakCount(game, "population"));
   return monsterBase(game) * Math.pow(reach / reference, MONSTER_EXPONENT) *
-    monsterWinGrowth(game) * monsterRamp(game, plain) * trialThreat(game) * (plain ? 1 : dangerFoe(game));
+    monsterWinGrowth(game) * monsterRamp(game, plain) * trialThreat(game) * kindThreat(game) * (plain ? 1 : dangerFoe(game));
 }
 
 // How many times harder everything out there is than it would be at Danger 0.
@@ -509,12 +513,14 @@ export const CAPTURE_DIGGER_CAP = 2;
 
 export function raidUnlockAt(game) {
   if (siegeActive(game)) return SIEGE_UNLOCK;
+  if (trialFrom(game)) return trialFrom(game);
   return dulosis(game) ? DULOSIS_UNLOCK : RAID_UNLOCK;
 }
 
 export function raidInterval(game) {
   // a siege keeps its own clock whoever it has found
   if (siegeActive(game)) return SIEGE_INTERVAL;
+  if (trialClock(game)) return trialClock(game);
   return RAID_INTERVAL * perAttack(game) * speciesRaidIntervalMult(game) * trialRaidInterval(game);
 }
 
@@ -722,7 +728,7 @@ export function resolveRaid(game, cell, attacking, share) {
     : (region ? regionDefence(game, cell) : homeDefence(game));
   const won = defence >= power;
   const boss = !!(cell && cell.boss);
-  if (!cell) noteAttack(game, won, defence * monsterRamp(game) / power);
+  if (!cell) { noteAttack(game, won, defence * monsterRamp(game) / power); doorFought(game, won, { home: defence, foe: power, out: marchShare(game), m: which }); }
   const kind = retaking ? "retake" : attacking ? "column" : region ? "ground" : "gate", outside = attacking ? 0 : marchShare(game);
   const soldier = combatPerSoldier(game) * combatMultiplier(game);
   const name = cell ? cell.name || null : game.monsterName || null;

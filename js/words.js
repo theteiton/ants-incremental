@@ -205,6 +205,28 @@ export const UPGRADE_WORDS = {
   mat_pol_4: ["Digger Raid", "Callow Raid", 1]
 };
 
+// the trials by ant and the great ones, and what each of them teaches
+const TRIAL_WORDS = {
+  k_lone: ["Every Ant Counts", "Solitary Foraging", 0],
+  k_pack: ["All at Once", "Phasic Raid", 0],
+  k_trail: ["One Road", "Trunk Trail", 0],
+  k_herd: ["Only the Herd", "Trophobiosis", 0],
+  k_skies: ["Four Skies", "Caeli Quattuor", 0],
+  k_root: ["Room to Grow", "Myrmecophyte", 0],
+  k_chain: ["One of Each", "Self-Assemblage", 0],
+  k_watch: ["The Watch Outside", "Necrophoresis", 0],
+  great4: ["The Three Tests", "Tria Pericula", 0]
+};
+const LESSON_WORDS = {
+  k_lone: ["Long Reach", "Central-Place Foraging", 0],
+  k_pack: ["One Beat", "Synchrony", 0],
+  k_trail: ["Worn Ground", "Trail Pheromone", 0],
+  k_herd: ["Fat Cattle", "Honeydew", 0],
+  k_skies: ["Weather Eye", "Thermotaxis", 0],
+  k_root: ["Deep Hold", "Domatia", 0],
+  k_chain: ["Firm Grip", "Interlocking Tarsi", 0],
+  k_watch: ["Those Outside", "Nest Closure", 0]
+};
 export const WORDS = {
   matriline: ["Queen Line", "Matriline", 1],
   haplotype: ["Family Mark", "Haplotype", 1],
@@ -231,6 +253,9 @@ export const traitOther = id => pair(TRAIT_WORDS, id).other;
 export const groupName = id => pair(GROUP_WORDS, id).name;
 export const upgradeName = id => pair(UPGRADE_WORDS, id).name;
 export const upgradeOther = id => pair(UPGRADE_WORDS, id).other;
+export const trialWord = id => pair(TRIAL_WORDS, id).name;
+export const trialOther = id => TRIAL_WORDS[id] ? pair(TRIAL_WORDS, id).other : "";
+export const lessonWord = id => pair(LESSON_WORDS, id).name;
 export const word = id => pair(WORDS, id).name;
 export const wordOther = id => pair(WORDS, id).other;
 

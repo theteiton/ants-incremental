@@ -359,6 +359,16 @@ export function applySave(game, fresh, data) {
   game.research = cleanResearch(data.research);
   game.challenge = data.challenge || null;
   game.challenges = Object.assign({}, data.challenges || {});
+  // Every level was cleared by hand until trials could be played by themselves, so
+  // a save from before that has each of them in the record of the line it is of.
+  if (!(data.stats && data.stats.trialAsk)) {
+    const best = game.stats.bestTrial = Object.assign({}, game.stats.bestTrial);
+    for (const line in game.challenges) {
+      const held = best[line] = Object.assign({}, best[line]);
+      for (const id in game.challenges[line]) held[id] = Math.max(held[id] || 0, game.challenges[line][id] || 0);
+    }
+    game.stats.trialAsk = {};
+  }
   game.wings = data.wings || 0;
   game.wingStrip = data.wingStrip || 0;
   game.peakCastes = Object.assign({}, data.peakCastes || {});
@@ -392,7 +402,9 @@ export function applySave(game, fresh, data) {
     finished: Array.isArray(savedMat.finished) ? savedMat.finished.slice() : [],
     upgrades: Array.isArray(savedMat.upgrades) ? savedMat.upgrades.slice() : [],
     flights: savedMat.flights || 0,
-    trialLevels: savedMat.trialLevels || 0
+    trialLevels: savedMat.trialLevels || 0,
+    autoLevels: savedMat.autoLevels || 0,
+    climbed: Object.assign({}, savedMat.climbed || (data.challenges || {})[savedMat.species || "generic"])
   };
   const savedPrestige = data.prestige || {};
   game.prestige = {

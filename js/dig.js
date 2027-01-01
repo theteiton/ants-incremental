@@ -4,7 +4,7 @@ import { hallPriceMult, trait } from "./traits.js";
 import { EGG_PROTEIN_COST, homeDefence, monsterPower, raidsUnlocked } from "./raids.js";
 import { rosterFor } from "./hunt.js";
 import { inRoster, monsterById } from "./bestiary.js";
-import { sealedActive, singleQueen, speciesTrialScale } from "./challenges.js";
+import { sealedActive, singleQueen, speciesTrialScale, underSky } from "./challenges.js";
 import { nomadic } from "./matriline.js";
 import { nestFlooded, landDigSpeed, landExtraCrew, landFindMult, landMineMult, landRoomCostMult,
   landSurfaceMult, outOfRock, spacesFree, steadyLand } from "./landing.js";
@@ -211,7 +211,7 @@ export function diggers(game) {
 
 export function mineMult(game) {
   const depth = (game.dig && game.dig.depth) || 0;
-  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth) * landMineMult(game) * winterMineMult(game) * minePay(game);
+  return Math.min(MINE.max, MINE.base + MINE.perLayer * depth) * landMineMult(game) * winterMineMult(game) * minePay(game) * underSky(game, "water");
 }
 
 export function minePlaces(game) {
@@ -254,7 +254,7 @@ export function layRate(game) {
   if (digBarred(game)) return Infinity;
   const n = singleQueen(game) ? 0 : (game.dig && game.dig.royal) || 0;
   // queens who came down together all lay, until the founding generation is grown
-  return grown(LAY_BASE, n) * (1 + effectTotal(game, "layRate")) * foundingQueens(game) * eventLayMult(game) *
+  return grown(LAY_BASE, n) * (1 + effectTotal(game, "layRate")) * foundingQueens(game) * eventLayMult(game) * underSky(game, "stone") *
     speciesTrialScale(game, "solenopsis") * tableMult(game, "pace");
 }
 
@@ -283,7 +283,7 @@ export function entranceClosed(game) {
 }
 
 export function surfaceMult(game) {
-  const out = landSurfaceMult(game) * winterSurfaceMult(game);
+  const out = landSurfaceMult(game) * winterSurfaceMult(game) * underSky(game, "fire");
   return entranceClosed(game) ? Math.min(out, CLOSED_SURFACE + (studyStores(game) + trait(game, "sidedoor")) * out) : out;
 }
 

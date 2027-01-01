@@ -1,13 +1,17 @@
-import { carryOutSick, challengeCount, challengeMet, game, sickAnts } from "./game.js";
+import { carryOutSick, challengeCount, challengeMet, game, raidCountdown, sendWatch, sickAnts, watchSize } from "./game.js";
 import {
   BARREN_SCALE, BLIGHT_CEILING, CALLOW_CROWDING, CALLOW_SCALE, CHALLENGE_MAX_LEVEL, CHALLENGE_REWARD_STEP,
-  DULOSIS_CAPTURE, DULOSIS_SCALE, REPLETE_PER_ANT, REPLETE_SCALE, SIEGE_INTERVAL, SIEGE_LOSS_CAP, SIEGE_UNLOCK,
+  DULOSIS_CAPTURE, DULOSIS_SCALE, SIEGE_INTERVAL, SIEGE_UNLOCK,
   STERILE_ALLOWANCE, TRIAL_GIVES_UP, TRIAL_KEEPS, activeChallenge, bestTrialLevel, blightLeft, blightRateAt,
   blightShare, callowCrowding, challengeAvailable, challengeDebuffAt, challengeFailKind, challengeFailed,
-  challengeLevel, challengeMastered, challengeReward, challengeTargetAmount, goalRaisedBy, masteryCrop, masteryFood,
-  masteryGarden, masterySabre, siegeThreatScaleAt, targetKind } from "./challenges.js";
-import { foodCap, levelsOwned, linesWithMastery, population, populationCap } from "./ants.js";
-import { haltedThreatAt, trialScaleAt } from "./trials.js";
+  challengeById, challengeLevel, challengeLevelsTotal, challengeMastered, challengeReward, challengeTargetAmount, challengeTop,
+  chainKinds, facing, goalRaisedBy, kindOn, levelsToRepeat, masteryCrop, masteryFood, masteryGarden, masterySabre, openTrialLevels,
+  packAt, packSize, repleteHolds, siegeThreatScaleAt, skyNow, targetKind, trialRoom, trialStage, trialState } from "./challenges.js";
+import { CASTES, foodCap, levelsOwned, linesWithMastery, population, populationCap } from "./ants.js";
+import { attackerPower, homeDefence, monsterById, raidsUnlocked } from "./raids.js";
+import { marchShare, marchesOut } from "./hunt.js";
+import { AUTO, autoMinutes, autoOpen } from "./autotrial.js";
+import { CHAIN, at, haltedThreatAt, trialFigures, trialScaleAt } from "./trials.js";
 import { layRate } from "./dig.js";
 import { keeperOf } from "./keepers.js";
 import { nomadCap } from "./matriline.js";
@@ -50,7 +54,7 @@ const RULES = {
   dulosis: L => "The queen lays nothing but soldiers. Every worker is taken in a raid you win: up to " +
     pct(DULOSIS_CAPTURE * Math.pow(DULOSIS_SCALE, top(L))) + " of the colony each time, and never more than the " +
     "nest has room for. Attacks come more often than usual.",
-  repletes: L => "There is no granary. Each living ant holds " + fmt(REPLETE_PER_ANT * Math.pow(REPLETE_SCALE, top(L))) +
+  repletes: L => "There is no granary. Each living ant holds " + fmt(repleteHolds(game, L)) +
     " food on this attempt, and whatever is gathered beyond that is lost.",
   sealed: () => "Nothing can be dug. The nest holds " + fmt(sealedRoom()) + " ants on this attempt and will not widen.",
   barren: L => {
@@ -59,8 +63,7 @@ const RULES = {
       (speed < 1 ? ", and every egg develops at × " + pct(speed) + " speed on this attempt." : ".");
   },
   siege: L => "Attacks from " + fmt(SIEGE_UNLOCK) + " ants on, one every " + SIEGE_INTERVAL + " seconds, at ×" +
-    fmt(siegeThreatScaleAt(L)) + " strength on this attempt. A defeat costs up to " + pct(SIEGE_LOSS_CAP) +
-    " of the colony, and the nest cannot go to ground.",
+    fmt(siegeThreatScaleAt(L)) + " strength on this attempt and more for a line that has learned to fight. The nest cannot go to ground.",
   sterile: L => {
     const allowed = STERILE_ALLOWANCE[top(L)];
     return (allowed > 0 ? "The colony may hold only " + allowed + " bought adaptation levels on this attempt."
@@ -82,8 +85,30 @@ const RULES = {
     " of the food she should on this attempt. Whatever is gathered beyond that is lost.",
   sp_polyergus: L => "On this attempt only " + pct(trialScaleAt("sp_polyergus", L)) + " of raids bring home the diggers " +
     "who make room for more, and the rest of the catch is " + pct(trialScaleAt("sp_polyergus", L) * masterySabre(game)) +
-    " of the usual. Attacks come more often."
+    " of the usual. Attacks come more often.",
+  k_lone: L => "The nest holds " + fig("k_lone", "room", L) + " ants on this attempt, mutants aside, and each fights like " +
+    trialFigures("k_lone").fight + ". Columns go out only when you send them: pick a region on the Combat tab.",
+  k_pack: L => fmtTime(trialFigures("k_pack").quiet) + " of quiet, then " + fig("k_pack", "pack", L) + " attacks, 2 seconds apart, each " +
+    pct(trialFigures("k_pack").step - 1) + " stronger than the one before. A pack counts only if none of them gets through.",
+  k_trail: L => "Food comes from the foragers on one road and from nowhere else. The road is at its best after " +
+    fmtTime(fig("k_trail", "warm", L)) + ", and " + fmt(trialFigures("k_trail").crowd * trialFigures("k_trail").most) + " foragers on it bring " +
+    trialFigures("k_trail").most + " times as much each. An attack that gets in wipes it out.",
+  k_herd: L => "The colony lives on aphids. Anything else it gathers counts " + pct(fig("k_herd", "other", L)) +
+    " on this attempt, and a herd gives nothing without a soldier beside it.",
+  k_skies: L => { const f = trialFigures("k_skies"), left = fig("k_skies", "left", L);
+    return "After " + fmtTime(f.calm) + " four skies take turns, " + f.lasts + " seconds each. Each leaves " + (left ? pct(left) : "nothing") +
+      " of one thing: fire of the food from outside, water of the mine, wind of the hatching speed, stone of the laying."; },
+  k_root: L => "The bare nest holds " + trialFigures("k_root").base + " ants, and every region held gives room for " + fig("k_root", "each", L) +
+    " more on this attempt. Nothing you build does.",
+  k_chain: L => "Only whole chains count: one each of " + listNames(CHAIN.slice(0, fig("k_chain", "kinds", L)).map(id => CASTES[id].name.toLowerCase())) +
+    ". All of them can be laid from " + trialFigures("k_chain").from + " ants on.",
+  k_watch: () => { const f = trialFigures("k_watch");
+    return "Nobody in the nest fights at the door. Send ants outside: each is worth " + f.worth + " soldiers there, never comes back in, and half of them are gone after " +
+      fmtTime(f.half) + ". An attack every " + f.every + " seconds."; },
+  great4: L => "One colony goes through " + listNames(challengeById("great4").stages.map(id => challengeById(id).name)) +
+    ", in that order, each as on attempt " + (trialFigures("great4").from + L + 1) + ". An attack that gets in starts the count of the second again and does not end the trial."
 };
+const fig = (id, key, level) => at(trialFigures(id)[key], level);
 
 function columnRoom(level) {
   if (game.challenge === "sp_eciton") return populationCap(game);
@@ -106,7 +131,16 @@ const DECIDES = {
   sp_camponotus: "Soldiers hunt protein, so the brood grows as fast as they can feed it.",
   sp_eciton: "The share of soldiers in a column that cannot grow.",
   sp_myrmecocystus: "The goal is food standing in the nest, so stop laying and building once the ants can hold it.",
-  sp_polyergus: "Win every raid: the few diggers they bring make the only new room there is."
+  sp_polyergus: "Win every raid: the few diggers they bring make the only new room there is.",
+  k_lone: "Who gets the few places, and which region each column goes for. Winning fights brings the protein.",
+  k_pack: "An army that is whole when the pack comes. Nobody should be out with a column by then.",
+  k_trail: "Foragers, and just enough soldiers that the road is never lost. A rally makes it twice as fast.",
+  k_herd: "Herders for every place, a soldier for each of them, and buildings that give more places.",
+  k_skies: "Having two kinds of food, and eggs laid before the stone comes.",
+  k_root: "Soldiers first. Every region they take is room for more of them.",
+  k_chain: "The caste you have the fewest of. Set equal shares in Settings under Automation.",
+  k_watch: "How many to send, and when. Too early and they have faded, too many and nobody is left to lay for.",
+  great4: "The same colony has to grow on little food, hold the nest, and then hold its food."
 };
 
 export function trialRule(challenge, level) {
@@ -134,6 +168,14 @@ const PAYS = {
   column: s => "× " + s + " ants in the column, for " + theAnt("eciton"),
   crop: s => "× " + s + " food held by each ant, for " + theAnt("myrmecocystus"),
   sabre: s => "× " + s + " workers taken in a raid, for lines that take them",
+  field: s => "columns fight " + pct(s - 1) + " harder",
+  rally: s => "a rally brings " + pct(s - 1) + " more",
+  march: s => "columns walk " + pct(s - 1) + " faster",
+  aphid: s => pct(s - 1) + " more honeydew",
+  mine: s => pct(s - 1) + " more from the mine",
+  gallery: s => "galleries hold " + pct(s - 1) + " more",
+  build: s => "buildings cost " + pct(1 - 1 / s) + " less",
+  gate: s => "the nest defends itself " + pct(s - 1) + " harder",
   nanitic: s => "founders × " + s + " better, and from the first level they never die of old age"
 };
 
@@ -146,6 +188,11 @@ function keeps(challenge, held) {
 }
 
 export function trialPays(challenge) {
+  if (challenge.gives) {
+    const done = bestTrialLevel(game, challenge.id);
+    return "Pays, for good and for every line: " + challenge.gives.map((text, i) => "level " + (i + 1) + (i < done ? " (yours)" : "") + ", " +
+      text.charAt(0).toLowerCase() + text.slice(1)).join("; ") + ".";
+  }
   const m = challenge.mastery;
   const words = PAYS[m.type] ? PAYS[m.type](m.step) : m.desc;
   const deeper = m.type === "upgrades" ? [] : linesWithMastery(m.type).map(l => l.name);
@@ -153,18 +200,68 @@ export function trialPays(challenge) {
   const held = bestTrialLevel(game, challenge.id);
   return "Pays " + m.name + ": " + words + (deeper.length ? ", and " + listNames(deeper) + " one level deeper" : "") +
     ". Kept for good by every species." + keeps(challenge, held) +
-    (held > level ? " An earlier line already holds " + held + (held === 1 ? " level" : " levels") +
-      " of it, so it pays again from attempt " + (held + 1) + "." : "") +
-    " Each level also pays this line × " + CHALLENGE_REWARD_STEP + " food" +
-    (speciesById(currentSpecies(game)) ? " and 2 points towards finishing " + theAnt(currentSpecies(game)) : "") + ".";
+    (held > level ? " You hold " + held + (held === 1 ? " level" : " levels") +
+      " of it already, so it grows again from attempt " + (held + 1) + "." : "") +
+    " Each level also pays this line × " + CHALLENGE_REWARD_STEP + " food, until a great trial or a new kind of ant" +
+    (speciesById(currentSpecies(game)) ? ", and by hand 2 points towards finishing " + theAnt(currentSpecies(game)) : "") + ".";
 }
 
+// What entering a great trial takes and what it leaves, in this line's own figures.
+export function trialSetsBack(challenge) {
+  if (challenge.group !== "great") return "";
+  const levels = challengeLevelsTotal(game);
+  return (levels ? "Entering sets back the " + levels + (levels === 1 ? " level" : " levels") + " this line has cleared in the other trials, and their × " +
+      fmt(challengeReward(game)) + " food goes with them."
+    : "Entering sets back every level a line has cleared in the other trials. This one has none now.") +
+    " Everything the trials taught you stays, and so do achievements and automations." +
+    (autoOpen(game) ? " Known levels can be played by themselves again afterwards." : "");
+}
+
+// the nest against the next attack, and who is missing from it
+function fightLine() {
+  if (!raidsUnlocked(game)) return "";
+  const out = marchesOut(game).length ? marchShare(game) : 0, home = homeDefence(game), foe = attackerPower(game);
+  return "home " + fmt(home) + (out > 0 ? " (" + pct(Math.round(out * 100) / 100) + " of the army is out)" : "") + ", next attack " + fmt(foe) + " in " + fmtTime(Math.max(0, raidCountdown()));
+}
+
+// why it was lost, where one attack decided it
+export function trialLost(challenge) {
+  const last = trialState(game).last, kind = challengeFailKind(challenge);
+  if (challenge.fail !== "raidLost" || !last || last.won) return kind.lost;
+  return "Lost to the " + (last.m && monsterById(last.m) ? monsterById(last.m).name : "attacker") + ": " + fmt(last.home) + " at home against " + fmt(last.foe) +
+    (last.out > 0 ? ", with " + pct(Math.round(last.out * 100) / 100) + " of the army out in columns" : "") + ". Give the trial up to try again.";
+}
+
+const FOUGHT = ["siege", "pack", "trail", "watch"];
 // where this attempt stands, for the line at the top of the tab and the strip
 export function trialRunning(challenge, level) {
+  if (challenge.stages) {
+    const now = facing(game, challenge), by = trialFigures(challenge.id).from + level;
+    return "test " + (trialStage(game, challenge) + 1) + " of " + challenge.stages.length + ", " + now.name + ": " + trialRunning(now, by);
+  }
+  const line = standsAt(challenge, level);
+  const fight = FOUGHT.includes(challenge.kind) || challenge.id === "sp_eciton" ? fightLine() : "";
+  return [line, fight].filter(Boolean).join(" · ");
+}
+
+function standsAt(challenge, level) {
+  const t = trialState(game);
+  if (challenge.id === "k_lone") return fmt(Math.max(0, trialRoom(game) - population(game))) + " places free · " +
+    (marchesOut(game).length ? "a column is out" : "no column is out");
+  if (challenge.id === "k_pack") return packAt(game) ? "attack " + (packAt(game) + 1) + " of " + packSize(game) + (t.broken ? ", one got in" : "") : "quiet before the pack";
+  if (challenge.id === "k_trail") return "the road is at " + pct(Math.round(100 * (t.scent || 0)) / 100);
+  if (challenge.id === "k_herd") return fmt(game.ants.herder || 0) + " herders";
+  if (challenge.id === "k_skies") {
+    const now = skyNow(game);
+    return (now.sky ? now.sky.name + ": " + now.sky.does + ", " : "a clear sky, ") + now.next.name.toLowerCase() + " in " + fmtTime(now.left);
+  }
+  if (challenge.id === "k_root") return "room for " + fmt(populationCap(game)) + " ants";
+  if (challenge.id === "k_chain") return "fewest: " + fewest();
+  if (challenge.id === "k_watch") return fmt(Math.floor(t.watch || 0)) + " outside";
   if (challenge.id === "drought") return "food at × " + pct(challengeDebuffAt(level));
   if (challenge.id === "blight") return pct(blightShare(game)) + " of the colony sick";
   if (challenge.id === "dulosis") return "only soldiers are laid";
-  if (challenge.id === "siege") return "attackers at ×" + fmt(siegeThreatScaleAt(level)) + " strength";
+  if (challenge.id === "siege") return "";
   if (challenge.id === "barren") return "the brood at × " + pct(Math.pow(BARREN_SCALE, top(level))) + " speed";
   if (challenge.id === "sealed") return "the nest sealed at " + fmt(populationCap(game)) + " ants";
   if (challenge.id === "sterile") {
@@ -180,8 +277,15 @@ export function trialRunning(challenge, level) {
   return "";
 }
 
+function fewest() {
+  const have = id => id === "soldier" ? game.ants.soldier + game.ants.major + game.ants.supermajor : game.ants[id] || 0;
+  const id = chainKinds(game).reduce((a, b) => have(b) < have(a) ? b : a);
+  return fmt(have(id)) + " " + CASTES[id].name.toLowerCase() + (have(id) === 1 ? "" : "s");
+}
+
 export function trialGoalText(challenge) {
-  const kind = targetKind(challenge);
+  if (challenge.stages && game.challenge !== challenge.id) return "passing all three with the same colony";
+  const kind = targetKind(challenge, game);
   return kind.gerund + " " + fmt(challengeTargetAmount(game, challenge)) + " " + kind.noun;
 }
 
@@ -190,8 +294,9 @@ export function trialGoalText(challenge) {
 export function trialGoalRaised(challenge) {
   const up = goalRaisedBy(game, challenge);
   if (!up) return "";
+  if (up.again) return "what it was when you first cleared it, or less";
   const why = up.parts.map(p => (up.parts.length > 1 ? "× " + fmt(p.by) + " for " : "for ") +
-    (p.own ? "the " + p.held + (p.held === 1 ? " level" : " levels") + " an earlier line cleared here"
+    (p.clears ? "the food of this line's " + p.held + " cleared " + (p.held === 1 ? "level" : "levels") : p.own ? "the " + p.held + (p.held === 1 ? " level" : " levels") + " an earlier line cleared here"
       : "your " + p.held + " " + p.challenge.name + (p.held === 1 ? " level" : " levels")));
   return fmt(up.base) + ", × " + fmt(up.by) + (up.parts.length > 1 ? ": " : " ") + listNames(why);
 }
@@ -203,10 +308,11 @@ export function trialDetail(challenge) {
   const mine = !!running && running.id === challenge.id;
   if (!challenge.open) return "Not playable yet.\n\n" + challenge.plan;
   if (challengeMastered(game, challenge.id)) {
-    return "Mastered — all " + CHALLENGE_MAX_LEVEL + " levels cleared.\n\n" + trialPays(challenge);
+    return "Mastered. All " + challengeTop(challenge) + " levels cleared.\n\n" + trialPays(challenge);
   }
-  const lines = ["Attempt " + (level + 1) + " of " + CHALLENGE_MAX_LEVEL + " — cleared " + level +
+  const lines = ["Attempt " + (level + 1) + " of " + challengeTop(challenge) + " — cleared " + level +
     (level === 1 ? " level so far." : " levels so far."), "", "WHILE IT RUNS", "  · " + trialRule(challenge, level)];
+  if (challenge.group === "great") lines.splice(1, 0, "", "WHAT ENTERING SETS BACK", "  · " + trialSetsBack(challenge));
   if (challenge.id === "siege") {
     lines.push("  · Soldiers can be laid from " + fmt(SIEGE_UNLOCK) + " ants too, or nothing could be raised in time.");
   }
@@ -217,15 +323,22 @@ export function trialDetail(challenge) {
   lines.push("", "WHAT COMES WITH YOU");
   TRIAL_KEEPS.forEach(line => lines.push("  · " + line));
   lines.push("", "TO CLEAR IT");
-  const kind = targetKind(challenge);
-  lines.push("  · " + kind.verb + " " + fmt(challengeTargetAmount(game, challenge)) + " " + kind.noun + " " + kind.of +
+  const kind = targetKind(challenge, game);
+  if (challenge.stages && !mine) challenge.stages.forEach((id, i) => {
+    const asks = challengeTargetAmount(Object.assign({}, game, { challenge: challenge.id, trial: { stage: i } }), challenge), k = targetKind(challengeById(id));
+    lines.push("  · " + challengeById(id).name + ": " + k.verb.toLowerCase() + " " + fmt(asks) + " " + k.noun +
+      (id === "repletes" ? ", or " + trialFigures(challenge.id).hold + " times what its ants can hold when this test begins" : "") + ".");
+  });
+  else lines.push("  · " + kind.verb + " " + fmt(challengeTargetAmount(game, challenge)) + " " + kind.noun + " " + kind.of +
     (mine ? " — you have " + fmt(challengeCount()) : "") + ". Once met it stays met until you claim it.");
   const raised = trialGoalRaised(challenge);
   lines.push("  · " + (raised ? "The goal is " + raised + "." : "A line that has learned more from the other trials is asked for more."));
+  if (levelsToRepeat(game, challenge) > 0 && autoOpen(game)) lines.push("  · A level cleared before can also be played by itself: " +
+    autoMinutes(game) + " minutes of it in about " + AUTO.seconds + " seconds.");
   lines.push("", "IF YOU CLEAR IT", "  · " + trialPays(challenge));
-  lines.push("  · The trials bonus goes from × " + fmt(challengeReward(game)) + " to × " +
+  if (challenge.group !== "great") lines.push("  · The trials bonus goes from × " + fmt(challengeReward(game)) + " to × " +
     fmt(challengeReward(game) * CHALLENGE_REWARD_STEP) + " food, for this line.");
-  if (level + 1 >= CHALLENGE_MAX_LEVEL) lines.push("  · That is the last level: the trial would be mastered.");
+  if (level + 1 >= challengeTop(challenge)) lines.push("  · That is the last level: the trial would be mastered.");
   return lines.join("\n");
 }
 
@@ -274,6 +387,8 @@ export function trialAsking(button) {
 
 // which cards the list shows: a species' own trial is hers alone
 export function trialListed(challenge) {
+  // one by ant is also shown where the line has come through all that is open to it
+  if (challenge.branches || challenge.tier) return openTrialLevels(game, challenge) > 0 || game.challenge === challenge.id;
   return challengeAvailable(game, challenge) || game.challenge === challenge.id;
 }
 
@@ -290,17 +405,17 @@ export function renderTrialStrip() {
   const met = challengeMet();
   const lost = challengeFailed(game);
   setText(document.getElementById("trialName"), running.name + ", attempt " + (level + 1));
-  const kind = targetKind(running);
-  let line = lost ? challengeFailKind(running).lost
+  const kind = targetKind(running, game);
+  let line = lost ? trialLost(running)
     : met ? "Met. Claim it on the Trials tab when you are ready."
     : fmt(challengeCount()) + " of " + fmt(challengeTargetAmount(game, running)) + " " + kind.noun + " · " +
       trialRunning(running, level);
   const sick = running.id === "blight" && !lost ? sickAnts() : 0;
   if (sick && !met) line += ", falls at " + pct(BLIGHT_CEILING) + " in about " + fmtTime(blightLeft(game));
   setText(document.getElementById("trialLine"), line + (/[.!]$/.test(line) ? "" : "."));
-  const act = document.getElementById("trialDo");
-  act.hidden = !(sick || met || lost);
-  setText(act, sick && !met ? "Carry out " + fmt(sick) + " sick" : "Open the Trials");
+  const act = document.getElementById("trialDo"), watch = kindOn(game, "watch") && !met && !lost ? watchSize() : 0;
+  act.hidden = !(sick || watch || met || lost);
+  setText(act, watch ? "Send " + fmt(watch) + " outside" : sick && !met ? "Carry out " + fmt(sick) + " sick" : "Open the Trials");
   box.classList.toggle("due", met || lost);
   const share = lost ? 0 : met ? 1 : Math.max(0, Math.min(1, challengeCount() / challengeTargetAmount(game, running)));
   const width = (100 * share).toFixed(1) + "%", fill = document.getElementById("trialFill");
@@ -312,7 +427,9 @@ export function buildTrialStrip(selectTab, render) {
   redraw = render;
   document.getElementById("trialDo").onclick = () => {
     const running = activeChallenge(game);
-    if (running && running.id === "blight" && !challengeMet() && !challengeFailed(game)) { carryOutSick(); redraw(); }
+    const going = running && !challengeMet() && !challengeFailed(game);
+    if (going && running.id === "blight") { carryOutSick(); redraw(); }
+    else if (going && running.id === "k_watch") { sendWatch(); redraw(); }
     else openTrials();
   };
 }
