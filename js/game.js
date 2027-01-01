@@ -2613,7 +2613,7 @@ function groundTick(dt, winter, background) {
       // a breach is a raid, resolved by whatever is not away with the march
       const met = noteRaid(resolveRaidFor(game, cell));
       plans.afterFight(game, met, cell);
-      if (!background && met && !met.won) {
+      if (!background && met && !met.won && !cell.wait) {
         announce(game, "groundLost", Object.values(met.dead || {}).reduce((n, x) => n + x, 0));
       }
     }

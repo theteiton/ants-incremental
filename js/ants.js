@@ -1,5 +1,5 @@
 import { studyAwayHours } from "./research.js";
-import { trailMult, trait } from "./traits.js";
+import { trailMult, trait, traitDeep } from "./traits.js";
 import { added, boost } from "./boosts.js";
 import { traitFood, traitCap, traitBrood, traitEgg } from "./supercolony.js";
 import { landHatchMult } from "./landing.js";
@@ -1057,7 +1057,7 @@ export function preyFood(game) {
 // How many columns can be in the field at once. One always, plus what War
 // Parties has bought.
 export function maxMarches(game) {
-  return 1 + sumEffect(game, "marchCount") + moreColumns(game);
+  return 1 + sumEffect(game, "marchCount") + moreColumns(game) + (traitDeep(game, "allout") ? 1 : 0);
 }
 
 // How much more the galleries hold than their level says: the Excavation line,

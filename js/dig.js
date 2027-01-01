@@ -514,7 +514,7 @@ export function digSpeed(game) {
   const n = crew(game) + landExtraCrew(game);
   if (n <= 0) return 0;
   return n * (1 + Math.min(EXCAVATOR_DIG_MAX, EXCAVATOR_DIG * (game.ants.excavator || 0))) * landDigSpeed(game) * boost(game, "dig") *
-    tableMult(game, "dig") * winterDigSpeed(game);
+    tableMult(game, "dig") * winterDigSpeed(game) * (1 + trait(game, "softearth"));
 }
 
 export function stratumAt(depth) {

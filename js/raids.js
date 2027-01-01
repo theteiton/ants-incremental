@@ -358,7 +358,7 @@ import { kinCombat } from "./kin.js";
 import { tableMult } from "./royaltable.js";
 import { cellPower, marchShare, territoryStrength, territoryProtein,
   garrisonedGuards, clampGarrisons, holdPressure, clearBase, rosterFor,
-  NAMED_GRADE, BOSS_REWARD, postedWorkers } from "./hunt.js";
+  NAMED_GRADE, BOSS_REWARD, postedWorkers, beginWatch } from "./hunt.js";
 import { creatureName } from "./names.js";
 import { tallyLoss, tallyWin } from "./score.js";
 import { lastBroodOn, loseQueens } from "./alates.js";
@@ -693,8 +693,9 @@ export function resolveRaid(game, cell, attacking, share) {
   const pressure = attacking ? 1 : holdPressure(game);
   // ...and the ground itself takes a side: uphill is harder whichever way the
   // fight runs (terrain.js), mean-neutral across a circle.
+  const tired = cell && cell.second && traitDeep(game, "longwatch") ? 0.5 : 1;
   const power = cell
-    ? cellPower(game, cell, monsterPower(game)) * heightEdge(cell, attacking) * pressure
+    ? cellPower(game, cell, monsterPower(game)) * heightEdge(cell, attacking) * pressure * tired
     : attackerPower(game);
   // Three different bodies of soldiers can be the ones fighting, and which it
   // is depends entirely on where the battle is:
@@ -727,7 +728,7 @@ export function resolveRaid(game, cell, attacking, share) {
   const name = cell ? cell.name || null : game.monsterName || null;
   // What the line's traits take off an enemy it still pays for: the spoils and
   // the score are of the creature as it came.
-  const whole = power / (cell ? foeLeft(game, cell.boss) * (1 - (cell.worn || 0)) : gateLeft(game));
+  const whole = power / (cell ? foeLeft(game, cell.boss) * (1 - (cell.worn || 0)) * tired : gateLeft(game));
   const reward = raidRewards(game, whole, !!cell);
   // what walks onto held ground is one stray, not a raid worth sacking
   if (region) { reward.protein = Math.max(1, reward.protein * STRAY_SPOILS); reward.food *= STRAY_SPOILS; }
@@ -748,6 +749,7 @@ export function resolveRaid(game, cell, attacking, share) {
       cell.boss = false;
       delete cell.name;
       delete cell.worn;
+      delete cell.second;
       cell.held = true;
       cell.lost = false;
     }
@@ -794,7 +796,9 @@ export function resolveRaid(game, cell, attacking, share) {
     // ground it could not have kept
     if (legion > 0) dead = sumDead(dead, killSoldiers(game, watch));
     if (patrols > 0) dead = sumDead(dead, patrolToll(game, defence, power, false));
-    cell.lost = true;      // the Patrollers will want it back (homeground.js)
+    // the Patrollers will want it back (homeground.js), unless it is not lost yet
+    if (!beginWatch(game, cell)) cell.lost = true;
+    delete cell.second;
   } else {
     const cap = siegeActive(game) ? SIEGE_LOSS_CAP : LOSS_CAP;
     const toll = Math.max(1, Math.floor(population(game) * cap * shortfall * went *

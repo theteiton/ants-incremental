@@ -9,6 +9,7 @@ import { habitatOf, steadyLand } from "./landing.js";
 import { isWinter } from "./winter.js";
 import { challengeActive } from "./challenges.js";
 import { nomadic } from "./matriline.js";
+import { trait } from "./traits.js";
 
 // Something at the entrance. Every ten minutes or so something turns up at the
 // nest, or inside it, and the player picks one of two answers. Each says what
@@ -554,7 +555,7 @@ export function eventTick(game, dt, background) {
   // what stands outside a closed entrance does not count against the rest
   const waiting = waitingEvents(game).filter(w => !eventShutOut(game, w.event)).length;
   if (waiting >= MAX_WAITING) return;
-  s.clock -= dt;
+  s.clock -= dt * (1 + trait(game, "opentable"));
   if (s.clock > 0) return;
   s.clock = arrive(game) ? EVENT_GAP[0] + Math.random() * (EVENT_GAP[1] - EVENT_GAP[0]) : 60;
 }

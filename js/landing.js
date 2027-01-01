@@ -295,7 +295,7 @@ export function plough(game, fighters) {
     c.base = false;
     c.held = false;
     c.guard = 0;
-    delete c.name;
+    delete c.name; delete c.wait; delete c.watch; delete c.second;
   }
   h.baseLeft = 0;
   h.baseCount = Math.max(1, h.baseCount || 0);

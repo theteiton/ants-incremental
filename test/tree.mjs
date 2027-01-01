@@ -139,6 +139,39 @@ colony(); { const a = D.builderMult(game); give("widehalls", 1); ok(near(D.build
 colony(); { const a = A.huntRate ? 0 : R.huntersOut(game); give("column", 3); game.hunt.marches = [{ cell: 0, share: 0.5, out: 50, home: 0 }]; ok(near(R.huntersOut(game), a), "hunting stops while a column is out"); }
 colony(); { give("crop", 3); game.food = 1000; giveQueen(); game.ants.forager = 3000; G.doFlight(null); ok(near(game.food, 100), "a flight takes " + game.food + " of 1,000 food along"); }
 
+if (T.FANTASY_OPEN) {
+  colony(); { const a = A.maxMarches(game); give("allout", 2); ok(A.maxMarches(game) === a, "a second level sends another column"); give("allout", 3); ok(A.maxMarches(game) === a + 1, "All Out 3 sends no other column"); }
+  colony(); { game.hunt.cells[0].held = true; game.hunt.cells[0].monster = null; game.hunt.cells[0].area = "loam"; const a = H.territoryCap(game) - 1;
+    give("richground", 2); ok(near(H.territoryCap(game) - 1, a), "Rich Ground 2 gives more than food"); give("richground", 3); ok(near(H.territoryCap(game) - 1, a * 1.25), "Rich Ground 3 gives only food"); }
+  colony(); { game.ants.scout = 0; const far = { ring: 3, monster: "aardvark", boss: true };
+    ok(H.scoutsForRing(3, game) === 10, "ring 3 takes " + H.scoutsForRing(3, game)); give("ownlight", 2); ok(H.scoutsForRing(3, game) === 8 && !H.scouted(game, far), "Own Light 2");
+    give("ownlight", 3); ok(H.scoutsForRing(3, game) === 6 && H.scouted(game, far) && !H.scouted(game, Object.assign({}, far, { boss: false })), "Own Light 3"); game.ants.scout = 6; ok(H.scoutReach(game) === 3, "six scouts see ring " + H.scoutReach(game)); }
+  // a room in the worst damp of the map
+  colony(); { const AIRS = AIR.AIR.gallery; const ground = AIR.groundOf(game); let worst = 0; ground.forEach((d, i) => { if (d !== null && d > (ground[worst] || 0)) worst = i; });
+    game.dig.depth = 60; game.dig.rooms = [{ k: "gallery", s: worst }]; const pays = n => { give("dryfeet", n); return AIR.airSum(game, "food") / (AIRS.gain * 6); };
+    console.log("  a gallery in " + ground[worst] + "% damp pays " + [0, 1, 2, 3].map(n => Math.round(pays(n) * 100) + "%").join(", ") + " of its best");
+    ok(near(pays(0), 0) && near(pays(1), 0.15) && near(pays(2), 0.28) && near(pays(3), 0.5), "Dry Feet"); }
+  colony(); { const s = E.eventState(game); s.clock = 1000; E.eventTick(game, 10, false); const a = 1000 - s.clock; s.clock = 1000; give("opentable", 1); E.eventTick(game, 10, false); ok(a > 0 && near(1000 - s.clock, a * 1.1), "Open Table: " + a + " → " + (1000 - s.clock)); }
+  // a region that falls is watched, comes back and is lost for good
+  for (const n of [0, 1, 3]) {
+    colony(); give("longwatch", n); const h = game.hunt, cell = h.cells[1];
+    for (const c of h.cells) { c.monster = null; c.boss = false; c.held = true; }
+    Object.keys(game.ants).forEach(id => { game.ants[id] = id === "forager" ? 50 : 0; });
+    cell.monster = "aardvark"; cell.mod = "plain"; cell.held = false; cell.base = true; h.baseLeft = 1; h.spawnTimer = h.advanceTimer = 1e9; game.raidsWon = 50;
+    const first = R.resolveRaid(game, cell);
+    ok(!first.won, "fifty workers held the region");
+    if (!n) { ok(cell.lost && !cell.held && !cell.wait, "without a watch the region is not lost"); continue; }
+    ok(cell.held && !cell.monster && cell.watch === (n === 1 ? 300 : 660) && !cell.lost, "the region is not watched: " + JSON.stringify(cell));
+    H.initHunt(game); ok(h.baseLeft === 1, "the one who waits is forgotten: " + h.baseLeft);
+    ok(!H.huntTick(game, cell.watch - 1, 1000, Math.random).breached.length && cell.held, "she came too early");
+    const back = H.huntTick(game, 2, 1000, Math.random).breached;
+    ok(back.length === 1 && back[0] === cell && cell.monster === "aardvark" && cell.base && !cell.held && cell.second, "she did not come back");
+    const second = R.resolveRaid(game, cell);
+    ok(!second.won && cell.lost && !cell.held && !cell.wait && !cell.second, "the second loss is no loss");
+    ok(near(second.power / first.power, n === 3 ? 0.5 : 1), "the second time she is " + second.power / first.power + " as strong");
+  }
+}
+
 console.log("=== EXPRESSION LIFTS THE FIRST LEVEL OF THE OLD SIX ===");
 colony(); game.matriline.upgrades = ["mat_express_3"]; give("solenopsin", 1); const one = R.combatMultiplier(game); give("solenopsin", 2); const two = R.combatMultiplier(game); give("solenopsin", 0);
 const none = R.combatMultiplier(game);

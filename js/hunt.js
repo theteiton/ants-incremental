@@ -9,7 +9,7 @@
 // sit below everything else: ants.js needs the
 // territory figure and raids.js needs the board, so this has to sit below both.
 
-import { foeLeft } from "./traits.js";
+import { foeLeft, trait, traitDeep } from "./traits.js";
 import { boost } from "./boosts.js";
 import { monsterChoices, monsterById, modifierById, topGradeFor, monsterFullName,
   MODIFIERS, MODIFIER_WEIGHTS, modifierPower, runRoster } from "./bestiary.js";
@@ -238,16 +238,16 @@ export const UNKNOWN = { id: "unknown", name: "not scouted", upTo: Infinity };
 export function scoutReach(game) {
   const scouts = (game.ants && game.ants.scout) || 0;
   let reach = 1;
-  while (scouts >= SCOUTS_RING2 * Math.pow(2, reach - 1) && reach < 20) reach++;
+  while (scouts >= scoutsForRing(reach + 1, game) && reach < 20) reach++;
   return reach;
 }
 
-export function scoutsForRing(ring) {
-  return ring <= 1 ? 0 : SCOUTS_RING2 * Math.pow(2, ring - 2);
+export function scoutsForRing(ring, game) {
+  return ring <= 1 ? 0 : Math.ceil(SCOUTS_RING2 * Math.pow(2, ring - 2) * (1 - (game ? trait(game, "ownlight") : 0)));
 }
 
 export function scouted(game, cell) {
-  return !!cell && (cell.ring || 0) <= scoutReach(game);
+  return !!cell && ((cell.ring || 0) <= scoutReach(game) || (!!cell.boss && traitDeep(game, "ownlight")));
 }
 
 export function dangerOf(strength, army) {
@@ -466,7 +466,7 @@ export function initHunt(game) {
   // circle that could not open. Marks sit only under a living creature, and the
   // count is never more than the residents still standing.
   for (const c of h.cells) if (c.base && !c.monster) c.base = false;
-  h.baseLeft = Math.min(h.baseLeft, h.cells.filter(c => c.base && c.monster).length);
+  h.baseLeft = Math.min(h.baseLeft, h.cells.filter(c => c.base && c.monster || c.wait && c.wait.base).length);
   if (typeof h.advanceTimer !== "number") h.advanceTimer = ADVANCE_SECONDS;
   // A save from before War Parties carries a single `march`; it becomes a list
   // of one, and the old field is dropped so nothing can read it by accident.
@@ -540,7 +540,7 @@ export function territoryOf(game, kind) {
     if (area.kind !== kind) continue;
     held += area.yield * ringWorth(c.ring);
   }
-  held *= landGroundMult(game);
+  held *= landGroundMult(game) * (kind === "food" || traitDeep(game, "richground") ? 1 + trait(game, "richground") : 1);
   if (kind === "food") {
     // this nest's own circle pays by being held; it counts here once the line
     // has moved on from it
@@ -664,14 +664,14 @@ export function cellName(cell) {
 function spawn(game, basePower, rng) {
   const h = game.hunt;
   // the ground can only hold so many at once
-  if (h.cells.filter(c => c.monster).length >= MAX_ON_BOARD) return null;
+  if (h.cells.filter(c => c.monster || c.wait).length >= MAX_ON_BOARD) return null;
   // the rim only, only where there is room, and never on ground the colony
   // holds: what wants that has to walk in and fight for it
   const rim = h.cells.filter(c => c.ring === RINGS && !c.monster && !c.held);
   // With the whole rim held, what comes walks in over the edge of the map onto
   // held ground, and whoever guards it fights it there.
   const edge = h.cells.filter(c => c.ring === RINGS);
-  const over = !rim.length && edge.every(c => c.held && !c.monster);
+  const over = !rim.length && edge.every(c => c.held && !c.monster && !c.wait);
   if (!rim.length && !over) return null;
   const cell = over ? edge[Math.floor(rng() * edge.length)] : rim[Math.floor(rng() * rim.length)];
   const choices = monsterChoices(basePower * Math.pow(TIER_SCALE, h.tier || 0), rosterFor(game));
@@ -703,7 +703,7 @@ function roam(game, rng, pending) {
     // one that has just walked onto held ground waits there to be fought
     if (!cell.monster || cell.boss || stepped.has(i) || (pending && pending.includes(cell))) continue;
     if (roll() >= ROAM_CHANCE) continue;
-    const open = neighboursOf(h, i).filter(j => h.cells[j] && !h.cells[j].monster);
+    const open = neighboursOf(h, i).filter(j => h.cells[j] && !h.cells[j].monster && !h.cells[j].wait);
     if (!open.length) continue;
     const to = open[Math.floor(roll() * open.length)];
     const target = h.cells[to];
@@ -722,6 +722,40 @@ function roam(game, rng, pending) {
   return moved;
 }
 
+// Ground a line with the Long Watch has lost is not lost yet. What beat it
+// steps back (`wait`) for as long as the watch lasts (`watch`, in seconds), and
+// the ground goes on paying. Then it comes again, and that fight decides
+// (`second`).
+export function beginWatch(game, cell) {
+  const minutes = trait(game, "longwatch");
+  if (!(minutes > 0) || cell.second || !cell.monster) return false;
+  cell.wait = { monster: cell.monster, mod: cell.mod, name: cell.name || null, base: !!cell.base };
+  cell.watch = minutes * 60;
+  cell.monster = null;
+  cell.mod = null;
+  cell.base = false;
+  delete cell.name;
+  cell.held = true;
+  cell.lost = false;
+  return true;
+}
+
+function watchTick(h, dt) {
+  const back = [];
+  for (const cell of h.cells) {
+    if (!cell.wait || (cell.watch -= dt) > 0) continue;
+    cell.monster = cell.wait.monster;
+    cell.mod = cell.wait.mod;
+    cell.base = cell.wait.base;
+    if (cell.wait.name) cell.name = cell.wait.name;
+    endWatch(cell);
+    if (cell.held) { cell.second = true; back.push(cell); }
+    cell.held = false;
+  }
+  return back;
+}
+export function endWatch(cell) { delete cell.wait; delete cell.watch; }
+
 // `rng` is passed in so a test can make the board deterministic.
 // `rate` is handed in for the same reason `max` is on marchReady: the figure
 // comes from ants.js, which imports this file.
@@ -730,7 +764,7 @@ export function huntTick(game, dt, basePower, rng, rate) {
   if (!h || !h.open) return { spawned: null, breached: [] };
   const roll = rng || Math.random;
   let spawned = null;
-  let breached = [];
+  let breached = watchTick(h, dt);
 
   h.spawnTimer -= dt;
   while (h.spawnTimer <= 0) {
@@ -773,7 +807,7 @@ export function marchReady(game, max) {
 }
 
 export function travelTime(cell, game) {
-  return TRAVEL_SECONDS * cell.ring / (game ? boost(game, "march") : 1);
+  return TRAVEL_SECONDS * cell.ring / (game ? boost(game, "march") * (1 + trait(game, "allout")) : 1);
 }
 
 export function sendMarch(game, index, share, max) {

@@ -1412,8 +1412,8 @@ function dangerSummary() {
   const bosses = bossesLeft(game);
   const reach = scoutReach(game);
   return "Out there now: " + parts.join(", ") + ". The near rings hold the weaker ones. " +
-    (reach <= 1 ? "Only ring 1 can be seen from the nest; " + scoutsForRing(2) + " scouts would see ring 2."
-      : "Your scouts see out to ring " + reach + "; " + fmt(scoutsForRing(reach + 1)) + " would see ring " + (reach + 1) + ".") +
+    (reach <= 1 ? "Only ring 1 can be seen from the nest; " + scoutsForRing(2, game) + " scouts would see ring 2."
+      : "Your scouts see out to ring " + reach + "; " + fmt(scoutsForRing(reach + 1, game)) + " would see ring " + (reach + 1) + ".") +
     (bosses ? " " + (bosses === 1
       ? "A boss holds the ground in the diamond and never moves."
       : bosses + " bosses hold the ground in the diamonds and never move.") : "");
@@ -1543,7 +1543,7 @@ function renderHunt() {
       (scouted(game, cell)
         ? ", strength " + fmt(cellPower(game, cell, monsterPower(game)) * heightEdge(cell, true)) +
           " against your " + fmt(combatPower(game)) + ": " + cellDanger(cell).name + "."
-        : ": strength unknown. " + fmt(scoutsForRing(cell.ring)) + " scouts would reach ring " + cell.ring + ".") +
+        : ": strength unknown. " + fmt(scoutsForRing(cell.ring, game)) + " scouts would reach ring " + cell.ring + ".") +
       guardText(cell));
   }
   // Posting a Guard is the other half of the board. A held region answers its
@@ -1582,7 +1582,7 @@ function renderHunt() {
 
   setText(el("huntHint"), cell
     ? (groundText(cell) + ". " + (cell.monster ? ((canSend ? "" : cellName(cell) + ", ring " + cell.ring + ", " + cellDanger(cell).name + ".") + guardText(cell)).trim() : cell.held
-        ? (cell.nest ? "Held. Nest " + cell.nest + " lives here." : "Held. Nothing to fight here.")
+        ? (cell.nest ? "Held. Nest " + cell.nest + " lives here." : cell.wait ? "Lost, but still watched. What took it comes back in " + fmtTime(cell.watch) + " and has to win once more. Until then it pays as before." : "Held. Nothing to fight here.")
         : guardOf(game, cell)
           ? "Empty ground, but " + (guardOf(game, cell).name || "the " + cellName(guardOf(game, cell))) + " guards it: it cannot be taken while the boss lives."
           : "Empty ground — nothing holds it.") +

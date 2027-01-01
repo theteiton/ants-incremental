@@ -11,7 +11,7 @@
 // This file imports nothing. It is data and pure functions on `game`.
 
 export const LAST_TIER = 6;
-export const FANTASY_OPEN = false;
+export const FANTASY_OPEN = true;
 export const FIRST_ANT = "primordial";
 
 // levels an ant gives in her own trait, by tier; at the big tiers also one level

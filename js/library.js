@@ -252,7 +252,7 @@ export const LIBRARY = [
     known: game => game.kin.crossings > 0 || (nestList(game).length > 0 && game.matriline.finished.length >= 2),
     short: "The reset of the supercolony, and the only thing that ends its nests. It pays in kin scent.",
     done: game => game.kin.crossings > 0,
-    full: "It asks for two species finished in this supercolony and one daughter who has raised " + KIN.from + " ants of her own. Every species finished past the second adds " + Math.round(KIN.species * 100) + "% to the scent. On the far shore the line begins again with nothing but its scent, except that daughters can walk out from the start. Argentine ants really did cross like this, in the soil of potted plants and in cargo, and the supercolonies of Europe, California and Japan still treat one another as sisters." },
+    full: "It asks for two of the six ants with a rule of their own, finished in this supercolony, and one daughter who has raised " + KIN.from + " ants of her own. Every one of them finished past the second adds " + Math.round(KIN.species * 100) + "% to the scent. On the far shore the line begins again with nothing but its scent, except that daughters can walk out from the start. Argentine ants really did cross like this, in the soil of potted plants and in cargo, and the supercolonies of Europe, California and Japan still treat one another as sisters." },
 
   { id: "nursery", group: "colony", term: "Egg, larva, pupa",
     known: game => game.eggs.length > 0 || game.stats.eggsHatched > 0,
@@ -479,13 +479,13 @@ export const LIBRARY = [
     known: game => matrilineVisible(game),
     short: "The line of queens itself. A colony ends with a flight; a matriline ends when the line becomes something else.",
     done: game => matrilineCount(game) > 0,
-    full: "Beginning one clears everything the Royal Lineage ever gave you \u2014 the jelly, every adaptation \u2014 and commits the line to a single species for the whole run. What survives is only what the matriline tree has bought the right to inherit, which is why its first purchases are the ones that make a second matriline bearable. Colonies really are matrilineal: every worker descends from the queen, and each nest is founded by her daughter." },
+    full: "Beginning one clears everything the Royal Lineage ever gave you \u2014 the jelly, every adaptation \u2014 and makes the line another ant. The first matriline makes her the Primordial ant. From there she picks one of the ants who can follow the one she is, a tier higher each time, and takes that ant\u2019s trait along. Or she stays as she is, or begins a new line. What else survives is only what the matriline tree has bought the right to inherit. Colonies really are matrilineal: every worker descends from the queen, and each nest is founded by her daughter." },
 
   { id: "species", group: "matriline", term: "Species", both: "species",
     known: game => matrilineVisible(game),
-    short: "What the line becomes. Six real genera, each with a half that rewrites the game and a half that pays for ever.",
+    short: "The ant your line is. Each gives the line one trait, and six of them also play by a rule of their own.",
     done: game => SPECIES.some(s => speciesFinished(game, s.id)),
-    full: "The active half rewrites a mechanic and runs only while you are playing that species. The passive half is a plain modifier and pays at full strength for ever once the species is finished, whichever line you play next. So no matriline is ever wasted and no choice is ever regretted: what a run buys is another permanent passive, and what it costs is only the time. Finishing one takes twenty points \u2014 two for a trial level cleared as it, one for a nuptial flight as it, four for each of its own two adaptations \u2014 so the trials are the fast road and never the only one." },
+    full: "A trait stays with the line to its end, and grows a level when a later ant gives it again. A new line starts without the traits of the last one. Six ants change how the colony lives while the line is one of them: Leafcutter, Fire, Carpenter, Army, Honeypot and Slave-Maker. Each of the six can be finished with twenty points: two for a trial level cleared as her, one for a nuptial flight as her, four for each of her own two adaptations. A finished one leaves one level of her trait to every line that comes after, for good." },
 
   { id: "instinct", group: "matriline", term: "Instinct",
     known: game => (game.achievementPoints || 0) > 8,
@@ -497,7 +497,7 @@ export const LIBRARY = [
     known: game => matrilineVisible(game),
     short: "What a matriline pays. It buys the matriline tree, and nothing else spends it.",
     done: game => haplotype(game) > 0,
-    full: "A haplotype is a set of alleles inherited together, and mitochondrial haplotypes are how a matriline is actually traced in biology \u2014 so it is the accurate word for what passes down a line of queens. It is paid on what the matriline did rather than on the colony standing at the end of it: the flights it took and the trial levels it cleared. Every level adds an eighth." },
+    full: "A haplotype is a set of alleles inherited together, and mitochondrial haplotypes are how a matriline is actually traced in biology \u2014 so it is the accurate word for what passes down a line of queens. It is paid on what the matriline did rather than on the colony standing at the end of it: the flights it took and the trial levels it cleared. Every level adds an eighth, and a step up the tree pays ten more." },
 
   { id: "garden", group: "matriline", term: "Fungus garden",
     known: game => gardenActive(game) || speciesFinished(game, "atta"),
@@ -627,7 +627,7 @@ export function libraryUnlocked(game) {
 // line has been has her text, so nobody reads ahead of her own line.
 for (const a of ANTS) {
   if (!antOpen(a.id)) continue;
-  LIBRARY.push({ id: "ant_" + a.id, group: "ants", term: a.id, ant: a.id,
+  LIBRARY.push(INDEX["ant_" + a.id] = { id: "ant_" + a.id, group: "ants", term: a.id, ant: a.id,
     known: game => pathOf(game).includes(a.id) || becomes(currentSpecies(game)).includes(a.id),
     short: "Your line could have become her.",
     done: game => pathOf(game).includes(a.id),
@@ -685,6 +685,18 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.7.0.0", name: "The family tree",
+    changes: [
+      "A matriline is a step in a tree now. Your line starts as the Primordial ant, and each new matriline offers only the ants who can follow the one you are. 67 ants are open, in six tiers. Tiers 7 to 10 come later.",
+      "Two sides to choose between at the second step: ants as they really are, or ants of a fantasy world who take the form of light, fire, water, stone, wood and bone.",
+      "Every ant gives your line a trait, 29 in all. Given again it grows, and from level 3 on it does one thing more. The card says what it is now and what it would be.",
+      "The six ants you know keep their own rule and their trials. You meet them along the tree. A finished one leaves a level of her trait to every later line.",
+      "A matriline asks for 120 Royal Jelly since the last one, of which one flight counts for 30 at most. From the second ant on it also asks for one flight by hand at the size of her tier.",
+      "The Matriline tab is one page: who she is, what she can become, what the line carries, and the adaptations.",
+      "Settings, Names: show the everyday name large, or the legacy one. The other stands beside it in small.",
+      "The Library has a page for every ant you were offered, and her story once your line has been her.",
+      "The Supercolony opens with two finished ants, or with the fourth matriline."
+    ] },
   { version: "0.6.1.3", name: "Time to read",
     changes: [
       "The page stands still while eggs are laid fast. The little ant's hints and the protein switch keep their place, and a hint stands for at least eight seconds.",

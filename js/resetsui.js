@@ -181,14 +181,14 @@ function crossingYield() {
   return "Crossing now would pay " + fmt(scentEarned(game)) + " kin scent. " + listed(list.map(d => d.scent > 0
     ? "Nest " + d.no + " leaves " + fmt(d.scent)
     : "Nest " + d.no + " leaves nothing yet (" + fmt(d.raised) + " of " + fmt(KIN.from) + " ants raised)")) + "." +
-    (share > 1 ? " With " + finished + " species finished it is " + percent(share - 1) + " more." : "");
+    (share > 1 ? " With " + finished + " of the six ants finished it is " + percent(share - 1) + " more." : "");
 }
 
 function crossingGate() {
   const have = game.matriline.finished.length;
   if (challengeActive(game)) return "Nobody crosses out of a trial. Claim or abandon it first.";
   if (have < SUPER_SPECIES_NEEDED) return "It asks for " + SUPER_SPECIES_NEEDED +
-    " species finished in this supercolony (" + have + " so far).";
+    " of the six ants with a rule of their own, finished in this supercolony (" + have + " so far).";
   if (!(scentEarned(game) > 0)) return "It asks for a daughter nest that has raised " + fmt(KIN.from) + " ants of its own.";
   return "Ready.";
 }

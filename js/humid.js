@@ -31,6 +31,8 @@ import { habitatOf, landSeed } from "./landing.js";
 import { mutantSum } from "./mutants.js";
 import { hallSum } from "./halls.js";
 import { boostOffMap } from "./boosts.js";
+import { trait, traitDeep } from "./traits.js";
+import { traitLevel } from "./tree.js";
 
 export const COLS = 4;
 export const ROWS = 12;
@@ -215,10 +217,19 @@ export function tended(game) {
 export const TENDED_GAIN = 0.5;
 function tendMult(game) { return 1 + TENDED_GAIN * tended(game) * boostOffMap(game, "tend"); }
 
+// How much of its gain a building gets from its spot. The Dry Feet of a line
+// take part of what the wrong damp costs; they move no stone and no door.
+function airShare(game, r, list) {
+  const fit = suits(game, r.k, r.s, list);
+  if (!AIR[r.k].want || r.s < 0) return fit;
+  const kept = fit + (1 - fit) * trait(game, "dryfeet");
+  return traitDeep(game, "dryfeet") ? Math.max(0.5, kept) : kept;
+}
+
 function payOf(game, r, list) {
   const air = AIR[r.k];
   const shape = r.k === "midden" ? 1 : shapeOf(game, list);
-  const each = Math.max(air.base + air.gain * suits(game, r.k, r.s, list) * shape, (r.o && OLD_PAY[r.k]) || 0);
+  const each = Math.max(air.base + air.gain * airShare(game, r, list) * shape, (r.o && OLD_PAY[r.k]) || 0);
   return each * levelOf(game, r.k) * (r.k === "garden" ? tendMult(game) : 1);
 }
 
@@ -250,7 +261,7 @@ function air(game) {
   const list = rooms(game);
   if (!list.length) return NONE;
   const levels = PLACED.map(k => levelOf(game, k)).join() + "|" + ((game.ants && game.ants.gardener) || 0) + "|" +
-    mutantSum(game, "shape") + "|" + mutantSum(game, "tend") + "|" + hallSum(game, "shape");
+    mutantSum(game, "shape") + "|" + mutantSum(game, "tend") + "|" + hallSum(game, "shape") + "|" + traitLevel(game, "dryfeet");
   let kept = sums.get(list);
   if (!kept || kept.levels !== levels) sums.set(list, kept = { levels, sum: tally(game, list) });
   return kept.sum;
