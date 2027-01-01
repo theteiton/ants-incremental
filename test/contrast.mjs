@@ -55,7 +55,7 @@ const CASES = [
 
 // the declarations these depend on must actually be in the file
 const REQUIRED = [
-  ".ant-card { display: block; text-align: left; background: var(--panel); color: var(--text);",
+  ".ant-card { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; text-align: left; background: var(--panel); color: var(--text);",
   ".ant-card.active { border-color: var(--accent);",
   ".tutorial button {\n  background: transparent;",
   "#tutorialDo { color: var(--text); border-color: var(--accent); font-weight: 600; }",
