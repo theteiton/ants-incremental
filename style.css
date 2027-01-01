@@ -618,6 +618,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .challenge-resets { font-size: 12px; color: var(--accent); }
 .challenge-resets:empty, .challenge-reward:empty, .challenge-target:empty, .challenge-hint:empty { display: none; }
 .challenge.great { border-left-width: 5px; }
+.challenge.alone { grid-column: 1 / -1; }
 /* a name over each kind of trial, as wide as the list */
 .trial-group { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 6px; }
 .trial-group[hidden] { display: none; }

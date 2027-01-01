@@ -95,7 +95,7 @@ import {
   BLIGHT_SEED,
   unfedLarvaSpeed,
   masteryLosses,
-  askNow, chainKinds, challengeLevel, greatLevel, kindOn, levelsToRepeat, openTrialLevels, trialState,
+  askNow, chainKinds, challengeLevel, greatLevel, kindOn, levelsToRepeat, levelsLeft, openTrialLevels, trialState,
 } from "./challenges.js";
 import { announce, forgetColonyMoments, momentsTick } from "./moments.js";
 import {
@@ -2041,9 +2041,7 @@ export function enterChallenge(id) {
 // which nothing takes.
 function setBack(challenge) {
   if (challenge.group !== "great") return;
-  const line = currentSpecies(game), mine = (game.challenges || {})[line] || {}, left = {};
-  for (const id in mine) if ((challengeById(id) || {}).group === "great") left[id] = mine[id];
-  game.challenges = Object.assign({}, game.challenges, { [line]: left });
+  game.challenges = levelsLeft(game);
 }
 
 function foundTrial(challenge, land) {

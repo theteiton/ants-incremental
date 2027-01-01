@@ -82,14 +82,15 @@ for (const best of [{}, { drought: 5 }, { drought: 5, callow: 2 }, { drought: 3,
   for (const ch of C.CHALLENGES) {
     const up = C.goalRaisedBy(g, ch), goal = C.challengeTargetAmount(g, ch), base = TF.trialGoalAt(ch.id, 0);
     if (up) ok(TF.tidyGoal(up.base * up.by) === goal, ch.id + " " + JSON.stringify(best) + ": says " + up.base + " x " + up.by + ", asks " + goal);
-    else ok(Math.abs(goal / base - 1) < 0.02, ch.id + " " + JSON.stringify(best) + ": asks " + goal + " for " + base + " and does not say why");
+    // the three tests are goals of other trials, and the card names those
+    else if (!ch.stages) ok(Math.abs(goal / base - 1) < 0.02, ch.id + " " + JSON.stringify(best) + ": asks " + goal + " for " + base + " and does not say why");
   }
 }
 trial();
 g.stats.bestTrial = { generic: { drought: 5, callow: 4 } };
 g.challenges = { generic: { drought: 5, callow: 4 } };
 console.log("  Nanitic Line, attempt 5: " + T.trialGoalText(C.challengeById("callow")) + " = " + T.trialGoalRaised(C.challengeById("callow")));
-ok(T.trialGoalRaised(C.challengeById("callow")) === "60.0K, × 32 for your 5 Drought levels", "callow says " + T.trialGoalRaised(C.challengeById("callow")));
+ok(/for your 5 Drought levels and × [\d.]+ for the food of this line's 5 cleared levels$/.test(T.trialGoalRaised(C.challengeById("callow"))), "callow says " + T.trialGoalRaised(C.challengeById("callow")));
 
 console.log("=== THE TRIAL'S BAR ===");
 trial("drought");

@@ -27,20 +27,20 @@ import { tierOf } from "./tree.js";
 // base           minutes played from the start
 // perAchievement ...and for every tier of the achievement "Trials cleared"
 // perTier        ...and for every tier of the ant she is now (off)
-// help           what all food is multiplied by for every level below the record (1 is off)
-export const AUTO = { base: 5, perAchievement: 1, perTier: 0, help: 1, seconds: 3, step: 1 };
+//                (the bonus on levels below the record is REPLAY in challenges.js, off)
+export const AUTO = { base: 5, perAchievement: 1, perTier: 0, seconds: 3, step: 1 };
 
-const track = ACHIEVEMENT_TRACKS.find(t => t.id === "trials");
+const track = () => ACHIEVEMENT_TRACKS.find(t => t.id === "trials");
 
 // The first evolution opens it.
 export function autoOpen(g) { return matrilineCount(g) > 0; }
 
 export function autoMinutes(g) {
   const ant = g.matriline && g.matriline.species;
-  return AUTO.base + AUTO.perAchievement * trackTier(g, track) + AUTO.perTier * (ant ? tierOf(ant) : 0);
+  return AUTO.base + AUTO.perAchievement * trackTier(g, track()) + AUTO.perTier * (ant ? tierOf(ant) : 0);
 }
 // how many levels cleared by hand bring the next minute
-export function autoNext(g) { return trackNext(g, track); }
+export function autoNext(g) { return trackNext(g, track()); }
 
 // what can be played by itself right now, and how many levels that is
 export function autoCan(g) {

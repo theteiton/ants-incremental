@@ -6,7 +6,7 @@ import {
   blightShare, callowCrowding, challengeAvailable, challengeDebuffAt, challengeFailKind, challengeFailed,
   challengeById, challengeLevel, challengeLevelsTotal, challengeMastered, challengeReward, challengeTargetAmount, challengeTop,
   chainKinds, facing, goalRaisedBy, kindOn, levelsToRepeat, masteryCrop, masteryFood, masteryGarden, masterySabre, openTrialLevels,
-  packAt, packSize, repleteHolds, siegeThreatScaleAt, skyNow, targetKind, trialRoom, trialStage, trialState } from "./challenges.js";
+  levelsLeft, packAt, packSize, repleteHolds, siegeThreatScaleAt, skyNow, targetKind, trialRoom, trialStage, trialState } from "./challenges.js";
 import { CASTES, foodCap, levelsOwned, linesWithMastery, population, populationCap } from "./ants.js";
 import { attackerPower, homeDefence, monsterById, raidsUnlocked } from "./raids.js";
 import { marchShare, marchesOut } from "./hunt.js";
@@ -187,7 +187,8 @@ function keeps(challenge, held) {
     : " The first level also keeps " + k.name + " running through every reset, a new matriline and a crossing included.";
 }
 
-export function trialPays(challenge) {
+// `full` adds what holds for every trial, which the page says once above the cards.
+export function trialPays(challenge, full) {
   if (challenge.gives) {
     const done = bestTrialLevel(game, challenge.id);
     return "Pays, for good and for every line: " + challenge.gives.map((text, i) => "level " + (i + 1) + (i < done ? " (yours)" : "") + ", " +
@@ -199,11 +200,11 @@ export function trialPays(challenge) {
   const level = challengeLevel(game, challenge.id);
   const held = bestTrialLevel(game, challenge.id);
   return "Pays " + m.name + ": " + words + (deeper.length ? ", and " + listNames(deeper) + " one level deeper" : "") +
-    ". Kept for good by every species." + keeps(challenge, held) +
+    "." + (full ? " Kept for good by every species." : "") + keeps(challenge, held) +
     (held > level ? " You hold " + held + (held === 1 ? " level" : " levels") +
       " of it already, so it grows again from attempt " + (held + 1) + "." : "") +
-    " Each level also pays this line × " + CHALLENGE_REWARD_STEP + " food, until a great trial or a new kind of ant" +
-    (speciesById(currentSpecies(game)) ? ", and by hand 2 points towards finishing " + theAnt(currentSpecies(game)) : "") + ".";
+    (full ? " Each level also pays this line × " + CHALLENGE_REWARD_STEP + " food, until a great trial or a new kind of ant" +
+      (speciesById(currentSpecies(game)) ? ", and by hand 2 points towards finishing " + theAnt(currentSpecies(game)) : "") + "." : "");
 }
 
 // What entering a great trial takes and what it leaves, in this line's own figures.
@@ -211,10 +212,10 @@ export function trialSetsBack(challenge) {
   if (challenge.group !== "great") return "";
   const levels = challengeLevelsTotal(game);
   return (levels ? "Entering sets back the " + levels + (levels === 1 ? " level" : " levels") + " this line has cleared in the other trials, and their × " +
-      fmt(challengeReward(game)) + " food goes with them."
+      fmt(challengeReward(game)) + " food."
     : "Entering sets back every level a line has cleared in the other trials. This one has none now.") +
-    " Everything the trials taught you stays, and so do achievements and automations." +
-    (autoOpen(game) ? " Known levels can be played by themselves again afterwards." : "");
+    " What they taught you, achievements and automations stay." +
+    (autoOpen(game) ? " Known levels can play themselves again afterwards." : "");
 }
 
 // the nest against the next attack, and who is missing from it
@@ -308,11 +309,11 @@ export function trialDetail(challenge) {
   const mine = !!running && running.id === challenge.id;
   if (!challenge.open) return "Not playable yet.\n\n" + challenge.plan;
   if (challengeMastered(game, challenge.id)) {
-    return "Mastered. All " + challengeTop(challenge) + " levels cleared.\n\n" + trialPays(challenge);
+    return "Mastered. All " + challengeTop(challenge) + " levels cleared.\n\n" + trialPays(challenge, true);
   }
   const lines = ["Attempt " + (level + 1) + " of " + challengeTop(challenge) + " — cleared " + level +
     (level === 1 ? " level so far." : " levels so far."), "", "WHILE IT RUNS", "  · " + trialRule(challenge, level)];
-  if (challenge.group === "great") lines.splice(1, 0, "", "WHAT ENTERING SETS BACK", "  · " + trialSetsBack(challenge));
+  if (challenge.group === "great" && !mine) lines.splice(1, 0, "", "WHAT ENTERING SETS BACK", "  · " + trialSetsBack(challenge));
   if (challenge.id === "siege") {
     lines.push("  · Soldiers can be laid from " + fmt(SIEGE_UNLOCK) + " ants too, or nothing could be raised in time.");
   }
@@ -325,7 +326,7 @@ export function trialDetail(challenge) {
   lines.push("", "TO CLEAR IT");
   const kind = targetKind(challenge, game);
   if (challenge.stages && !mine) challenge.stages.forEach((id, i) => {
-    const asks = challengeTargetAmount(Object.assign({}, game, { challenge: challenge.id, trial: { stage: i } }), challenge), k = targetKind(challengeById(id));
+    const asks = challengeTargetAmount(Object.assign({}, game, { challenges: levelsLeft(game), challenge: challenge.id, trial: { stage: i } }), challenge), k = targetKind(challengeById(id));
     lines.push("  · " + challengeById(id).name + ": " + k.verb.toLowerCase() + " " + fmt(asks) + " " + k.noun +
       (id === "repletes" ? ", or " + trialFigures(challenge.id).hold + " times what its ants can hold when this test begins" : "") + ".");
   });
@@ -335,7 +336,7 @@ export function trialDetail(challenge) {
   lines.push("  · " + (raised ? "The goal is " + raised + "." : "A line that has learned more from the other trials is asked for more."));
   if (levelsToRepeat(game, challenge) > 0 && autoOpen(game)) lines.push("  · A level cleared before can also be played by itself: " +
     autoMinutes(game) + " minutes of it in about " + AUTO.seconds + " seconds.");
-  lines.push("", "IF YOU CLEAR IT", "  · " + trialPays(challenge));
+  lines.push("", "IF YOU CLEAR IT", "  · " + trialPays(challenge, true));
   if (challenge.group !== "great") lines.push("  · The trials bonus goes from × " + fmt(challengeReward(game)) + " to × " +
     fmt(challengeReward(game) * CHALLENGE_REWARD_STEP) + " food, for this line.");
   if (level + 1 >= challengeTop(challenge)) lines.push("  · That is the last level: the trial would be mastered.");
@@ -355,13 +356,14 @@ function standing() {
   return n > 0 ? fmt(n) + (n === 1 ? " ant" : " ants") : "this nest";
 }
 
-export function trialButtonText(mine, met, asking) {
+export function trialButtonText(mine, met, asking, challenge) {
   if (mine && met) return asking ? "Claim it and leave " + standing() + " behind?" : "Claim the trial";
   if (mine) {
     const lost = challengeFailed(game);
     return asking ? "Really leave " + standing() + " behind?" : lost ? "Give it up" : "Abandon";
   }
-  return asking ? "Leave " + standing() + " behind and begin?" : "Enter";
+  const levels = challenge && challenge.group === "great" ? challengeLevelsTotal(game) : 0;
+  return asking ? "Leave " + standing() + (levels ? " and " + levels + " trial " + (levels === 1 ? "level" : "levels") : "") + " behind and begin?" : "Enter";
 }
 
 // the nest a question was asked in: walking over to a sister takes it back

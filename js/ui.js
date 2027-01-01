@@ -48,7 +48,7 @@ import { announce, closeMoment, closeMoments, defineMoment, momentState } from "
 import { buildTrialStrip, renderTrialStrip, trialAsking, trialButtonText, trialConfirmed, trialDecides, trialDetail,
   trialGoalRaised, trialGoalText, trialListed, trialLost, trialPays, trialRule, trialRunning, trialSetsBack } from "./trialcards.js";
 import { AUTO, autoCan, autoLevels, autoMinutes, autoNext, autoOpen, autoRunning, autoState, startAuto, stopAuto, workAuto } from "./autotrial.js";
-import { challengeById, challengeTop, levelsToRepeat, openTrialLevels } from "./challenges.js";
+import { CHALLENGE_REWARD_STEP, challengeById, challengeTop, levelsToRepeat, openTrialLevels } from "./challenges.js";
 import { buildSuper, renderSuper } from "./superpanel.js";
 import { buildResets, flightNestsText, renderEndNotes, renderKin, renderTable, tableAffordable }
   from "./resetsui.js";
@@ -2721,7 +2721,7 @@ function renderAutoTrial() {
   setText(el("autoMore"), open ? minutes + " minutes now. One more at " + fmt(track) + " levels cleared by hand." : "");
   const fill = on ? Math.min(1, Math.max(state.now.t / (state.minutes * 60), 0)) : 0;
   el("autoFill").style.width = (100 * fill).toFixed(1) + "%";
-  setText(el("autoAll"), on ? "Stop" : "Play all " + levels(can));
+  setText(el("autoAll"), on ? "Stop" : can === 1 ? "Play 1 level" : can ? "Play all " + can + " levels" : "Play all");
   el("autoAll").disabled = !on && !can;
   keepPlace(el("autoAll"), open);
 }
@@ -2751,14 +2751,9 @@ function renderChallenges() {
       (soldierMastery > 1 ? " — and × " + fmt(soldierMastery) + " soldier strength from Hardened Line" : "")
     : "no reward held yet";
   el("challengeIntro").textContent = running ? "" :
-    "A trial founds a new colony under conditions that should kill it. The Royal Lineage's " +
-    "automation comes along, its multipliers do not; achievements and upgrades work as normal. " +
-    "Pick a trial for the details. Entering one leaves this colony behind, and abandoning one costs the " +
-    "trial's colony and nothing else. What a trial asks grows with what the line has learned in the others." +
-    // levels are a line's own, so a new kind of ant starts from nothing; what
-    // they taught is everybody's
-    (currentSpecies(game) !== GENERIC
-      ? " Cleared levels belong to the ant you are now and pay her food; what they taught you is kept by every line."
+    "A trial founds a new colony under conditions that should kill it. What it pays is kept for good by every " +
+    "species. Each level cleared also pays this line × " + CHALLENGE_REWARD_STEP + " food, until a great trial or a new kind of ant." +
+    (currentSpecies(game) !== GENERIC ? ""
       : " From tier 2 on there is a trial made for the kind of ant you have become, and a great trial opens at tier 4.");
   setText(el("trialsBefore"), running || !matrilineVisible(game) ? "" : trialsBefore());
 
@@ -2786,9 +2781,10 @@ function renderChallenges() {
     const ui = challengeCards[challenge.id];
     setHidden(ui.card, !trialListed(challenge));
     if (ui.card.hidden) return;
-    shown[groupOf(challenge)] = true;
     const level = challengeLevel(game, challenge.id), top = challengeTop(challenge), open = openTrialLevels(game, challenge);
     const mine = !!running && running.id === challenge.id;
+    // the one being played stands above every heading
+    if (!mine) shown[groupOf(challenge)] = (shown[groupOf(challenge)] || 0) + 1;
     setText(ui.name, challenge.name);
     ui.card.classList.toggle("locked", !challenge.open);
     ui.card.classList.toggle("running", mine);
@@ -2810,13 +2806,15 @@ function renderChallenges() {
     setHidden(ui.button, !live);
     ui.button.disabled = !live || (!!running && !mine) || (!mine && !!trialElsewhere());
     ui.button.classList.toggle("danger", mine && !met);
-    setText(ui.button, trialButtonText(mine, met, trialAsking(ui.button)));
+    setText(ui.button, trialButtonText(mine, met, trialAsking(ui.button), challenge));
     const known = autoOpen(game) && live && !mine ? levelsToRepeat(game, challenge) : 0;
     setHidden(ui.auto, !known);
     ui.auto.disabled = wait;
     setText(ui.auto, "Play " + known + " known " + (known === 1 ? "level" : "levels") + " by itself");
   });
   for (const group of TRIAL_GROUPS) setHidden(groupHeads[group.id], !shown[group.id]);
+  // the only card of its kind takes the whole width
+  for (const challenge of CHALLENGES) challengeCards[challenge.id].card.classList.toggle("alone", running === challenge || shown[groupOf(challenge)] === 1);
   renderAutoTrial();
 }
 

@@ -19,6 +19,14 @@ const rnd = () => {
 const pick = a => a[Math.floor(rnd() * a.length)];
 
 const bad = [];
+// The most room this colony has had: several regions lost at once take away more
+// than a brood's worth, and the ants already grown stay.
+let room = 0, ran = 0;
+function measure() {
+  const g = G.game, level = g.danger.level; g.danger.level = 0;
+  room = g.runTime < ran ? A.populationCap(g) : Math.max(room, A.populationCap(g));
+  ran = g.runTime; g.danger.level = level;
+}
 function check(where) {
   const g = G.game;
   const bads = [];
@@ -32,11 +40,8 @@ function check(where) {
   const cap = A.populationCap(g);
   const pop = A.population(g);
   if (pop > cap && !C.sealedActive(g)) {
-    // ground lost or a guard fallen takes room away from ants already grown
     // ground gives no room from a Danger on that only this test sets halfway
-    const level = g.danger.level; g.danger.level = 0;
-    const most = Math.max(cap, A.populationCap(g)); g.danger.level = level;
-    if (pop > most + A.broodCapacity(g) + 8) bads.push("pop " + pop + " over cap " + cap);
+    if (pop > Math.max(cap, room) + A.broodCapacity(g) + 8) bads.push("pop " + pop + " over cap " + cap);
   }
   if (g.eggs.some(e => !Number.isFinite(e.progress) || e.progress < 0)) bads.push("egg progress");
   const spent = G.instinctsSpent(g);
@@ -104,6 +109,7 @@ let acted = 0, threw = 0;
 for (let step = 0; step < 24000; step++) {
   try { pick(ACTIONS)(); acted++; } catch (e) { threw++; bad.push("action threw: " + e.message); }
   try { G.tick(1 + rnd() * 3); } catch (e) { bad.push("tick threw: " + e.message); break; }
+  measure();
   if (step % 200 === 0) check("step " + step);
 }
 check("end");

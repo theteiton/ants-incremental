@@ -568,6 +568,14 @@ export function challengesUnlocked(game) {
     u.effect.type === "challenges" && prestigeUpgradeOwned(game, u));
 }
 
+// The levels a line still has once it has entered a great trial: only those of
+// the great trials themselves.
+export function levelsLeft(g) {
+  const line = currentSpecies(g), mine = (g.challenges || {})[line] || {}, left = {};
+  for (const id in mine) if ((challengeById(id) || {}).group === "great") left[id] = mine[id];
+  return Object.assign({}, g.challenges, { [line]: left });
+}
+
 export function activeChallenge(game) {
   return game.challenge ? challengeById(game.challenge) : null;
 }
@@ -675,9 +683,21 @@ export function challengeMastered(game, id) {
   return challengeLevel(game, id) >= challengeTop(challengeById(id));
 }
 
+// Teiton's other idea for a level cleared before: more food in it for every level
+// the record stands above it. 1 is off, and the auto trial's minutes do the work
+// (autotrial.js AUTO). Measured against each other in TRIALS.md.
+export const REPLAY = { food: 1 };
+function replayFood(game) {
+  const now = activeChallenge(game);
+  return now && REPLAY.food !== 1 ? Math.pow(REPLAY.food, Math.max(0, bestTrialLevel(game, now.id) - challengeLevel(game, now.id))) : 1;
+}
+
 // Only a food trial cuts food. Every other kind changes the shape of the run
 // instead, and reads its own numbers below.
 export function challengeDebuff(game) {
+  return replayFood(game) * trialDebuff(game);
+}
+function trialDebuff(game) {
   if (challengeKind(game) !== "food") return 1;
   return challengeDebuffAt(attemptAt(game, "drought"));
 }
