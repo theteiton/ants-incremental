@@ -257,10 +257,12 @@ export function renderMatriline(trialsText) {
   renderWho();
   setText(el("matNextHead"), end ? "Her line is complete" : id === GENERIC ? "What the line becomes" : "What she can become");
   hide(el("matEnd"), !end);
+  hide(el("matSides"), sideOf(id) === "fantasy" || !list.some(c => c.how === "up" && sideOf(c.id) === "fantasy"));
   renderChoices(list);
   renderGate();
   renderTraits();
-  setText(el("matDesc"), inWords("A new matriline ends this colony, the Royal Jelly and the Royal Lineage. The line goes one tier up and keeps its traits." +
+  setText(el("matDesc"), inWords("The Royal Jelly and the Royal Lineage begin again. " + (picked && picked.how === "stay" ? "The line stays as it is and keeps its traits."
+    : picked && picked.how === "start" && currentSpecies(game) !== GENERIC ? "A new line begins without the traits of this one. What finished ants left stays." : "The line goes one tier up and keeps its traits.") +
     (keptByTrials(game).length ? " The trials keep " + keptByTrials(game).map(k => k.name).join(", ") + "." : "")));
   const last = flightReady() ? 1 : 0, flights = matrilineFlights(game) + last, levels = matrilineTrialLevels(game);
   setText(el("matYield"), matrilineReady(game)
