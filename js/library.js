@@ -629,7 +629,7 @@ for (const a of ANTS) {
   if (!antOpen(a.id)) continue;
   LIBRARY.push(INDEX["ant_" + a.id] = { id: "ant_" + a.id, group: "ants", term: a.id, ant: a.id,
     known: game => pathOf(game).includes(a.id) || becomes(currentSpecies(game)).includes(a.id),
-    short: "Your line could have become her.",
+    short: "Your line can become her, or once could.",
     done: game => pathOf(game).includes(a.id),
     full: a.line, behind: a.behind + "." });
 }
