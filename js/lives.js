@@ -67,7 +67,9 @@ export const LIVES = {
   rooted: { digs: false, lacks: NO_FARM, shut: ["gallery", "aphids"],
     shares: { forager: 0, excavator: 6, digger: 15, nurse: 5, soldier: 9, scout: 0 } },
   amber: { digs: false, lacks: NO_FARM, shut: ["gallery", "aphids"],
-    shares: { forager: 0, excavator: 6, digger: 22, nurse: 5, soldier: 8, scout: 0 } }
+    shares: { forager: 0, excavator: 6, digger: 22, nurse: 5, soldier: 8, scout: 0 } },
+  joined: { digs: false, lacks: ["gardener"], shut: ["gallery", "workings"],
+    shares: { forager: 0, excavator: 3, digger: 11, nurse: 5, soldier: 8, scout: 0, herder: 3 } }
 };
 
 const OF_ELEMENT = {
