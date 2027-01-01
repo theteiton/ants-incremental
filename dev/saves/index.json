@@ -170,6 +170,36 @@
   "about": "CRAFTED: the second colony after a first flight, 20 Royal Jelly in hand and nothing bought. Builders' Instinct is on the Nuptial tab."
  },
  {
+  "file": "63-first-step-of-the-tree.json",
+  "name": "63. Primordial ant, ready to become another",
+  "about": "CRAFTED lineage, then played. Her first step: five or six ants can follow her, on both sides of the tree."
+ },
+ {
+  "file": "64-a-trait-that-grows.json",
+  "name": "64. Harvester, a choice that raises a trait",
+  "about": "CRAFTED lineage, then played. At tier 3, and some of the next ants raise a trait the line has."
+ },
+ {
+  "file": "65-fantasy-line.json",
+  "name": "65. Ember ant, a line of the fantasy side",
+  "about": "CRAFTED lineage, then played. At tier 4: Blaze, Thunder or Glass ant comes next."
+ },
+ {
+  "file": "66-top-of-the-tree.json",
+  "name": "66. Tier 6, with two finished ants",
+  "about": "CRAFTED lineage and finished ants, then played. Nobody comes after her yet: she stays, or a new line begins as the Primordial ant, Leafcutter or Fire ant."
+ },
+ {
+  "file": "67-old-save-army-ant.json",
+  "name": "67. Save from before the tree: Army ant",
+  "about": "CRAFTED. What a save of 0.6.1 holds in the middle of an Army ant line. It gets the usual way to her and keeps everything."
+ },
+ {
+  "file": "68-old-save-five-finished.json",
+  "name": "68. Save from before the tree: five finished",
+  "about": "CRAFTED. What a save of 0.6.1 holds with five finished ants, on a Honeypot line."
+ },
+ {
   "file": "70-plan-for-the-night.json",
   "name": "70. A plan for the night",
   "about": "CRAFTED lineage and studies, then played. A plan with rooms, studies, five forks, places below and door ants: skip 8 h as time away and read the report."
@@ -179,5 +209,9 @@
   "name": "80. Winter in two minutes",
   "about": "CRAFTED lineage, then played. Autumn is nearly over, the winter store is filling, the entrance can be closed and the Hunt is open. Ten minutes of winter follow."
  },
-  {"file": "90-strategy.json", "name": "90. Score, Danger, ways and automatic flights", "about": "A finished lineage with jelly of all three kinds, three winged queens ready and Danger 5 open."}
+ {
+  "file": "90-strategy.json",
+  "name": "90. Score, Danger, ways and automatic flights",
+  "about": "A finished lineage with jelly of all three kinds, three winged queens ready and Danger 5 open."
+ }
 ]
