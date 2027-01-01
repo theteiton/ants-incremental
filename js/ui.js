@@ -2706,7 +2706,8 @@ function renderAutoTrial() {
     title = ch.name + ", level " + now.level;
     line = fmtTime(now.t) + " of " + state.minutes + " minutes played · " + fmt(now.count) + " of " + fmt(now.goal) + " " + targetKind(ch).noun +
       " · " + state.done.length + " of " + levels(state.levels) + " cleared";
-  } else if (state && state.over) {
+  } else if (game.challenge || trialElsewhere()) line = "Waits until the trial being played is over.";
+  else if (state && state.over) {
     const short = state.short.filter(x => !x.off);
     title = state.done.length ? levels(state.done.length) + " cleared" : "No level cleared";
     line = short.length ? "Not in " + state.minutes + " minutes: " + listNames(short.slice(0, 3).map(x => challengeById(x.id).name + " " + x.level +

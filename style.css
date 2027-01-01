@@ -882,8 +882,14 @@ ul { list-style: none; margin: 0; padding: 0; }
   font-weight: 600;
   color: var(--dim);
 }
-.brood-list { display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
+/* Eggs hatch several times a second in a large colony, so this window keeps one
+   height whatever is in it: a button must not move from under a finger. */
+.brood-list { display: flex; flex-direction: column; gap: 4px; height: 112px; overflow-y: auto; scrollbar-gutter: stable; }
+.brood-list:empty + .brood-empty:not([hidden]) { height: 112px; }
+#broodWaitingList:empty { display: none; }
+.brood-row { flex: none; }
 .modal-box .brood-empty { margin: 0; font-size: 12px; }
+#broodPromote { min-width: 190px; }
 .brood-row {
   display: grid;
   grid-template-columns: 86px 1fr 56px 34px;
@@ -906,8 +912,9 @@ ul { list-style: none; margin: 0; padding: 0; }
 .brood-pos { color: var(--dim); }
 .brood-note { color: var(--dim); text-align: right; }
 .brood-settings { display: flex; flex-direction: column; gap: 8px; margin: 16px 0 12px; }
-.modal-box .brood-plan { margin: 0 0 6px; color: var(--text); }
-.modal-box .brood-warn { margin: 0 0 6px; color: var(--danger); font-size: 12px; }
+.modal-box .brood-plan { margin: 0 0 6px; color: var(--text); min-height: 40px; }
+.modal-box .brood-warn { margin: 0 0 6px; color: var(--danger); font-size: 12px; min-height: 36px; }
+.modal-box .brood-warn[hidden] { display: block; visibility: hidden; }
 .modal-box p { color: var(--dim); font-size: 13px; }
 #exileAmount {
   width: 100%;
