@@ -2,7 +2,7 @@
 // what is growing, and the two buttons that raise more. Rules in alates.js.
 
 import { game, flightAnts, flightLands, flightGate, queenSpace, queensMost, raiseQueens } from "./game.js";
-import { fmt, fmtTime } from "./panels.js";
+import { fmt, fmtTime, setText } from "./panels.js";
 import { foodPerSecond, hatchRate } from "./ants.js";
 import { GENERIC, currentSpecies } from "./matriline.js";
 import { challengeActive } from "./challenges.js";
@@ -12,7 +12,6 @@ import { QUEENS, extraQueens, lastBroodOn, lastMeal, nextQueenAt, queenProtein, 
 import { colonySleeps } from "./winter.js";
 
 const el = id => document.getElementById(id);
-const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
 const setHidden = (node, hidden) => { if (node && node.hidden !== hidden) node.hidden = hidden; };
 const queens = n => fmt(n) + (n === 1 ? " winged queen" : " winged queens");
 

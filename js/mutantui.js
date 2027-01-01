@@ -7,6 +7,7 @@ import { fmt, fmtTime } from "./panels.js";
 import { isUnlocked } from "./ants.js";
 import { rankUp, rankUpEveryone } from "./game.js";
 import { spriteFor } from "./sprites.js";
+import { hers } from "./words.js";
 import { HERO_BODY, KINDS, KIND_IDS, RANKS, TOP_LEVEL, TRAITS, TRAIT_IDS, ageOf, expNeed, flightMult, isHero, kindMutants,
   mutantName, mutantsOf, mutantSum, rankCost, rankWaits, rankWins, threshold, traitOpen, traitWorth, waited,
   wounded, worthOf } from "./mutants.js";
@@ -25,6 +26,8 @@ function make(tag, cls, parent) {
 const el = id => document.getElementById(id);
 function setHidden(n, on) { if (n.hidden !== !!on) n.hidden = !!on; }
 function put(n, text) { if (n.textContent !== text) n.textContent = text; }
+// the words of the colony being played; a trait keeps its own name
+const say = (n, text) => put(n, hers(text));
 
 export function buildMutants(render) {
   redraw = render;
@@ -110,7 +113,7 @@ export function renderMutants(game) {
   setHidden(el("mutantBox"), !show);
   if (!show) return;
   const sum = together(game);
-  put(el("mutantIntro"), "Any egg can hatch an ant with a trait of her own. She is not counted with her kind." +
+  say(el("mutantIntro"), "Any egg can hatch an ant with a trait of her own. She is not counted with her kind." +
     (sum ? " Together they give: " + sum + "." : ""));
   const ready = all.filter(m => !rankWaits(m) && game.protein >= rankCost(m)).length;
   setHidden(el("rankAll"), ready < 2);
@@ -123,14 +126,14 @@ export function renderMutants(game) {
     const on = mine.length > 0 || isUnlocked(game, kind);
     if (g.box.hidden === on) g.box.hidden = !on;
     if (!on) continue;
-    put(g.name, KINDS[kind].hero ? "Heroes" : KINDS[kind].name + "s");
+    say(g.name, KINDS[kind].hero ? "Heroes" : KINDS[kind].name + "s");
     const left = Math.max(1, threshold(game, kind) - waited(game, kind));
     put(g.line, fmt(mine.length) + (mine.length === 1 ? " mutant" : " mutants") + " · the next within " + fmt(left) + " hatches at most");
     while (g.rows.length < mine.length) g.rows.push(card(kind));
     while (g.rows.length > mine.length) g.rows.pop().box.remove();
     if (!g.box.open) continue;
     mine.forEach((m, i) => renderCard(game, g.rows[i], m));
-    put(g.about, KINDS[kind].hero
+    say(g.about, KINDS[kind].hero
       ? "She learns only from battles, more from a hard one and by her own part in it. A lost battle leaves her wounded for five minutes, never dead."
       : "She grows by living, " + KINDS[kind].works + ".");
   }
