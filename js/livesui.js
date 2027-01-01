@@ -5,6 +5,7 @@ import { game, giveLifeOrder } from "./game.js";
 import { fmt, fmtTime, setText } from "./panels.js";
 import { LIFE, ORDERED, growthSpeed, growthWork, hourLeft, hourNow, ownOrder, outsideLife, packPay, sourceLife } from "./lives.js";
 import { nestFound } from "./raids.js";
+import { population, populationCap } from "./ants.js";
 import { aphidPlaces, builderMult } from "./dig.js";
 import { groupName, lifeSays } from "./words.js";
 
@@ -54,6 +55,8 @@ function standsNow() {
     case "elem": return (hourNow(game) > 0 ? "Her hour: outside pays " : "It is low: outside pays ") + x(outsideLife(game, calm)) + " and the diggers' work " + x(sourceLife(game, calm)) +
       ". " + (hourNow(game) > 0 ? "It lasts " : "Her hour comes in ") + fmtTime(hourLeft(game)) + ".";
     case "rooted": case "amber": {
+      const room = populationCap(game), held = population(game);
+      if (room > held * 4) return "There is room for " + fmt(room) + " ants, far more than live here. Food is what holds the nest back now.";
       const left = Math.max(0, growthWork(game) - life.n) / (growthSpeed(game) / Math.sqrt(builderMult(game)));
       return "Room for a quarter more ants in " + fmtTime(left) + ", with " + fmt(game.ants.excavator || 0) + " excavators at it.";
     }

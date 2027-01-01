@@ -71,7 +71,7 @@ function winterState(w) {
       ". No ant dies of it, but nothing hatches and nobody goes out." };
   }
   const closed = entranceClosed(game);
-  const lasts = awakeSeconds(game, closed) >= w.clock ? "The store lasts until then." : "The store lasts " + fmtTime(awakeSeconds(game, closed)) +
+  const lasts = awakeSeconds(game, closed) >= w.clock - 5 ? "The store lasts until then." : "The store lasts " + fmtTime(awakeSeconds(game, closed)) +
     (closed || !canShut() ? "." : ", twice as long with the entrance closed.");
   const start = "The thaw is in " + thaw + ". " + lasts + " Nothing outside moves or attacks";
   if (closed) {
