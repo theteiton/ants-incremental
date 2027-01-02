@@ -74,14 +74,14 @@ function ladder() {
   const box = (x, t, a, b, c, h = 36, fs = 13) => s += `<rect x="${x}" y="${y(t)}" width="${W}" height="${h}" rx="5" fill="${c}"/><text x="${x + 8}" y="${y(t) + 15}" font-size="${fs}" font-weight="700" fill="#fffaf0">${a}</text><text x="${x + 8}" y="${y(t) + 29}" font-size="11" fill="#fffaf0">${b}</text>`;
   box(X.core, 10, "Nine core trials", "at every tier", "#7a5b3a", 9 * 46 + 36);
   box(X.great, 4, "The Three Tests", "great trial, five levels", "#a8402a"); box(X.great, 7, "Ask for More", "great trial, five levels", "#a8402a"); box(X.great, 9, "The third great trial", "five levels", "#a8402a");
-  box(X.own, 4, "Her first form", "a trial made for her", "#3f6e2e"); box(X.own, 7, "Her second form", "the same rule, turned", "#3f6e2e"); box(X.own, 10, "Her last form", "nine ants, nine trials", "#3f6e2e");
+  box(X.own, 6, "Her first form", "tiers 2 to 6, as today", "#3f6e2e", 4 * 46 + 36); box(X.own, 9, "Her second form", "tiers 7 to 9, turned", "#3f6e2e", 2 * 46 + 36); box(X.own, 10, "Her last form", "nine ants, nine trials", "#3f6e2e");
   for (const t of [4, 7, 9]) s += `<path d="M${X.great - 2} ${y(t) + 18}H${X.core + W + 3}" stroke="#a8402a" stroke-width="2.5"/><path d="M${X.core + W + 1} ${y(t) + 18}l7-5v10z" fill="#a8402a"/>`;
   return `<svg viewBox="0 0 600 490" style="width:100%;display:block">${s}</svg>`;
 }
 
 const PICS = {
 "0": () => cap("Map", "Which trial comes when", "Tiers of trials on the left, her own on the right") + `<div class="in"><div class="chips" style="margin-bottom:4px"><span class="on" style="border-color:#7a5b3a;box-shadow:none">core</span><span class="on">great, in tiers</span><span class="on" style="border-color:#3f6e2e;box-shadow:none">her own, beside them</span></div>${ladder()}</div>` +
-facts(["Red arrow", "Entering a great trial sets back the trials below it: the core ones, and the great ones of lower tiers. What they taught stays."], ["Green", "Her own trials. No other trial ever sets them back."], ["Tier 9 or 10", "The third great trial stands at tier 9, so a trait slot won there still helps the last ant. Tier 10 keeps the nine trials of its nine ants."], ["Fifth level", "Each great trial pays a trait slot with it. At tier 7 it also gives one more daughter nest."]),
+facts(["Red arrow", "Entering a great trial sets back the trials below it: the core ones, and the great ones of lower tiers. What they taught stays."], ["Green", "Her own trial, open from tier 2 as today, with a new form at 7 and at 10. No other trial ever sets it back."], ["Next ant", "One trial in each tier opens the next evolution: the red one at 4, 7 and 9, her own at 2, 3, 5, 6 and 8, a core trial before that."], ["Tier 9 or 10", "The third great trial stands at tier 9, so a trait slot won there still helps the last ant. Tier 10 keeps the nine trials of its nine ants."], ["Fifth level", "Each great trial pays a trait slot with it. At tier 7 it also gives one more daughter nest."]),
 
 "1A": () => cap("1A", "Call small trials into the big one", "The great trial of tier 7, level 3, here for the Volcano ant") + bar("828", "1,210", "96K/s", "30m 00s") + tabs("Trials") + `<div class="in">
 ${tr("Ask for More", "Plus Ultra", "●●○○○", "food, laying and brood at a tenth", "828 of 3,000 ants", meter(28) + `<p>Three calls won: she is back from 10% to <b class="good">34%</b>.</p><p class="challenge-hint">What decides it: which trial you call, and when. Called too early or in the wrong order, it is lost.</p>`, "run")}
@@ -109,11 +109,11 @@ facts(["You do", "Rebuild the whole line of trials, in the order you choose, and
 
 "2A": () => cap("2A", "Her trial grows with her", "Three forms of one rule, here the Elementals up to the Sun ant") + tabs("Trials") + `<div class="in">
 ${grp("Made for her", "no great trial sets these back")}
-${tr("Four Skies", "Caeli Quattuor", "●●●●●", "tier 4: fire, water, wind and stone take turns", "4,000 ants", "", "off")}
-${tr("Two at Once", "Caeli Gemini", "●●○○○", "tier 7: two skies stand together", "2,200 ants", `<p>Two of four things are shut down at any time. There is no safe minute left, only better pairs.</p>`)}
+${tr("Four Skies", "Caeli Quattuor", "●●●●●", "from tier 2: fire, water, wind and stone take turns", "4,000 ants", "", "off")}
+${tr("Two at Once", "Caeli Gemini", "●●○○○", "from tier 7: two skies stand together", "2,200 ants", `<p>Two of four things are shut down at any time. There is no safe minute left, only better pairs.</p>`)}
 ${tr("Her Own Sky", "Caelum Suum", "○○○○○", "tier 10, Sun ant: you call the skies", "the last form", `<p>You choose which sky comes next, but each has to come once before any comes again.</p>`)}
 ${grp("The same for the seven other ways of life", "")}
-<table class="f"><tr><th></th><th>tier 4, as built</th><th>tier 7</th><th>tier 10</th></tr>
+<table class="f"><tr><th></th><th>from tier 2, as built</th><th>from tier 7</th><th>tier 10</th></tr>
 <tr><th>Lone hunters</th><td>few places, each ant counts</td><td>every hunter goes out once</td><td>Matabele: bring all the wounded home</td></tr>
 <tr><th>Pack hunters</th><td>whole packs come</td><td>packs from two sides</td><td>Driver: now you are the pack</td></tr>
 <tr><th>Trail makers</th><td>one road</td><td>the road moves</td><td>Argentine: three roads, one washed out</td></tr>
