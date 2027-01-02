@@ -27,6 +27,7 @@ import { libraryUnlocked } from "./library.js";
 import { OPEN_DEPTH, plansOpen, studyLocked } from "./plans.js";
 import { STUDIES, studied } from "./research.js";
 import { KINDS, TRAITS, TRAIT_IDS, traitOpen } from "./mutants.js";
+import { ORDER, achOpen, at, first, instAt, nextDeed, opens, upOpen } from "./order.js";
 import { onLand } from "./landing.js";
 import { plural, word } from "./words.js";
 
@@ -51,8 +52,8 @@ export function prestigeOpen(game) {
 }
 
 const GATES = {
-  "tab.upgrades": worked,
-  "tab.achievements": worked,
+  "tab.upgrades": g => { const o = upOpen(g); return o === undefined ? worked(g) : o; },
+  "tab.achievements": g => { const o = achOpen(g); return o === undefined ? worked(g) : o; },
   "tab.library": libraryUnlocked,
   "tab.dig": game => digUnlocked(game) || most(game) >= CASTES.excavator.unlockAt,
   "tab.plans": plansOpen,
@@ -61,7 +62,7 @@ const GATES = {
   "tab.challenges": game => challengesUnlocked(game) || trialLevelsEver(game) > 0,
   "tab.matriline": game => matrilineVisible(game) || ((game.kin && game.kin.crossings) || 0) > 0,
   close: game => closeResearchReady(game) || digState(game).research || deepest(game) >= CLOSE_DEPTH * LAYER_CM,
-  instincts: game => (game.achievementPoints || 0) >= INSTINCTS[0].cost || (game.instincts || []).length > 0,
+  instincts: game => first(game) ? instAt(game) : (game.achievementPoints || 0) >= INSTINCTS[0].cost || (game.instincts || []).length > 0,
   trade: exchangeReady,
   grades: game => bestTrialLevel(game, "siege") > 0
 };
@@ -71,7 +72,7 @@ function gates() {
   if (all) return all;
   all = Object.assign({}, GATES);
   for (const id of layableCastes()) all["ant." + id] = game => held(game, id) > 0 || isUnlocked(game, id) ||
-    !CASTES[id].needs && !neverLaid(game, id) && most(game) >= CASTES[id].unlockAt;
+    !first(game) && !CASTES[id].needs && !neverLaid(game, id) && most(game) >= CASTES[id].unlockAt;
   for (const kind of ROOM_KINDS) all["room." + kind] = game => !digBarred(game) && digUnlocked(game) && roomOpen(game, kind);
   for (const u of UPGRADES) all["up." + u.id] = game => upgradeLevel(game, u) > 0 || upgradeUnlocked(game, u) ||
     reached(game, levelReq(u, 1)) && (!u.afterFirstRaid || fought(game));
@@ -95,7 +96,7 @@ export const open = (game, id) => !hiding(game) || met(game, id);
 const SAID = /^(tab|ant|room|own)\.|^(close|instincts)$/;
 // every nest has these from its first building on, the gallery is her own hint, and
 // the Library is there from the landing
-const PLAIN = ["tab.library", "room.gallery", "room.brood", "room.royal", "room.workings", "ant.forager"];
+const PLAIN = ["tab.library", "room.gallery", "room.workings", "ant.forager"].concat(ORDER === "B" || ORDER === "C" ? [] : ["room.brood", "room.royal"]);
 
 // Once a frame. A save from before this file only takes stock: what it had is no
 // news, and neither is any building to a line that has flown.
@@ -207,13 +208,15 @@ export function ahead(game) {
   const add = (at, name, why, rank) => { if (at > size) list.push({ at, name, why, rank }); };
   for (const id of layableCastes(game)) {
     if (isUnlocked(game, id) || CASTES[id].needs && !(digState(game)[CASTES[id].needs] > 0)) continue;
-    add(casteUnlockAt(game, id), plural(CASTES[id].name), CASTES[id].name === CASTES[id].usual ? PURPOSE[id] : "", 0);
+    add(at(game, "ant." + id, casteUnlockAt(game, id)), plural(CASTES[id].name), CASTES[id].name === CASTES[id].usual ? PURPOSE[id] : "", 0);
   }
   if (dig && !met(game, "tab.dig")) add(CASTES.excavator.unlockAt, "the Dig tab", "where the colony builds", 1);
-  if (!raidsUnlocked(game)) add(raidUnlockAt(game), "the Combat tab", "", 1);
+  if (dig && first(game) && ORDER !== "C") for (const kind of ["brood", "royal", "guard", "larder"]) if (!roomOpen(game, kind)) add(at(game, "room." + kind, raidUnlockAt(game)), "a " + ROOMS[kind].name, ROOMS[kind].short, 3);
+  if (first(game) && !instAt(game) && ORDER === "B") add(130, "instincts", "kept for good, also after a flight", 2);
+  if (!raidsUnlocked(game)) add(raidUnlockAt(game), "the Combat tab" + (first(game) ? " with the map" : ""), "", 1);
   if (!nestFound(game)) add(raidUnlockAt(game), "the first attack", "", 2);
   if (dig) for (const kind in ROOM_SIZE) if (!roomOpen(game, kind) && !shutRoom(game, kind)) {
-    add(ROOM_SIZE[kind], ROOMS[kind].name, ROOMS[kind].short, 3);
+    add(at(game, "room." + kind, ROOM_SIZE[kind]), (first(game) ? "a " : "") + ROOMS[kind].name, ROOMS[kind].short, 3);
   }
   if (dig && !lifeDigs(game)) {
     if (!roomOpen(game, "garden") && !shutRoom(game, "garden")) add(sizeFor(GARDEN_DEPTH), ROOMS.garden.name, ROOMS.garden.short, 3);
@@ -227,6 +230,7 @@ export function ahead(game) {
 }
 
 export function nextText(game, fmt) {
+  const deed = nextDeed(game); if (deed) return deed;
   const list = ahead(game);
   if (!list.length) return "";
   const at = list[0].at, here = list.filter(x => x.at === at), one = here[0];
@@ -274,6 +278,9 @@ const tabName = id => TAB[id][0] || word("matriline");
 
 // { text, ants, tab }: what the little ant says of these, whom to lay, where to look
 export function newsOf(ids) {
+  if (ORDER === "C" && ids.includes("tab.combat")) return { text: "The Scout is back. Others live around the nest, and she knows how strong each is. New: the map and Soldiers.", ants: ["soldier"], tab: "combat" };
+  if (ORDER === "C" && ids.length === 1 && ids[0] === "ant.scout") return { text: "New: Scout. So many go out that one can be spared to look around. Lay one.", ants: ["scout"], tab: "" };
+
   const ants = [...new Set(ids.filter(id => /^(ant|own)\./.test(id)).map(id => id.split(".").pop()))].filter(id => CASTES[id]);
   const tabs = ids.filter(id => id.startsWith("tab.")).map(id => id.slice(4)).filter(id => TAB[id]);
   const built = ids.filter(id => id.startsWith("room.")).map(id => id.slice(5)).filter(id => ROOMS[id]);

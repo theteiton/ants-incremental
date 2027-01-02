@@ -1,3 +1,4 @@
+import { opens } from "./order.js";
 import { added, boost } from "./boosts.js";
 import { columnHunts, lifeLost, lives, packFigure, shadeFights, soldierLife, strengthLife, theDead } from "./lives.js";
 import { crowdMult, effectTotal, housedGuards, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
@@ -529,6 +530,7 @@ export function raidInterval(game) {
 }
 
 export function raidsUnlocked(game) {
+  const o = opens(game, "raids"); if (o !== undefined) return o;
   if (runPeakCount(game, "population") >= raidUnlockAt(game)) return true;
   // ...and once she has flown, the line does not forget. A refounded colony
   // starts at zero ants, which used to close Combat, the Hunt and the trophy

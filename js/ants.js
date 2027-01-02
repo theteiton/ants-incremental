@@ -37,6 +37,7 @@ import {
   prestigeBroodSlots,
   prestigeNaniticMult
 } from "./prestige.js";
+import { opens, housed } from "./order.js";
 import { casteSays, casteWord } from "./words.js";
 import { bigBodies, bigMouths } from "./mutants.js";
 import { lacksCaste, linkRoom, lives, mainCaste, outsideLife, packFigure, packPay, roomless, standIn } from "./lives.js";
@@ -1096,7 +1097,7 @@ export function populationCap(game) {
   if (sealedActive(game)) room = (BASE_POPULATION_CAP + prestigeBaseCap(game)) * sealedCapScale(game);
   else if (nomadic(game)) room = nomadCap(game) + instinctBaseCap(game) + digCapAdd(game);
   else room = (roomPopCap(game) + linkRoom(game) * boost(game, "mine")) * galleryMult(game) + prestigeBaseCap(game) + instinctBaseCap(game) + digCapAdd(game);
-  return Math.max(1, Math.floor(room * roomMults(game))) + housedGuards(game) + (sealedActive(game) ? 0 : roomless(game));
+  return Math.max(1, Math.floor(room * roomMults(game))) + housedGuards(game) + (sealedActive(game) || game.challenge && trialRoom(game) ? 0 : housed(game)) + (sealedActive(game) ? 0 : roomless(game));
 }
 
 // soldiers of any grade living in the guard chamber
@@ -1352,6 +1353,7 @@ export function isUnlocked(game, casteId) {
   if (lacksCaste(game, casteId)) return false;
   const needs = CASTES[casteId].needs;
   if (needs && !((game.dig && game.dig[needs]) > 0)) return false;
+  const o = opens(game, "ant." + casteId); if (o !== undefined) return o;
   return runPeakCount(game, "population") >= casteUnlockAt(game, casteId);
 }
 

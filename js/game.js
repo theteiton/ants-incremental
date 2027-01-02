@@ -1,3 +1,4 @@
+import { orderTick } from "./order.js";
 import { boost } from "./boosts.js";
 import { nomadic } from "./matriline.js";
 import { HALLS, HALL_IDS, hallBuilt, hallOpen, partLevel, partTop } from "./halls.js";
@@ -720,7 +721,7 @@ export function rallyReady() {
 
 export function startRally() {
   if (!rallyReady()) return false;
-  game.rallyTime = RALLY_DURATION * rallyStretch(game);
+  game.rallyTime = RALLY_DURATION * rallyStretch(game); if (game.run) game.run.rallies = (game.run.rallies || 0) + 1;
   return true;
 }
 
@@ -2772,6 +2773,7 @@ function groundTick(dt, winter, background) {
   // and anything that walks into ground the colony holds has started a defence
   // battle where it stands -- there is no separate "it reached the centre".
   // opens with the soldiers, the same gate raids have always used
+  orderTick(game, dt);
   if (raidsUnlocked(game) && !huntUnlocked(game)) openHunt();
   // A circle with nobody on it can be walked onto from its first second. Both
   // the first board and every merged one are seeded here, where the attacker's

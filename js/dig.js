@@ -127,6 +127,7 @@ export const ROOMS = {
     unlock: game => ((game.dig && game.dig.gallery) || 0) >= 12 || lives(game, "joined") && reach(game) >= 14,
     text: "Pebbles sorted by size, ready to be laid. Each level makes buildings 0.6% cheaper, and 1.6% next to stone." }
 };
+import { opens, galleryEase } from "./order.js";
 export const ROOM_KINDS = Object.keys(ROOMS);
 // called by how the colony lives, as its workers are (words.js)
 for (const kind of ROOM_KINDS) {
@@ -137,7 +138,7 @@ for (const kind of ROOM_KINDS) {
 const GRANTED = ["gallery", "brood", "royal", "workings"];
 
 export function roomOpen(game, kind) {
-  const room = ROOMS[kind];
+  const room = ROOMS[kind], o = opens(game, "room." + kind); if (o !== undefined) return !shutRoom(game, kind) && o;
   return !!room && !shutRoom(game, kind) && (!room.unlock || room.unlock(game));
 }
 export const LAYER_CM = 10;
@@ -203,6 +204,7 @@ export function digState(game) {
 }
 
 export function digUnlocked(game) {
+  const o = opens(game, "tab.dig"); if (o !== undefined) return o;
   return isUnlocked(game, "excavator");
 }
 
@@ -437,7 +439,7 @@ export function grantRoomsForSave(game, read) {
 
 export function roomCost(game, kind) {
   const n = (game.dig && game.dig[kind]) || 0;
-  return ROOMS[kind].cost * Math.pow(PRICE_STEP, n) * landRoomCostMult(game) * builderMult(game) * wayRoomPrice(game, kind) * (1 - paidShare(game, kind));
+  return ROOMS[kind].cost * Math.pow(PRICE_STEP, n) * galleryEase(kind, n) * landRoomCostMult(game) * builderMult(game) * wayRoomPrice(game, kind) * (1 - paidShare(game, kind));
 }
 
 // A colony that keeps its food in its own bodies (Honeypot, the Repletes) can
