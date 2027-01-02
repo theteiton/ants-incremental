@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="atlas" data-screen="compact">
+<head>
+<meta charset="utf-8"><title>Sketch: tiers 7 to 10</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=20270102e">
+<style>
+/* A drawing of screens that do not exist yet. It loads no save and writes none. */
+html,body{padding:0!important;margin:0;overflow:hidden;height:100vh;min-height:0}
+#page{width:600px;zoom:2;position:relative}
+.cap{display:flex;align-items:center;gap:10px;background:#33261a;color:#fffaf0;padding:9px 14px}
+.cap .l{font:700 25px Georgia,serif;background:#a8402a;border-radius:6px;padding:0 10px;line-height:36px;white-space:nowrap}
+.cap .t{font:700 18px/1.15 Georgia,serif;flex:1}
+.cap .t small{display:block;font:400 12px/1.3 system-ui,sans-serif;color:#dccbb0;margin-top:2px}
+.cap .s{font-size:11px;border:1px solid #dccbb0;border-radius:10px;padding:2px 8px;color:#dccbb0;white-space:nowrap}
+.bar{display:flex;gap:14px;align-items:baseline;padding:6px 14px;background:var(--header);border-bottom:1px solid var(--line);font-size:13px}
+.bar b{font-size:15px}.bar i{font-style:normal;color:var(--dim);font-size:11px;margin-left:3px}
+.tabs{padding:8px 14px 0;margin:0!important;gap:5px!important}.tabs button{padding:5px 10px!important;font-size:12.5px}
+.in{padding:10px 14px 12px}
+.in h2{font:700 17px Georgia,serif;margin:0 0 7px;display:flex;align-items:baseline;gap:10px}.in h2 span{font:400 12px system-ui;color:var(--dim)}
+.in h3{font:700 14px Georgia,serif;margin:10px 0 5px}
+.challenge{padding:10px 12px!important;gap:5px!important}
+.challenge-head b{font-size:16px!important}.challenge-level{font-size:12px!important}
+.challenge span,.challenge p,.small{font-size:13px!important;line-height:1.42;margin:0}
+.challenge-flavour{font-size:12.5px!important}
+.legacy{color:var(--dim);font-size:12px;font-weight:400;margin-left:6px}
+button{font-size:13.5px}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 11px;font-size:13px;line-height:1.42}
+.box.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.box b{font-size:14px}
+.big{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}.dim{color:var(--dim)}.good{color:var(--good)}.bad{color:var(--danger)}.acc{color:var(--accent-soft)}
+.meter{height:7px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin:4px 0}.meter i{display:block;height:100%;background:var(--good)}.meter.r i{background:var(--accent)}
+.facts{background:#33261a;color:#fffaf0;padding:9px 14px 11px;font-size:13px;line-height:1.42}
+.facts div{display:flex;gap:10px;margin-top:3px}.facts b{flex:0 0 76px;color:#e9b98f}
+.ghost{background:transparent!important;color:var(--accent-soft)!important;border:1px solid var(--accent)!important}
+canvas.sp{image-rendering:pixelated;vertical-align:middle}
+.ant-path{margin:7px 0 0!important;gap:4px!important}.ant-path li{padding:1px 8px!important;font-size:12px}
+.ant-card{padding:9px 11px}.ant-card .ant-gain,.ant-card .ant-rule,.ant-card .ant-why{margin-top:3px;font-size:13px}
+.tag{font-size:11.5px;color:var(--good);margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips span{border:1px solid var(--line);border-radius:12px;padding:3px 10px;font-size:12.5px!important;color:var(--dim);background:var(--panel)}
+.chips .on{border-color:var(--accent);color:var(--text);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent)}.chips .done{border-color:var(--good);color:var(--text)}
+svg text{font-family:system-ui,sans-serif}
+iframe{border:0;width:600px;height:850px;display:block}
+.pic{display:none}.pic.show{display:block}
+</style>
+</head>
+<body>
+<div id="page"></div>
+<script type="module">
+import { drawSprite } from "./js/sprites.js?v=20270102e";
+const q = new URLSearchParams(location.search), P = q.get("p") || "7A", part = +(q.get("y") || 0);
+const cap = (l, t, s) => `<div class="cap"><span class="l">${l}</span><span class="t">${t}<small>${s}</small></span><span class="s">sketch</span></div>`;
+const bar = (ants, room, rate, age) => `<div class="bar"><span><b>${ants}</b><i>of ${room} ants</i></span><span><b>${rate}</b><i>food /s</i></span><span style="margin-left:auto"><b>${age}</b><i>colony age</i></span></div>`;
+const tabs = on => `<div class="tabs">${["Ants","Dig","Upgrades","Combat","Nuptial","Matriline","Supercolony","Trials"].map(t => `<button class="${t === on ? "active" : ""}">${t}</button>`).join("")}</div>`;
+const facts = (...rows) => `<div class="facts">${rows.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("")}</div>`;
+const sp = (id, n = 2) => `<canvas class="sp" data-sp="${id}" data-n="${n}"></canvas>`;
+const meter = (x, r) => `<div class="meter ${r ? "r" : ""}"><i style="width:${x}%"></i></div>`;
+const PAYS = "Pays, for good and for every line: level 1, auto trial plays The Three Tests too; level 2, a daughter nest takes four traits along, not three; level 3, a finished line leaves one more level behind.";
+const SETS = "Entering sets back the 29 levels this line has cleared, The Three Tests too, and their × 15.9 food. What they taught you, achievements and automations stay.";
+const great = (name, legacy, flavour, rule, hint, goal, extra = "") => `<div class="challenge great alone"><div class="challenge-head"><b>${name}<span class="legacy">${legacy}</span></b><span class="challenge-level">0 of 3 cleared, 1 open</span></div>
+<span class="challenge-flavour">${flavour}</span><span class="challenge-rule">${rule}</span>${extra}<span class="challenge-hint">What decides it: ${hint}</span><span class="challenge-target">Clear it by ${goal}.</span><span class="challenge-resets">${SETS}</span><span class="challenge-reward">${PAYS}</span><div class="challenge-do"><button>Enter</button></div></div>`;
+const path = (names, been, here) => `<ol class="ant-path">${names.map((n, i) => `<li class="${i < been ? "been" : i === been ? "here" : ""}">${n}</li>`).join("")}</ol>`;
+const SUN = ["Primordial","Light","Scorch","Ember","Blaze","Lava","Volcano","Meteor","Comet","Sun"];
+
+// the climb: what each step asks (120 x 1.5 a step) against what a middling line had, map 1
+function ladder() {
+  const ask = n => 120 * Math.pow(1.5, n), had = [435,4435,8007,12282,15294,18505,23389,26146,29375,33320,36415,38742,42118,44089,46278];
+  const X = n => 40 + (n - 1) * 34, Y = v => 150 - (Math.log10(v) - 2) * 50; let s = "";
+  for (let n = 1; n <= 15; n++) s += `<rect x="${X(n)}" y="${Y(ask(n))}" width="28" height="${150 - Y(ask(n))}" fill="${n <= 14 ? "#3f6e2e" : "#a8402a"}" opacity=".75"/><text x="${X(n) + 14}" y="163" font-size="11" text-anchor="middle" fill="#6b5643">${n}</text>`;
+  s += `<polyline fill="none" stroke="#33261a" stroke-width="2.5" points="${had.map((v, i) => X(i + 1) + 14 + "," + Y(v)).join(" ")}"/>`;
+  [[1e2, "100"], [1e3, "1K"], [1e4, "10K"], [1e5, "100K"]].forEach(([v, t]) => s += `<text x="34" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="#6b5643">${t}</text>`);
+  return `<svg viewBox="0 0 560 168" style="width:100%">${s}<text x="44" y="14" font-size="12" fill="#33261a">line: your ants at each sunset · bars: what the day asks</text></svg>`;
+}
+
+const PICS = {
+"7A": () => cap("7A", "Two nests, one queen", "The great trial of tier 7, for the Turtle ant") + bar("1,140", "2,310", "3.1M/s", "11m 40s") + tabs("Trials") + `<div class="in">
+${great("Two Nests, One Queen", "Regina Una", "She can be in one nest at a time. The other one has to manage without her.", "Two nests from the first minute. Eggs are laid only where the queen stands. The quiet nest gets × 3.24% of its food, the other is attacked every 60 seconds.", "When you send her over. Too long on one side, and the other stands still or falls.", "raising 2,000 ants in the quiet nest and beating 12 attacks in a row at the gate")}
+<h3>While it runs</h3>
+<div class="row"><div class="box on"><b>The quiet nest</b> <span class="good">she lays here</span><div style="margin:6px 0">${sp("queen", 3)} ${sp("nurse")} ${sp("forager")} ${sp("forager")}</div><span class="big">1,140</span> of 2,000 ants${meter(57)}<span class="dim">38 eggs developing</span></div>
+<div class="box"><b>The nest at the gate</b> <span class="dim">no new eggs</span><div style="margin:6px 0">${sp("soldier")} ${sp("soldier")} ${sp("soldier")} ${sp("forager")}</div><span class="big">8</span> of 12 attacks in a row${meter(66, 1)}<span class="bad">home 41K, next 38K in 21s</span></div></div>
+<button style="width:100%;margin-top:8px">Send her to the gate · 10 seconds on the way</button></div>` +
+facts(["You do", "Move the queen back and forth, 4 to 30 times."], ["Measured", "18 to 32 minutes, 3 ants on 2 maps. Left too long at the gate, it took up to a third longer."], ["Work", "Large. It uses the nests the Supercolony has already."], ["Weak point", "You watch two nests at once, which is a lot on a phone."]),
+
+"7B": () => cap("7B", "Two trials at once", "The great trial of tier 7, for the Turtle ant") + bar("691", "1,480", "212K/s", "31m 05s") + tabs("Trials") + `<div class="in">
+${great("Double Burden", "Onus Geminum", "She has come through each of them. Nobody asked her about both.", "Two trials you know, on the same colony and at the same time. Each is as on attempt 3.", "Two answers at once: brood rooms for the one, rallies for the other.", "raising 2,450 ants", `<div class="chips"><span class="on">Level 1: Barren Brood + Drought</span><span>Level 2: The Repletes + Endless Siege</span><span>Level 3: both pairs, one after the other</span></div>`)}
+<h3>While it runs</h3>
+<div class="row"><div class="box on"><b>Barren Brood</b><br>Nurses hurry no egg at all.</div><div class="box on"><b>Drought</b><br>All food × 3.24%.</div></div>
+<div class="box" style="margin-top:8px"><span class="big">691</span> of 2,450 ants${meter(28)}<span class="dim">Next rally in 48s · 12 of 12 brood places taken</span></div></div>` +
+facts(["You do", "What you do in the two trials, now together."], ["Measured", "39 minutes instead of 9. But of 7 pairs I tried only 2 got harder. Four stayed the same and one got easier, because won fights bring food."], ["Work", "Small."], ["Weak point", "No new way to play, and the pairs must be fixed by hand."]),
+
+"7C": () => cap("7C", "The long move", "The great trial of tier 7, for the Turtle ant") + bar("612", "640", "94K/s", "19m 20s") + tabs("Trials") + `<div class="in">
+${great("The Long Move", "Migratio", "The water does not stop. She does not stay.", "Every 8 minutes the nest floods, five times. Each time she takes two things along and loses the rest. An attack every 60 seconds wherever she settles.", "What you take. Ants without rooms cannot grow, rooms without ants stand empty.", "@GOALC")}
+<h3>While it runs</h3>
+<div class="chips"><span class="done">1 left</span><span class="done">2 left</span><span class="on">3 now</span><span>4</span><span>5</span><span>6</span></div>
+<div class="box" style="margin:8px 0"><b class="bad">The water is here in 40s.</b> Pick two to carry:</div>
+<div class="row"><div class="box on">${sp("forager")}<br><b>A quarter of the ants</b><br>153 go with you</div><div class="box on">${sp("excavator")}<br><b>Half the rooms</b><br>gallery 9, brood 6</div><div class="box"><br><b>The store</b><br>all food and protein</div><div class="box"><br><b>The adaptations</b><br>31 levels</div></div></div>` +
+facts(["You do", "Choose five times what comes along."], ["Measured", "@MEASC"], ["Work", "Medium."], ["Weak point", "Five fresh starts feel like five small resets, and players already say resets hurt."]),
+
+"10A": () => cap("10A", "Nine trials, each with her own rule", "Tier 10, here for the Matabele ant") + bar("12,400", "14,900", "88M/s", "22m 10s") + tabs("Trials") + `<div class="in"><h2>Trials <span>the last one, and only hers</span></h2>
+<div class="challenge great alone"><div class="challenge-head"><b>Nobody Left Behind<span class="legacy">Nemo Relictus</span></b><span class="challenge-level">0 of 1 cleared</span></div>
+<span class="challenge-flavour">She counted them going out. She counts them coming in.</span>
+<span class="challenge-rule">Nobody dies in a fight, she lies wounded outside. Carriers bring her home. Whoever still lies there when the next attack comes is lost, and 50 lost end the trial. An attack every 60 seconds, each one stronger.</span>
+<span class="challenge-hint">What decides it: How many carry, and how many fight.</span><span class="challenge-target">Clear it by bringing 1,000 wounded home.</span>
+<span class="challenge-resets">Entering sets back every other trial of this line, the great ones too. What they paid and taught stays.</span>
+<span class="challenge-reward">Pays, for good and for every line: fights cost 15% fewer ants, and a hero is never lost.</span><div class="challenge-do"><button>Enter</button></div></div>
+<h3>The eight others, one for each ant at the end of a line</h3>
+<div class="row" style="flex-wrap:wrap;gap:6px">${[["Driver","No nest at all, she moves every 2 minutes","A flight keeps part of the army"],["Argentine","Every region lost joins the other side","Nests trade for free"],["Wood","The mound must stand before the snow","The winter store lasts into the next colony"],["Sun","The day gets shorter","Achievements count more"],["World","All four lands in one trial","All landing bonuses at once"],["Jungle","Nothing can be bought","Adaptations open one tier earlier"],["Ancestor","The dead count, the living do not","Kept traits reach one level higher"],["Colossus","One chain of every ant in the nest","Buildings keep a level through a flight"]].map(([a, b, c]) => `<div class="box" style="flex:0 0 calc(50% - 3px);padding:6px 10px"><b>${a} ant</b><br>${b}.<br><span class="acc">${c}.</span></div>`).join("")}</div></div>` +
+facts(["You do", "Something new at the end of each line."], ["Measured", "Nothing yet. Each of the nine needs rules, a goal and measuring of its own."], ["Work", "Very large, nine times over."], ["Weak point", "One clear and it is done. A player sees one of the nine in each line."]),
+
+"10B": () => cap("10B", "The climb: no last step", "Tier 10, here for the Sun ant") + bar("45,900", "51,200", "1.4B/s", "44m 15s") + tabs("Trials") + `<div class="in">
+<div class="challenge great alone running"><div class="challenge-head"><b>The Long Day<span class="legacy">Dies Longa</span></b><span class="challenge-level">best: day 12</span></div>
+<span class="challenge-rule">A day is 3 minutes long, and each one has a tenth less light. Food, laying and brood all go by the light. At sunset you need the ants the day asks for. Miss it once and the climb is over.</span>
+<div class="box"><b>Day 15</b> · light 23% · sunset in <b>45s</b><br><span class="big">45,900</span> of 52,500 ants asked${meter(87)}</div>
+${ladder().replace("your ants at each sunset", "your ants at each sunset")}
+<span class="challenge-reward">Pays, for good and for every line: each day you reach makes achievements count 1% more. Day 14 takes their food from × 4.5 to × 5.5.</span></div>
+<h3>The same climb for the others, with a rule and a count of their own</h3>
+<div class="row"><div class="box"><b>Matabele ant</b><br>Each step the attackers are half as strong again. Counts: steps without one lost attack.<br><span class="acc">Fights cost fewer ants.</span></div><div class="box"><b>Colossus ant</b><br>Only whole chains of every kind count. Counts: chains.<br><span class="acc">Buildings cost less.</span></div></div></div>` +
+facts(["You do", "See how far she gets, come back stronger, beat your record."], ["Measured", "@MEASB"], ["Work", "Medium once, then small for each of the nine."], ["Weak point", "All nine feel related. The bonus must flatten out, or it runs away."]),
+
+"10C": () => cap("10C", "Her whole line again", "Tier 10, here for the Sun ant") + bar("6,120", "7,400", "41M/s", "7m 10s") + tabs("Trials") + `<div class="in">
+<div class="challenge great alone running"><div class="challenge-head"><b>All Her Mothers<span class="legacy">Matres Omnes</span></b><span class="challenge-level">0 of 1 cleared</span></div>
+<span class="challenge-flavour">Everything she was, in one afternoon.</span>
+<span class="challenge-rule">One colony lives through the ten ants of your own line, from the first to the last. Each chapter has the way of life of that ant, and ends at the number of ants it asks.</span>
+<div class="box"><b>Chapter 5: Blaze ant</b> · fire feeds the army<br><span class="big">6,120</span> of 8,000 ants${meter(76)}</div></div>
+<div style="margin-top:8px;display:grid;gap:4px">${[["Primordial ant","nobody digs, all hunt","500"],["Light ant","the sky swings every 8 minutes","1,000"],["Scorch ant","fire meets the nest","2,000"],["Ember ant","she keeps the heat","4,000"],["Blaze ant","she becomes the fire","8,000"],["Lava ant","","12,000"],["Volcano ant","","20,000"],["Meteor ant","","30,000"],["Comet ant","","40,000"],["Sun ant","her own rule, and the end","50,000"]].map(([a, b, c], i) => `<div class="box" style="padding:4px 11px;display:flex;gap:8px;${i === 4 ? "border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)" : i > 4 ? "opacity:.7" : ""}"><b style="flex:0 0 150px">${i < 4 ? "✓" : i + 1 + "."} ${a}</b><span class="dim" style="flex:1">${b}</span><span>${c} ants</span></div>`).join("")}</div>
+<p class="small acc" style="margin-top:7px">Pays, for good and for every line: her own bonus, one for each of the nine ends. The Sun ant: achievements count 10% more.</p></div>` +
+facts(["You do", "Change how you play ten times, as her life changes."], ["Measured", "@MEASD"], ["Work", "Medium. Every way of life is built already."], ["Weak point", "It repeats what you have just played, and it is the same for two ends of one branch."]),
+
+"11A": () => cap("11A", "One trait stays", "When a line is complete, here with the Sun ant") + bar("151,402", "163,000", "7.4B/s", "12m 00s") + tabs("Matriline") + `<div class="in">${her()}
+<h2 style="margin-top:10px">Her line is complete</h2><p class="small">Ten tiers, and the tree ends here. Pick one trait that stays. Every later line begins with its first level.</p>
+<div style="display:grid;gap:5px;margin:8px 0">${[["In Step 6","eggs develop faster","stays: In Step 1, 6% faster",1],["Own Light 4","scouting needs fewer scouts","stays: Own Light 1",0],["Scythe Jaws 3","every enemy starts a fight weaker","stays: Scythe Jaws 1",0],["Solenopsin 2","every ant fights harder","stays: Solenopsin 1",0]].map(([a, b, c, on]) => `<div class="box ${on ? "on" : ""}" style="display:flex;gap:10px"><b class="acc" style="flex:0 0 118px">${a}</b><span style="flex:1">${b}</span><span class="good">${c}</span></div>`).join("")}</div>
+<div class="ant-card active"><span class="ant-head"><b>Primordial ant</b><span class="ant-mark">new line, tier 1</span></span><span class="ant-gain">She begins with <b>In Step 1</b>. Ants you have been before need half the size to go on.</span></div>
+<button style="width:100%;margin-top:8px">Begin a new line as a Primordial ant</button></div>` +
+facts(["You do", "Pick one trait, then climb the ten tiers again on another way."], ["Measured", "@MEASE"], ["Work", "Small."], ["Weak point", "You will hardly feel it: one trait against the next six hours."]),
+
+"11B": () => cap("11B", "She stays, a new line begins beside her", "When a line is complete, here with the Sun ant") + bar("151,402", "163,000", "7.4B/s", "12m 00s") + tabs("Matriline") + `<div class="in">${her()}
+<h2 style="margin-top:10px">Her line is complete</h2><p class="small">The Sun ant keeps her nest. It runs on by itself in your Supercolony, and every later line has her last trait at level 3.</p>
+<div class="row" style="margin:8px 0"><div class="box on"><b>Nest 1 · Sun ant</b> <span class="good">stays</span><div style="margin:5px 0">${sp("queen", 3)} ${sp("soldier")} ${sp("forager")} ${sp("nurse")}</div>151K ants, lives on alone<br><span class="acc">Gives every line: In Step 3. Eggs develop 15% faster, rallies last 50% longer</span></div>
+<div class="box"><b>Nest 2 · a new line</b> <span class="dim">tier 1</span><div style="margin:5px 0">${sp("queen", 3)}</div>Primordial ant, begins today<br><span class="dim">You play here. Look in on the Sun ant whenever you like.</span></div></div>
+<h3>The nine ends</h3><div class="chips">${["Sun","Matabele","Driver","Argentine","Wood","World","Jungle","Ancestor","Colossus"].map((n, i) => `<span class="${i ? "" : "done"}">${i ? "" : "✓ "}${n}</span>`).join("")}</div>
+<p class="small dim" style="margin-top:5px">1 of 9 stands. An end you have already only makes her trait one level stronger.</p>
+<button style="width:100%;margin-top:8px">Leave her here and begin a new line</button></div>` +
+facts(["You do", "Collect ends. Nothing you finished is taken away."], ["Measured", "@MEASF"], ["Work", "Medium, after the Supercolony is settled."], ["Weak point", "Nine traits at level 3 add up. Later lines get easier and need harder goals."]),
+
+"11C": () => cap("11C", "The next line begins at tier 4", "When a line is complete, here with the Sun ant") + bar("151,402", "163,000", "7.4B/s", "12m 00s") + tabs("Matriline") + `<div class="in">${her()}
+<h2 style="margin-top:10px">Her line is complete</h2><p class="small">You know how a line begins. The next one may start at any ant of tier 4, with the traits of the ants before her.</p>
+<div style="display:grid;gap:6px;margin:8px 0">${[["Marauder ant","Pack hunters","Scythe Jaws 1, In Step 2, Column Discipline 1, Odd Eggs 1",1],["Acrobat ant","Trail makers","Scythe Jaws 2, Kept Trail 2, Good Fences 1",0],["Kite ant","Elementals","Scythe Jaws 1, Own Light 2, All Out 2",0],["Vine ant","Overgrown","Scythe Jaws 1, Crop Reserve 1, Rich Ground 2, Column Discipline 1",0]].map(([a, b, c, on]) => `<div class="ant-card ${on ? "active" : ""} ${b === "Elementals" || b === "Overgrown" ? "fantasy" : ""}"><span class="ant-head"><b>${a}</b><span class="dim small">${b}</span><span class="ant-mark">new line, tier 4</span></span><span class="ant-gain">${c}</span></div>`).join("")}</div>
+<p class="small dim">13 more of tier 4, or begin at the Primordial ant as before.</p>
+<button style="width:100%;margin-top:8px">Begin a new line as a Marauder ant</button></div>` +
+facts(["You do", "Skip what you know, and reach new ants sooner."], ["Measured", "@MEASG"], ["Work", "Small."], ["Weak point", "Tiers 1 to 3 are seen once, and a finished line leaves nothing else behind."]),
+
+"0A": () => cap("Tier 7", "The page with a line at tier 7", "The real page, with tiers 7 to 10 opened in a copy") + `<iframe src="game.html?save=s7"></iframe>`,
+"0B": () => cap("Tier 10", "The page with a line at tier 10", "The real page, with tiers 7 to 10 opened in a copy") + `<iframe src="game.html?save=s10"></iframe>`
+};
+function her() {
+  return `<div class="ant-now" style="padding:9px 12px"><b class="ant-name">Sun ant</b><span class="ant-other">fable · <i>Heliomyrma ficta</i></span><span class="ant-tier">Tier 10 · Elementals</span><p class="ant-line" style="margin-top:3px">She looked up once. Now they look at her.</p>${path(SUN, 9, 9)}</div>`;
+}
+const M = { };
+const MEAS = await fetch("sketch/measured.json").then(r => r.json()).catch(() => M);
+const page = document.getElementById("page");
+page.innerHTML = PICS[P]().replace(/@([A-Z]+)/g, (_, k) => MEAS[k] || "?");
+page.querySelectorAll("canvas[data-sp]").forEach(c => drawSprite(c, c.dataset.sp, +c.dataset.n));
+document.title = P + " " + Math.round(page.getBoundingClientRect().height) + "px";
+page.style.transform = "translateY(" + -part * innerHeight / 2 + "px)";
+</script>
+</body>
+</html>
