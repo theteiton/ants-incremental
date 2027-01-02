@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="style.css?v=20270102e">
 <style>
 /* A drawing of screens that do not exist. It loads no save and writes none. */
-html,body{padding:0!important;margin:0;overflow:hidden;height:100vh;min-height:0;background:var(--bg)}
+html{scrollbar-gutter:auto!important}html,body{padding:0!important;margin:0;overflow:hidden;height:100vh;min-height:0;background:var(--bg)}
 #page{width:600px;zoom:2;position:relative}
 .cap{display:flex;align-items:center;gap:10px;background:#33261a;color:#fffaf0;padding:9px 14px}
 .cap .l{font:700 25px Georgia,serif;background:#a8402a;border-radius:6px;padding:0 10px;line-height:36px;white-space:nowrap}
@@ -51,7 +51,7 @@ import { paintAtlas, composeAtlas } from "./js/atlas.js?v=20270102e";
 const q = new URLSearchParams(location.search), P = q.get("p") || "2C", part = +(q.get("y") || 0);
 const cap = (l, t, s) => `<div class="cap"><span class="l">${l}</span><span class="t">${t}<small>${s}</small></span><span class="s">sketch</span></div>`;
 const bar = (ants, room, rate, prot) => `<div class="bar"><span><b>${ants}</b><i>of ${room} ants</i></span><span><b>${rate}</b><i>food /s</i></span><span><b>${prot}</b><i>protein</i></span><span style="margin-left:auto"><b>1h 40m</b><i>colony age</i></span></div>`;
-const tabs = `<div class="tb">${["Ants","Dig","Upgrades","Combat","Nuptial","Matriline","Supercolony","Trials","Library"].map(t => `<span class="${t === "Supercolony" ? "on" : ""}">${t}</span>`).join("")}</div>`;
+const tabs = `<div class="tb">${["Ants","Dig","Upgrades","Combat","Nuptial","Matriline","Supercolony","Trials"].map(t => `<span class="${t === "Supercolony" ? "on" : ""}">${t}</span>`).join("")}</div>`;
 const facts = (...rows) => `<div class="facts">${rows.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("")}</div>`;
 const sp = (id, n = 2.4) => `<canvas class="sp" data-sp="${id}" data-n="${n}"></canvas>`;
 const nest = (sprite, name, text, ants, more = "", on) => `<div class="box nest${on ? " on" : ""}"><span class="a">${sp(sprite)}</span><div class="m"><b>${name}</b>${text}</div><span class="n"><b>${ants}</b>ants${more}</span></div>`;
@@ -97,9 +97,9 @@ ${nest("nurse", "Nest 6, Argentine ant", small("Keeps everything and grows for t
 <h3>In this hour</h3>
 <div class="sum"><div><b>39.6K</b>young ants came from the nursery</div><div><b>6.06B</b>food a second from the granary</div><div><b>+50%</b>strength from the fortress</div><div><b>772</b>Royal Jelly when her queens fly</div></div>
 <div class="row"><div class="box"><b>Nursery nest</b><br><span class="dim">Her brood waits for food. She is the weakest link now.</span><br><span class="acc">Raise the granary next</span></div><div class="box"><b>Change a job</b><br><span class="dim">A nest needs 10 minutes to learn a new one and gives nothing until then.</span></div></div>
-</div>` + facts(["You do", "Find the weakest link of the ring and raise that nest."], ["Measured", "One hour, 12 runs: @B"], ["Work", "Medium."], ["Weak point", "There is one right ring. Every player builds the same one, and then it is finished."]),
+</div>` + facts(["You do", "Find the weakest link of the ring and raise that nest."], ["Measured", "One hour, 12 runs: 14% more ants in your nest, 44% more food, 2.7 times the strength. The most of the three."], ["Work", "Medium."], ["Weak point", "There is one right ring. Every player builds the same one, and then it is finished."]),
 
-"2C": () => cap("2C", "Sisters of other kinds", "Each daughter is an ant your lines have been, and brings what she is good at") + bar("180K", "233K", "50.9B", "803M") + tabs + `<div class="in">
+"2C": () => cap("2C", "Sisters of other kinds", "Each daughter is an ant you have been, and brings her own skill") + bar("180K", "233K", "50.9B", "803M") + tabs + `<div class="in">
 <h2>6 nests, 6 kinds of ant<span>5 of 5 daughters</span></h2>
 <div class="row"><div class="map"><canvas id="map" width="540" height="540"></canvas><svg id="marks" viewBox="0 0 270 270"></svg></div>
 <div><div class="box"><b>What they bring to every nest</b><br><span class="num good">+49%</span> protein, from the pack<br><span class="num good">+21%</span> strength, from the lone hunter<br><span class="num good">+17%</span> food, from herd and trail<br><span class="num good">+9%</span> eggs at once, from the fire</div>
@@ -124,7 +124,7 @@ ${opt("3C", "No crossing", "the Supercolony stays for good", `<p>The same three 
 </div>` + facts(["Measured", "Lines: all 496 ways to tier 6 counted. Pace: 3 maps each. The 50 minutes are worked out from the measured steps. The trials' goals are not measured yet."], ["Claude picks", "3B. Trials and founder can also come one after the other."])
 };
 const page = document.getElementById("page");
-page.innerHTML = PICS[P]().replace("@B", q.get("b") || "@B");
+page.innerHTML = PICS[P]();
 page.style.marginTop = -part / 2 + "px";
 for (const c of page.querySelectorAll("[data-sp]")) { drawSprite(c, c.dataset.sp, 6); c.style.width = c.width / 6 * c.dataset.n + "px"; }
 async function map() {
