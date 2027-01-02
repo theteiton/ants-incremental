@@ -49,7 +49,7 @@ const bars = (rows, top, unit) => `<div class="bars wide">` + rows.map(r => `<sp
 function loop() {
   const step = (n, h, t, pays, key) => `<div class="step${key ? " key" : ""}"><b class="n">${n}</b><div><h4>${h}</h4>${t}${pays ? `<span class="pays">${pays}</span>` : ""}</div></div>`;
   const down = `<div class="down">▼</div>`;
-  const tier = [["1"], ["2"], ["3"], ["4", 1], ["5"], ["6"], ["7", 1], ["8"], ["9"], ["10", 1]];
+  const tier = [["1"], ["2"], ["3"], ["4", 1], ["5"], ["6"], ["7", 1], ["8"], ["9", 1], ["10"]];
   return head("The whole loop, around your system", "From one ant to the next. Steps 2, 3, 5 and 6 are new.") +
     `<div class="loop">` +
     step(1, "Fly", "Raise a colony to the size her tier asks for, and fly. Royal Jelly opens the trials, as today.") + down +
@@ -61,7 +61,7 @@ function loop() {
     `</div><p class="again">↻ and again as the new ant, up to tier 10</p>
     <p class="h">Ten slots from evolving, five extra</p>
     <div class="tiers">${tier.map(t => `<div class="${t[1] ? "big" : ""}"><b>${t[0]}</b>+1${t[1] ? "<br>+1" : ""}</div>`).join("")}</div>
-    <ul class="list"><li><b>Tiers 4, 7 and 10:</b> the big trial. Its level 5 gives an extra slot. At tier 7 the same level also gives the sixth sister nest you chose for the Supercolony.</li>
+    <ul class="list"><li><b>Tiers 4, 7 and 9:</b> the big trial. Its level 5 gives an extra slot. At tier 7 the same level also gives the sixth sister nest you chose for the Supercolony.</li>
     <li><b>Two achievements:</b> 20 trial levels cleared, and a colony of 20,000 ants.</li></ul>`;
 }
 
@@ -73,7 +73,7 @@ function gate() {
     ${need(true, "Clear other trials", "9 played by themselves, 3 by you", "12 of 12")}
     ${need(false, trialWord("k_lone"), "The trial of her tier. It opened with the 12th clear.", "<button>Enter</button>")}
     </div>
-    <p class="note"><b>Which trial is it?</b> Sterile before the first evolution, The Blight for the Primordial ant, then the trial of her way of life. At tiers 4, 7 and 10 it is the big one.</p>
+    <p class="note"><b>Which trial is it?</b> Sterile before the first evolution, The Blight for the Primordial ant, then the trial of her way of life. At tiers 4, 7 and 9 it is the big one. Tier 10 needs none.</p>
     <p class="h">The big trial of tier 4, ${trialWord("great4")}</p>
     <div class="screen"><div class="levels"><div class="on"><b>1</b>evolution opens<em>1 point</em></div><div><b>2</b>studies stay<em>2 points</em></div><div><b>3</b>adaptations stay<em>3 points</em></div><div><b>4</b>a trait level stays<em>4 points</em></div><div class="on"><b>5</b>extra slot<em>5 points</em></div></div>
     <p class="small" style="margin:8px 0 0">It has three levels today, and the first is too hard for a door: lost in 18 of 22 tries. Two easier levels go in front. Then the new level 1 takes about 16 minutes and was never lost in 16 tries.</p></div>
@@ -111,7 +111,7 @@ function slots() {
     <div class="slot open"><span><b>Free slot</b><br>20 trial levels cleared. Choose from every trait you were shown and did not take.</span><button>Choose</button></div>
     <div class="slot shut"><span>${trialWord("great4")}, level 5</span><small>3 of 5</small></div>
     <div class="slot shut"><span>A colony of 20,000 ants</span><small>best so far 11,400</small></div>
-    <div class="slot shut"><span>The big trials of tiers 7 and 10, level 5</span><small>later</small></div></div>
+    <div class="slot shut"><span>The big trials of tiers 7 and 9, level 5</span><small>later</small></div></div>
     <p class="h">What goes and what stays</p>
     <ul class="list"><li><b>Evolving:</b> nothing is lost. Every trait and every boost goes along.</li>
     <li><b>A new line from tier 1:</b> the ten slots and the points begin again. Extra slots stay open for good.</li>
