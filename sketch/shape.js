@@ -276,7 +276,7 @@ export function antsDig(nest, k, level, how) {
 export function ends(nest, k, level, most) {
   const out = [];
   for (const r of placesFor(nest, k, level)) {
-    if (out.some(o => clash(box(o), box(r), -14, 6))) continue;
+    if (out.some(o => clash(box(o), box(r), 6, 6))) continue;
     out.push(r); if (out.length >= (most || 5)) break;
   }
   return out;
