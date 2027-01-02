@@ -318,8 +318,8 @@ export const HULL = {
 
 // C: the free place nearest to a finger
 export function placeNear(nest, k, level, x, y) {
-  const [w, h] = measure(nest, k, level); let best = null, far = 60;
-  for (let dx = -44; dx <= 44; dx += 4) for (let dy = -44; dy <= 44; dy += 4) {
+  const [w, h] = measure(nest, k, level); let best = null, far = 96;
+  for (let dx = -92; dx <= 92; dx += 4) for (let dy = -72; dy <= 72; dy += 4) {
     const q = Math.hypot(dx, dy); if (q >= far) continue;
     const r = { k, x: x + dx, y: y + h / 2 + dy, w, h, level }; if (!freeFor(nest, r, 2)) continue;
     const way = wayIn(nest, r, 200); if (!way) continue; r.way = way; r.fit = suits(nest, r); best = r; far = q;
