@@ -2,12 +2,13 @@
 // beside the others, which it leaves alone. Only by name: node test/first-saves.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import * as H from "./harness.mjs";
+import { lookAround } from "../js/reveal.js";
 const { G, A, S, game } = H, dir = new URL("../dev/saves/", import.meta.url);
 const index = JSON.parse(readFileSync(new URL("index.json", dir), "utf8")).filter(x => !/^12\d-first-/.test(x.file));
 const until = n => { let t = 0; while (A.population(game) < n && t++ < 7200) H.play(1, { hand: true, step: 1 }); };
 const drop = caste => { game.eggs = game.eggs.filter(e => e.caste !== caste); };
 function save(file, name, about) {
-  game.seen.fresh = [];
+  lookAround(game); game.seen.fresh = [];
   G.claimSave(); G.save();
   writeFileSync(new URL(file, dir), localStorage.getItem(S.SAVE_KEY) + "\n");
   index.push({ file, name, about });
