@@ -73,9 +73,10 @@ function gate() {
     ${need(true, "Clear other trials", "9 played by themselves, 3 by you", "12 of 12")}
     ${need(false, trialWord("k_lone"), "The trial of her tier. It opened with the 12th clear.", "<button>Enter</button>")}
     </div>
+    <p class="note"><b>Which trial is it?</b> Sterile before the first evolution, The Blight for the Primordial ant, then the trial of her way of life. At tiers 4, 7 and 10 it is the big one.</p>
     <p class="h">The big trial of tier 4, ${trialWord("great4")}</p>
     <div class="screen"><div class="levels"><div class="on"><b>1</b>evolution opens<em>1 point</em></div><div><b>2</b>studies stay<em>2 points</em></div><div><b>3</b>adaptations stay<em>3 points</em></div><div><b>4</b>a trait level stays<em>4 points</em></div><div class="on"><b>5</b>extra slot<em>5 points</em></div></div>
-    <p class="small" style="margin:8px 0 0">It has three levels today, and the first is too hard for a door: lost in 18 of 22 tries. Two easier levels go in front. Then the new level 1 takes about 16 minutes and was never lost.</p></div>
+    <p class="small" style="margin:8px 0 0">It has three levels today, and the first is too hard for a door: lost in 18 of 22 tries. Two easier levels go in front. Then the new level 1 takes about 16 minutes and was never lost in 16 tries.</p></div>
     <p class="h">How long until the first evolution?</p>
     <div class="screen">${bars([["Today, no trial needed", 99, "now"], ["After 3 other clears", 112, "best"], ["After 5 other clears", 135]], 135, n => n + " min")}</div>
     <p class="h">And until tier 6?</p>
@@ -98,14 +99,14 @@ function evolve() {
     <div style="margin-top:12px"><button>Take ${traitName("smallsisters")}</button></div></div></div>
     <p class="h">Is the choice felt? Tier 6 with nine slots, after an hour</p>
     <div class="screen">${bars([["Today, traits come by themselves", DATA.picks.today, "now"], ["Picked at random", DATA.picks.rand], ["Picked for fighting", DATA.picks.fight], ["Picked for growth", DATA.picks.grow], ["Growth, and 45 points", DATA.picks.points, "best"]], DATA.picks.points, n => "+" + n + "% ants")}
-    <p class="small" style="margin:8px 0 0">Fighting picks bring ${DATA.picks.def} times the strength at the door, growth picks ${DATA.picks.defGrow} times. Simulated, 12 ants on 3 maps.</p></div>`;
+    <p class="small" style="margin:8px 0 0">Fighting picks bring ${DATA.picks.def} times the strength at the door, growth picks ${DATA.picks.defGrow} times. 45 points is nearly all there are up to tier 6. Level 1 alone pays 1 a tier. Simulated, 12 ants on 3 maps.</p></div>`;
 }
 
 function slots() {
-  const s = (id, t, pips, cost) => `<div class="slot"><span><b>${id === "heavy" ? "Plunder" : traitName(id)} ${t}</b></span><span class="pips">${"●".repeat(pips) + "○".repeat(5 - pips)}</span><span>${id === "heavy" ? "Three times the spoils, but twice the soldiers lost." : traitSays(id, t)}</span><span>${cost ? `<button>Boost · ${cost}</button>` : `<small>full</small>`}</span></div>`;
+  const s = (id, t, pips, cost, says) => `<div class="slot"><span><b>${id === "heavy" ? "Plunder" : traitName(id)} ${t}</b></span><span class="pips">${"●".repeat(pips) + "○".repeat(5 - pips)}</span><span>${id === "heavy" ? "Three times the spoils, but twice the soldiers lost." : says || traitSays(id, t)}</span><span>${cost ? `<button>Boost · ${cost}</button>` : `<small>full</small>`}</span></div>`;
   return head("Her traits, in slots", "The same page for every ant. This line is at tier 6.") +
-    `<div class="screen"><div class="pts"><b>7</b> evolution points<span>A boost makes a trait 20% stronger, five times at most</span></div>
-    ${s("smallsisters", 6, 3, 4)}${s("kepttrail", 6, 2, 3)}${s("scythe", 6, 0, 1)}${s("oldhands", 6, 0, 1)}${s("heavy", 6, 1, 2)}${s("endosymbiont", 6, 0, 1)}
+    `<div class="screen"><div class="pts"><b>7</b> evolution points<span>Each boost: 20% stronger, five at most</span></div>
+    ${s("smallsisters", 6, 3, 4, "Eggs cost 33% less food, 22% without the boosts.")}${s("kepttrail", 6, 2, 3, "From 300 foragers on, each brings 56% more, 40% without the boosts.")}${s("scythe", 6, 0, 1)}${s("oldhands", 6, 0, 1)}${s("heavy", 6, 1, 2)}${s("endosymbiont", 6, 0, 1)}
     <p class="h" style="margin:12px 0 0">Extra slots</p>
     <div class="slot open"><span><b>Free slot</b><br>20 trial levels cleared. Choose from every trait you were shown and did not take.</span><button>Choose</button></div>
     <div class="slot shut"><span>${trialWord("great4")}, level 5</span><small>3 of 5</small></div>
@@ -114,7 +115,7 @@ function slots() {
     <p class="h">What goes and what stays</p>
     <ul class="list"><li><b>Evolving:</b> nothing is lost. Every trait and every boost goes along.</li>
     <li><b>A new line from tier 1:</b> the ten slots and the points begin again. Extra slots stay open for good.</li>
-    <li><b>A save that has evolved already:</b> it keeps all its traits, at the tier of its ant, which is never weaker than now. Evolutions that gave the same trait twice become free slots, and all may be chosen anew once.</li></ul>`;
+    <li><b>A save that has evolved already:</b> it keeps all its traits, at the tier of its ant and never weaker than now. Evolutions that gave the same trait twice become free slots, and all may be chosen anew once.</li></ul>`;
 }
 
 import { DATA } from "./evolution-data.js";
