@@ -1,6 +1,6 @@
 // The page that moves: look at a nest in each design, or build one room by room.
-import * as S from "./shape.js?v=14"; import * as I from "./ink.js?v=14";
-import { nestAt, metres, pc, P, WAYS, H, NAME, SAY, tone } from "./page.js?v=14";
+import * as S from "./shape.js?v=15"; import * as I from "./ink.js?v=15";
+import { nestAt, metres, pc, P, WAYS, H, NAME, SAY, tone } from "./page.js?v=15";
 import { ROOMS } from "../js/dig.js?v=20270102e"; import { buildingName } from "../js/buildings.js?v=20270102e";
 
 const page = document.getElementById("page"), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
@@ -38,6 +38,7 @@ function dig() {
   offer();
 }
 function words() {
+  card.classList.toggle("busy", mine || !!lit);
   list.replaceChildren(...nest.rooms.map(r => { const b = el("button", r.k === lit ? "on" : "", `${I.TITLES[r.k]} <b>${r.level}</b>`); b.onclick = () => { lit = lit === r.k ? "" : r.k; redraw(); }; return b; }));
   const acts = el("div", "nest-acts"), g = ghosts[chosen], name = k => ROOMS[k] ? ROOMS[k].name : { cistern: "Deep Cistern", infirmary: "Infirmary", captives: "Captives' Quarter", jars: "Living Larder", stone: "Stone Halls", vault: "Warm Vault", bastion: "Bastion", habit: "Hall of Habits", founders: "Founders' Hall" }[k];
   const btn = (t, f, go) => { const b = el("button", go ? "go" : "", t); b.onclick = f; acts.append(b); };

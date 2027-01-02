@@ -1,7 +1,7 @@
 // The nest drawn as a page of an atlas: soil in washes and ink, damp as
 // watercolour, rooms as dark hollows with what is in them. A sketch.
 
-import { HULL, W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=14";
+import { HULL, W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=15";
 import { landRng } from "../js/terrain.js?v=20270102e";
 
 export const INK = "#33261a";
@@ -93,7 +93,7 @@ function inside(ctx, r, T) {
     ant(ctx, x + full * 0.18, y - rh * 0.33, 0.06, s * 2.5, LIT.queen);
     for (let i = 0; i < 5; i++) { const a = i * 1.15 + 0.5; ant(ctx, x + full * 0.18 + Math.cos(a) * s * 3, y - rh * 0.33 + Math.sin(a) * s * 1.15, a + Math.PI, s * 0.72, LIT.nurse); }
   } else if (k === "garden") {
-    mound(rh * (lot + 0.06), full * 0.9, "#6f7f5a"); heap(Math.round(40 + big * 70), rh * (lot + 0.12), full * 0.9, ([a, b]) => { const q = R(2.4, 4.6); dotAt(a, b, q, q * 0.84, "#7f8f68"); dotAt(a - 0.5, b - 0.8, q * 0.82, q * 0.66, rng() < 0.5 ? "#dfe6cb" : "#c8d5ad"); });
+    mound(rh * (lot + 0.06), full * 0.9, "#93a47a"); heap(Math.round(64 + big * 110), rh * (lot + 0.12), full * 0.9, ([a, b]) => { const q = R(2.4, 4.6); dotAt(a, b, q, q * 0.84, "#7f8f68"); dotAt(a - 0.5, b - 0.8, q * 0.82, q * 0.66, rng() < 0.5 ? "#dfe6cb" : "#c8d5ad"); });
     for (let i = 0; i < 3; i++) ant(ctx, x + R(-0.7, 0.7) * full, y - R(rh * 0.5, rh * 0.8), R(0, 6), s * 0.8, "#5b3a1e", "#7fa653");
   } else if (k === "guard" || k === "bastion") {
     const n = Math.round(2 + big * 5); for (let i = 0; i < n; i++) ant(ctx, x - full * 0.82 + i * full * 1.64 / Math.max(1, n - 1), y - 4.5 - (i % 2) * 4, r.side > 0 ? Math.PI : 0, s * 1.28, LIT.soldier);
@@ -236,7 +236,6 @@ export function paper(ctx, nest, V, o) {
     shell(ctx, nest, V, o.skin); ctx.strokeStyle = skin.edge; ctx.lineWidth = 3; ctx.stroke();
     const c = w / 2, H0 = h - SKYH;
     if (o.skin === "plant") for (const [dx, a, l] of [[-46, -2.5, 46], [-26, -1.9, 40], [40, -0.6, 48], [22, -1.15, 38], [-62, 2.75, 40], [60, 0.3, 42]]) { ctx.save(); ctx.translate(c + dx, 42); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(l * 0.5, -l * 0.34, l, 0); ctx.quadraticCurveTo(l * 0.5, l * 0.34, 0, 0); ctx.fillStyle = a < -1.5 ? "#6f9a4a" : "#86ad5c"; ctx.fill(); ctx.strokeStyle = skin.edge; ctx.lineWidth = 1.2; ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(l * 0.9, 0); ctx.stroke(); ctx.restore(); }
-    if (o.skin === "amber") { ctx.save(); shell(ctx, nest, V, o.skin); ctx.clip(); ctx.strokeStyle = "rgba(255,248,214,.55)"; ctx.lineCap = "round"; for (const [q, lw] of [[0.06, 7], [0.105, 3]]) { ctx.lineWidth = lw; ctx.beginPath(); for (let i = 0; i <= 20; i++) { const t = 0.16 + i * 0.016 * (q < 0.1 ? 1.5 : 1), px = c - (HULL.amber(t) - q) * w, py = SKYH + t * H0; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); } ctx.restore(); }
   }
   top(ctx, nest, V, o, earth, rng);
   for (const g of ghosts) ghost(ctx, nest, V, g, o);
