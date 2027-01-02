@@ -44,6 +44,7 @@ import { keepText } from "./keepers.js";
 import { TENDED_GAIN, gardenBeds, tended } from "./humid.js";
 import { aphidFood, aphidPlaces, herdersAtWork, excavatorMult, digMining, miningDiggers, minePlaces } from "./dig.js";
 import { scoutReach } from "./hunt.js";
+import { hiding, open } from "./reveal.js";
 import { casteShares, outsidePay, preyPay, setCasteShares } from "./ways.js";
 
 // Runs to 10^63. The ladder used to stop at Qi and fall back to exponential
@@ -516,6 +517,10 @@ export function buildSettings(handlers) {
     setSetting("awayReport", event.target.checked);
     handlers.refresh();
   };
+  el("setHideAhead").onchange = event => {
+    setSetting("hideAhead", event.target.checked);
+    handlers.applyLayout();
+  };
   el("setScreen").onchange = event => {
     setSetting("screen", event.target.value);
     handlers.applyLayout();
@@ -590,7 +595,8 @@ function renderAutomation() {
   const ratios = casteShares(game);
   layableCastes().forEach(id => {
     const ui = ratioRows[id];
-    if (ui.field.hidden !== neverLaid(game, id)) ui.field.hidden = neverLaid(game, id);
+    const gone = neverLaid(game, id) || !open(game, "ant." + id);
+    if (ui.field.hidden !== gone) ui.field.hidden = gone;
     setText(ui.label, CASTES[id].name + " %");
     if (document.activeElement !== ui.input) ui.input.value = String(ratios[id] || 0);
     ui.field.classList.toggle("locked", !isUnlocked(game, id));
@@ -625,12 +631,19 @@ export function renderSettings() {
   el("awayReportNote").textContent = report
     ? "A window on your return, for absences over five minutes, showing what the colony did."
     : "Off. The line under the header still says what was gathered.";
+  el("setHideAhead").checked = hiding(game);
+  el("hideAheadNote").textContent = hiding(game)
+    ? "Ants, adaptations, achievements, buildings and the rest come into view as the colony gets to them. The next one of each kind stays in sight, with what opens it. Whatever this line has reached once is never hidden again."
+    : "Off. Everything is listed from the start, with what opens it.";
   const sticky = game.settings.stickyInspector !== false;
   el("setStickyInspector").checked = sticky;
   el("stickyInspectorNote").textContent = sticky
     ? "It follows you down the page, so what you point at is always readable without scrolling. Press E to open it full size."
     : "It stays put in the column. Scrolling away from it means scrolling back to read it — press E to open it full size instead.";
   if (document.activeElement !== el("setQueenName")) el("setQueenName").value = game.queenName || "";
+  const exiling = exileUnlocked() || !hiding(game), exileRow = el("setExile").parentElement;
+  if (exileRow) exileRow.hidden = !exiling;
+  el("exileStatus").hidden = !exiling;
   el("exileStatus").textContent = exileUnlocked()
     ? "Unlocked — exile controls appear on the Ants tab."
     : "Locked until your first forager emerges.";
@@ -650,5 +663,11 @@ export function renderSettings() {
   const p = game.prestige || {};
   el("statFlights").textContent = fmt(p.flightsTaken || 0);
   el("statJelly").textContent = fmt(p.royalJellyTotal || 0);
+  // figures of what this line has not come to yet
+  for (const [id, gate] of [["statRaids", "tab.combat"], ["statFlights", "tab.prestige"], ["statJelly", "tab.prestige"],
+    ["statBestJelly", "tab.prestige"], ["statBest1000", "tab.prestige"]]) {
+    const row = el(id).parentElement;
+    if (row) row.hidden = !open(game, gate);
+  }
 }
 

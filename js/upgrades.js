@@ -92,6 +92,7 @@ import { tableMult } from "./royaltable.js";
 import { STUDIES, studied, studyAwayHours, studyCombat, studyGarden, studyHatch } from "./research.js";
 import { linkRoom, outsideLife, sourceLife, standIn } from "./lives.js";
 import { roomBroodCap, aphidFood, roomPopCap, diggers, digMining, digFoodMult, entranceClosed, layRate, surfaceMult } from "./dig.js";
+import { hiding, met, upgradeShown } from "./reveal.js";
 import { colonySleeps, isWinter, storeRate } from "./winter.js";
 import { eventFoodMult } from "./events.js";
 
@@ -833,6 +834,8 @@ export function renderUpgrades() {
   sortedUpgrades().forEach((upgrade, i) => {
     upgradeCards[upgrade.id].card.style.order = i;
   });
+  const inSight = upgradeShown(game);
+  const beyond = UPGRADES.filter(u => !inSight(u)).length;
   UPGRADES.forEach(upgrade => {
     const ui = upgradeCards[upgrade.id];
     const isOwned = upgradeOwned(game, upgrade);
@@ -844,7 +847,7 @@ export function renderUpgrades() {
     const filter = game.settings.upgradeFilter || "all";
     ui.card.classList.toggle("combat", branch === "combat");
     ui.card.classList.toggle("colony", branch === "colony");
-    ui.card.hidden = (!isOpen && game.settings.hideLocked) ||
+    ui.card.hidden = !inSight(upgrade) || (!isOpen && game.settings.hideLocked) ||
       (isOwned && game.settings.hideOwned) ||
       (filter !== "all" && branch !== filter);
     ui.card.classList.toggle("owned", isOwned);
@@ -918,18 +921,25 @@ export function renderUpgrades() {
       setText(note, "Nothing to show here: " + reasons.join(" and ") +
         (filter === "all" ? "" : " and the " + filter + " filter") +
         " account for all " + UPGRADES.length + ".");
+    } else if (beyond) {
+      setText(note, "Nothing here yet. Adaptations come into view with the ants they are for.");
     } else {
       setText(note, "No " + filter + " adaptations to show.");
     }
   }
   el("upgradeTally").textContent = levelsHeld + " levels across " +
     owned + " / " + UPGRADES.length + " lines";
-  el("upgradeLocked").textContent = locked > 0 ? locked + " still locked" : "all unlocked";
+  el("upgradeLocked").textContent = beyond ? beyond + (beyond === 1 ? " more comes" : " more come") + " with new ants and fights"
+    : locked > 0 ? locked + " still locked" : "all unlocked";
   el("upgradeSort").value = game.settings.upgradeSort || "default";
   el("hideLocked").checked = !!game.settings.hideLocked;
   el("hideOwned").checked = !!game.settings.hideOwned;
+  const instincts = !hiding(game) || met(game, "instincts"), combat = !hiding(game) || met(game, "tab.combat");
+  const has = { all: true, colony: instincts || combat, combat, instincts };
   const filter = game.settings.upgradeFilter || "all";
+  if (!has[filter]) setSetting("upgradeFilter", "all");
   for (const button of el("upgradeFilters").children) {
+    setHidden(button, !has[button.dataset.branch]);
     button.classList.toggle("active", button.dataset.branch === filter);
   }
   // The instincts are a different tree with a different currency, so they keep
@@ -937,7 +947,7 @@ export function renderUpgrades() {
   // has to mean all of them, or the tree is invisible unless you already know
   // to look for it, which is the problem moving it here was meant to solve.
   const onInstincts = filter === "instincts";
-  const showInstincts = onInstincts || filter === "all";
+  const showInstincts = instincts && (onInstincts || filter === "all");
   setHidden(el("instinctPanel"), !showInstincts);
   setHidden(el("upgradeList"), onInstincts);
   if (showInstincts) renderInstincts(game);

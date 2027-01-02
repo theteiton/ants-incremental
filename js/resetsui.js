@@ -5,6 +5,7 @@ import { game, buyKin, doCrossing, feedTable, flightAnts, flightGate, flightRead
 import { fmt, setClass, setText } from "./panels.js";
 import { inWords } from "./words.js";
 import { challengeActive, challengeById, greatLevel } from "./challenges.js";
+import { hiding } from "./reveal.js";
 import { automationUnlocked, PRESTIGE_UPGRADES, prestigeUpgradeOwned } from "./prestige.js";
 import { nestCount, nests, SUPER_SPECIES_NEEDED } from "./supercolony.js";
 import { AREAS, kinGround } from "./hunt.js";
@@ -225,6 +226,7 @@ function comingText() {
 export function renderKin() {
   const kin = game.kin;
   setText(el("kinTally"), fmt(kin.scent) + " kin scent");
+  hide(el("kinBox"), hiding(game) && !(kin.total > 0) && !(kin.crossings > 0));
   const alone = !nests(game).length;
   setText(el("kinNow"), alone ? "Two nests or more share a part of their home ground with each other, the best of each kind once."
     : sharedNow());

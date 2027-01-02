@@ -370,7 +370,7 @@ export function roomNames(id, usual) {
 
 // Sentences written for foragers, diggers and galleries, told with the words of
 // this colony. Names of ants and buildings only; the sentence stays as it is.
-const plural = w => /ss$/.test(w) ? w + "es" : /s$/.test(w) ? w : /y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s";
+export const plural = w => /ss$/.test(w) ? w + "es" : /s$/.test(w) ? w : /y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s";
 let swaps = null, swapStamp = "";
 // Names of an adaptation, a trait or a place keep the words they were given.
 const NAMED = /\b(big|deep|deeper|vault|vaulted|master|blighted|termite) $/i;

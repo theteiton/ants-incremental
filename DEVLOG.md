@@ -15,6 +15,26 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.7.3.0 — preview, January 2027
+
+Teiton: "now, I want all game parts to unlock by progress. if you look at ants,
+achievements, most things are unlocked. in setting add hide not reached content(better
+wording might be needed). which hdies what's not reached. [...] guide should mention when
+progressing, like at what much ants, new ant unlocks."
+
+**js/reveal.js** knows what the line has met, what of the rest is shown and what opens
+next. It only reads the gates: no unlock, price or rate has changed. What is met stays
+met (`seen.met`), through flights, trials, matrilines and crossings. A save from before
+takes stock in silence, from the records it keeps anyway.
+
+**The setting** is Settings > Colony rules > "Hide what is not reached yet", on by default.
+The name, the default and the rule that the next one of each kind stays in sight are Claude's.
+
+**The guide** has a line that always stands, "Next at 64 ants: Nurses, who make every egg
+develop faster. 23 to go.", in the words of the ant being played, and says for 15 seconds
+what has just opened, with a button that goes there. The milestone table of ui.js is gone:
+the line is built from the gates, so it cannot fall behind them.
+
 ## 0.7.2.2 — preview, January 2027
 
 After the full test Teiton asked for these three difficulties to be adjusted. The

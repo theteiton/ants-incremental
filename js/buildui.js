@@ -13,6 +13,7 @@ import { ROOMS, ROOM_KINDS, aphidFood, aphidPlaces, excavatorMult, hallPrice, di
   roomFits, roomOpen, roomPayable, byInstalments } from "./dig.js";
 import { buildingName } from "./buildings.js";
 import { lifeDigs } from "./lives.js";
+import { hiding, met } from "./reveal.js";
 import { hers, livingAs, roomWord } from "./words.js";
 import { AIR, levelOf, rooms, roomPays, spotGrade } from "./humid.js";
 import { startPlacing } from "./humidui.js";
@@ -249,7 +250,7 @@ export function buildHalls(list, render) {
 export function renderHalls(game, box) {
   // the block shows from the first flight on, so what the trials are for can be
   // seen before one is cleared; what is locked stays folded away in one line
-  const show = !digBarred(game) && (anyHallOpen(game) || (game.stats.flightsEver || 0) > 0);
+  const show = !digBarred(game) && (anyHallOpen(game) || (hiding(game) ? met(game, "tab.challenges") : (game.stats.flightsEver || 0) > 0));
   hide(box, !show);
   if (!show) return;
   const shut = HALL_IDS.filter(id => !hallOpen(game, id));

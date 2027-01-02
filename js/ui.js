@@ -47,7 +47,7 @@ import { setAway } from "./raids.js";
 import { devOn, devScale, devAfterTick, mountDevPanel } from "./dev.js";
 import { nests as nestList } from "./supercolony.js";
 import { buildMoments, momentsSeen, renderMoments, renderNews } from "./momentsui.js";
-import { announce, closeMoment, closeMoments, defineMoment, momentState } from "./moments.js";
+import { announce, closeMoment, closeMoments, tellPast, defineMoment, momentState } from "./moments.js";
 import { buildTrialStrip, renderTrialStrip, trialAsking, trialButtonText, trialConfirmed, trialDecides, trialDetail,
   trialGoalRaised, trialGoalText, trialListed, trialLost, trialPays, trialRule, trialRunning, trialSetsBack } from "./trialcards.js";
 import { AUTO, autoCan, autoLevels, autoMinutes, autoNext, autoOpen, autoRunning, autoState, startAuto, stopAuto, workAuto } from "./autotrial.js";
@@ -217,6 +217,7 @@ import { foundingQueens, queensFrom, queensReady } from "./alates.js";
 import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew, habitatOf } from "./landing.js";
 import { buildForks, renderForks, wayText } from "./forksui.js";
 import { deepProtein, deepWaiting, fishers, nextLayerWork } from "./forks.js";
+import { casteShown, hiding, lineageShown, lookAround, met, newsOf, nextBelow, nextRoom, nextText, open, prestigeOpen } from "./reveal.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
   libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
 // Everything renderHunt and renderTrophies actually USE. fmtFactor threw on
@@ -503,22 +504,6 @@ function renderQueen() {
   }
 }
 
-// The gates are the shape of the early game, and the flight was the only one
-// that never announced itself: its whole explanation lived inside a tab that
-// stayed hidden until you had already met it.
-const MILESTONES = [
-  { at: CASTES.excavator.unlockAt,
-    text: "Excavators, who make every building cheaper, and the Dig tab, where the colony builds." },
-  { at: CASTES.nurse.unlockAt,
-    text: "Nurses, who tend the brood so every egg develops faster." },
-  { at: CASTES.soldier.unlockAt,
-    text: "Soldiers — and the first monster at the gate." },
-  { at: queensFrom(PRESTIGE_UNLOCK),
-    text: "Winged queens, who are raised for the nuptial flight." },
-  { at: PRESTIGE_UNLOCK,
-    text: "the Nuptial Flight: she takes wing, and the colony begins again on Royal Jelly." }
-];
-
 // The four wings are the only thing to do before the first nanitics emerge, and
 // nothing is buyable in that window -- the nanitic upgrades gate on nanitic
 // count -- so the food banks and pays out the moment they hatch.
@@ -547,18 +532,8 @@ function renderWings() {
 // the flight. It used to end at 1,000 ants and say deeper milestones were being
 // built for the beta, which stopped being true two layers ago.
 function milestoneText() {
-  // reads the run high-water mark, the same figure the gates themselves read,
-  // so a lost raid never walks the milestone backwards
-  const reach = runPeakCount(game, "population");
-  const gate = flightGate(game);
-  const next = MILESTONES
-    .map(m => m.at === PRESTIGE_UNLOCK ? { at: gate, text: m.text }
-      : m.at === queensFrom(PRESTIGE_UNLOCK) ? { at: queensFrom(gate), text: m.text } : m)
-    .find(milestone => reach < milestone.at);
-  if (next) {
-    return "Next milestone at " + fmt(next.at) + " ants — " + next.text +
-      " " + fmt(reach) + " so far, " + fmt(next.at - reach) + " to go.";
-  }
+  const gate = flightGate(game), next = nextText(game, fmt);
+  if (next) return next;
   const lineage = PRESTIGE_UPGRADES.filter(u => prestigeUpgradeOwned(game, u)).length;
   if (lineage < PRESTIGE_UPGRADES.length) {
     return (flightAnts() < gate ? "A flight from this nest needs " + fmt(gate) + " ants" + inLine() + ", and there are " + fmt(flightAnts()) + "."
@@ -592,7 +567,8 @@ function milestoneText() {
 function renderMilestone() {
   const box = el("queenMilestone");
   // inside a trial the strip at the top says what the colony is for
-  box.hidden = !game.wingsShed || !!activeChallenge(game);
+  // ...and what opens next is the little ant's to say, while she is there
+  setHidden(box, !game.wingsShed || !!activeChallenge(game) || guideNext() !== "");
   if (box.hidden) return;
   setText(box, milestoneText());
 }
@@ -621,7 +597,7 @@ function layLimitText() {
   switch (layLimit()) {
     case "queen": return "Pace set by the queen: " + fmt(layRate(game) * 60) + " eggs a minute at most. " +
       (digUnlocked(game) ? "The royal chamber on the Dig tab and The queen on the Upgrades tab raise it." : "The queen on the Upgrades tab raises it.");
-    case "brood": return "Pace set by the brood: every slot has an egg. A brood room holds more, and nurses hurry them.";
+    case "brood": return "Pace set by the brood: every slot has an egg. A brood room holds more" + (open(game, "ant.nurse") ? ", and nurses hurry them." : ".");
     case "nest": return digBarred(game) ? "Pace set by the nest: it is full, and nothing here widens it."
       : "Pace set by the nest: it is full. " + (roomHow(game) || "The gallery makes room.");
     case "food": return "Pace set by food: the next egg waits for its price.";
@@ -671,11 +647,13 @@ function renderBrood() {
   el("btnLayMax").disabled = !ready;
   el("btnLayMax").textContent = "Lay max (" + fmt(affordableEggs()) + ")";
 
+  const offered = casteShown(game);
   layableCastes().forEach(id => {
     const button = casteButtons[id];
     const unlocked = isUnlocked(game, id);
-    setHidden(button, neverLaid(game, id));
-    if (neverLaid(game, id)) return;
+    const gone = neverLaid(game, id) || !offered(id);
+    setHidden(button, gone);
+    if (gone) return;
     button.disabled = !unlocked;
     button.classList.toggle("selected", game.nextCaste === id);
     setText(button, unlocked
@@ -848,8 +826,9 @@ function superOpen() {
 }
 
 function renderNetworkGoal() {
-  setHidden(el("networkBox"), superOpen());
-  if (superOpen()) return;
+  const away = superOpen() || hiding(game) && !matrilineCount(game);
+  setHidden(el("networkBox"), away);
+  if (away) return;
   const progress = superProgress();
   setText(el("networkNote"), inWords("Opens with the line's " + ["first", "second", "third", "fourth"][progress.needLines - 1] + " matriline (" +
     progress.lines + " so far), or when " + progress.need + " of the six ants with a rule of their own are finished (" + progress.have + "). ") + "From then the line can send daughters out to nests of their " +
@@ -1729,7 +1708,7 @@ function buildTrophies() {
       grid.appendChild(card);
       cards[m.id] = { card, name, pips, gives };
     }
-    trophyRows[band.id] = { state, cards };
+    trophyRows[band.id] = { box, state, cards };
   }
 }
 
@@ -1739,12 +1718,13 @@ function renderTrophies() {
   setText(el("trophyIntro"),
     trophyCount(game) + " of " + MONSTERS.length + " taken. What a colony beats, it keeps — " +
     "and what it wore when you beat it decides how good the trophy is, so the deep " +
-    "ground is where the best of them are.");
+    "ground is where the best of them are." + (hiding(game) ? " Each comes onto the wall when it is taken." : ""));
   for (const band of BANDS) {
     const row = trophyRows[band.id];
     const all = bandMonsters(band.id);
     const have = bandHeld(game, band.id);
     const done = bandComplete(game, band.id);
+    setHidden(row.box, hiding(game) && !have);
     setText(row.state, have + " of " + all.length + (done ? " — complete" : "") +
       "   ·   the band multiplies what its trophies give by ×" +
       fmtFactor(bandMultiplier(game, band.id)) +
@@ -1753,6 +1733,7 @@ function renderTrophies() {
       const ui = row.cards[m.id];
       const grade = trophyGrade(game, m.id);
       const kills = trophyKills(game, m.id);
+      setHidden(ui.card, hiding(game) && !(grade > 0));
       setClass(ui.card, "trophy" + (grade > 0 ? " held" : ""));
       setText(ui.name, grade > 0 ? (m.trophy ? m.trophy.name : m.name) : "— — —");
       const top = topGradeFor(m);
@@ -1847,6 +1828,19 @@ function selectCombatTab(name) {
     button.classList.toggle("active", button.dataset.tab === name);
   }
   render();
+}
+
+// The sub-tabs of a page that have something on them. One that is left open when it
+// goes (the setting was switched back on) gives way to the first.
+function showSubTabs(bar, on, active, select) {
+  let first = null;
+  for (const button of el(bar).children) {
+    const show = on(button.dataset.tab);
+    setHidden(button, !show);
+    if (show && first === null) first = button.dataset.tab;
+    if (!show && button.dataset.tab === active) active = null;
+  }
+  if (active === null && first !== null) select(first);
 }
 
 function buildCombatTabs() {
@@ -2021,7 +2015,7 @@ function renderSpecialists() {
 function renderUnits() {
   const open = unitsUnlocked();
   const jobs = renderSpecialists();
-  el("unitsLocked").hidden = open;
+  el("unitsLocked").hidden = open || jobs && hiding(game) && !met(game, "tab.challenges");
   el("unitsBody").hidden = !open;
   if (!open) {
     el("unitsLocked").textContent =
@@ -2179,6 +2173,13 @@ function renderUpdates() {
     latestVersion() + ".";
 }
 
+function renderLibraryTabs() {
+  const known = {};
+  for (const e of LIBRARY) if (!known[e.group] && entryState(game, e) >= 1) known[e.group] = true;
+  showSubTabs("libraryTabs", tab => !hiding(game) || tab === "updates" || (tab === "news" ? (momentState(game).past || []).length > 0 : !!known[tab]),
+    libraryTab, selectLibraryTab);
+}
+
 function renderLibrary() {
   const counts = libraryCounts(game);
   el("libraryTally").textContent = counts.known + " of " + counts.total + " entries";
@@ -2211,6 +2212,8 @@ function renderRaid() {
   const active = raidsUnlocked(game);
   el("tabButton-combat").hidden = !active;
   if (!active || activeTab !== "combat") return;
+  showSubTabs("combatTabs", tab => tab === "trade" ? open(game, "trade") : tab === "trophies" ? !hiding(game) || trophyCount(game) > 0 : true,
+    combatTab, selectCombatTab);
   renderUnits();
   renderExchange();
   el("tradeLocked").hidden = !el("exchangePanel").hidden;
@@ -2316,12 +2319,6 @@ function tookText(took) {
   return " It took " + fmt(took.food) + " food" + (queens ? " and " + queens + (took.ready ? " winged queen" : " growing queen") + (queens > 1 ? "s" : "") : "") + ".";
 }
 
-function prestigeUnlocked(game) {
-  const p = game.prestige || {};
-  return Math.max(game.peakPopulation || 0, population(game)) >= queensFrom(flightGate(game)) ||
-    (p.flightsTaken || 0) > 0 || (p.royalJellyTotal || 0) > 0;
-}
-
 function affordablePrestigeUpgrades() {
   const p = game.prestige || { royalJelly: 0 };
   let ready = 0;
@@ -2345,30 +2342,69 @@ const SAYS_FOR = 8000;
 const EMPTY_FOR = 60000;
 let said = null;
 
+// What opens next stands over her hints all the time, and what has just opened
+// takes their place once, long enough to be read.
+const NEWS_FOR = 15000;
+let news = null;
+function guideNext() {
+  return game.settings.tutorial === false || !game.wingsShed || activeChallenge(game) ? "" : nextText(game, fmt);
+}
+
+function endNews() {
+  game.seen.fresh = [];
+  news = null;
+}
+
+// what is new, or null
+function newsStep(now) {
+  const fresh = game.seen.fresh || [];
+  if (!fresh.length) { news = null; return null; }
+  if (!news || news.n !== fresh.length) {
+    const told = newsOf(fresh.slice(news ? news.n : 0));
+    if (told.text) tellPast(game, "opened", fresh.slice(news ? news.n : 0).join(","));
+    news = { n: fresh.length, until: now + NEWS_FOR };
+  }
+  const told = newsOf(fresh);
+  if (game.settings.tutorial === false || !told.text || now >= news.until) { endNews(); return null; }
+  const pick = told.ants.find(id => isUnlocked(game, id));
+  return { id: "new", text: told.text,
+    act: told.tab ? () => selectTab(told.tab) : pick && !automationOn("autoLay") ? () => setNextCaste(pick) : null,
+    label: told.tab ? "Show me" : pick ? "Pick " + CASTES[pick].name : null };
+}
+
+let shownStep = null;
 function renderTutorial() {
-  const now = Date.now(), box = el("tutorialBox");
+  const now = Date.now(), box = el("tutorialBox"), next = guideNext();
   if (game.settings.tutorial === false) said = null;
-  let step = tutorialStep();
+  const fresh = newsStep(now);
+  let step = fresh || tutorialStep();
   const key = step && step.id;
-  if (said && key === said.id) said.seen = now;
-  else if (step && (!said || !said.id || now - said.since >= SAYS_FOR && now - said.seen >= SAYS_FOR / 4)) said = { id: key, since: now, seen: now };
+  if (fresh) said = { id: key, since: now, seen: now };
+  else if (said && key === said.id) said.seen = now;
+  else if (step && (!said || !said.id || said.id === "new" || now - said.since >= SAYS_FOR && now - said.seen >= SAYS_FOR / 4)) said = { id: key, since: now, seen: now };
   else {
-    if (said && said.id && now - said.seen >= SAYS_FOR) { said.id = null; said.left = now; }
+    if (said && said.id && (said.id === "new" || now - said.seen >= SAYS_FOR)) { said.id = null; said.left = now; }
     if (said && !said.id && now - said.left >= EMPTY_FOR) said = null;
     step = null;
   }
-  setHidden(box, !said);
+  shownStep = step;
+  setHidden(box, !said && !next);
+  setHidden(el("tutorialNext"), !next);
+  setText(el("tutorialNext"), next);
+  setHidden(el("tutorialStep"), !said);
   const seen = said && said.id ? "" : "hidden";
-  if (box.style.visibility !== seen) box.style.visibility = seen;
-  if (!step) return;
-  if (!assistantAnt) {
+  if (el("tutorialStep").style.visibility !== seen) el("tutorialStep").style.visibility = seen;
+  if (!assistantAnt && (step || next)) {
     assistantAnt = spriteFor("forager", 2);
     el("tutorialAnt").appendChild(assistantAnt);
   }
+  if (!step) return;
+  el("tutorialText").plain = step.id === "new";
   setText(el("tutorialText"), step.text);
   const button = el("tutorialDo");
-  button.hidden = !step.act;
+  setHidden(button, !step.act);
   if (step.act) setText(button, step.label);
+  setText(el("tutorialSkip"), step.id === "new" ? "Got it" : "Dismiss");
 }
 
 // a colony that had not begun has nothing to report
@@ -2601,9 +2637,13 @@ function renderPrestige() {
   }
   renderTable();
 
+  const inSight = lineageShown(game), beyond = PRESTIGE_UPGRADES.filter(u => !inSight(u)).length;
+  setHidden(el("lineageAhead"), !beyond);
+  setText(el("lineageAhead"), fmt(beyond) + (beyond === 1 ? " more comes" : " more come") + " into view as you gather Royal Jelly.");
   PRESTIGE_UPGRADES.forEach(upgrade => {
     const ui = prestigeCards[upgrade.id];
     if (!ui) return;
+    setHidden(ui.card, !inSight(upgrade));
     const isOwned = prestigeUpgradeOwned(game, upgrade);
     ui.card.classList.toggle("owned", isOwned);
     ui.card.disabled = isOwned || p.royalJelly < upgrade.cost;
@@ -2876,6 +2916,7 @@ function setHidden(node, value) {
 function render() {
   pickNames(game.settings.names);
   liveAs(game.life);
+  lookAround(game);
   const reserves = el("readoutReserves");
   setHidden(reserves, game.emerged > 0);
   // Before the wings are shed there is no food, no brood and no population to
@@ -2898,7 +2939,7 @@ function render() {
   setText(el("valProteinRate"), fmt((entranceClosed(game) ? 0 : isWinter(game) ? huntRate(game) * winterSurfaceMult(game) : proteinPerSecond(game)) + deepProtein(game)) + "/s");
 
   const p = game.prestige || {};
-  setHidden(el("readoutRoyalJelly"), !prestigeUnlocked(game) && !(jellyInHand(game) > 0));
+  setHidden(el("readoutRoyalJelly"), !prestigeOpen(game) && !(jellyInHand(game) > 0));
   setText(el("valRoyalJelly"), fmt(jellyInHand(game)));
 
   setText(el("valTime"), fmtTime(game.runTime || 0));
@@ -2910,8 +2951,10 @@ function render() {
 
   // a line that has flown builds from its first food on, long before the ants that open the tab
   setHidden(el("tabButton-dig"), !digUnlocked(game) && !((game.stats.flightsEver || 0) > 0));
+  setHidden(el("tabButton-upgrades"), !open(game, "tab.upgrades"));
+  setHidden(el("tabButton-achievements"), !open(game, "tab.achievements"));
   setHidden(el("tabButton-plans"), !plansOpen(game));
-  setHidden(el("tabButton-prestige"), !prestigeUnlocked(game));
+  setHidden(el("tabButton-prestige"), !prestigeOpen(game));
   setHidden(el("tabButton-matriline"), !matrilineVisible(game));
   setText(el("matTabName"), word("matriline"));
   setHidden(el("tabButton-supercolony"), !superOpen());
@@ -2963,11 +3006,13 @@ function render() {
     // terms sub-tab -- a player who left it on What changed never cleared the
     // dot at all, and it read as a badge that never goes away
     markSeen("library", libraryCounts(game).known);
+    renderLibraryTabs();
     // libraryTab holds a GROUP id now, never "terms" -- checking for the old
     // value meant renderLibrary() never ran and pressing a category did nothing
     if (libraryTab === "updates") renderUpdates(); else if (libraryTab === "news") renderNews(); else renderLibrary();
   }
   else if (activeTab === "settings") {
+    showSubTabs("settingsTabs", tab => tab !== "automation" || open(game, "tab.prestige"), settingsTab, selectSettingsTab);
     renderSettings();
     sharesNote();
     if (settingsTab === "formulas") renderFormulas();
@@ -3083,12 +3128,20 @@ function renderDig() {
     next = "Next " + LAYER_CM + " cm " + (wait < 1 ? "in a moment." : "in about " + fmtTime(wait) + ".");
   }
   setText(el("digNext"), wayText(game, next));
+  const below = nextBelow(game), room = nextRoom(game, fmt);
+  setHidden(el("digAhead"), !below);
+  setText(el("digAhead"), below);
+  setHidden(el("roomAhead"), !room);
+  setText(el("roomAhead"), room);
   renderForks(game);
   renderRock(barred);
   renderAuto(game);
   renderBuildings(game);
   renderHalls(game, el("hallBox"));
-  const closed = entranceClosed(game);
+  const closed = entranceClosed(game), knowsDoor = open(game, "close");
+  setHidden(el("entranceHead"), !knowsDoor);
+  setHidden(el("entranceText"), !knowsDoor);
+  setHidden(el("entranceControls"), !knowsDoor);
   let entrance;
   if (!d.research) {
     entrance = closeResearchReady(game)
@@ -3631,9 +3684,10 @@ el("broodLimit").oninput = event => {
   setSetting("broodLimit", event.target.value.trim());
   updateBroodDialog();
 };
-el("tutorialSkip").onclick = () => { dismissTutorial(); render(); };
+el("tutorialSkip").onclick = () => { if (shownStep && shownStep.id === "new") endNews(); else dismissTutorial(); render(); };
 el("tutorialDo").onclick = () => {
-  if (said && said.id) doAssistantStep(said.id);
+  if (shownStep && shownStep.id === "new") { const act = shownStep.act; endNews(); if (act) act(); }
+  else if (said && said.id) doAssistantStep(said.id);
   render();
 };
 // after a press anywhere the next step need not wait for the last

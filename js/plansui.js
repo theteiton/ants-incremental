@@ -9,6 +9,7 @@ import { ROOMS, ROOM_KINDS, digBarred, entranceClosed, roomOpen } from "./dig.js
 import { WAYS, currentFork } from "./forks.js";
 import { STUDIES, STUDY_GROUPS, currentStudy, studied, studyById, studyCost, studyFull, studySeconds } from "./research.js";
 import { SHARES, openFood, planRoom, planSteps, planTarget, planWays, plannedSide, stepBlocked, stepCost, stepDone, stepGoal, studyLocked, wouldHold } from "./plans.js";
+import { studyShown } from "./reveal.js";
 import { addPlanStep, addPlanWay, beginStudy, changePlanStep, dropPlanWay, game, raisePlanStep, restartPlanWays, setPlan } from "./game.js";
 
 const node = id => document.getElementById(id);
@@ -43,6 +44,7 @@ function button(parent, text, act, label) {
 const roomButtons = {};
 const wayButtons = {};
 const studyRows = {};
+const groupHeads = {};
 const picks = {};
 
 const CHOICES = {
@@ -97,6 +99,7 @@ export function buildPlans(render) {
     const head = document.createElement("h3");
     head.textContent = g.name;
     node("studyList").appendChild(head);
+    groupHeads[g.id] = head;
     for (const s of STUDIES) if (s.group === g.id) buildStudy(s);
   }
 }
@@ -261,8 +264,14 @@ function renderStudies() {
   const rate = openFood(game);
   const planning = studied(game, "trails") > 0;
   const full = game.plan.steps.length >= planRoom(game).steps;
+  const inSight = studyShown(game), beyond = STUDIES.filter(s => !inSight(s)).length;
+  for (const g of STUDY_GROUPS) hide(groupHeads[g.id], !STUDIES.some(s => s.group === g.id && inSight(s)));
+  hide(node("studyAhead"), !beyond);
+  put(node("studyAhead"), beyond + (beyond === 1 ? " more study comes" : " more studies come") + " with depth, with fights and with what is learned.");
   for (const s of STUDIES) {
     const row = studyRows[s.id];
+    hide(row.box, !inSight(s));
+    if (!inSight(s)) continue;
     const n = studied(game, s.id);
     const done = studyFull(game, s);
     const locked = done ? null : studyLocked(game, s);

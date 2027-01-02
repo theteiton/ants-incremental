@@ -712,6 +712,15 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.7.3.0", name: "Everything in its time",
+    changes: [
+      "Ants, tabs, buildings, upgrades, achievements, instincts, lineage traits and studies now come into view as you reach them. The next one of each kind is always shown, with what it asks for.",
+      "To see everything at once, go to Settings, Colony rules, and untick \"Hide what is not reached yet\".",
+      "What you have reached once stays in view, through every flight, trial and matriline. A colony from before keeps all it had.",
+      "The little ant says what opens next and at how many ants, and tells you when something has opened. She can take you there. The Library keeps what she said under News.",
+      "The Dig tab says what opens further down and which building comes next.",
+      "Nothing opens earlier or later than before, and no price has changed."
+    ] },
   { version: "0.7.2.2", name: "Three trials set right",
     changes: [
       "The Three Tests: the last test asks a pack for three times the food her ants could hold when it began. It was five times, and a pack begins it with more ants than anyone else. The card says how a pack gets there sooner.",

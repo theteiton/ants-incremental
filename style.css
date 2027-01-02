@@ -1247,7 +1247,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 /* The opening guide. One instruction at a time, and it retires itself once
    soldiers unlock rather than becoming furniture. */
 .tutorial {
-  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  display: flex; align-items: flex-start; gap: 10px;
   flex: 1 1 100%;
   margin: 16px 0 0; padding: 8px 12px; font-size: 13px; line-height: 1.45;
   background: var(--panel2); border: 1px solid var(--line);
@@ -1255,7 +1255,11 @@ ul { list-style: none; margin: 0; padding: 0; }
 }
 .tutorial-ant { display: inline-flex; align-items: center; flex: 0 0 auto; }
 .tutorial-ant canvas { display: block; image-rendering: pixelated; }
-.tutorial span:not(.tutorial-ant) { flex: 1 1 180px; }
+.tutorial-says { flex: 1 1 auto; min-width: 0; }
+.tutorial-says p { margin: 0; color: var(--dim); font-variant-numeric: tabular-nums; }
+.tutorial-says p:not([hidden]) + .tutorial-step { margin-top: 6px; }
+.tutorial-step { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.tutorial-step span { flex: 1 1 180px; }
 .tutorial button {
   background: transparent;
   color: var(--dim);

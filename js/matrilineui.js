@@ -12,6 +12,7 @@ import { buyMatrilineUpgrade, currentSpecies, doMatrilineReset, flightReady, gam
 import { EVOLVE_HAPLOTYPE, FLIGHT_COUNTS, matrilineAutoLevels, MATRILINE_JELLY_PER_LEVEL, sizeNeeded, sizeReached } from "./matriline.js";
 import { GENERIC, speciesById } from "./species.js";
 import { lifeFor } from "./lives.js";
+import { matrilineShown } from "./reveal.js";
 import { FIRST_ANT, TOP_TIER, TRAIT_TOP, antById, becomes, givesOf, pathAfter, pathOf, sideOf, tierOf, traitLevel, traitsOfPath } from "./tree.js";
 import { TRAITS, traitFigure, traitList, traitSays } from "./traits.js";
 import { challengeById, greatLevel } from "./challenges.js";
@@ -196,9 +197,12 @@ function buildUpgrades() {
 function renderUpgrades() {
   const line = currentSpecies(game);
   hide(el("matHer"), !speciesById(line));
+  const inSight = matrilineShown(game), beyond = MATRILINE_UPGRADES.filter(u => !u.species && !inSight(u)).length;
+  hide(el("matAhead"), !beyond);
+  setText(el("matAhead"), beyond + (beyond === 1 ? " more comes" : " more come") + " into view as you gather " + word("haplotype") + ".");
   for (const u of MATRILINE_UPGRADES) {
     const ui = upgradeCards[u.id];
-    hide(ui.card, u.species && u.species !== line);
+    hide(ui.card, u.species && u.species !== line || !inSight(u));
     const owned = matrilineUpgradeOwned(game, u.id), afford = haplotype(game) >= u.cost;
     const kept = u.effect.type === "inherit" && keptIds(game).includes(u.effect.prestige) &&
       (!u.effect.also || keptIds(game).includes(u.effect.also));

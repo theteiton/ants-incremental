@@ -265,7 +265,10 @@ export function applySave(game, fresh, data) {
   game.settings.lifeShares = cleanLifeShares(game.settings.lifeShares);
   const seen = data.seen || {};
   game.seen = { upgrades: seen.upgrades || 0, tracks: seen.tracks || null,
-    library: seen.library || 0, updates: seen.updates || "" };
+    library: seen.library || 0, updates: seen.updates || "",
+    // null: a save from before reveal.js, which takes stock of it
+    met: seen.met && typeof seen.met === "object" ? Object.assign({}, seen.met) : null,
+    fresh: Array.isArray(seen.fresh) ? seen.fresh.filter(id => typeof id === "string").slice(0, 20) : [] };
   game.library = Object.assign({}, data.library || {});
   game.instincts = Array.isArray(data.instincts) ? data.instincts.slice() : [];
   // a save already on v8 never went through that migration, so seed here too

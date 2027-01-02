@@ -14,6 +14,7 @@ import { FLIGHT_MULT, TUNE, flightMult } from "./mutants.js";
 import { populationCap,
   broodCapacity, hatchRate } from "./ants.js";
 import { combatPower } from "./raids.js";
+import { hiding, instinctShown, met, trackShown } from "./reveal.js";
 import { instinctOfflineHours, instinctKeptFood, instinctEggCost,
   instinctProtein } from "./instincts.js";
 import { fmt, fmtFactor, watch, setText, setClass, setWidth } from "./panels.js";
@@ -539,7 +540,7 @@ const BONUS_BOXES = [
     formula: game => "×" + ACHIEVEMENT_FOOD_RATE + " a level — you are at " +
       game.achievementLevel + " = ×" + fmt(achievementFoodBonus(game)),
     note: "Multiplies every caste at once." },
-  { id: "jelly", name: "Richer jelly",
+  { id: "jelly", name: "Richer jelly", gate: "tab.prestige",
     desc: "A colony with a long record behind it sends off a better queen.",
     formula: game => "×" + ACHIEVEMENT_JELLY_RATE + " a level — you are at " +
       game.achievementLevel + " = ×" + fmt(achievementJellyBonus(game)),
@@ -550,7 +551,7 @@ const BONUS_BOXES = [
   // a colony that outguns the whole board and marches without stopping still
   // cannot finish a circle, because the ground offers a new creature every 110
   // seconds. Below the unlock level it pays nothing and says so.
-  { id: "spawn", name: "Restless ground", locked: game => !achievementSpawnUnlocked(game),
+  { id: "spawn", name: "Restless ground", gate: "tab.combat", locked: game => !achievementSpawnUnlocked(game),
     desc: "A line that has hunted long enough finds quarry faster. Creatures come to the board sooner.",
     value: game => achievementSpawnUnlocked(game)
       ? "×" + fmt(achievementSpawnBonus(game)) + " spawn rate"
@@ -580,7 +581,7 @@ const MASTERY_WORDS = { food: "food", losses: "ants lost", capture: "workers tak
 // Drought starves the colony and pays in food; the others will pay in cap,
 // brood and soldiers when they are built.
 const TRIAL_BOXES = trialsWithMastery().map(challenge => ({
-  id: "mastery_" + challenge.id,
+  id: "mastery_" + challenge.id, trial: challenge.id,
   get name() { return challenge.mastery.name; },
   desc: challenge.mastery.desc,
   value: game => "×" + fmt(Math.pow(challenge.mastery.step, bestTrialLevel(game, challenge.id))) +
@@ -601,7 +602,7 @@ const TRIAL_BOXES = trialsWithMastery().map(challenge => ({
 }));
 
 const UNLOCK_BOXES = [
-  { id: "bigforager", name: "Raised on royal jelly",
+  { id: "bigforager", name: "Raised on royal jelly", gate: "tab.prestige",
     desc: "The colony finally knows how to feed the ants that are born different.",
     unlocked: game => flightMult(game) > 1,
     value: game => flightMult(game) > 1
@@ -609,7 +610,7 @@ const UNLOCK_BOXES = [
     note: game => flightMult(game) > 1
       ? "The trait of every mutant is worth " + FLIGHT_MULT + " times what it was, and a Big Forager's own body gathers " + TUNE.flightBody + " times as much. The line has also seen a nest built: buildings cost a quarter."
       : "Locked until your first nuptial flight." },
-  { id: "autoshed", name: "Instinct to shed",
+  { id: "autoshed", name: "Instinct to shed", gate: "tab.prestige",
     desc: "She has landed before. She sheds her wings on touching down, and strips them for food without being told.",
     unlocked: () => autoShedUnlocked(),
     value: () => autoShedUnlocked() ? (autoShedOn() ? "On" : "Off") : "Locked",
@@ -716,11 +717,13 @@ function buildPools(game) {
 function renderPools(game) {
   const roster = rosterFor(game);
   setText(el("poolIntro"), poolsComplete(game) + " of " + POOLS.length +
-    " pools complete. Every land holds different creatures, so some pools take several runs.");
+    " pools complete. Every land holds different creatures, so some pools take several runs." +
+    (hiding(game) ? " A pool comes into view with the first of it that is beaten." : ""));
   for (const pool of POOLS) {
     const ui = poolRows[pool.id];
     if (!ui) continue;
     const found = poolFound(game, pool.id);
+    setHidden(ui.row, hiding(game) && !found);
     const done = poolComplete(game, pool.id);
     ui.row.classList.toggle("maxed", done);
     pool.members.forEach((id, i) => {
@@ -878,6 +881,7 @@ export function renderInstincts(game) {
   const key = (game.instincts || []).length + "|" + available;
   const due = key !== instinctPreview.key || now - instinctPreview.at >= INSTINCT_PREVIEW_MS;
   if (due) { instinctPreview.at = now; instinctPreview.key = key; }
+  const inSight = instinctShown(game);
   for (const instinct of INSTINCTS) {
     const ui = instinctCards[instinct.id];
     if (!ui) continue;
@@ -903,7 +907,7 @@ export function renderInstincts(game) {
     // Hide maxed applies here too: an instinct you hold is bought out, the same
     // as a line at its last level, and leaving it on screen under that toggle
     // was simply a miss.
-    setHidden(ui.card, owned && !!game.settings.hideOwned);
+    setHidden(ui.card, !inSight(instinct) || owned && !!game.settings.hideOwned);
     // A card you cannot pay for has to LOOK unavailable. Leaving it enabled
     // meant `.upgrade:not(:disabled)` gave it the bright accent border that
     // says "buy me", so an instinct forty-six points out of reach sat there
@@ -916,10 +920,24 @@ export function renderInstincts(game) {
 // concatenated once rather than on every frame
 const ALL_BOXES = BONUS_BOXES.concat(TRIAL_BOXES, UNLOCK_BOXES);
 
+// a bonus is there with what it is about; a trial's own, once the trial is cleared
+function boxShown(game, entry) {
+  if (!hiding(game)) return true;
+  if (entry.trial) return bestTrialLevel(game, entry.trial) > 0;
+  return entry.gate ? met(game, entry.gate) : true;
+}
+
 export function renderAchievements(game) {
+  let unseen = 0;
+  const veil = hiding(game);
+  if (veil && achTab === "pools" && !trophyCount(game)) selectAchievementTab("tracks");
+  for (const button of el("achievementTabs").children) if (button.dataset.tab === "pools") setHidden(button, veil && !trophyCount(game));
   ACHIEVEMENT_TRACKS.forEach(track => {
     const ui = trackRows[track.id];
     const tier = trackTier(game, track);
+    const on = trackShown(game, track, tier);
+    setHidden(ui.row, !on);
+    if (!on) { unseen++; return; }
     const next = trackNext(game, track);
     const fresh = trackIsNew(game, track);
     ui.row.classList.toggle("maxed", tier > definedRungs(track));
@@ -935,11 +953,18 @@ export function renderAchievements(game) {
       " (you have " + fmt(track.value(game)) + ")");
   });
 
+  setHidden(el("trackAhead"), !unseen);
+  setText(el("trackAhead"), unseen + (unseen === 1 ? " more track begins" : " more tracks begin") + " when the colony does something new.");
+
   if (achTab === "pools") renderPools(game);
 
+  setHidden(el("unlockHead"), !boxShown(game, UNLOCK_BOXES[0]));
   ALL_BOXES.forEach(entry => {
     const ui = bonusBoxes[entry.id];
     if (!ui) return;
+    const on = boxShown(game, entry);
+    setHidden(ui.box, !on);
+    if (!on) return;
     setText(ui.value, entry.value(game));
     if (ui.formula) setText(ui.formula, entry.formula ? entry.formula(game) : "");
     if (entry.unlocked) ui.box.classList.toggle("locked", !entry.unlocked(game));
@@ -955,8 +980,8 @@ export function renderAchievements(game) {
   const spent = instinctsSpent(game);
   const spare = Math.max(0, tiers - spent);
   setText(el("achievementPoints"),
-    tiers + " tiers earned · " + spare + " point" + (spare === 1 ? "" : "s") +
-    " to spend on instincts" + (spent > 0 ? " (" + spent + " spent)" : "") +
+    tiers + " tiers earned" + (veil && !met(game, "instincts") ? "" : " · " + spare + " point" + (spare === 1 ? "" : "s") +
+    " to spend on instincts" + (spent > 0 ? " (" + spent + " spent)" : "")) +
     " · " + fmt(Math.max(0, xpForLevel(level + 1) - xp)) + " XP to level " + (level + 1));
   const floor = xpForLevel(level);
   const span = xpForLevel(level + 1) - floor;

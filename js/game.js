@@ -318,7 +318,7 @@ function blankGame() {
     wings: 0,
     wingStrip: 0,
     queenName: "",
-    settings: { exileEnabled: true, hideLocked: false, hideOwned: false, theme: "atlas", screen: "auto",
+    settings: { exileEnabled: true, hideAhead: true, hideLocked: false, hideOwned: false, theme: "atlas", screen: "auto",
       upgradeFilter: "all", upgradeSort: "default", feedBrood: true,
       autoShed: true, autoBuy: true, autoBuild: true, autoLay: true, autoRatio: true, autoRank: false, foodReserve: 0, buildOrder: "need",
       stickyInspector: false, awayReport: true, tutorial: true,
@@ -326,7 +326,8 @@ function blankGame() {
       next: { way: null, danger: 0 }, wayShares: {}, wings: blankWings(),
       notation: "suffix",
       ratios: { forager: 0, excavator: 3, digger: 15, nurse: 5, soldier: 8, herder: 3, gardener: 2 } },
-    seen: { upgrades: 0, tracks: null, library: 0, updates: "" },
+    // met: everything the line has reached; fresh: what of it is still to be said (reveal.js)
+    seen: { upgrades: 0, tracks: null, library: 0, updates: "", met: {}, fresh: [] },
     library: {},
     // what achievement tiers have been spent on. Spending never lowers the
     // level: the level is computed from XP and nothing here touches XP.

@@ -152,6 +152,8 @@ function sizeNow(game) {
   return Math.max(0, Math.floor(REACH * Math.log2(Math.max(1, most / 30))));
 }
 const REACH = 3.2;
+// the other way round: how many ants a colony that digs nothing has to have had
+export const sizeFor = layers => Math.ceil(30 * 2 ** (layers / REACH));
 export const deepest = game => Math.max((game.stats && game.stats.deepestDig) || 0, lifeDigs(game) ? 0 : reach(game) * 10);
 
 // Who has no work below lives on what crawls into the nest while nothing can be had

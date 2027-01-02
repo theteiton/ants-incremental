@@ -4,6 +4,7 @@ import { challengeById, challengeFailed, challengeLevel, trialMet } from "./chal
 import { antBoth, inWords, lifeSays } from "./words.js";
 import { lifeFor } from "./lives.js";
 import { antById } from "./tree.js";
+import { newsOf } from "./reveal.js";
 import { LEVELS } from "./worldmap.js";
 import { heldCount, territory } from "./territory.js";
 
@@ -78,6 +79,12 @@ export function announce(game, kind, a, b) {
   return m;
 }
 
+// Told somewhere else on the page, and only kept for the News page.
+export function tellPast(game, kind, a) {
+  const s = momentState(game);
+  keepPast(s, { id: s.next = (s.next || 0) + 1, k: kind, n: 1, a });
+}
+
 // What was told, for the News page of the Library. One that others are counted
 // into has one entry.
 function keepPast(s, m) {
@@ -115,6 +122,9 @@ export function closeMomentsFor(game, tab) {
 
 const times = (n, one, many) => n === 1 ? one : many;
 
+// what has come into reach (reveal.js)
+defineMoment("opened", { tab: "ants", title: () => "Something new",
+  text: m => newsOf(String(m.a || "").split(",")).text.replace(/^New: /, "") });
 defineMoment("trialMet", { big: true, tab: "challenges",
   title: m => trialName(m.a) + " is met",
   text: () => "The goal stays met. Claim the level on the Trials tab when you are ready." });

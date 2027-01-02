@@ -154,6 +154,7 @@ export const CASTES = {
 // are shown, because the player can change them.
 for (const id in CASTES) {
   const name = CASTES[id].name, role = CASTES[id].role;
+  CASTES[id].usual = name;
   Object.defineProperty(CASTES[id], "name", { get: () => casteWord(id, name), enumerable: true });
   Object.defineProperty(CASTES[id], "role", { get: () => casteSays(id, role), enumerable: true });
 }

@@ -58,14 +58,16 @@ import { herdMilk, herdSize, lifeDigs, lives, reach, scraps, shutRoom, sourceLif
 
 // exported so the balance sims can try other values
 export const MINE = { base: 0.6, perLayer: 0.04, max: 1.6, worker: 0.35 };
-const CLOSE_DEPTH = 10;
+export const CLOSE_DEPTH = 10;
 const CLOSE_COST_SECONDS = 120;
 const CLOSED_SURFACE = 0;
 const MINE_PLACES = 10;
 const LAY_BASE = 0.5;
 const LAY_STORE = 60;
 const LAY_STORE_MIN = 10;
-const GARDEN_DEPTH = 5;
+export const GARDEN_DEPTH = 5;
+// buildings that open with the size of the nest
+export const ROOM_SIZE = { scent: 100, aphids: 150, granary: 400 };
 const MOVE_SECONDS = 20;
 const MOVE_MIN = 50;
 // One of each, raised in levels (buildings.js). `unlock` says when the need the
@@ -98,11 +100,11 @@ export const ROOMS = {
   // the colony that wants everything runs out of food, and of good places.
   scent: { name: "Scent hall", short: "A rally brings more, best near the entrance.", cost: 20000,
     names: ["Scent hall", "Scent gallery", "Great scent hall"],
-    unlock: game => runPeakCount(game, "population") >= 100,
+    unlock: game => runPeakCount(game, "population") >= ROOM_SIZE.scent,
     text: "The way to the food is painted on its walls. Each level makes a rally bring 0.8% more, and up to 2.2% close to the entrance." },
   aphids: { name: "Aphid barn", short: "Honeydew from herders, best near the surface.", base: 5, cost: 25000,
     names: ["Aphid barn", "Aphid byre", "Aphid halls", "Aphid quarter"],
-    unlock: game => wayOf(game) === "herd" || runPeakCount(game, "population") >= 150,
+    unlock: game => wayOf(game) === "herd" || runPeakCount(game, "population") >= ROOM_SIZE.aphids,
     text: "Aphids on living roots, milked for honeydew whether the entrance is open or not. Three levels double the places. A place with a herder at it brings four times as much. Best close to the surface." },
   larder: { name: "Larder", short: "More protein, best where it is fairly dry.", cost: 60000,
     names: ["Larder", "Cold larder", "Great larder"],
@@ -110,7 +112,7 @@ export const ROOMS = {
     text: "Meat keeps here. Each level brings 2% more protein from hunting and battles, and up to 5% where it is fairly dry." },
   granary: { name: "Granary", short: "Longer work while you are away, best where it is dry.", cost: 60000,
     names: ["Granary", "Deep granary", "Great granary"],
-    unlock: game => runPeakCount(game, "population") >= 400,
+    unlock: game => runPeakCount(game, "population") >= ROOM_SIZE.granary,
     text: "Seeds bitten so they cannot sprout. Each level lets the colony work 6 minutes longer while you are away, and up to 21 in dry ground." },
   midden: { name: "Midden", short: "Better ground for every building, best next to the garden.", cost: 80000,
     names: ["Midden", "Deep midden", "Great midden"],

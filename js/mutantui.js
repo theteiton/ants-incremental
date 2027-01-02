@@ -8,6 +8,7 @@ import { isUnlocked } from "./ants.js";
 import { rankUp, rankUpEveryone } from "./game.js";
 import { spriteFor } from "./sprites.js";
 import { hers } from "./words.js";
+import { traitShown } from "./reveal.js";
 import { HERO_BODY, KINDS, KIND_IDS, RANKS, TOP_LEVEL, TRAITS, TRAIT_IDS, ageOf, expNeed, flightMult, isHero, kindMutants,
   mutantName, mutantsOf, mutantSum, rankCost, rankWaits, rankWins, threshold, traitOpen, traitWorth, waited,
   wounded, worthOf } from "./mutants.js";
@@ -139,8 +140,11 @@ export function renderMutants(game) {
   }
   if (!el("traitPoolBox").open) { put(el("traitPoolHead"), poolHead(game)); return; }
   put(el("traitPoolHead"), poolHead(game));
+  const inSight = traitShown(game);
   for (const id of TRAIT_IDS) {
     const t = TRAITS[id], row = pool[id], open = traitOpen(game, id);
+    setHidden(row.row, !inSight(id));
+    if (!inSight(id)) continue;
     if (row.open !== open) { row.open = open; row.row.classList.toggle("locked", !open); }
     put(row.name, t.name);
     const n = all.filter(m => m.t.indexOf(id) >= 0).length;
