@@ -4,7 +4,7 @@ import { nomadCap, nomadic } from "./matriline.js";
 import { CHAIN, LIFE_ASK, LINE_ASK, LINE_FOES, RAIDER_ASK, RAIDER_INTERVAL, at, haltedThreatAt, tidyGoal, trialFigures, trialGoalAt, trialPowerAt, trialScaleAt } from "./trials.js";
 import { ANT_TRIALS, GREAT_TRIALS } from "./anttrials.js";
 import { antById, tierOf } from "./tree.js";
-import { lifeFor } from "./lives.js";
+import { lifeFor, lifeGroup } from "./lives.js";
 
 const lifeGroupFor = ant => (lifeFor(ant) || {}).g;
 
@@ -189,7 +189,7 @@ export function challengeTargetAmount(game, challenge) {
     goal *= f.asks[trialStage(game, challenge)];
     // a colony that comes out of a siege could hold this at once, so it is asked
     // for more than its ants could hold when the test began
-    if (now.kind === "repletes" && game.challenge === challenge.id) goal = Math.max(goal, (t.held || 0) * f.hold);
+    if (now.kind === "repletes" && game.challenge === challenge.id) goal = Math.max(goal, (t.held || 0) * ((f.holdBy || {})[lifeGroup(game)] || f.hold));
   }
   const kind = challengeTarget(now).kind;
   const counted = kind === "population" || kind === "healthy";

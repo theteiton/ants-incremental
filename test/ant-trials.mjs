@@ -124,6 +124,25 @@ for (const c of C.CHALLENGES.filter(x => !x.group && !x.species)) {
   ok(c.id + " asks no more than it did", again > 0 && cheap <= again && (c.id === "siege" || cheap <= first), cheap + " " + again + " " + first);
 }
 
+// however much else the line has learned, no level asks less than the one before it
+for (const held of [0, 1, 2, 3, 4, 5]) for (const id of ["repletes", "callow"]) {
+  reset(); game.matriline.resets = 1; G.becomeAnt("dawn");
+  const others = Object.fromEntries(C.CHALLENGES.filter(c => !c.group && !c.species && c.id !== id).map(c => [c.id, held]));
+  const asks = [0, 1, 2, 3, 4].map(lv => {
+    game.challenges = { dawn: Object.assign({ [id]: lv }, others) };
+    game.stats.bestTrial = { dawn: Object.assign({ [id]: lv }, others) };
+    return C.challengeTargetAmount(game, C.challengeById(id));
+  });
+  ok(id + " rises with " + held + " levels of everything else", asks.every((n, i) => !i || n >= asks[i - 1]), asks.join(" "));
+}
+
+// the last test asks a pack for three times what its ants could hold, others for five
+for (const [ant, times] of [["marauder", 3], ["trapjaw", 5]]) {
+  open("46-third-test.json"); G.becomeAnt(ant);
+  game.trial.held = 1e12;
+  ok(ant + " is asked for " + times + " times her hold", Math.abs(C.challengeTargetAmount(game, C.challengeById("great4")) / 1e12 - times) < 0.01);
+}
+
 // a pack that plays the great trial itself closes its ranks for the siege, and only for it
 open("46-third-test.json"); game.life = { g: "pack", e: "", x: 0, o: 1, n: 0 };
 X.autoPlay(); const spread = game.life.o;

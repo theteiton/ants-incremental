@@ -712,6 +712,12 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.7.2.2", name: "Three trials set right",
+    changes: [
+      "The Three Tests: the last test asks a pack for three times the food her ants could hold when it began. It was five times, and a pack begins it with more ants than anyone else. The card says how a pack gets there sooner.",
+      "Nanitic Line, level 1, asks for 40% more. It was over in four or five minutes.",
+      "The Repletes, level 1, asks for about twice as much. No other level of the two has changed."
+    ] },
   { version: "0.7.2.1", name: "After the full test",
     changes: [
       "The little ant goes on past the first gallery. When the nest is full she says so and offers to raise it, she asks for all five first eggs, and she points to the next step before the first soldier. A new player who did only what she said used to stand still at 24 to 38 ants.",

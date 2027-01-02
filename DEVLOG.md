@@ -15,6 +15,27 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.7.2.2 — preview, January 2027
+
+After the full test Teiton asked for these three difficulties to be adjusted. The
+figures are Claude's, measured with the simulated player on eight maps.
+
+**The Three Tests, for packs.** The last test asked every line for five times the food
+its ants could hold when it began. A pack comes out of the siege with two to three times
+the ants of anybody else, so five times was out of reach in 90 minutes. Packs are asked
+for three (`holdBy`). The other half of it was laying: two in three of a pack are
+soldiers, and the price of the next one passes what the nest can hold, so the colony
+stops growing. The card says to lay every kind, and the trial played by itself does.
+Laying every kind it takes 23 to 44 minutes; with the usual shares 27 to 64 on five maps
+and still more than 90 on three.
+
+**Nanitic Line, level 1:** 350K to 490K. 4.3 to 6.5 minutes became 6.1 to 11.0. At 1.5
+times two maps in eight left no room to spare, at twice the goal most could not do it.
+
+**The Repletes, level 1:** 150K to 350K, and the goal rises a little slower with what the
+line learned (power 0.63 to 0.59), so level 2 never asks less. 5.3 to 7.8 minutes became
+7.3 to 12.4, and 3.6 to 4.5 became 4.9 to 7.3 for a line that knows three other trials.
+
 ## 0.7.2.1 — preview, January 2027
 
 Teiton asked for a full test of the game. What was played, what it measured and the

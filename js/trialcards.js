@@ -16,6 +16,7 @@ import { layRate } from "./dig.js";
 import { keeperOf } from "./keepers.js";
 import { nomadCap } from "./matriline.js";
 import { currentSpecies, speciesById } from "./species.js";
+import { lifeFor } from "./lives.js";
 import { theAnt } from "./words.js";
 import { fmt, fmtTime, setText } from "./panels.js";
 
@@ -149,7 +150,9 @@ export function trialRule(challenge, level) {
 }
 
 export function trialDecides(challenge) {
-  return DECIDES[challenge.id] || "";
+  // nearly all of a pack are soldiers, and the next one is soon dearer than what they can hold
+  const pack = challenge.id === "great4" && (lifeFor(currentSpecies(game)) || {}).g === "pack";
+  return (DECIDES[challenge.id] || "") + (pack ? " A pack lays every kind for the last test, not only soldiers: what one more costs rises with her own kind." : "");
 }
 
 // what one level of each mastery is worth, in words a player can use

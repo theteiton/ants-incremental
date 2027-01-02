@@ -109,6 +109,8 @@ export function autoPlay() {
     if ((laysTo().soldier === FIGHTS.soldier) !== army) layTo({ soldier: army ? FIGHTS.soldier : 8 });
     // those who take orders close their ranks for the siege, and only for it
     if (lives(game, "pack") || lives(game, "unburied")) setLifeOrder(game, trialStage(game, ch) === 1 ? 2 : 1);
+    // and for the last test a pack lays every kind: soldiers alone are soon dearer than the nest can hold
+    if (lives(game, "pack") && trialStage(game, ch) === 2) layTo({ digger: 25, excavator: 20, nurse: 20 });
   }
   if (now.kind === "chain" && laysTo().soldier === GATHER.soldier && laysTo().nurse === GATHER.nurse && chainsNow()) layTo(chainShares());
   if (now.kind === "watch" && watchSize() > 0 && population(game) > 40 && combatPower(game) < monsterPower(game) * 1.3) sendWatch();
