@@ -973,7 +973,8 @@ export const TUTORIAL_STEPS = [
     act: () => layEgg(game.nextCaste), label: "Lay an egg" },
   { id: "strip",
     when: () => stripReady() && game.wings > 0 && game.stats.foodEarned < 200,
-    text: "Strip a wing. It yields 80 food over ten seconds, and until the first workers emerge it is the only food there is.",
+    text: () => "Strip a wing. It yields 80 food over ten seconds" +
+      (game.emerged > 0 ? "." : ", and until the first workers emerge it is the only food there is."),
     act: () => stripWing(), label: "Strip a wing" },
   { id: "wait",
     when: () => game.emerged > 0 && population(game) < 8,
@@ -982,10 +983,13 @@ export const TUTORIAL_STEPS = [
     when: () => population(game) >= 8 && !isUnlocked(game, "excavator"),
     text: "Keep laying. At 16 ants the Dig tab opens, where the colony builds: a gallery is the room you are about to run out of." },
   { id: "gallery",
-    when: () => isUnlocked(game, "excavator") && !digBarred(game) && roomOpen(game, "gallery") && !(game.dig.gallery > 0),
-    text: () => "The nest holds " + populationCap(game) + " ants and not one more. Build a gallery on the Dig tab: it costs " +
-      fmtAmount(roomCost(game, "gallery")) + " food, and every level after it twice the last.",
-    act: () => buildRoom("gallery"), label: "Build a gallery" },
+    // the first one, and again whenever the nest is full: one level is eight ants
+    when: () => isUnlocked(game, "excavator") && !digBarred(game) && roomOpen(game, "gallery") &&
+      (!(game.dig.gallery > 0) || broodSpace() <= 0 && levelsOwned(game, null) > 0),
+    text: () => "The nest holds " + populationCap(game) + " ants and not one more. " + (game.dig.gallery > 0 ? "Raise the gallery" : "Build a gallery") +
+      " on the Dig tab: it costs " + fmtAmount(roomCost(game, "gallery")) + " food" + (game.dig.gallery > 0
+      ? " and makes room for " + fmtAmount(places(game, "gallery", (game.dig.gallery || 0) + 1)) + "." : ", and every level after it twice the last."),
+    act: () => buildRoom("gallery"), label: () => game.dig.gallery > 0 ? "Raise the gallery" : "Build a gallery" },
   { id: "upgrades",
     when: () => isUnlocked(game, "excavator") && levelsOwned(game, null) === 0,
     text: "The Upgrades tab has something you can afford. Every one of them shows what it does to your rates right now, so you can see which is worth it." },
@@ -1077,7 +1081,7 @@ export function tutorialStep() {
     for (const step of TUTORIAL_STEPS) {
       if (!step.when()) continue;
       return { id: step.id, text: typeof step.text === "function" ? step.text() : step.text, act: step.act || null,
-        label: step.act ? step.label : null };
+        label: step.act ? (typeof step.label === "function" ? step.label() : step.label) : null };
     }
     return null;
   }

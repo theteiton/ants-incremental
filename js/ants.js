@@ -416,7 +416,7 @@ export const UPGRADES = [
     effect: { type: "casteFlat", caste: "nanitic" }, mastery: "food",
     levels: [
       { name: "Callow Cuticle", cost: 30, req: { caste: "nanitic", count: 1 }, add: 0.9,
-        desc: "Thin-shelled nanitics forage twice as hard." },
+        desc: "Thin-shelled nanitics are out foraging sooner. Each brings nearly one food a second more." },
       { name: "Hunger of the First", cost: 120, req: { caste: "nanitic", count: 2 }, add: 1.2,
         desc: "The first generation works itself to the bone." }
     ] },

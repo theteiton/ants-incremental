@@ -235,7 +235,12 @@ export function buildMatriline(render) {
     });
     card.rule = make(card.box, "span", "ant-rule");
     card.why = make(card.box, "span", "ant-why");
-    card.box.addEventListener("click", () => { picked = card.choice; redraw(); });
+    card.box.addEventListener("click", () => {
+      // the question on the button was asked about the ant picked before
+      if (!same(card.choice, picked)) el("btnMatriline").dataset.asked = "";
+      picked = card.choice;
+      redraw();
+    });
     cards.push(card);
   }
   for (let i = 0; i < 3; i++) gateRows.push(make(el("matGate"), "li"));

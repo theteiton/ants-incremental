@@ -650,7 +650,7 @@ function renderBrood() {
   } else if (!digBarred(game) && digUnlocked(game)) {
     const cost = roomCost(game, "gallery");
     el("eggCost").textContent = "The nest is full at " + fmt(populationCap(game)) +
-      hers(". The next level of the gallery, on the Dig tab, makes room for ") + fmt(cost) + " food" +
+      hers(". The next level of the gallery, on the Dig tab, makes room. It costs ") + fmt(cost) + " food" +
       (roomPayable(game, "gallery") ? "." : ", and the colony has " + fmt(game.food) + ".");
   } else {
     el("eggCost").textContent = "The nest is full at " + fmt(populationCap(game)) +
@@ -769,7 +769,7 @@ function renderSlots(eggs, slots, tended) {
   el("slotOverflow").hidden = slots <= SLOT_LIMIT;
   const more = Math.max(0, tended - SLOT_LIMIT);
   el("slotOverflow").textContent = slots > SLOT_LIMIT
-    ? "and " + fmt(slots - SLOT_LIMIT) + " more slots out of sight, " + (more ? fmt(more) + " of them with an egg" : "all empty")
+    ? "and " + fmt(slots - SLOT_LIMIT) + (slots - SLOT_LIMIT === 1 ? " more slot" : " more slots") + " out of sight, " + (more ? fmt(more) + " of them with an egg" : "all empty")
     : "";
 }
 
@@ -2353,8 +2353,8 @@ function renderTutorial() {
   if (said && key === said.id) said.seen = now;
   else if (step && (!said || !said.id || now - said.since >= SAYS_FOR && now - said.seen >= SAYS_FOR / 4)) said = { id: key, since: now, seen: now };
   else {
-    if (said && said.id && now - said.seen >= SAYS_FOR) said.id = null;
-    if (said && now - said.seen >= EMPTY_FOR) said = null;
+    if (said && said.id && now - said.seen >= SAYS_FOR) { said.id = null; said.left = now; }
+    if (said && !said.id && now - said.left >= EMPTY_FOR) said = null;
     step = null;
   }
   setHidden(box, !said);
@@ -3890,14 +3890,17 @@ buildSettings({
   reset: () => {
     // confirm() is blocked in a sandboxed embed and returns false there, which
     // makes the button look dead. Two deliberate clicks work everywhere.
-    const button = el("btnReset");
-    if (button.dataset.armed !== "yes") {
-      button.dataset.armed = "yes";
+    const button = el("btnReset"), now = Date.now(), asked = Number(button.dataset.armed) || 0;
+    // the second half of a double click is no answer
+    if (asked && now - asked < 700) return;
+    if (!asked) {
+      button.dataset.armed = String(now);
       button.textContent = "Really erase it? This cannot be undone";
       setTimeout(() => {
+        if (Number(button.dataset.armed) !== now) return;
         button.dataset.armed = "";
         button.textContent = "Erase colony";
-      }, 5000);
+      }, 8000);
       return;
     }
     button.dataset.armed = "";
