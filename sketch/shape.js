@@ -51,7 +51,7 @@ export function ground(seed) {
   const stones = [];
   for (let t = 0; t < 60 && stones.length < 3 + end / 130; t++) {
     const s = { x: between(12, W - 12), y: between(150, end), r: between(9, 19), turn: between(0, 6.28), id: t };
-    if (Math.abs(s.x - W / 2) < 34 || stones.some(o => Math.hypot(o.x - s.x, o.y - s.y) < 70)) continue;
+    if (stones.some(o => Math.hypot(o.x - s.x, o.y - s.y) < 70)) continue;
     stones.push(s);
   }
   const damp = (x, y) => {
@@ -84,6 +84,8 @@ export function newNest(seed, deepCm, design) {
     const from = yOf(13), x1 = W * 0.76, line = shaftLine(rng, x1, from + 34, -4);
     nest.second = { line, from };
   }
+  const lines = [main].concat(nest.second ? [nest.second.line] : []);
+  g.stones = g.stones.filter(s => lines.every(l => Math.abs(s.x - l.at(s.y)) > s.r + 12));
   return nest;
 }
 function addShaft(nest, line, y0, y1, parent) {
@@ -178,7 +180,7 @@ const FAR = { A: 30, B: 104, C: 130 };
 function measure(nest, k, level) {
   let [w, h] = sizeOf(k);
   // C: a room takes what it needs now, and a great one needs a great deal
-  if (nest.design === "C") { const s = 0.5 + 0.95 * (1 - Math.exp(-level / 15)); w *= s; h *= 0.72 + 0.5 * (1 - Math.exp(-level / 15)); }
+  if (nest.design === "C") { w *= 0.66; h *= 0.84; }
   return [w, h];
 }
 
@@ -192,7 +194,7 @@ export function placesFor(nest, k, level) {
     if (!freeFor(nest, r, gap)) return;
     const way = wayIn(nest, r, FAR[nest.design]); if (!way) return;
     r.way = way; r.fit = suits(nest, r);
-    r.score = nest.design === "B" ? r.fit * 0.9 - way.cost / 700 - y / 1500 + (way.parent.shaft ? 0 : way.parent.stub ? 0.62 : 0.3) + 0.3 * Math.abs(x - W / 2) / (W / 2) + darts() * 0.1
+    r.score = nest.design === "B" ? r.fit * 0.8 - way.cost / 900 - y / 1300 + (way.parent.shaft ? 0 : way.parent.stub ? 0.34 : 0.2) + darts() * 0.35
       : r.fit - way.cost / 420 - y / 2600;
     out.push(r);
   };
@@ -218,10 +220,35 @@ export function dig(nest, r, level) {
   return room;
 }
 
+// C: what a building of this level would like to have
+export function wants(k, level) { const [w, h] = sizeOf(k), g = 1 - Math.exp(-level / 17); return [w * (0.55 + 1.25 * g), h * (0.8 + 0.75 * g)]; }
+// C: every room spreads until it has what it wants or meets something
+export function swell(nest, levels) {
+  for (const r of nest.rooms) if (levels[r.k]) r.level = levels[r.k];
+  for (let turn = 0; turn < 90; turn++) { let any = false;
+    for (const r of nest.rooms) {
+      const [w, h] = wants(r.k, r.level);
+      for (const way of [0, 1, 2]) {
+        if (way < 2 ? r.w >= w : r.h >= h) continue;
+        const t = way === 2 ? Object.assign({}, r, { h: r.h + 1.5 }) : Object.assign({}, r, { w: r.w + 2, x: r.x + (way ? 1 : -1) });
+        const rest = Object.assign({}, nest, { rooms: nest.rooms.filter(o => o !== r) });
+        if (!freeFor(rest, t, 3)) continue;
+        const b = box(t); let hit = false;
+        for (const l of nest.lines) { if (l === r.line || l.shaft) continue; for (const [x, y] of l.pts) if (x > b.l - 5 && x < b.r + 5 && y > b.t - 5 && y < b.b - 4) hit = true; }
+        if (hit) continue;
+        r.w = t.w; r.h = t.h; r.x = t.x; any = true;
+      }
+    }
+    if (!any) break; }
+  for (const r of nest.rooms) { const [w, h] = wants(r.k, r.level); r.room = Math.min(1, r.w * r.h / (w * h)); }
+  nest.walk = null; return nest;
+}
+
 // B: behind a room the tunnel goes on a little way, and the next may begin there
 function goOn(nest, r) {
   const side = Math.sign(r.x - W * 0.5) || 1, from = [r.x + side * r.w * 0.3, r.y - 5];
-  for (const out of [side, -side]) for (const [dx, dy] of [[30, 46], [14, 52], [44, 34], [0, 44]]) {
+  const turns = [[30, 46], [14, 52], [44, 34], [0, 44], [62, 40]], roll = nest.rooms.length % 3;
+  for (const out of roll === 1 ? [-side, side] : [side, -side]) for (const [dx, dy] of turns.slice(roll).concat(turns.slice(0, roll))) {
     const A = out === side ? from : [r.x - side * r.w * 0.3, r.y - 5], E = [A[0] + out * dx, A[1] + dy], pts = [];
     if (E[0] < 9 || E[0] > W - 9 || E[1] > nest.end - 10) continue;
     for (let t = 0; t <= 1.001; t += 0.1) pts.push(cubic(A, [A[0] + out * dx * 0.8 + out * 8, A[1] + 3], [E[0] + out * 5, E[1] - dy * 0.5], E, t));

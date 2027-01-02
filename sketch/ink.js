@@ -1,7 +1,7 @@
 // The nest drawn as a page of an atlas: soil in washes and ink, damp as
 // watercolour, rooms as dark hollows with what is in them. A sketch.
 
-import { W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=10";
+import { W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=11";
 import { landRng } from "../js/terrain.js?v=20270102e";
 
 export const INK = "#33261a";
@@ -197,7 +197,7 @@ export function paper(ctx, nest, V, o) {
   }
   // stones, hatched on the side away from the light
   for (const s of nest.g.stones) {
-    if (V.y(s.y) > h + 20) continue;
+    if (V.y(s.y) > h + 20 || o.faces && Math.hypot(s.x - nest.shafts[0].at(nest.end), (s.y - nest.end - 8) * 2) < 70) continue;
     const x = V.x(s.x), y = V.y(s.y), q = landRng("st" + s.id), pts = []; if (!earth) continue;
     for (let i = 0; i < 9; i++) { const a = s.turn + i / 9 * 6.28; pts.push([x + Math.cos(a) * s.r * V.rs * (0.86 + q() * 0.26), y + Math.sin(a) * s.r * 0.84 * (0.86 + q() * 0.24)]); }
     ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fillStyle = "#b9b1a2"; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.3; ctx.lineJoin = "round"; ctx.stroke();
@@ -233,12 +233,14 @@ export function paper(ctx, nest, V, o) {
   for (const g of ghosts) ghost(ctx, nest, V, g, o);
   // names under the floors, as on a map
   const px = V.wide ? 13 : 12;
-  for (const r of rooms) halo(ctx, (o.names || TITLES)[r.k] || TITLES[r.k], r.x - 8, r.y + px, serif(px, "600")), number(ctx, r, px, o);
-  if (earth) ruler(ctx, nest, V);
+  for (const r of rooms) {
+    const t = (o.names || TITLES)[r.k] || TITLES[r.k], f = serif(px, "600"), lv = String(r.level); ctx.font = f;
+    const a = ctx.measureText(t).width, b = ctx.measureText(lv).width + 4, x = Math.max(4, Math.min(V.width - 12 - a - b, r.x - (a + b) / 2));
+    halo(ctx, t, x, r.y + px, f, INK, undefined, "left"); halo(ctx, lv, x + a + 4, r.y + px, serif(px, "700"), "#8c3320", undefined, "left");
+  }
+  if (earth) ruler(ctx, nest, V, rooms);
   return rooms;
 }
-function number(ctx, r, px, o) { ctx.font = serif(px, "600"); const t = (o.names || TITLES)[r.k] || TITLES[r.k], a = ctx.measureText(t).width / 2; halo(ctx, String(r.level), r.x - 8 + a + 4, r.y + px, serif(px, "700"), "#8c3320", undefined, "left"); }
-
 function ghost(ctx, nest, V, g, o) {
   const r = { k: g.k, id: 99, x: V.x(g.x), y: V.y(g.y), w: g.w * V.rs, h: g.h * V.sy, level: g.level || 8 }; r.hollows = hollows(r);
   const C = { good: "#3a682b", fair: "#8a5a10", poor: "#a52e1d" }[g.tone] || INK;
@@ -272,11 +274,14 @@ function deepRoom(ctx, nest, V, d, skin) {
   halo(ctx, d.name, x + q * (rw + 5), y + 1, serif(V.wide ? 12.5 : 11.5, "italic"), INK, undefined, q > 0 ? "left" : "right");
 }
 
-function ruler(ctx, nest, V) {
+function ruler(ctx, nest, V, rooms) {
   const x = V.width - 5; ctx.strokeStyle = "rgba(51,38,26,.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, SKYH); ctx.lineTo(x, V.height - 6); ctx.stroke();
   for (const cm of [10, 20, 30, 40, 50, 75, 100, 150, 200, 300, 400, 500, 600, 700, 800, 900, 1000]) {
     const y = V.y(yOf(cm)); if (y > V.height - 8) break; const big = [20, 50, 100, 200, 500, 1000].includes(cm); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - (big ? 7 : 4), y); ctx.stroke();
-    if (big) halo(ctx, cm < 100 ? cm + " cm" : cm / 100 + " m", x - 9, y + 4, "11px system-ui, sans-serif", INK, undefined, "right");
+    if (!big) continue;
+    // on whichever side no room stands in the way
+    const hit = (a, b) => rooms.some(r => r.x - r.w / 2 - 12 < b && r.x + r.w / 2 + 12 > a && r.y - r.h - 4 < y + 6 && r.y + 18 > y - 8), t = cm < 100 ? cm + " cm" : cm / 100 + " m", f = "11px system-ui, sans-serif";
+    if (!hit(x - 44, x)) halo(ctx, t, x - 9, y + 4, f, INK, undefined, "right"); else if (!hit(0, 44)) halo(ctx, t, 6, y + 4, f, INK, undefined, "left");
   }
 }
 
@@ -327,5 +332,5 @@ export function crowd(ctx, nest, V, o, now) {
   for (let i = 0; i < many; i++) { const k = ["gallery", "larder", "granary", "brood"].filter(k => P.rooms[k])[i % 3] || kinds[i % kinds.length]; if (P.rooms[k]) go(P.rooms[k], i, LIT.forager, i % 2 ? "#d9a441" : "#7fa653"); }
   if (o.faces) for (let i = 0; i < Math.min(14, 2 + o.faces * 0.6); i++) go(P.foot, i + 50, LIT.digger, "#c3a87d");
   // along the ground
-  for (let i = 0; i < many * 0.7; i++) { const c = (t * 0.05 * (1 + jit(i, 5)) + jit(i, 6) * 2) % 2, dir = jit(i, 7) < 0.5 ? -1 : 1, u = c < 1 ? c : 2 - c, x = hill[0] + dir * (12 + u * V.width * 0.6), up = Math.max(0, 1 - Math.abs(x - hill[0]) / hill[2]); if (x < 4 || x > V.width - 4) continue; ant(ctx, x, SKYH - 2.5 - (SKYH - hill[1]) * Math.pow(up, 1.6), (c < 1) === (dir > 0) ? 0 : Math.PI, V.s * 0.86, ANT.forager, c > 1 ? "#7fa653" : ""); }
+  for (let i = 0; i < many * 0.45; i++) { const c = (t * 0.05 * (1 + jit(i, 5)) + jit(i, 6) * 2) % 2, dir = jit(i, 7) < 0.5 ? -1 : 1, u = c < 1 ? c : 2 - c, x = hill[0] + dir * (12 + u * V.width * 0.6), up = Math.max(0, 1 - Math.abs(x - hill[0]) / hill[2]); if (x < 4 || x > V.width - 4) continue; ant(ctx, x, SKYH - 2.5 - (SKYH - hill[1]) * Math.pow(up, 1.6), (c < 1) === (dir > 0) ? 0 : Math.PI, V.s * 0.86, ANT.forager, c > 1 ? "#7fa653" : ""); }
 }
