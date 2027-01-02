@@ -41,13 +41,13 @@ function smooth(rng, nx, ny) {
 
 // The same make as humid.js rollGround (damper with depth, veins, dry pockets, one
 // side wetter), read at any point and not for 48 boxes.
-export function ground(seed, deepCm) {
+export function ground(seed) {
   const rng = landRng(seed + "|shape"), between = (a, b) => a + (b - a) * rng();
   const top = between(14, 34), rise = between(36, 60), tilt = between(-12, 12), low = yOf(240);
   const veins = [], pockets = [];
-  for (let i = 0; i < 3; i++) veins.push({ y: between(40, low), lean: between(-0.35, 0.35), by: between(20, 36), w: between(26, 44) });
+  for (let i = 0; i < 3; i++) veins.push({ y: between(40, low), lean: between(-0.35, 0.35), by: between(24, 42), w: between(26, 46), x: between(0, W), far: between(110, 240) });
   for (let i = 0; i < 3; i++) pockets.push({ x: between(20, W - 20), y: between(90, low), by: between(24, 42), r: between(50, 84) });
-  const rough = smooth(rng, 12, 40), end = yOf(Math.max(bottomCm(deepCm), 90)) + 40;
+  const rough = smooth(rng, 12, 40), end = yOf(1000) + 40;
   const stones = [];
   for (let t = 0; t < 60 && stones.length < 3 + end / 130; t++) {
     const s = { x: between(12, W - 12), y: between(150, end), r: between(9, 19), turn: between(0, 6.28), id: t };
@@ -56,7 +56,7 @@ export function ground(seed, deepCm) {
   }
   const damp = (x, y) => {
     let d = top + rise * Math.min(1, y / low) + tilt * (x / W * 2 - 1) + 9 * rough(x / 40, y / 40);
-    for (const v of veins) d += v.by * Math.max(0, 1 - Math.abs(y - v.y - v.lean * (x - W / 2)) / v.w);
+    for (const v of veins) d += v.by * Math.max(0, 1 - Math.abs(y - v.y - v.lean * (x - W / 2)) / v.w) * clamp(1.5 - Math.abs(x - v.x) / v.far, 0, 1);
     for (const p of pockets) d -= p.by * Math.max(0, 1 - Math.hypot(x - p.x, y - p.y) / p.r);
     return clamp(d, 3, 98);
   };
@@ -74,7 +74,7 @@ function shaftLine(rng, x0, yTop, drift) {
 
 export function newNest(seed, deepCm, design) {
   const rng = landRng(seed + "|nest" + (design === "A" ? "a" : ""));
-  const g = ground(seed, deepCm), end = yOf(bottomCm(deepCm));
+  const g = ground(seed), end = yOf(bottomCm(deepCm));
   const nest = { seed, design, g, end, rng, rooms: [], lines: [], deepCm };
   const x0 = design === "A" ? W * 0.345 : W * (0.47 + rng() * 0.06);
   const main = shaftLine(rng, x0, 0, design === "A" ? 4 : (rng() - 0.5) * 26);
@@ -89,6 +89,12 @@ export function newNest(seed, deepCm, design) {
 function addShaft(nest, line, y0, y1, parent) {
   const pts = []; for (let y = y0; y < y1; y += 4) pts.push([line.at(y), y]); pts.push([line.at(y1), y1]);
   const l = { pts, parent, shaft: true, at: line.at, y0, y1, w: 1 }; nest.lines.push(l); return l;
+}
+// the shaft goes deeper: what lies there already stays where it is
+export function deepen(nest, cm) {
+  nest.deepCm = cm; nest.end = yOf(bottomCm(cm));
+  nest.shafts.forEach((s, i) => { const to = i ? Math.max(s.y0 + 40, nest.end * 0.93) : nest.end; for (let y = s.pts[s.pts.length - 1][1] + 4; y <= to; y += 4) s.pts.push([s.at(y), y]); s.y1 = s.pts[s.pts.length - 1][1]; });
+  nest.walk = null; return nest;
 }
 function openSecond(nest) {
   if (nest.shafts.length > 1 || !nest.second) return;
@@ -186,7 +192,8 @@ export function placesFor(nest, k, level) {
     if (!freeFor(nest, r, gap)) return;
     const way = wayIn(nest, r, FAR[nest.design]); if (!way) return;
     r.way = way; r.fit = suits(nest, r);
-    r.score = r.fit * 1.0 - way.cost / 420 - y / 2600;
+    r.score = nest.design === "B" ? r.fit * 0.9 - way.cost / 700 - y / 1500 + (way.parent.shaft ? 0 : 0.34) + 0.3 * Math.abs(x - W / 2) / (W / 2) + darts() * 0.1
+      : r.fit - way.cost / 420 - y / 2600;
     out.push(r);
   };
   if (nest.design === "A") {
@@ -215,7 +222,7 @@ export function antsDig(nest, k, level, how) {
   if (!list.length && nest.second && nest.shafts.length < 2) { openSecond(nest); list = placesFor(nest, k, level); }
   if (!list.length) return null;
   if (how === "any") return dig(nest, list[Math.floor(nest.rng() * list.length)], level);
-  if (how !== "best") {
+  if (how !== "best" && nest.design !== "B") {
     const fair = list.filter(r => r.fit >= 1 / 3).sort((a, b) => a.y + a.way.cost - b.y - b.way.cost);
     if (fair.length) return dig(nest, fair[0], level);
   }
@@ -232,12 +239,15 @@ export function ends(nest, k, level, most) {
   return out;
 }
 
+// `list`: [kind, level, depth in cm when it was begun]
 export function build(seed, deepCm, design, list, how) {
-  const nest = newNest(seed, deepCm, design), left = [];
-  for (const [k, level] of list) {
+  const nest = newNest(seed, list.length && list[0][2] !== undefined ? list[0][2] : deepCm, design), left = [];
+  for (const [k, level, cm] of list) {
+    if (cm !== undefined && cm > nest.deepCm) deepen(nest, cm);
     if (design === "A" && nest.rooms.length === 4) openSecond(nest);
     if (!antsDig(nest, k, level, how)) left.push(k);
   }
+  if (deepCm > nest.deepCm) deepen(nest, deepCm);
   nest.left = left;
   return nest;
 }

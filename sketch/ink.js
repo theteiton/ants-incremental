@@ -1,7 +1,7 @@
 // The nest drawn as a page of an atlas: soil in washes and ink, damp as
 // watercolour, rooms as dark hollows with what is in them. A sketch.
 
-import { W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=8";
+import { W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=9";
 import { landRng } from "../js/terrain.js?v=20270102e";
 
 export const INK = "#33261a";
@@ -150,11 +150,22 @@ function soilPage(nest, V, skin, k) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const y = j * step / V.sy, x = i * step / V.sx; let band = 0; while (band < 4 && y > yOf(LAYERS[band + 1][0]) + Math.sin(x * wave[band][1] * 3 + wave[band][0]) * wave[band][2]) band++;
     const d = D[j * w + i], a = Math.pow(Math.max(0, d - 22) / 78, 1.25) * 0.66; let col = mixc(soil[band], skin.wet, a);
-    const q = Math.floor(d / 20), e = (i + 1 < w && Math.floor(D[j * w + i + 1] / 20) !== q) || (j + 1 < h && Math.floor(D[(j + 1) * w + i] / 20) !== q);
-    if (e) col = mixc(col, mixc(skin.wet, [20, 40, 50], 0.3), 0.3);
     const n = (fine() - 0.5) * 9, o = (j * w + i) * 4; im.data[o] = col[0] + n; im.data[o + 1] = col[1] + n; im.data[o + 2] = col[2] + n; im.data[o + 3] = 255;
   }
-  g.putImageData(im, 0, 0); return c;
+  g.putImageData(im, 0, 0); c.lines = contours(D, w, h, step); return c;
+}
+// lines of equal damp, as a map draws heights
+function contours(D, w, h, step) {
+  const out = [];
+  for (const level of [35, 50, 65, 80]) { const seg = [];
+    for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
+      const a = D[j * w + i], b = D[j * w + i + 1], c = D[(j + 1) * w + i + 1], d = D[(j + 1) * w + i], p = [];
+      const cut = (u, v, x0, y0, x1, y1) => { if ((u < level) !== (v < level)) { const t = (level - u) / (v - u); p.push((i + x0 + (x1 - x0) * t) * step, (j + y0 + (y1 - y0) * t) * step); } };
+      cut(a, b, 0, 0, 1, 0); cut(b, c, 1, 0, 1, 1); cut(c, d, 1, 1, 0, 1); cut(d, a, 0, 1, 0, 0);
+      if (p.length >= 4) seg.push(p);
+    }
+    out.push([level, seg]); }
+  return out;
 }
 const LAYERS = [[0, "Topsoil"], [50, "Root mat"], [100, "Clay"], [150, "Gravel"], [200, "Bedrock seams"]];
 
@@ -170,7 +181,8 @@ export function paper(ctx, nest, V, o) {
   const sky = ctx.createLinearGradient(0, 0, 0, SKYH); sky.addColorStop(0, "#f8f2e3"); sky.addColorStop(1, "#e3e4cf"); ctx.fillStyle = sky; ctx.fillRect(0, 0, w, SKYH + 2);
   ctx.save();
   if (!earth) { shell(ctx, nest, V, o.skin); ctx.clip(); }
-  ctx.imageSmoothingEnabled = true; ctx.drawImage(soilPage(nest, V, skin), 0, SKYH, w, h - SKYH);
+  ctx.imageSmoothingEnabled = true; const page = soilPage(nest, V, skin); ctx.drawImage(page, 0, SKYH, page.width * 3, page.height * 3);
+  for (const [level, seg] of page.lines) { ctx.strokeStyle = css(mixc(skin.wet, [20, 40, 60], 0.35), level === 50 || level === 80 ? 0.5 : 0.3); ctx.lineWidth = 0.8; ctx.beginPath(); for (const p of seg) { ctx.moveTo(p[0], SKYH + p[1]); ctx.lineTo(p[2], SKYH + p[3]); } ctx.stroke(); }
   // what the ground is made of, in ink
   ctx.strokeStyle = "rgba(60,40,22,.34)"; ctx.fillStyle = "rgba(60,40,22,.3)"; ctx.lineWidth = 0.9;
   const marks = w * (h - SKYH) / (earth ? 520 : 900);
@@ -185,6 +197,7 @@ export function paper(ctx, nest, V, o) {
   }
   // stones, hatched on the side away from the light
   for (const s of nest.g.stones) {
+    if (V.y(s.y) > h + 20) continue;
     const x = V.x(s.x), y = V.y(s.y), q = landRng("st" + s.id), pts = []; if (!earth) continue;
     for (let i = 0; i < 9; i++) { const a = s.turn + i / 9 * 6.28; pts.push([x + Math.cos(a) * s.r * V.rs * (0.86 + q() * 0.26), y + Math.sin(a) * s.r * 0.84 * (0.86 + q() * 0.24)]); }
     ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fillStyle = "#b9b1a2"; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.3; ctx.lineJoin = "round"; ctx.stroke();

@@ -1,7 +1,9 @@
-import * as S from "./shape.js?v=8"; import * as I from "./ink.js?v=8";
+import * as S from "./shape.js?v=9"; import * as I from "./ink.js?v=9";
 const q = new URLSearchParams(location.search);
-const L = { young: [["gallery",5],["scent",1],["brood",1]], grown: [["gallery",18],["brood",16],["royal",15],["guard",15],["scent",15],["aphids",15],["larder",13],["garden",15],["granary",13],["midden",12],["yard",12],["masons",12]] };
-L.great = [["gallery",35],["brood",33],["royal",32],["guard",31],["scent",32],["aphids",32],["larder",30],["garden",30],["granary",30],["midden",29],["yard",29],["masons",29],["cistern",9],["infirmary",9],["jars",12],["bastion",9],["vault",9],["stone",9],["habit",6],["founders",6],["captives",6]];
+// [building, metres dug when it was begun, level young, grown, great]: one nest, three times
+const H = [["gallery",30,5,18,35],["scent",30,1,15,32],["brood",30,1,16,33],["royal",45,0,15,32],["aphids",60,0,15,32],["garden",75,0,15,30],["guard",90,0,15,31],["larder",100,0,13,30],["midden",120,0,12,29],["yard",130,0,12,29],["granary",150,0,13,30],["masons",170,0,12,29],
+ ["cistern",230,0,0,9],["infirmary",260,0,0,9],["jars",290,0,0,12],["bastion",320,0,0,9],["vault",360,0,0,9],["stone",420,0,0,9],["habit",480,0,0,6],["founders",560,0,0,6],["captives",640,0,0,6]];
+const L = {}; ["young","grown","great"].forEach((st, i) => L[st] = H.filter(h => h[2 + i]).map(h => [h[0], h[2 + i], h[1]]));
 const P = { young: [30,104,3], grown: [180,4681,18], great: [1000,100725,35] };
 const page = document.getElementById("page");
 page.style.cssText = "display:flex;gap:16px;align-items:flex-start;padding:8px";
