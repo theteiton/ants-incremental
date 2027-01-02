@@ -1,7 +1,7 @@
 // The nest drawn as a page of an atlas: soil in washes and ink, damp as
 // watercolour, rooms as dark hollows with what is in them. A sketch.
 
-import { HULL, W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=22";
+import { HULL, W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=23";
 import { landRng } from "../js/terrain.js?v=21270102e";
 
 export const INK = "#33261a";
@@ -283,7 +283,9 @@ function deepRoom(ctx, nest, V, d, skin) {
   else if (d.kind === "cavern") { ctx.fillStyle = "#ffd36b"; for (const k of [-6, 6]) { ctx.beginPath(); ctx.arc(x + k, y - 7, 2, 0, 6.3); ctx.fill(); } }
   else if (d.kind === "termites") { ctx.fillStyle = "#f0dcb8"; for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.arc(x + i * rw * 0.2, y - 3 - Math.abs(i % 3) * 3, 1.9, 0, 6.3); ctx.fill(); } }
   ctx.restore();
-  halo(ctx, d.name, x + q * (rw + 5), y + 1, serif(V.wide ? 12.5 : 11.5, "italic"), INK, undefined, q > 0 ? "left" : "right");
+  const f = serif(V.wide ? 12.5 : 11.5, "italic"); ctx.font = f; const wide = ctx.measureText(d.name).width, far2 = x + q * (rw + 5 + wide);
+  if (far2 < 4 || far2 > V.width - 12) halo(ctx, d.name, Math.max(4, Math.min(V.width - 12 - wide, x - wide / 2)), y + 18, f, INK, undefined, "left");
+  else halo(ctx, d.name, x + q * (rw + 5), y + 1, f, INK, undefined, q > 0 ? "left" : "right");
 }
 
 function ruler(ctx, nest, V, rooms) {

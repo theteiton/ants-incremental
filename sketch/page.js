@@ -1,6 +1,6 @@
 // The sketch pages. ?p=A-pc | A-phone | B-... | C-... | all | level | life, or nothing
 // for the page that moves. It reads the game's own figures and no save.
-import * as S from "./shape.js?v=22"; import * as I from "./ink.js?v=22";
+import * as S from "./shape.js?v=23"; import * as I from "./ink.js?v=23";
 import { AIR } from "../js/humid.js?v=21270102e"; import { ROOMS } from "../js/dig.js?v=21270102e"; import { buildingName } from "../js/buildings.js?v=21270102e";
 const q = new URLSearchParams(location.search), which = q.get("p") || "", SEED = q.get("seed") || "k7", zoom = +(q.get("z") || 1), off = +(q.get("y") || 0);
 const page = document.getElementById("page");
@@ -11,7 +11,7 @@ export const H = [["gallery",30,5,18,35],["scent",30,1,15,32],["brood",30,1,16,3
 const L = {}, AGE = ["young", "grown", "great"]; AGE.forEach((st, i) => L[st] = H.filter(h => h[2 + i]).map(h => [h[0], h[2 + i], h[1]]));
 export const P = { young: { cm: 60, ants: 104, faces: 3, title: "Young nest", say: "104 ants, 95 cm deep" }, grown: { cm: 180, ants: 4681, faces: 18, title: "Grown nest", say: "4,681 ants, 1.8 m deep" }, great: { cm: 1000, ants: 100725, faces: 35, title: "Great nest", say: "100,725 ants, 10 m deep" } };
 // 27 ways below 2 m in a nest of 10 m: the last ones by name
-export const WAYS = []; for (let i = 0; i < 27; i++) WAYS.push({ cm: 230 + i * 29.5, side: (i * 7 % 5) < 2 ? 1 : -1, small: i !== 26 && i !== 21 && i !== 17 && i !== 13, kind: ["stream", "cavern", "roots", "termites"][i % 4], name: ["Stream", "Held cavern", "Root hall", "Termites"][i % 4] });
+export const WAYS = []; for (let i = 0; i < 27; i++) WAYS.push({ cm: 230 + i * 29.5, side: (i * 7 % 5) < 2 ? 1 : -1, small: i !== 26 && i !== 20 && i !== 17 && i !== 15, kind: ["stream", "cavern", "roots", "termites"][i % 4], name: ["Stream", "Held cavern", "Root hall", "Termites"][i % 4] });
 
 export function nestAt(seed, d, st) {
   if (d !== "C" || st === "young") return S.build(seed, P[st].cm, d, L[st]);
@@ -120,5 +120,5 @@ if (which === "level") {
     put([cap("+", "Nests that nobody digs", "The same rooms and rules, in another body. Instead of depth, the size of the colony opens more of it."), row], 1160);
   });
 }
-if (!which) import("./live.js?v=22");
+if (!which) import("./live.js?v=23");
 window.DONE = true;
