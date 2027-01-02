@@ -697,6 +697,11 @@ export function libraryCounts(game) {
   return { known, expanded, total: LIBRARY.filter(e => !e.ant || entryState(game, e) >= 1).length };
 }
 
+// the pages met since she last looked: game.library keeps them in the order they came
+export function libraryNew(game) {
+  return Object.keys(game.library || {}).filter(id => INDEX[id] && game.library[id] >= 1).slice((game.seen && game.seen.library) || 0);
+}
+
 // what the player has not read yet, for the tab dot
 export function libraryUnread(game) {
   const seen = (game.seen && game.seen.library) || 0;

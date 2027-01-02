@@ -220,7 +220,7 @@ import { buildForks, renderForks, wayText } from "./forksui.js";
 import { deepProtein, deepWaiting, fishers, nextLayerWork } from "./forks.js";
 import { casteShown, hiding, lineageShown, lookAround, met, newsOf, nextBelow, nextRoom, nextText, open, prestigeOpen } from "./reveal.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
-  libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
+  libraryNew, libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
 // Everything renderHunt and renderTrophies actually USE. fmtFactor threw on
 // every frame, which killed render() before either panel wrote anything -- so
 // the static headings showed and none of the live content did.
@@ -388,6 +388,7 @@ function selectTab(name) {
     setHidden(el("huntMarch"), true);
     setHidden(el("huntRecall"), true);
   }
+  if (name !== "library") newPages = null;
   activeTab = name;
   momentsSeen(name);
   // the compact style shows the queen and the brood first only on the Ants tab
@@ -2083,13 +2084,14 @@ function buildLibrary() {
     LIBRARY.filter(entry => entry.group === group.id).forEach(entry => {
       const row = document.createElement("div");
       row.className = "library-entry";
-      row.innerHTML = '<b></b><span class="library-text"></span>' +
+      row.innerHTML = '<div class="library-term"><b></b><span class="library-new" hidden>new</span></div><span class="library-text"></span>' +
         '<span class="library-more" hidden></span>';
       watch(row, { title: entry.ant ? antBoth(entry.ant) : entry.term, body: entry.ant ? entry.behind : entry.short,
         note: () => entryState(game, entry) >= 2
           ? entry.full
           : "The colony knows of this but has not done it yet. Do it once and it is written up in full." });
       libraryRows[entry.id] = { row, section, term: row.querySelector("b"),
+        mark: row.querySelector(".library-new"),
         text: row.querySelector(".library-text"),
         more: row.querySelector(".library-more") };
       section.appendChild(row);
@@ -2103,9 +2105,21 @@ function buildLibrary() {
 // One page per category rather than one scroll through all of them. At 38
 // entries the single list already needed scrolling to reach the group you
 // wanted, and it only grows.
-const LIBRARY_TABS = LIBRARY_GROUPS.map(g => ({ id: g.id, name: g.name }))
+const LIBRARY_TABS = [{ id: "new", name: "New" }].concat(LIBRARY_GROUPS.map(g => ({ id: g.id, name: g.name })))
   .concat([{ id: "news", name: "News" }, { id: "updates", name: "What changed" }]);
-let libraryTab = LIBRARY_TABS[0].id;
+let libraryTab = LIBRARY_GROUPS[0].id;
+// The pages met since the Library was last open. They keep their mark for as long as
+// it stays open this time, and stand together on the page New.
+let newPages = null;
+function openLibrary() {
+  const before = game.seen.library || 0;
+  if (!newPages) {
+    // everything is new to somebody who has never been here, so nothing is marked
+    newPages = new Set(before ? libraryNew(game) : []);
+    if (newPages.size) selectLibraryTab("new"); else if (libraryTab === "new") selectLibraryTab(LIBRARY_GROUPS[0].id);
+  } else if (before) libraryNew(game).forEach(id => newPages.add(id));
+  markSeen("library", libraryCounts(game).known);
+}
 
 function selectLibraryTab(name) {
   libraryTab = name;
@@ -2142,7 +2156,7 @@ function buildLibraryTabs() {
     button.onclick = () => selectLibraryTab(tab.id);
     el("libraryTabs").appendChild(button);
   });
-  selectLibraryTab(LIBRARY_TABS[0].id);
+  selectLibraryTab(LIBRARY_GROUPS[0].id);
 }
 
 function buildUpdates() {
@@ -2177,7 +2191,7 @@ function renderUpdates() {
 function renderLibraryTabs() {
   const known = {};
   for (const e of LIBRARY) if (!known[e.group] && entryState(game, e) >= 1) known[e.group] = true;
-  showSubTabs("libraryTabs", tab => !hiding(game) || tab === "updates" || (tab === "news" ? (momentState(game).past || []).length > 0 : !!known[tab]),
+  showSubTabs("libraryTabs", tab => tab === "new" ? !!newPages && newPages.size > 0 : !hiding(game) || tab === "updates" || (tab === "news" ? (momentState(game).past || []).length > 0 : !!known[tab]),
     libraryTab, selectLibraryTab);
 }
 
@@ -2193,8 +2207,10 @@ function renderLibrary() {
     LIBRARY.filter(e => e.group === group.id).forEach(entry => {
       const ui = libraryRows[entry.id];
       const at = entryState(game, entry);
-      ui.row.hidden = at < 1 || !onThisPage;
-      if (at >= 1) shown++;
+      const isNew = !!newPages && newPages.has(entry.id), here = at >= 1 && (libraryTab === "new" ? isNew : onThisPage);
+      ui.row.hidden = !here;
+      if (here) shown++;
+      ui.mark.hidden = !isNew;
       ui.row.classList.toggle("full", at >= 2);
       setText(ui.term, entry.ant ? antBoth(entry.ant) : entry.both ? bothWords(entry.both) : entry.term);
       setText(ui.text, entry.ant && at >= 2 ? ANT_WORDS[entry.ant][3] + " · tier " + tierOf(entry.ant) + " · " + entry.behind : entry.short);
@@ -2202,11 +2218,11 @@ function renderLibrary() {
       if (at >= 2) setText(ui.more, entry.full);
     });
     const any = LIBRARY.find(e => e.group === group.id);
-    if (any) libraryRows[any.id].section.hidden = shown === 0 || !onThisPage;
+    if (any) libraryRows[any.id].section.hidden = shown === 0;
   });
   // a page with nothing discovered on it yet says so, rather than being blank
   const here = LIBRARY.filter(e => e.group === libraryTab && entryState(game, e) >= 1).length;
-  el("libraryEmpty").hidden = here > 0;
+  el("libraryEmpty").hidden = here > 0 || libraryTab === "new";
 }
 
 function renderRaid() {
@@ -3032,7 +3048,7 @@ function render() {
     // marked here rather than inside renderLibrary(), which only runs on the
     // terms sub-tab -- a player who left it on What changed never cleared the
     // dot at all, and it read as a badge that never goes away
-    markSeen("library", libraryCounts(game).known);
+    openLibrary();
     renderLibraryTabs();
     // libraryTab holds a GROUP id now, never "terms" -- checking for the old
     // value meant renderLibrary() never ran and pressing a category did nothing

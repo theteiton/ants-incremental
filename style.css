@@ -1119,6 +1119,11 @@ ul { list-style: none; margin: 0; padding: 0; }
   padding-left: 10px;
   margin-top: 3px;
 }
+.library-new {
+  margin-left: 8px; padding: 1px 6px; border-radius: 7px;
+  background: var(--good); color: var(--btn-text); font-size: 11px; font-weight: 700;
+}
+.library-new[hidden] { display: none; }
 .library-entry.full b::after {
   content: "·";
   color: var(--good);
