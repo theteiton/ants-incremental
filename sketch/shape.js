@@ -260,7 +260,7 @@ function goOn(nest, r) {
     const ok = pts.every(([x, y], n) => nest.rooms.every(o => { const b = box(o); return o === r ? n < 5 || y > b.b - 6 || Math.abs(x - r.x) > r.w * 0.45 : !(x > b.l - 6 && x < b.r + 6 && y > b.t - 6 && y < b.b + 3); }) &&
       nest.g.stones.every(s => Math.hypot(x - s.x, y - s.y) > s.r + 5) && nest.shafts.every(s => Math.abs(x - s.at(y)) > 15));
     if (!ok) continue;
-    nest.lines.push({ pts, parent: r.line, i: r.line.pts.length - 2, w: 0.7, stub: true }); return;
+    nest.lines.push({ pts, parent: r.line, i: r.line.pts.length - 2, w: 0.7, stub: true, back: [r.x, r.y - 5] }); return;
   }
 }
 

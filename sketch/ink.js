@@ -1,7 +1,7 @@
 // The nest drawn as a page of an atlas: soil in washes and ink, damp as
 // watercolour, rooms as dark hollows with what is in them. A sketch.
 
-import { HULL, W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=21";
+import { HULL, W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=22";
 import { landRng } from "../js/terrain.js?v=21270102e";
 
 export const INK = "#33261a";
@@ -215,7 +215,7 @@ export function paper(ctx, nest, V, o) {
 
   // ---- hollows: all ink first, then all the dark, so that everything runs together
   const tun = l => (l.shaft ? 10 : 7.5) * (V.wide ? 1.1 : 1);
-  const trace = l => { ctx.beginPath(); l.pts.forEach((p, i) => i ? ctx.lineTo(V.x(p[0]), V.y(p[1])) : ctx.moveTo(V.x(p[0]), V.y(p[1]))); };
+  const trace = l => { ctx.beginPath(); (l.back ? [l.back, ...l.pts] : l.pts).forEach((p, i) => i ? ctx.lineTo(V.x(p[0]), V.y(p[1])) : ctx.moveTo(V.x(p[0]), V.y(p[1]))); };
   const ghosts = o.ghosts || [];
   ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = skin.edge;
   // a soft shade under the edge, as cut out of the paper

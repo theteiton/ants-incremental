@@ -1,6 +1,6 @@
 // The sketch pages. ?p=A-pc | A-phone | B-... | C-... | all | level | life, or nothing
 // for the page that moves. It reads the game's own figures and no save.
-import * as S from "./shape.js?v=21"; import * as I from "./ink.js?v=21";
+import * as S from "./shape.js?v=22"; import * as I from "./ink.js?v=22";
 import { AIR } from "../js/humid.js?v=21270102e"; import { ROOMS } from "../js/dig.js?v=21270102e"; import { buildingName } from "../js/buildings.js?v=21270102e";
 const q = new URLSearchParams(location.search), which = q.get("p") || "", SEED = q.get("seed") || "k7", zoom = +(q.get("z") || 1), off = +(q.get("y") || 0);
 const page = document.getElementById("page");
@@ -120,5 +120,5 @@ if (which === "level") {
     put([cap("+", "Nests that nobody digs", "The same rooms and rules, in another body. Instead of depth, the size of the colony opens more of it."), row], 1160);
   });
 }
-if (!which) import("./live.js?v=21");
+if (!which) import("./live.js?v=22");
 window.DONE = true;
