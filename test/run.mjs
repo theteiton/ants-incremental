@@ -20,8 +20,8 @@ const SLOW = new Set(["pacing", "fuzz"]);
 // not suites -- shared machinery
 const SUPPORT = new Set(["run", "dom", "stub", "harness", "line"]);
 
-// writes dev/saves over again, so only by name
-const WRITES = new Set(["make-saves"]);
+// write dev/saves, so only by name
+const WRITES = new Set(["make-saves", "first-saves"]);
 
 const args = process.argv.slice(2);
 const wantSlow = args.includes("--slow");

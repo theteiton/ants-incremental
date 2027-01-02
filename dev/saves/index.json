@@ -308,5 +308,25 @@
   "file": "113-wind.json",
   "name": "113. Elementals: Breeze ant, 20 minutes old",
   "about": "Nobody digs. Wind outside comes and goes, eight minutes a turn. You say what its best hour feeds: the store, the brood or the army."
+ },
+ {
+  "file": "120-first-digger.json",
+  "name": "120. First colony, 16 ants",
+  "about": "Diggers can just be laid. The Dig tab opens when the first of them hatches."
+ },
+ {
+  "file": "121-first-buildings.json",
+  "name": "121. First colony, 70 ants",
+  "about": "Two or three buildings, and Excavators once three different ones stand. Every building has room for the ants who work there."
+ },
+ {
+  "file": "122-first-soldiers.json",
+  "name": "122. First colony, before the first attack",
+  "about": "Soldiers can just be laid. The little ant says how many are missing and lays them."
+ },
+ {
+  "file": "123-first-440.json",
+  "name": "123. First colony, 440 ants",
+  "about": "Most buildings are open now, and the first attack is over."
  }
 ]
