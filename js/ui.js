@@ -2358,7 +2358,8 @@ function endNews() {
 // what is new, or null
 function newsStep(now) {
   const fresh = game.seen.fresh || [];
-  if (!fresh.length) { news = null; return null; }
+  // before the first egg there is one thing to do, and she says that
+  if (!fresh.length || !game.wingsShed) { news = null; return null; }
   if (!news || news.n !== fresh.length) {
     const told = newsOf(fresh.slice(news ? news.n : 0));
     if (told.text) tellPast(game, "opened", fresh.slice(news ? news.n : 0).join(","));

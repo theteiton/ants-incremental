@@ -93,8 +93,9 @@ export const open = (game, id) => !hiding(game) || met(game, id);
 
 // what the little ant speaks of; the rest just comes into view
 const SAID = /^(tab|ant|room|own)\.|^(close|instincts)$/;
-// every nest has these from its first building on, and the gallery is her own hint
-const PLAIN = ["room.gallery", "room.brood", "room.royal", "room.workings", "ant.forager"];
+// every nest has these from its first building on, the gallery is her own hint, and
+// the Library is there from the landing
+const PLAIN = ["tab.library", "room.gallery", "room.brood", "room.royal", "room.workings", "ant.forager"];
 
 // Once a frame. A save from before this file only takes stock: what it had is no
 // news, and neither is any building to a line that has flown.
