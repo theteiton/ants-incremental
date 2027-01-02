@@ -1,6 +1,6 @@
 // The sketch pages. ?p=A-pc | A-phone | B-... | C-... | all | level | life, or nothing
 // for the page that moves. It reads the game's own figures and no save.
-import * as S from "./shape.js?v=15"; import * as I from "./ink.js?v=15";
+import * as S from "./shape.js?v=16"; import * as I from "./ink.js?v=16";
 import { AIR } from "../js/humid.js?v=20270102e"; import { ROOMS } from "../js/dig.js?v=20270102e"; import { buildingName } from "../js/buildings.js?v=20270102e";
 const q = new URLSearchParams(location.search), which = q.get("p") || "", SEED = q.get("seed") || "k7", zoom = +(q.get("z") || 1), off = +(q.get("y") || 0);
 const page = document.getElementById("page");
@@ -76,7 +76,7 @@ function tab(d, st, width, phone) {
 export const NAME = { A: "The ants decide", B: "You choose where the tunnel goes on", C: "Free ground" };
 export const SAY = {
   A: "You pick what to build. The ants dig it beside their winding shafts, the way harvester ants do, and a second shaft opens as the nest fills.",
-  B: "You pick what to build, then one of three to five places where the nest can go on. Each choice gives the next places, so no two nests look alike.",
+  B: "You pick what to build, then one of up to five places where the nest can go on. Each choice gives the next places, so no two nests look alike.",
   C: "You lay a room anywhere the ants can reach. It spreads with its level until it meets a stone, a tunnel or its neighbour."
 };
 const cap = (l, t, s) => el("div", "cap", `<span class="l">${l}</span><span class="t">${t}<small>${s}</small></span><span class="s">sketch</span>`);
@@ -115,5 +115,5 @@ if (which === "level") {
     put([cap("+", "Nests that nobody digs", "The same rooms and rules, in another body. Instead of depth, the size of the colony opens more of it."), row], 1160);
   });
 }
-if (!which) import("./live.js?v=15");
+if (!which) import("./live.js?v=16");
 window.DONE = true;

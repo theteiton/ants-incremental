@@ -1,17 +1,17 @@
 // The page that moves: look at a nest in each design, or build one room by room.
-import * as S from "./shape.js?v=15"; import * as I from "./ink.js?v=15";
-import { nestAt, metres, pc, P, WAYS, H, NAME, SAY, tone } from "./page.js?v=15";
+import * as S from "./shape.js?v=16"; import * as I from "./ink.js?v=16";
+import { nestAt, metres, pc, P, WAYS, H, NAME, SAY, tone } from "./page.js?v=16";
 import { ROOMS } from "../js/dig.js?v=20270102e"; import { buildingName } from "../js/buildings.js?v=20270102e";
 
 const page = document.getElementById("page"), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
 let design = "B", age = "grown", nest, V, still, lit = "", ghosts = [], chosen = -1, mine = false, step = 0, seed = "k7";
 const seg = (list, now, act) => { const b = el("div", "seg"); for (const [id, name] of list) { const x = el("button", id === now() ? "on" : "", name); x.onclick = () => { act(id); [...b.children].forEach((c, i) => c.className = list[i][0] === now() ? "on" : ""); }; b.append(x); } return b; };
-page.className = "live";
+page.className = "live"; document.documentElement.style.overflowY = "scroll";
 const cv = document.createElement("canvas"), list = el("div", "chips wide"), card = el("div", "nest-card"), ages = el("div"), say = el("p", "say"), speed = el("p", "dim small");
 page.append(el("h1", "", "The shape of the nest: a sketch to try"), seg([["A", "A: the ants decide"], ["B", "B: you choose where"], ["C", "C: free ground"]], () => design, d => { design = d; mine ? begin() : load(); }), say, ages);
 const frame = el("div", "frame"); frame.append(cv); page.append(frame, list, card, speed, el("p", "dim small", "Nothing here touches your save. Names, levels and the ground's gains are the game's own, places and shapes are a sketch."));
 
-function size() { const w = Math.min(736, document.documentElement.clientWidth - 24); V = I.view(nest, w); const k = Math.min(2, window.devicePixelRatio || 1); cv.width = V.width * k; cv.height = V.height * k; cv.style.width = V.width + "px"; cv.style.height = V.height + "px"; nest.walk = null; }
+function size() { const w = Math.min(736, page.clientWidth - 24); V = I.view(nest, w); const k = Math.min(2, window.devicePixelRatio || 1); cv.width = V.width * k; cv.height = V.height * k; cv.style.width = V.width + "px"; cv.style.height = V.height + "px"; nest.walk = null; }
 const opts = () => ({ faces: mine ? 2 + step * 1.4 : P[age].faces, ants: mine ? Math.round(60 * Math.pow(1.45, step)) : P[age].ants, lit, ghosts, deep: !mine && age === "great" ? WAYS : [] });
 let drew = 0;
 function redraw() { size(); still = document.createElement("canvas"); still.width = cv.width; still.height = cv.height; const x = still.getContext("2d"), t = performance.now(); x.scale(cv.width / V.width, cv.width / V.width); I.paper(x, nest, V, opts()); drew = performance.now() - t; words(); }
@@ -31,6 +31,7 @@ function offer() {
   redraw();
 }
 function mark() { const k = H[step][0], air = ROOMS[k]; ghosts.forEach((g, i) => { g.tone = tone(g.fit); g.chosen = i === chosen; g.hand = design === "C"; if (g.hand) g.room = S.wants(k, 9); const gain = air ? gainOf(g) : ""; g.big = design === "B" ? (i + 1) + " · " + gain : gain || "here"; g.small = Math.round(S.dampAt(nest, g)) + "% damp"; }); }
+const WHAT = { gallery: "food", garden: "food", brood: "faster eggs", royal: "cheaper eggs", guard: "strength", aphids: "honeydew", larder: "protein", midden: "from every building's ground", masons: "cheaper buildings", scent: "from a rally", yard: "faster learning", granary: "of work while away" };
 const gainOf = g => { const p = S.pays(nest, g); return g.k === "granary" ? "+" + Math.round(p * 60) + " min" : "+" + pc(p); };
 function dig() {
   S.dig(nest, ghosts[chosen], H[step][2] || 3); step++;
@@ -44,12 +45,12 @@ function words() {
   const btn = (t, f, go) => { const b = el("button", go ? "go" : "", t); b.onclick = f; acts.append(b); };
   if (mine && H[step] && g) {
     const n = nest.rooms.length + 1;
-    card.replaceChildren(el("b", "", `${n} of ${H.length}: ${name(H[step][0])}`), el("span", "", (design === "A" ? "The ants dig it where the ring is. " : design === "B" ? `Tap one of the ${ghosts.length} places. ` : "Tap the ground where you want it. ") + `Here: ${metres(g.y)} down, ${Math.round(S.dampAt(nest, g))}% damp` + (ROOMS[H[step][0]] ? `, the ground gives ${gainOf(g)} a level.` : ".")), acts);
+    card.replaceChildren(el("b", "", `${n} of ${H.length}: ${name(H[step][0])}`), el("span", "", (design === "A" ? "The ants dig it where the ring is. " : design === "B" ? `Tap one of the ${ghosts.length} places. ` : "Tap the ground where you want it. ") + `Here: ${metres(g.y)} down, ${Math.round(S.dampAt(nest, g))}% damp` + (ROOMS[H[step][0]] ? `, each level ${gainOf(g)} ${WHAT[g.k]}.` : ".")), acts);
     btn("Dig it here", dig, true); btn("Start again", begin);
   } else if (mine) { card.replaceChildren(el("b", "", H[step] ? "No place is free" : "Every building stands"), el("span", "", "Start again for other ground."), acts); btn("Start again", begin, true); }
   else {
     const r = nest.rooms.find(r => r.k === lit);
-    if (r) { const lv = r.level; card.replaceChildren(el("b", "", `${ROOMS[r.k] ? buildingName(ROOMS[r.k], lv) : name(r.k)}, level ${lv}`), el("span", "", `${metres(r.y)} down, ${Math.round(S.dampAt(nest, r))}% damp.` + (ROOMS[r.k] ? ` ${ROOMS[r.k].short} The ground gives ${gainOf(r)} a level here.` : " A unique building, opened by its trial.") + (r.room < 0.97 ? ` It has ${Math.round(r.room * 100)}% of the ground it wants.` : ""))); }
+    if (r) { const lv = r.level; card.replaceChildren(el("b", "", `${ROOMS[r.k] ? buildingName(ROOMS[r.k], lv) : name(r.k)}, level ${lv}`), el("span", "", `${metres(r.y)} down, ${Math.round(S.dampAt(nest, r))}% damp.` + (ROOMS[r.k] ? ` ${ROOMS[r.k].short} Here each level gives ${gainOf(r)} ${WHAT[r.k]}.` : " A unique building, opened by its trial.") + (r.room < 0.97 ? ` It has ${Math.round(r.room * 100)}% of the ground it wants.` : ""))); }
     else card.replaceChildren(el("b", "", P[age].title + ": " + P[age].say), el("span", "", "Tap a room, or its name below the map."));
   }
 }
