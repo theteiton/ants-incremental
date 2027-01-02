@@ -489,7 +489,7 @@ export const LIBRARY = [
     done: game => challengeLevelsTotal(game) > 0,
     full: "A mastery is earned once and held for good, by every line the matriline ever becomes \u2014 clearing a trial unlocks its bonus and does nothing else, so a new species keeps everything the last one learned. Drought pays food as Deep Cisterns, Sealed Nest pays population cap as Hollowed Earth, Barren Brood pays brood as Warm Chambers, Endless Siege pays soldier strength as Hardened Line — all four double per level cleared. Sterile pays Learned by Heart, which raises the max level of every upgrade line and makes each level a quarter stronger; the Nanitic Line pays Long Burning, which stops the founders dying of old age and makes each of them better at everything. Every one of them applies inside trials as well as outside, or the ladder would stall at its second rung." },
 
-  { id: "softcap", group: "trials", term: "Softcap",
+  { id: "softcap", group: "colony", term: "Softcap",
     known: game => (game.achievementPoints || 0) > 40,
     short: "Past an achievement ladder's designed top, each further rung sits further from the last than the one before it.",
     done: game => (game.achievementLevel || 0) >= 10,
@@ -508,7 +508,7 @@ export const LIBRARY = [
     done: game => SPECIES.some(s => speciesFinished(game, s.id)),
     full: "A trait stays with the line to its end, and grows a level when a later ant gives it again. A new line starts without the traits of the last one. Six ants change how the colony lives while the line is one of them: Leafcutter, Fire, Carpenter, Army, Honeypot and Slave-Maker. Each of the six can be finished with twenty points: two for a trial level cleared as her, one for a nuptial flight as her, four for each of her own two adaptations. A finished one leaves one level of her trait to every line that comes after, for good." },
 
-  { id: "instinct", group: "matriline", term: "Instinct",
+  { id: "instinct", group: "upgrades", term: "Instinct",
     known: game => (game.achievementPoints || 0) > 8,
     short: "Permanent traits bought with achievement tiers. Nothing here unlocks on its own \u2014 you spend the points by clicking.",
     done: game => (game.instincts || []).length > 0,
@@ -628,7 +628,7 @@ export const LIBRARY = [
     done: game => ((game.dig && game.dig.depth) || 0) > 0,
     full: "The dots are a picture of the colony, not a count. Diggers shuffle along the working faces at the bottom; foragers walk up the shaft and out over the grass while the entrance is open, and stay in the galleries or mine while it is closed; nurses stay with the brood, the queen in her chamber, soldiers by the door. The blue in each spot stands as high as the spot is damp. Tap a spot to build there or to move what stands on it. Below 2 m it shows the last ways dug, the places they ended at, and a short stub for each way left alone." },
 
-  { id: "tier", group: "trials", term: "Tier and level",
+  { id: "tier", group: "colony", term: "Tier and level",
     known: () => true,
     short: "A tier is one rung of one achievement track. Tiers pay XP, and XP buys achievement levels.",
     done: game => (game.achievementLevel || 0) > 0,

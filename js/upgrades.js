@@ -869,7 +869,7 @@ export function renderUpgrades() {
     ui.cost.classList.toggle("owned-tag", isOwned);
 
     setText(ui.lock, isOwned
-      ? (upgrade.mastery
+      ? (upgrade.mastery && (!hiding(game) || met(game, "tab.challenges"))
           ? "Clear another level of the trial that pays in " + paysIn(upgrade) + " to raise this cap."
           : "")
       : upgradeLockText(game, upgrade));
