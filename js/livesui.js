@@ -19,9 +19,9 @@ const P = LIFE.pack, K = LIFE.keeper, E = LIFE.elem, U = LIFE.unburied;
 // What a nest grows that is a plant, resin or the ants: the same three, each in her words.
 const grows = (g, names, says) => names.map((name, o) => ({ name, text: () => says[o] + " " +
   ["It brings " + pct(LIFE[g].gives[0]) + " more food, from outside and from inside.",
-    "Eggs develop " + pct(LIFE[g].gives[1]) + " faster. It pays most while the nest is young, and when a raid brings workers home.",
-    "Whoever defends the nest fights " + pct(LIFE[g].gives[2]) + " harder. It pays when attacks get in, in a siege and at a higher danger."][o] +
-  " There is room for up to " + LIFE[g].wide[o] + " times her ants." }));
+    "Eggs develop " + pct(LIFE[g].gives[1]) + " faster. It pays most in the first minutes of a nest and in Barren Brood.",
+    "Whoever defends the nest fights " + pct(LIFE[g].gives[2]) + " harder. It pays when attacks get in and at a higher danger."][o] +
+  " The nest keeps room for about " + LIFE[g].wide[o] + " times her ants." }));
 const ORDERS = {
   pack: [
     { name: "Spread out", text: () => "Everybody hunts: " + pct(P.hunt[0] - 1) + " more food, and " + pct(1 - P.guard[0]) + " less strength." },

@@ -717,7 +717,7 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
-  { version: "0.7.4.0", name: "Trials at a glance",
+  { version: "0.7.5.0", name: "Trials at a glance",
     changes: [
       "The Trials tab is a list. Each trial has a row with its name, its levels, a few words on what it does and what it asks for. Press one and it opens in its place, one at a time. \"All the details\" has everything the cards used to say.",
       "The eggs of Honeypot ants get dearer with the size of the nest, as they do for everyone. Theirs stopped at 4,500 ants, so they had four times as many ants as the others after an hour. An egg still never costs more than her jars can hold.",

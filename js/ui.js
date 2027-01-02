@@ -2154,6 +2154,10 @@ function buildLibraryTabs() {
     button.textContent = tab.name;
     button.dataset.tab = tab.id;
     button.onclick = () => selectLibraryTab(tab.id);
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.hidden = true;
+    button.appendChild(badge);
     el("libraryTabs").appendChild(button);
   });
   selectLibraryTab(LIBRARY_GROUPS[0].id);
@@ -2193,6 +2197,8 @@ function renderLibraryTabs() {
   for (const e of LIBRARY) if (!known[e.group] && entryState(game, e) >= 1) known[e.group] = true;
   showSubTabs("libraryTabs", tab => tab === "new" ? !!newPages && newPages.size > 0 : !hiding(game) || tab === "updates" || (tab === "news" ? (momentState(game).past || []).length > 0 : !!known[tab]),
     libraryTab, selectLibraryTab);
+  markSubTab("libraryTabs", "new", newPages ? newPages.size : 0);
+  markSubTab("libraryTabs", "updates", updatesUnread(game) ? 1 : 0);
 }
 
 function renderLibrary() {
