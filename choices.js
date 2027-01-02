@@ -69,12 +69,12 @@ function strong() {
 
 function own() {
   const D = DATA.own;
-  const habit = (h, on) => `<div class="habit${on ? " on" : ""}"><b>${h[0]}</b><span class="plus">+ ${h[1]}</span><span class="minus">− ${h[2]}</span></div>`;
+  const habit = (h, on) => `<div class="habit${on ? " on" : ""}"><b>${h[0]}</b><span class="plus">+ ${h[1]}</span><span class="minus">− ${h[2]}</span><span class="small">${h[3]}</span></div>`;
   return head("2. What does she do that no other ant does?", D.sub) +
-    opt("A", "Two habits, and you pick one", `<div class="screen"><div class="art">${art("trapjaw", 6)}<div><b class="ant-name">${antName("trapjaw")}</b><span class="small">How will she live? Holds until the next flight, then you may pick again.</span></div></div>
+    opt("A", "Two habits, and you pick one", `<div class="screen"><div class="art">${art("trapjaw", 6)}<div><b class="ant-name">${antName("trapjaw")}</b><span class="small">How will she live? It holds until the next flight, then you may pick again.</span></div></div>
       <div class="two" style="margin-top:8px">${habit(D.habits[0], true)}${habit(D.habits[1])}</div>
       <p class="small" style="margin:8px 0 0">${D.others}</p></div>`, D.a, D.pick === "A") +
-    opt("B", "Her Firstborn, one ant you place", `<div class="screen"><div class="art">${art("trapjaw", 7)}<div><b class="ant-name">Amber-Jaw, the Firstborn</b><span class="small">She hatches with every colony of hers and stands where you put her.</span></div></div>
+    opt("B", "Her Firstborn, one ant you place", `<div class="screen"><div class="art">${art("trapjaw", 7)}<div><b class="ant-name">Amber-Jaw, the Firstborn</b><span class="small">She hatches in every colony. You say where she stands.</span></div></div>
       <div class="posts">${D.posts.map((q, i) => `<div class="${i === 3 ? "on" : ""}"><b>${q[0]}</b>${q[1]}</div>`).join("")}</div></div>`, D.b, D.pick === "B") +
     opt("C", "A rule of her own at tiers 4, 7, 10", `<div class="screen rules">${D.rules.map(r => `<div>${art(r[0], 6)}<span><b>${r[1]}</b>${r[2]}</span></div>`).join("")}</div>`, D.c, D.pick === "C");
 }
@@ -87,8 +87,8 @@ function moment() {
       <div class="pair"><span class="was">${art("bulldog", 8)}</span><span style="font-size:22px">→</span>${art("trapjaw", 14)}</div><i class="small" style="font-size:14px">${tj.line}</i>
       <ul>${D.gains.map(g => `<li><b>${g[0]}</b> ${g[1]}</li>`).join("")}</ul>
       <ol class="ant-path">${Array.from({ length: 10 }, (_, i) => `<li class="${i < 3 ? "been" : i === 3 ? "here" : ""}">${path[i] ? antName(path[i]).replace(" ant", "") : i + 1}</li>`).join("")}</ol>
-      <div style="margin-top:12px"><button>Found her first colony</button></div></div></div>`, D.a, D.pick === "A") +
+      <div style="margin-top:12px"><button>Found her first colony</button></div></div></div>`, D.a, true) +
     opt("B", "A slip that counts what she gave", `<div class="slip"><b>First colony as ${antName("trapjaw")}</b>${D.slip.map(s => `<div class="row"><span>${s[0]}</span><em>${s[1]}</em></div>`).join("")}</div>`, D.b, D.pick === "B") +
     opt("C", "Every ant on the page looks like her", `<div class="screen"><ul>${row("trapjaw", casteWordOf(life, "forager", "Forager"), "Hunts alone, and twice as well once she is old and practised.", D.worker, D.count)}</ul>
-      <div class="zoo">${D.zoo.map(z => `<span>${art(z[0], 6)}${z[1]}</span>`).join("")}</div></div>`, D.c, D.pick === "C");
+      <div class="zoo">${D.zoo.map(z => `<span>${art(z[0], 6)}${z[1]}</span>`).join("")}</div></div>`, D.c, true);
 }
