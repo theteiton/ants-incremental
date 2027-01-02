@@ -1,6 +1,6 @@
 // The page that moves: look at a nest in each design, or build one room by room.
-import * as S from "./shape.js?v=16"; import * as I from "./ink.js?v=16";
-import { nestAt, metres, pc, P, WAYS, H, NAME, SAY, tone } from "./page.js?v=16";
+import * as S from "./shape.js?v=17"; import * as I from "./ink.js?v=17";
+import { nestAt, metres, pc, P, WAYS, H, NAME, SAY, tone } from "./page.js?v=17";
 import { ROOMS } from "../js/dig.js?v=20270102e"; import { buildingName } from "../js/buildings.js?v=20270102e";
 
 const page = document.getElementById("page"), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
@@ -24,7 +24,7 @@ function offer() {
   ghosts = []; chosen = -1; const next = H[step];
   if (next) {
     if (next[1] > nest.deepCm) S.deepen(nest, next[1]);
-    if (design === "A") { if (nest.rooms.length === 5) S.openSecond(nest); const all = S.placesFor(nest, next[0], 3), fair = all.filter(r => r.fit >= 1 / 3).sort((a, b) => a.y + a.way.cost - b.y - b.way.cost); ghosts = (fair.length ? fair : all).slice(0, 1); chosen = 0; }
+    if (design === "A") { if (nest.rooms.length === 5) S.openSecond(nest); let all = S.placesFor(nest, next[0], 3); if (!all.length) { S.openSecond(nest); all = S.placesFor(nest, next[0], 3); } const fair = all.filter(r => r.fit >= 1 / 3).sort((a, b) => a.y + a.way.cost - b.y - b.way.cost); ghosts = (fair.length ? fair : all).slice(0, 1); chosen = 0; }
     else { ghosts = design === "B" ? S.ends(nest, next[0], 3, 5) : S.placesFor(nest, next[0], 3).slice(0, 1); chosen = 0; }
     mark();
   }
