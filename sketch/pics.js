@@ -42,10 +42,10 @@ function timeline() {
 // ------------------------------------------- 2 one picture for each order
 const row = (a, b, hot) => `<tr class="${hot ? "hot" : ""}"><td>${a}</td><td>${b}</td></tr>`;
 const ORDERS = {
-  A: () => option("1A", "Small shift", "Two numbers later, two earlier. Everything else as it is.", "save=A3&ORDER=A", "256 ants, minute 19", [
+  A: () => option("1A", "Small shift", "Four things open later, one earlier. The rest as it is.", "save=A3&ORDER=A", "256 ants, minute 19", [
     row("16 ants", "Dig tab, 2 kinds of ants, 4 rooms: 7 at once", 1), row("40", "Scent hall (was 100)"), row("30 points", "Instincts (was 8)"), row("64", "Nurses"), row("150", "Aphid barn"), row("200", "Gardeners"),
     row("256", "Soldiers, Combat tab and map"), row("280", "Guard chamber"), row("300", "Scouts"), row("350", "Larder"), row("400", "Granary"), row("500", "Winged queens")],
-    "<b>At 256 ants:</b> 4 things, now 7.<br><b>At 16 ants:</b> still 7.<br><b>First attack:</b> minute 25, held on 8 of 8 maps."),
+    "<b>At 256 ants:</b> 4 things, now 7.<br><b>At 16 ants:</b> still 7.<br><b>First attack:</b> minute 25, held on 8 of 8 maps. Fast player 7 of 8."),
   B: () => option("1B", "One thing at a time", "A ladder of ant counts. Each step brings one thing and its ants.", "save=B3&ORDER=B", "256 ants, minute 19", [
     row("4 ants", "Upgrades"), row("10", "Achievements"), row("16", "Dig tab, Gallery"), row("24", "Excavators"), row("32", "Diggers"), row("45", "Scent hall"), row("64", "Nurses"), row("80", "Brood room"), row("110", "Royal chamber"), row("130", "Instincts"), row("150", "Aphid barn"), row("200", "Gardeners"), row("225", "Soldiers"),
     row("256", "Combat tab and map"), row("285", "Guard chamber"), row("330", "Scouts"), row("400", "Larder"), row("500", "Winged queens"), row("620", "Granary")],
