@@ -1,13 +1,13 @@
 // The page that moves: look at a nest in each design, or build one room by room.
-import * as S from "./shape.js?v=17"; import * as I from "./ink.js?v=17";
-import { nestAt, metres, pc, P, WAYS, H, NAME, SAY, tone } from "./page.js?v=17";
+import * as S from "./shape.js?v=18"; import * as I from "./ink.js?v=18";
+import { nestAt, metres, pc, P, WAYS, H, NAME, SAY, tone } from "./page.js?v=18";
 import { ROOMS } from "../js/dig.js?v=20270102e"; import { buildingName } from "../js/buildings.js?v=20270102e";
 
 const page = document.getElementById("page"), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
 let design = "B", age = "grown", nest, V, still, lit = "", ghosts = [], chosen = -1, mine = false, step = 0, seed = "k7";
 const seg = (list, now, act) => { const b = el("div", "seg"); for (const [id, name] of list) { const x = el("button", id === now() ? "on" : "", name); x.onclick = () => { act(id); [...b.children].forEach((c, i) => c.className = list[i][0] === now() ? "on" : ""); }; b.append(x); } return b; };
 page.className = "live"; document.documentElement.style.overflowY = "scroll";
-const cv = document.createElement("canvas"), list = el("div", "chips wide"), card = el("div", "nest-card"), ages = el("div"), say = el("p", "say"), speed = el("p", "dim small");
+const cv = document.createElement("canvas"); cv.setAttribute("role", "button"); cv.setAttribute("aria-label", "The nest: tap a place or a room"); const list = el("div", "chips wide"), card = el("div", "nest-card"), ages = el("div"), say = el("p", "say"), speed = el("p", "dim small");
 page.append(el("h1", "", "The shape of the nest: a sketch to try"), seg([["A", "A: the ants decide"], ["B", "B: you choose where"], ["C", "C: free ground"]], () => design, d => { design = d; mine ? begin() : load(); }), say, ages);
 const frame = el("div", "frame"); frame.append(cv); page.append(frame, list, card, speed, el("p", "dim small", "Nothing here touches your save. Names, levels and the ground's gains are the game's own, places and shapes are a sketch."));
 
