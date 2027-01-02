@@ -37,7 +37,7 @@ import {
   prestigeBroodSlots,
   prestigeNaniticMult
 } from "./prestige.js";
-import { opens, housed } from "./order.js";
+import { opens, housed, orderAt } from "./order.js";
 import { casteSays, casteWord } from "./words.js";
 import { bigBodies, bigMouths } from "./mutants.js";
 import { lacksCaste, linkRoom, lives, mainCaste, outsideLife, packFigure, packPay, roomless, standIn } from "./lives.js";
@@ -1345,7 +1345,7 @@ export function casteUnlockAt(game, casteId) {
   if (casteId === "soldier" && (dulosis(game) || lives(game, "pack"))) return 0;
   if (casteId === "soldier" && siegeActive(game)) return SIEGE_UNLOCK;
   if (trialFrom(game) && (kindOn(game, "chain") || casteId === "soldier")) return Math.min(trialFrom(game), CASTES[casteId].unlockAt);
-  return wayUnlock(game, casteId, CASTES[casteId].unlockAt);
+  return orderAt(game, casteId, wayUnlock(game, casteId, CASTES[casteId].unlockAt));
 }
 
 export function isUnlocked(game, casteId) {
