@@ -12,6 +12,7 @@ import { automationUnlocked, prestigeUpgradeOwned, PRESTIGE_UPGRADES, PRESTIGE_U
 import { BUILD } from "./builders.js";
 import { BROOD_STAGES } from "./ants.js";
 import { nests as nestList, INHERIT_WIDTH, nestTraits } from "./supercolony.js";
+import { SISTERS, tierReached } from "./sisters.js";
 import { huntUnlocked, heldCells, HOME_GROUND, AREAS, CELLS, RINGS, TIER_YIELD,
   territoryYield, garrisonedGuards, circlesTaken } from "./hunt.js";
 import { trophyCount, bandHeld, KILL_LADDER } from "./trophies.js";
@@ -238,11 +239,16 @@ export const LIBRARY = [
     full: "Protein feeds the brood so eggs develop twice as fast, buys the Combat adaptations, trains soldiers into higher grades, and pays for upgrade levels past their designed top. It can also be traded for food in the rendering pit, at a rate read from what the colony actually earns." },
 
   { id: "supercolony", group: "matriline", term: "Supercolony",
-    known: game => Array.isArray(game.matriline && game.matriline.finished) &&
-      game.matriline.finished.length >= 1,
+    known: game => tierReached(game) >= SISTERS.from - 1 || nestList(game).length > 0 || !!(game.kin && game.kin.before),
     short: "The line starts adding instead of starting over. A daughter walks out to ground you hold and founds a nest of her own, and both keep running.",
     done: game => nestList(game).length > 0,
-    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. A flight, a trial or a new matriline ends only the colony in the nest you play: the nest keeps its ground and its traits, and the others run on. After a new matriline each of the others flies with the ants it has raised since, and is paid for those. Only the crossing ends them." },
+    full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. A flight, a trial or a new matriline ends only the colony in the nest you play: the nest keeps its ground and its traits, and the others run on. A new matriline makes the nest you play the new ant, and every other nest stays the ant it was. Each of those flies with the ants it has raised since, and is paid for them. Only the crossing ends them." },
+
+  { id: "sisters", group: "matriline", term: "Sisters",
+    known: game => tierReached(game) >= SISTERS.from || nestList(game).length > 0,
+    short: "A daughter can be any ant the line has been. She lives like her, and brings your nest something of her own.",
+    done: game => nestList(game).some(n => n.seat && n.seat.kind),
+    full: "Each of the tiers " + SISTERS.from + " to " + SISTERS.to + " gives a place for one daughter, and the great trial of tier " + SISTERS.from + " two more. What a sister brings goes by how she lives: lone hunters and the Unburied bring strength, pack hunters protein, trail makers and keepers food, elementals more eggs at once, and the Overgrown, the Sleepers and the Joined room for ants. She brings it all when she is as large as the nest you play, and less while she is smaller. Of two who live the same way the smaller brings half, a third one a third. She also lends one level of her own trait. None of it goes into a trial. Every sister follows an order: Grow keeps all she gathers, Send food gives you up to " + Math.round(SISTERS.send * 100) + "% of it, but all of them together never more than you gather yourself, Stand by puts her army at your gate, which eats " + Math.round(SISTERS.eats * 100) + "% of her food there, and Fly, from level 2 of that trial on, lets her raise queens and fly by herself for half the Royal Jelly. Her flights count for no trial, no ant and no evolution." },
 
   { id: "kinscent", group: "matriline", term: "Kin scent",
     known: game => nestList(game).length > 0 || game.kin.total > 0,
@@ -712,6 +718,15 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.8.0.0", name: "Sisters",
+    changes: [
+      "The Supercolony opens with an ant of tier 7. Tiers 7, 8, 9 and 10 each give a place for one daughter, and the great trial of tier 7 two more.",
+      "A daughter can be any ant your line has been. She lives like her, and brings the nest you play strength, protein, food, eggs or room, and one level of her trait.",
+      "Every sister follows an order: Grow, Send food, Stand by, and later Fly, which lets her fly by herself for half the Royal Jelly.",
+      "A new matriline changes only the nest you play. The others stay the ants they were.",
+      "The Supercolony tab shows the nests on the map, and what all of them bring together.",
+      "A save that has daughters keeps every one of them and has five places."
+    ] },
   { version: "0.7.3.0", name: "Everything in its time",
     changes: [
       "Ants, tabs, buildings, upgrades, achievements, instincts, lineage traits and studies now come into view as you reach them. The next one of each kind is always shown, with what it asks for.",

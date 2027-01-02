@@ -14,7 +14,7 @@ import { lifeFor } from "./lives.js";
 import { speciesById } from "./species.js";
 import { pathOf } from "./tree.js";
 import { TRAITS as LINE_TRAITS, traitWorth as lineWorth } from "./traits.js";
-import { anAnt, antName, groupName, lifeSays, traitName } from "./words.js";
+import { anAnt, antName, capital, groupName, lifeSays, theAnt, traitName } from "./words.js";
 import { drawSprite } from "./sprites.js";
 import { fmt, fmtTime, setText, setClass } from "./panels.js";
 
@@ -101,16 +101,17 @@ function face(canvas, kind, size) {
 }
 // how such an ant lives, in one line
 const livesSo = kind => { const own = speciesById(kind); return own ? own.rule : lifeSays(lifeFor(kind)); };
+const groupSays = kind => { const b = bringsOf(kind); return b && b.group !== "root" ? groupName(b.group) + "." : ""; };
 const lentSays = trait => LINE_TRAITS[trait].says(lineWorth(trait, 1), false, 1);
 
 const ORDER_NAMES = { grow: "Grow", food: "Send food", guard: "Stand by", fly: "Fly" };
 function orderSays(s) {
   const seat = s.nest.seat || {};
   if (game.challenge) return "Nothing goes into a trial, so she keeps everything.";
-  if (s.order === "food") return "Sends up to " + percent(SISTERS.send) + " of her food, now " + fmt(seat.sends || 0) + " a second. All of them together send no more than you gather yourself.";
+  if (s.order === "food") return "Sends up to " + percent(SISTERS.send) + " of her food, now " + fmt(seat.sends || 0) + " a second.";
   if (s.order === "guard") return "Her army stands at your gate: +" + percent(SISTERS.stand * s.size) + " strength for you. It eats " + percent(SISTERS.eats) + " of her food there.";
-  if (s.order === "fly") return (game.prestige.flightsTaken > 0 ? "Raises winged queens and flies by herself when she is large, for half the Royal Jelly. Each time she starts small again. " : "Waits until the line has flown once by hand. ") +
-    (seat.flown ? "Flown " + (seat.flown === 1 ? "once" : seat.flown + " times") + " for " + fmt(seat.paid) + " Royal Jelly." : "The jelly is the line's.");
+  if (s.order === "fly") return (game.prestige.flightsTaken > 0 ? "Flies by herself when she is large, for half the Royal Jelly, and starts small again. " : "Waits until the line has flown once by hand. ") +
+    (seat.flown ? "Flown " + (seat.flown === 1 ? "once" : seat.flown + " times") + " for " + fmt(seat.paid) + "." : "");
   return "Keeps all she gathers and grows faster.";
 }
 
@@ -173,8 +174,13 @@ function nestRow(box) {
   const row = make(box, "li", "super-nest");
   const art = make(row, "canvas", "sprite");
   const text = make(row, "div");
-  row.parts = { art, name: make(text, "b"), lives: make(text, "span", "dim"), brings: make(text, "span", "good"), home: make(text, "span", "dim"),
-    told: make(text, "span"), orders: make(text, "div", "super-orders"), side: make(row, "div", "super-side") };
+  row.parts = { art, name: make(text, "b"), brings: make(text, "span", "good"),
+    told: make(text, "span"), orders: make(text, "div", "super-orders"), more: make(text, "details"), side: make(row, "div", "super-side") };
+  make(row.parts.more, "summary").textContent = "How she lives";
+  row.parts.lives = make(row.parts.more, "span", "dim");
+  row.parts.home = make(row.parts.more, "span", "dim");
+  // said of another ant than the one being played, so not in that one's words
+  row.parts.lives.plain = true;
   row.parts.ants = make(row.parts.side, "b");
   row.parts.age = make(row.parts.side, "span", "dim");
   row.parts.go = make(row.parts.side, "button");
@@ -186,7 +192,7 @@ function nestRow(box) {
 function bringsText(s) {
   if (!s.brings) return "";
   if (game.challenge) return "";
-  const half = s.nth > 1 ? ", " + (s.nth === 2 ? "half" : "a part") + " because another sister lives the same way" : "";
+  const half = s.nth > 1 ? " (" + (s.nth === 2 ? "half" : "a part") + ", a larger sister lives the same way)" : "";
   return "Brings +" + percent(s.share) + " " + KIND_WORD[s.brings.kind] + half + ", and a level of " + traitName(s.brings.trait) + ".";
 }
 
@@ -203,15 +209,15 @@ function renderNests(report) {
     row.nestIndex = index;
     setClass(row, "super-nest" + (index < 0 ? " here" : ""));
     face(p.art, s.kind, 2);
-    setText(p.name, nestName(nest) + ", " + antName(s.kind));
-    setText(p.lives, (index < 0 ? "The one you are playing. " : "") + livesSo(s.kind));
+    setText(p.name, nestName(nest) + ", " + antName(s.kind) + (index < 0 ? ", the one you are playing" : ""));
+    setText(p.lives, [groupSays(s.kind), livesSo(s.kind)].filter(Boolean).join(" "));
     hide(p.lives, !p.lives.textContent);
     const gives = index < 0 ? "" : bringsText(s);
     setText(p.brings, gives);
     hide(p.brings, !gives);
     setText(p.home, [
       seat.area ? "Lives on " + areaById(seat.area).name.toLowerCase() + ", ring " + seat.ring + ": " +
-        worth(areaById(seat.area).kind, homeGround(seat, areaById(seat.area).kind)) + " for her." : "",
+        worth(areaById(seat.area).kind, homeGround(seat, areaById(seat.area).kind)) + "." : "",
       sent.length ? "Sent with " + listed(names(sent)) + "." : "",
       earned.length ? "Earned " + listed(names(earned)) + "." : ""
     ].filter(Boolean).join(" ") || "No traits yet.");
@@ -261,7 +267,7 @@ function renderGifts(report) {
   const lent = {};
   if (!game.challenge) for (const s of report) if (s.share > 0) lent[s.brings.trait] = (lent[s.brings.trait] || 0) + 1;
   setText(el("superLent"), Object.keys(lent).map(t => traitName(t) + (lent[t] > 1 ? ", " + lent[t] + " levels" : "")).join(", ") || "None.");
-  setText(el("superSizeNote"), "A larger sister brings more, up to your own size. Of two who live the same way the smaller brings half.");
+  setText(el("superSizeNote"), "A larger sister brings more, up to your own size. Of two who live the same way the smaller brings half. All the food they send is never more than you gather yourself.");
   renderMap(report);
 }
 
@@ -323,26 +329,30 @@ const kinds = () => sisterKinds(game);
 
 function kindCard(box) {
   const card = make(box, "button", "super-card");
-  card.parts = { name: make(card, "b"), lives: make(card, "span", "dim"), pays: make(card, "span", "good"), trait: make(card, "span", "dim"), note: make(card, "span", "dim") };
+  card.parts = { name: make(card, "b"), group: make(card, "span", "dim"), pays: make(card, "span", "good"), trait: make(card, "span", "dim") };
   card.onclick = () => { pick.kind = card.kind; redraw(); };
 }
 
 function renderKinds(report) {
-  const list = kinds(), box = el("superKindList"), path = pathOf(game), stand = {};
+  const list = kinds();
+  const box = el("superKindList"), path = pathOf(game), stand = {};
   hide(el("superKindBox"), !list.length);
   setText(el("superTraitHead"), (list.length ? "3" : "2") + ". The traits she carries");
   for (const s of report) if (s.brings) stand[s.brings.group] = true;
-  setText(el("superKindNote"), "She lives like the ant you choose, and brings this nest more the larger she grows.");
+  // whoever lives a way no sister does yet comes first
+  const taken = kind => stand[bringsOf(kind).group] ? 1 : 0;
+  list.sort((a, b) => taken(a) - taken(b));
+  const note = el("superKindNote");
+  note.plain = true;
+  setText(note, pick.kind ? capital(theAnt(pick.kind)) + ": " + livesSo(pick.kind) : "Any ant the line has been. She lives like her, and brings this nest more the larger she grows.");
   grow(box, list.length, kindCard);
   list.forEach((kind, i) => {
     const card = box.children[i], b = bringsOf(kind), p = card.parts;
     card.kind = kind;
-    setText(p.name, antName(kind) + ", " + groupName(b.group).toLowerCase());
-    setText(p.lives, livesSo(kind));
-    setText(p.pays, "Brings up to +" + percent(b.most) + " " + KIND_WORD[b.kind] + ", and a level of " + traitName(b.trait) + ".");
-    setText(p.trait, lentSays(b.trait));
-    setText(p.note, [stand[b.group] ? "A sister lives this way already, so the smaller of them brings half." : "", path.includes(kind) ? "" : "From an earlier line."].filter(Boolean).join(" "));
-    hide(p.note, !p.note.textContent);
+    setText(p.name, antName(kind));
+    setText(p.group, [b.group === "root" ? "" : groupName(b.group), stand[b.group] ? "there is one already" : "", path.includes(kind) ? "" : "from an earlier line"].filter(Boolean).join(", ") || "The first ant");
+    setText(p.pays, "Up to +" + percent(b.most) + " " + KIND_WORD[b.kind]);
+    setText(p.trait, traitName(b.trait) + ": " + lentSays(b.trait));
     choose(card, kind === pick.kind);
   });
 }

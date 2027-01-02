@@ -108,7 +108,8 @@ js/library.js       the lexicon and the player-facing changelog
 js/bestiary.js      the fifty-three creatures, their bands, pools and this run's roster
 js/hunt.js          the board, the march, held ground and the merged tiers
 js/terrain.js       the land under the board: seeded noise, height, relief (from WGS Engine)
-js/superpanel.js    the Supercolony tab: the nests, the ground and trait picker
+js/superpanel.js    the Supercolony tab: the nests, what sisters bring, their orders, and the pickers for a new one
+js/sisters.js       the sisters: places by tier and trial, which ant each is, what she brings, her order
 js/names.js         each run's tongue and the names of what lives out there (from WGS Engine)
 js/worldmap.js      the wider map: four levels beyond the board, opened by nest size
 js/territory.js     the Territory fights: auto pushes, rival raids, specialists' jobs
@@ -226,6 +227,8 @@ Last updated 3 September 2026. Published and playable at the Pages URL below.
 **22 December 2026, digging round 2 (branch `preview/digging`, not live).** Diggers are a caste (unlock 16, cost 6 x n^1.65): each mines MINE_BASE 0.6 of a forager's food rising 0.04 a layer to 1.6, always, plus the layer finds; the forager share of round 1 is gone. Close the entrance (research from 1 m down, costs 120 s of the food rate): while closed, no timed raid finds the nest, nothing marches or pushes on the Territory, soldiers do not hunt, and everything gathered outside comes in x0.5 (foodPerSecond surfaceMult); held regions still fight for themselves. Rooms cap the colony: populationCap is min(old formula, 300 x 2^galleries + found chambers) and broodCapacity min(old, 12 x 2^brood rooms); a gallery costs 500 x 4^n food, a brood room 300 x 4^n; Nest Memory builds them when they bind (game.js autoRooms, also used by the test harness's hand player); an excavator may not dig out past the cap when the galleries hold it. Rooms do not apply where nothing can be dug (Sealed Nest, nomadic). Saves from before get the rooms their nest already is (dig.js grantRoomsForSave). Scouts are a caste (unlock 256, cost 50 x n^1.6, fight at 5): ring 1 of the Doorstep is always seen, ring r needs 5 x 2^(r-2) scouts, beyond that a creature shows as not scouted. Every number is Claude's, not yet confirmed.
 
 **23 December 2026, digging round 3 (branch `preview/digging`, not live).** Diggers mine only at a working face: 10 x 2^n places (Working faces room, 500 x 8^n food); diggers past the places wait. With the entrance closed nothing comes from outside (surfaceMult 0) and foragers/nanitics take free places at 35% of a digger. The queen lays at most 0.5 eggs/s, banked 60 s in dig.queen; game.js broodSlots caps every lay by it; Royal chamber (400 x 4^n) doubles it and the upgrade line queen_laying adds +50/+100/+200%. Rooms are a table (dig.js ROOMS: gallery, brood, royal, workings, garden +10% food, guard +10% strength) with unlock rules; the Dig tab builds rows from it and marks the one holding the colony back; Nest Memory builds royal chambers and working faces when they bind. js/nestmap.js draws the nest from the side on a canvas in the Dig tab. Old saves are granted royal chambers and working faces at load. Every number is Claude's, not yet confirmed.
+
+**2 January 2027, sisters (0.8.0.0, branch `preview/supercolony-sisters`, not live; on top of 0.7.3.0).** Teiton chose "1 A + B" and "2 A and C. mix" up to tier 10; what comes after tier 10 waits for its own rework, so the crossing, its gate (two finished ants) and kin.js's scent are untouched. js/sisters.js: places (`daughterPlaces`: tiers 7 to 10, plus `SEVEN_PAYS` by the level of a trial with the id `great7`, which is not in the game yet, and neither are the ants of tiers 7 to 10: `LAST_TIER`), kinds, orders, what each brings. **Who a nest is:** `seat.kind` is null while she is whatever the line is, otherwise an ant or "generic"; ask `nestAnt(game)` (species.js) for the rules of the nest in play and `currentSpecies(game)` only for what belongs to the line (trials, matriline). In a trial every nest is the line's ant. A matriline stamps every other nest with the ant it was. **What they bring** is reckoned once a second by `noteSisters` into `kin.gift` and `kin.lent`, read by `sisterGift` (hunt.js territoryOf) and `traitLevel` (tree.js), only for the nest being played and never in a trial; `traitLevels` stays the line's own. Nests in the background run in steps of `NEST_STEP` 1 s in `tickNests`, one a frame. A save from before has `kin.before` and five places if it had daughters, had crossed or had two finished ants.
 
 **2 January 2027, everything opens by progress (0.7.3.0, branch `preview/progress-unlocks`, not live; on top of 0.7.2.2).** Teiton: "I want all game parts to unlock by progress", with a setting that hides what is not reached and a guide that says at how many ants the next ant opens. js/reveal.js reads the gates and changes none. A new thing that opens needs a gate in `GATES` or a list in `gates()`, and a screen asks `open(game, id)` or one of the `...Shown` filters, never the gate itself, so the setting (`settings.hideAhead`) and `seen.met` hold. `seen.met` only grows; null means a save from before, which takes stock without news. A new size gate belongs in `ahead()`, or the guide will not announce it. Claude's picks: on by default, the next of each kind stays in sight.
 
@@ -729,12 +732,12 @@ ceiling. Fixed at three, a line **drifts** rather than accumulates and the set c
 never be completed. Eight traits, all scoped, none touching all food; two are
 earned by *how* a nest was played — no egg destroyed, no ant exiled — which is the
 first thing in this game to reward a style rather than a total. A nest is founded
-on a held cell, so the map is the cap and the Guard supply sets it: there is no
-`MAX_NESTS` constant. `networkAge()` counts **nest-hours** and buys nothing; it
+on a held cell. Until 0.8.0.0 the map was the only cap; now tiers and one trial give
+the places, six at most (js/sisters.js). `networkAge()` counts **nest-hours** and buys nothing; it
 matures traits, so time is the mechanic and there is no third tree.
 
 **The Supercolony tab and its two choices (24 December 2026, branch `preview/ideas`, not live).**
-Gated behind two finished species (since 0.7.0.0 also the fourth matriline), with a tab of its own (js/superpanel.js). The
+Gated behind tier 7 since 0.8.0.0 (js/sisters.js; before that two finished species or the fourth matriline), with a tab of its own (js/superpanel.js). The
 player picks one held region and three traits, then sends the daughter out. Until
 this build neither choice did anything: traits were tested on `game.stats`, which
 is the line's, so every daughter held all of her mother's traits at once, and the

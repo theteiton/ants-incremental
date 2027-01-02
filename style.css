@@ -1458,9 +1458,11 @@ body.map-open { overflow: hidden; }
 .super-nest[hidden], .super-card[hidden], .super-nest [hidden], .super-card [hidden] { display: none !important; }
 .super-nest > canvas { flex: none; margin-top: 2px; }
 .super-nest > div:not(.super-side) { flex: 1; min-width: 0; }
-.super-nest div > *, .super-card > * { display: block; }
+.super-nest div > *, .super-card > *, .super-nest details > span { display: block; }
+#tab-supercolony details { margin-top: 5px; }
+.super-nest summary { color: var(--dim); cursor: pointer; }
 .super-nest .good, .super-card .good { color: var(--good); }
-.super-side { flex: none; width: 104px; text-align: right; }
+.super-side { flex: none; width: 122px; text-align: right; }
 .super-side b { font-size: 16px; font-variant-numeric: tabular-nums; }
 .super-side button { margin: 6px 0 0 auto; padding: 6px 9px; }
 .super-orders { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; margin-top: 5px; }

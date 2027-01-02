@@ -15,6 +15,36 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.8.0.0 — preview, January 2027
+
+Teiton chose from five pictures (next-five/supercolony): "1 A + B (trial gives 1 extra
+colony an it's first level, second level unlocks something, bonus incerase for next two,
+and extra ant at lvl 5, 2 A and C. mix what's after tier 10 needs rework, so do up to that
+point." So the crossing and the kin scent are as they were.
+
+**Places** (js/sisters.js). Tiers 7 to 10 give one daughter each. The great trial of tier 7
+pays by `SEVEN_PAYS`: 1 a place, 2 the order Fly, 3 and 4 a quarter more of what sisters
+bring, 5 a place. The trial and the ants of tiers 7 to 10 are not in the game yet, so
+nobody reaches this by playing before they are. What level 2 unlocks, and that level 5 is a
+nest, is Claude's reading.
+
+**Sisters of other kinds.** A daughter is founded as an ant the line has been (`seat.kind`)
+and lives like her. She brings the nest being played strength, protein, food, brood or room
+by her way of life, at the full figure when she is as large, and a level of her own trait.
+Measured before (DEVLOG numbers are in the project's folder): three plain daughters left the
+nest being played no larger after an hour.
+
+**Orders.** Grow, Send food, Stand by, Fly. Every one but Grow costs her something: a third
+of her food, or her size when she flies. A flight by herself pays half and counts for no
+evolution, or four sisters would have paid four times what the player's own nest does.
+
+**A matriline** makes the nest being played the new ant and leaves the others what they were.
+They used to become the new species too.
+
+**Cost.** In the open page a nest beside the played one runs once a second, one of them a
+frame, and no longer sixty times a second. A time away with daughters is worked through in
+pieces with its progress shown.
+
 ## 0.7.3.0 — preview, January 2027
 
 Teiton: "now, I want all game parts to unlock by progress. if you look at ants,
