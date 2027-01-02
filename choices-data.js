@@ -1,0 +1,20 @@
+export const DATA = {
+  strong: { pick: "B",
+    sub: "Trap-jaw ant, tier 4, as her card would read. Measured with simulated colonies.",
+    bars: [["Today", 3], ["A  all × 2.5", 9], ["B  hers × 3", 6], ["C  jumps", 5]],
+    under: "More ants after an hour for a line with all six evolutions, against the same colony without any. One single step today: about 1%.",
+    a: ["A boss that beats you stays up to 23% weaker for the next fight.", "Mutants and heroes learn 56% faster.", "Now 33%."],
+    b: ["A boss that beats you stays up to 27% weaker for the next fight.", "10% for the rest of the line, once she becomes somebody else.", "You feel <b>who you are</b>."],
+    c: ["A boss that beats you stays up to 25% weaker for the next fight.", "Tier 2, 3, 5 and 6 stay as small as today."] },
+  own: { pick: "A",
+    sub: "61 of the 162 possible steps stay in the same way of life, so the new ant plays like the last one.",
+    habits: [["Ambush", "Creatures on the map start 30% weaker", "Columns walk half as fast"], ["Long March", "Columns walk twice as fast", "Every building costs 30% more"]],
+    others: "Other ants, other pairs. Ember ant: Hot Brood or Big Bodies. Fungus ant: Small Bodies or Big Nursery. Raft ant: Tight Nest or Plunder.",
+    a: "12 habits in all.", posts: [["Outside", "food +25%"], ["Brood", "eggs +25% faster"], ["Builders", "buildings a third cheaper"], ["The door", "strength +50%, her own post"]], b: "b",
+    rules: [["trapjaw", "Trap-jaw ant", "Her attacks cost no ants. She holds no ground: what she wins is eaten on the spot."], ["pack", "Marauder ant", "One egg in fifty hatches a giant who does the work of fifty. A lost fight can cost her."], ["fire", "Ember ant", "What her hot hour brings in keeps the brood warm through the cold one."]], c: "c" },
+  moment: { pick: "A",
+    sub: "Today: a small note in the corner, like any other news. All 67 ants share the same pictures.",
+    gains: [["New: Trigger Hairs 1.", "A boss that beats you stays up to 10% weaker."], ["Grown: Old Hands 1 → 2.", "Mutants and heroes learn 28% faster, before 15%."], ["Still:", "nobody digs, and an old Huntress is worth two young ones."]],
+    a: "a", slip: [["Old Hands: levels your mutants gained sooner", "+34"], ["Trigger Hairs: bosses left weaker", "2"], ["Against her mother's first colony, at 20 minutes", "+310 ants"]], b: "b",
+    worker: "1.2K/s total (2.4 each)", count: "512", zoo: [["pack", "Pack"], ["trail", "Trail"], ["keeper", "Keepers"], ["light", "Light"], ["fire", "Fire"], ["water", "Water"], ["stone", "Stone"], ["rooted", "Overgrown"], ["joined", "Joined"], ["unburied", "Unburied"]], c: "c" }
+};
