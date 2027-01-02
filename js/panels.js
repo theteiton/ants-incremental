@@ -614,6 +614,7 @@ export function renderSettings() {
     : screen === "compact"
       ? "One column and a menu along the bottom, whatever the size of the screen."
       : "The menu down the left, the tab in the middle and the colony on the right, once the window is wide enough for all three.";
+  el("namesField").hidden = el("namesNote").hidden = !open(game, "tab.matriline");
   el("setNames").value = game.settings.names || "";
   el("namesNote").textContent = game.settings.names === "legacy"
     ? "The scientific names stand large, the everyday ones small beside them."
