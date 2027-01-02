@@ -44,6 +44,14 @@ if (last !== "(none)" && openingIds.includes(last)) {
   bad.push("still on an opening step (" + last + ") after soldiers unlocked");
 }
 
+console.log("\n=== A PLAYER WHO DOES ONLY WHAT SHE SAYS ===");
+G.hardReset();
+G.shedWings();
+for (let t = 0; t < 45 * 60; t++) { const step = G.tutorialStep(); if (step && step.act) step.act(); if (G.stripReady()) G.stripWing(); G.tick(1); }
+console.log("  ants after 45 minutes:", A.population(G.game));
+// the first gallery used to fill at 38 ants, and nothing was said after it
+if (A.population(G.game) < 200) bad.push("the hints leave a player standing at " + A.population(G.game) + " ants");
+
 console.log("\n=== THE SKIP BUTTON ===");
 G.hardReset();
 console.log("  step before skipping:", (G.tutorialStep() || {}).id);

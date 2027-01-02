@@ -712,6 +712,15 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.7.2.1", name: "After the full test",
+    changes: [
+      "The little ant goes on past the first gallery. When the nest is full she says so and offers to raise it: a new player who did only what she said stood still at 38 ants.",
+      "Her box keeps its place between two hints, so the page no longer moves under a click.",
+      "Erase colony can no longer be confirmed by a double click. Picking another ant on the Matriline tab takes back the question whether you are sure.",
+      "Pack hunters and the Unburied close their ranks for the siege when they play The Three Tests by themselves. They used to lose it.",
+      "The Trials tab shows what trials taught you also when a new ant or a great trial has set the levels back.",
+      "Callow Cuticle and a few other lines said more than they do, or said it badly. They are put right."
+    ] },
   { version: "0.7.2.0", name: "A colony for the ant you are",
     changes: [
       "The workers and buildings of a colony now follow the ant who founded it. Ten ways of life, one for each branch of the family tree. Common ants and the six old ants live as they always did.",

@@ -124,6 +124,12 @@ for (const c of C.CHALLENGES.filter(x => !x.group && !x.species)) {
   ok(c.id + " asks no more than it did", again > 0 && cheap <= again && (c.id === "siege" || cheap <= first), cheap + " " + again + " " + first);
 }
 
+// a pack that plays the great trial itself closes its ranks for the siege, and only for it
+open("46-third-test.json"); game.life = { g: "pack", e: "", x: 0, o: 1, n: 0 };
+X.autoPlay(); const spread = game.life.o;
+game.trial.stage = 1; X.autoPlay();
+ok("a pack closes its ranks for the siege of the great trial", spread === 1 && game.life.o === 2, spread + " " + game.life.o);
+
 // every test save of a trial in the middle goes on
 for (const file of ["40", "41", "43", "45"]) {
   const index = JSON.parse(readFileSync(new URL("../dev/saves/index.json", import.meta.url), "utf8"));

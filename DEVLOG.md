@@ -15,6 +15,25 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.7.2.1 — preview, January 2027
+
+Teiton asked for a full test of the game. What was played, what it measured and the
+changes that wait for his word are in the project's full-test/REPORT.md. Only faults are
+repaired here: no goal, price or rule is different.
+
+**Hints that stopped.** The gallery step showed once. A player who did nothing but follow
+the hints filled the first gallery at 38 ants and was told nothing more for good; now the
+step comes back whenever the nest is full, and that player has a flight ready after about
+75 minutes. The box keeps its place for a minute after its last word.
+
+**The Three Tests played by themselves.** `autoPlay` gave no order to a colony that takes
+orders, so a pack stood in the open through the siege and lost it again and again. It
+closes ranks for that stage and only for it.
+
+**Small ones.** Erasing asks for a second click that is not the same double click; another
+card takes back the matriline question; the Trials header keeps the masteries when no
+level is left; four wrong or odd lines of text.
+
 ## 0.7.2.0 — preview, January 2027
 
 Teiton asked for buildings, workers and trials that match the ant a line has become:
