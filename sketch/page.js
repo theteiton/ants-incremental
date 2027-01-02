@@ -1,6 +1,6 @@
 // The sketch pages. ?p=A-pc | A-phone | B-... | C-... | all | level | life, or nothing
 // for the page that moves. It reads the game's own figures and no save.
-import * as S from "./shape.js?v=19"; import * as I from "./ink.js?v=19";
+import * as S from "./shape.js?v=20"; import * as I from "./ink.js?v=20";
 import { AIR } from "../js/humid.js?v=20270102e"; import { ROOMS } from "../js/dig.js?v=20270102e"; import { buildingName } from "../js/buildings.js?v=20270102e";
 const q = new URLSearchParams(location.search), which = q.get("p") || "", SEED = q.get("seed") || "k7", zoom = +(q.get("z") || 1), off = +(q.get("y") || 0);
 const page = document.getElementById("page");
@@ -90,8 +90,13 @@ if (what === "pc") {
 } else if (what === "phone") {
   const row = el("div", "two"); for (const st of AGE) row.append(tab(d, st, 358, true)); put([cap(d, NAME[d] + ", on a phone", SAY[d]), row], 1226);
 } else if (which === "all") {
-  const row = el("div", "two"); for (const d of "ABC") { const b = el("div", "opt"); b.append(el("h2", "", `<i>${d}</i> ${NAME[d]}`), draw(nest(d, "grown"), 358, { faces: 18, ants: 4681 }), el("p", "", SAY[d])); row.append(b); }
-  put([cap("?", "Three ways to grow a nest", "The same colony in each: 12 buildings, 4,681 ants, 1.8 m deep. Phone width."), row], 1160);
+  const row = el("div", "two"), now = el("div", "opt"); row.append(now);
+  for (const d of "ABC") { const b = el("div", "opt"); b.append(el("h2", "", `<i>${d}</i> ${NAME[d]}`), draw(nest(d, "grown"), 358, { faces: 18, ants: 4681 }), el("p", "", SAY[d])); row.append(b); }
+  put([cap("?", "Three ways to grow a nest, beside the map of today", "The same colony in each: 12 buildings, 4,681 ants, 1.8 m deep, as wide as a phone."), row], 1538);
+  Promise.all([import("../js/nestmap.js?v=20270102e"), fetch("dev/saves/64-a-trait-that-grows.json").then(r => r.json())]).then(([m, j]) => {
+    const g = j.game || j.state || j, h = m.nestShape(g, 358).height, c = document.createElement("canvas"); c.width = 358 * zoom; c.height = h * zoom; c.style.cssText = `display:block;width:358px;height:${h}px;border-radius:6px`;
+    m.drawNest(c.getContext("2d"), g, c.width, c.height, 71234, zoom, () => ({})); now.append(el("h2", "", "<i>Now</i> Four fixed lines"), c, el("p", "", "48 boxes of one size, two on each side of a straight shaft."));
+  });
 }
 if (which === "level") {
   const box = el("div", "lev"), one = (w, h, list) => { const c = document.createElement("canvas"), k = zoom; c.width = w * k; c.height = h * k; c.style.cssText = `display:block;width:${w}px;height:${h}px`; const x = c.getContext("2d"); x.scale(k, k); I.shelf(x, list, w, h, 9.4); return c; };
@@ -115,5 +120,5 @@ if (which === "level") {
     put([cap("+", "Nests that nobody digs", "The same rooms and rules, in another body. Instead of depth, the size of the colony opens more of it."), row], 1160);
   });
 }
-if (!which) import("./live.js?v=19");
+if (!which) import("./live.js?v=20");
 window.DONE = true;
