@@ -582,7 +582,11 @@ export function traitLevels(game) {
   return levels;
 }
 
-export function traitLevel(game, id) { return traitLevels(game)[id] || 0; }
+// ...and with the level a sister lends the nest being played (sisters.js)
+export function traitLevel(game, id) {
+  const own = traitLevels(game)[id] || 0, lent = game.kin && game.kin.lent;
+  return lent && lent.levels[id] && game.seat && game.seat.no === lent.no && !game.challenge ? Math.min(TRAIT_TOP, own + lent.levels[id]) : own;
+}
 
 // ------------------------------------------------------------ the next step
 

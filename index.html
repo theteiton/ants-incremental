@@ -84,6 +84,7 @@
   "./js/save.js": "./js/save.js?v=20270102n",
   "./js/score.js": "./js/score.js?v=20270102n",
   "./js/scoreui.js": "./js/scoreui.js?v=20270102n",
+  "./js/sisters.js": "./js/sisters.js?v=20270102n",
   "./js/species.js": "./js/species.js?v=20270102n",
   "./js/sprites.js": "./js/sprites.js?v=20270102n",
   "./js/supercolony.js": "./js/supercolony.js?v=20270102n",
@@ -646,22 +647,40 @@
   <section class="panel tab" id="tab-supercolony" hidden>
     <div class="panel-head">
       <span class="tally" id="superTally">1 nest</span>
+      <span id="superPlaces"></span>
       <span class="dim" id="superHours"></span>
     </div>
     <p class="dim">Every nest is a whole colony that keeps running while you play another.</p>
+    <div class="super-over" id="superOver" hidden>
+      <div class="super-map" id="superMap"><canvas id="superBoard" width="540" height="540"></canvas><svg id="superMarks" viewBox="0 0 270 270" aria-hidden="true"></svg></div>
+      <div class="super-gifts">
+        <div class="super-box"><b>What sisters bring to this nest</b><ul id="superGifts"></ul></div>
+        <div class="super-box"><b>And one level of a trait each</b><span id="superLent"></span></div>
+        <p class="dim" id="superSizeNote"></p>
+      </div>
+    </div>
+    <p id="superAll" hidden><span>All sisters:</span> <span class="super-orders" id="superAllOrders"></span></p>
     <ul class="super-nests" id="superNests"></ul>
-    <p class="dim" id="superResetNote" hidden>A nuptial flight, a trial or a new matriline ends only the colony in the nest you are playing. That nest keeps its ground and its traits, and the others keep running. Only the crossing ends them.</p>
+    <p class="dim" id="superResetNote" hidden>A nuptial flight or a trial ends only the colony in the nest you are playing. A new matriline makes that nest the new ant, and every other nest stays what it is. Only the crossing ends them.</p>
     <p id="kinNow"></p>
     <p id="kinComing" hidden></p>
     <h2>Send a daughter out</h2>
+    <p id="superNextPlace"></p>
+    <div id="superSendBox">
     <h3>1. The ground she lives on</h3>
     <p class="dim" id="superGroundNote"></p>
     <div class="super-grid" id="superGroundList"></div>
-    <h3>2. The traits she carries</h3>
+    <div id="superKindBox">
+    <h3>2. The ant she is</h3>
+    <p class="dim" id="superKindNote"></p>
+    <div class="super-grid" id="superKindList"></div>
+    </div>
+    <h3 id="superTraitHead">3. The traits she carries</h3>
     <p class="dim" id="superTraitNote"></p>
     <div class="super-grid" id="superTraitList"></div>
     <p id="superSummary"></p>
     <button id="superSend">Send her out</button>
+    </div>
     <div class="prestige-flight-box" id="crossBox">
       <h2>The crossing</h2>
       <p>A ship carries a queen and a few workers over the sea, and a new supercolony begins on the far shore. It ends every nest, the circles you have taken, and both layers below: Royal Jelly, the lineage and the royal table, then Haplotype, its adaptations, the studies, the finished species and their trial levels. It keeps kin scent, achievements, trial masteries and the automations they keep, instincts and trophies. Daughters can walk out on the new shore from the start. <span id="crossGreat"></span></p>

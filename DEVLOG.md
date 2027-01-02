@@ -15,6 +15,59 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.9.0.0 — preview, January 2027
+
+The early game (0.7.4.0), the trials at a glance (0.7.5.0) and the sisters (0.8.0.0) were
+built side by side on 0.7.3.0 and are joined here, on the branch `preview/next-joined`.
+
+**Decided by hand.** The room a building gives its workers is added before the Joined's links
+are measured, so both rules hold. The test saves of the sisters are 130 to 132, because 120 to
+123 were taken. Everything else joined by itself or was a list with two new lines.
+
+**Where the three meet.** A daughter never follows the first colony's order. A Honeypot, an
+Overgrown, a Sleeper and a Joined daughter were each run for an hour: 68,000 to 154,000 ants,
+none far ahead of the others. A trial always asks by the ant of the line, also in the nest of
+another ant.
+
+**Pace.** A grown line of Argentine ants has about 10% more ants after a hundred minutes than
+with the sisters alone (6 maps), one of driver ants the same (4 maps). It comes from the room
+in the buildings. First flights are as in 0.7.4.0.
+## 0.8.0.0 — preview, January 2027
+
+Teiton chose from five pictures (next-five/supercolony): "1 A + B (trial gives 1 extra
+colony an it's first level, second level unlocks something, bonus incerase for next two,
+and extra ant at lvl 5, 2 A and C. mix what's after tier 10 needs rework, so do up to that
+point." So the crossing and the kin scent are as they were.
+
+**Places** (js/sisters.js). Tiers 7 to 10 give one daughter each. The great trial of tier 7
+pays by `SEVEN_PAYS`: 1 a place, 2 the order Fly, 3 and 4 a quarter more of what sisters
+bring, 5 a place. The trial and the ants of tiers 7 to 10 are not in the game yet, so
+nobody reaches this by playing before they are. What level 2 unlocks, and that level 5 is a
+nest, is Claude's reading.
+
+**Sisters of other kinds.** A daughter is founded as an ant the line has been (`seat.kind`)
+and lives like her. She brings the nest being played strength, protein, food, brood or room
+by her way of life, at the full figure when she is as large, and a level of her own trait.
+Measured before (DEVLOG numbers are in the project's folder): three plain daughters left the
+nest being played no larger after an hour.
+
+**Orders.** Grow, Send food, Stand by, Fly. Every one but Grow costs her something: a third
+of her food, or her size when she flies. A flight by herself pays half and counts for no
+evolution, or four sisters would have paid four times what the player's own nest does.
+
+**A matriline** makes the nest being played the new ant and leaves the others what they were.
+They used to become the new species too.
+
+**Cost.** In the open page a nest beside the played one runs once a second, one of them a
+frame, and no longer sixty times a second. A time away with daughters is worked through in
+pieces with its progress shown, and takes the sisters in steps twice as long as the nest you
+play (36 to 24 s of computing for eight hours with five sisters, one of them flying; 4 s
+alone; 0.7.3.0 took 19 s for the same five nests without orders).
+
+**Measured**, one hour beside the same nest alone, two maps, three ants: four sisters with
+mixed orders food x1.3 to 2.1, strength x1.8 to 3.0, ants x1.03 to 1.21. Four who fly
+pay 2,900 to 3,500 Royal Jelly an hour between them, the nest you play 1,600 to 1,900.
+
 ## 0.7.5.0 — preview, January 2027
 
 Teiton, from pictures of three ways for each point: "1 B, is finest. 2 A, it should match

@@ -55,11 +55,6 @@
   "about": "CRAFTED lineage, then played to 25,000 ants."
  },
  {
-  "file": "12-valley-peak.json",
-  "name": "12. Peak raised to 250,000",
-  "about": "CRAFTED: save 11 with this run's peak set to 250,000. Ant count unchanged."
- },
- {
   "file": "13-coast-peak.json",
   "name": "13. Peak raised to 2.5M",
   "about": "CRAFTED: save 11 with this run's peak set to 2.5 million. Ant count unchanged."
@@ -328,5 +323,20 @@
   "file": "123-first-440.json",
   "name": "123. First colony, 440 ants",
   "about": "Most buildings are open now, and the first attack is over."
+ },
+ {
+  "file": "130-first-daughter-place.json",
+  "name": "130. Tier 7: the first daughter can go",
+  "about": "One place. Pick the ground, the ant she is and her traits."
+ },
+ {
+  "file": "131-four-sisters.json",
+  "name": "131. Tier 10: three sisters and one place left",
+  "about": "One sends food, one stands by, one grows. No level of the great trial of tier 7, so Fly is not there yet."
+ },
+ {
+  "file": "132-six-sisters.json",
+  "name": "132. Tier 10 and level 5 of the tier 7 trial",
+  "about": "Five sisters, one of them flying by herself, and the sixth place open. The trial itself is not in the game yet, the save only has its levels."
  }
 ]

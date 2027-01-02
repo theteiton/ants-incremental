@@ -14,9 +14,10 @@
 // their prices in ants.js, the shaft and the rooms in dig.js, pay in ants.js and
 // dig.js, strength in raids.js, shares in ways.js.
 //
-// A leaf but for words and traits' tree. Every figure is a first pick by Claude.
+// A leaf but for the tree and species.js, which import nothing. Every figure is a first pick by Claude.
 
 import { antById } from "./tree.js";
+import { nestAnt } from "./species.js";
 
 // exported so the balance sims can try other values
 export const LIFE = {
@@ -101,7 +102,7 @@ export function lifeFor(ant) {
 const START = { pack: 1, keeper: 1, unburied: 1 };
 
 export function beginLife(game) {
-  game.life = lifeFor(game.matriline && game.matriline.species);
+  game.life = lifeFor(nestAnt(game));
 }
 
 export const lifeGroup = game => (game.life && game.life.g) || "";

@@ -433,6 +433,11 @@ export function applySave(game, fresh, data) {
     if (setBy.autoBuy === false) game.settings.autoBuild = false;
   }
   game.kin = cleanKin(data.kin);
+  // places for daughters came after the Supercolony (sisters.js). Where it was open
+  // already it stays open, and nobody loses a nest.
+  if (!(data.kin && typeof data.kin === "object" && "tier" in data.kin)) {
+    game.kin.before = (Array.isArray(game.nests) && game.nests.length > 0) || game.kin.crossings > 0 || game.matriline.finished.length >= 2;
+  }
   // Danger took the place of the raid settings. A running colony stands at 0
   // (cleanDanger); what the line had dared before says which levels are open.
   if (!(data.stats && "dangerTop" in data.stats)) dangerForSave(game, bestTrialLevel(game, "siege") > 0);

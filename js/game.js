@@ -144,6 +144,7 @@ export { GENERIC_NAME } from "./species.js";
 // a real import, not a re-export: speciesRatios is USED below, and a re-export
 // creates no local binding
 import { speciesRatios } from "./species.js";
+import { anAnt, capital } from "./words.js";
 import { broodStage, broodFedShare, LARVA_SPAN, BROOD_STAGES,
 } from "./ants.js";
 import { BUILD_EXP, TRAITS, hatchMutant, mutantName, mutantTick, isHero, rankUp as raiseRank, rankUpAll, takeMutants, teach,
@@ -162,9 +163,10 @@ import { cleanResearch } from "./research.js";
 import { rootFood } from "./forks.js";
 import { answerEvent as answer, eventTick, eventTold } from "./events.js";
 import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
-  nestCount, networkAge, buddableCells, superUnlocked, SUPER_SPECIES_NEEDED, lineAnts,
+  nestCount, networkAge, buddableCells, lineAnts,
   firstSeat, daughterSeat, nextSeatNumber, settleSeat, restSeat, openSeat, seatOldNests }
   from "./supercolony.js";
+import { SISTERS, kindOf, noteLine, noteSisters, orderOf, orderOpen, cleanSister, daughterPlaces, daughtersLeft, sisterKinds, tierReached } from "./sisters.js";
 import { initHunt, huntTick, huntUnlocked, marchTick, circleWhole, circlesTaken, groundWon, heldCells,
   SPAWN_SECONDS, ADVANCE_SECONDS, setGarrison, garrisonAvailable, marchesOut,
   seedBoard, canOccupy,
@@ -184,7 +186,7 @@ import { EVOLVE_HAPLOTYPE, FLIGHT_COUNTS, sizeNeeded, sizeReached } from "./matr
 import { KIN, buyKin as buyScent, cleanKin, crossingReady, endKin, kinParty, noteHomes } from "./kin.js";
 import { blankKinds, feedTable as feed, jellyInHand } from "./royaltable.js";
 import { blankWings, buyWings as purchaseWings, cleanWings, wingsHeld, wingsNext, wingsOwned, wingsPlace, WINGS } from "./autoflight.js";
-import { roomHow, LIFE, beginLife, lifeTick, lifeWay, lives, mainCaste, setLifeOrder } from "./lives.js";
+import { roomHow, LIFE, beginLife, lacksCaste, lifeTick, lifeWay, lives, mainCaste, setLifeOrder } from "./lives.js";
 import { beginWay, casteShares, cleanWay, herdsWatched, wayBarred, waysOpen, waysTick } from "./ways.js";
 import { beginDanger, blankDanger, dangerLevel, dangerOpen, dangerReach, daughterDanger, keepDangerOpen, openByFlight, stepDown } from "./danger.js";
 import { blankTally, recordFlight, setAside, sheet, steadyRate, tallyTick } from "./score.js";
@@ -396,6 +398,9 @@ export const CHRONICLE_EVENTS = {
   loss: e => "The nest did not hold. " + e.a + " ants died to " + e.b + ".",
   bud: e => "A daughter walked out with " + (e.b || 0) + " workers and founded a " +
     "nest of her own, carrying " + e.a + ".",
+  sister: e => capital(anAnt(e.a)) + " walked out with " + (e.b || 0) + " workers and founded a nest of her own.",
+  sisterFlight: e => (e.b === 1 ? "A sister flew by herself and brought " : "Sisters flew by themselves " + e.b + " times and brought ") +
+    e.a + " Royal Jelly.",
   kin: e => "The line crossed the sea and left " + (e.a === 1 ? "a daughter nest" : e.a + " daughter nests") +
     " behind. What came along is " + e.b + " kin scent.",
   back: e => "Nest " + e.a + " followed the scent home and settled on her old kind of ground.",
@@ -415,12 +420,13 @@ export function chronicleText(entry) {
 }
 
 // flights in a row that nobody watched share one line, or a night would fill the record
-function noteSelfFlight(jelly) {
-  const last = game.chronicle && game.chronicle.find(e => e.k !== "founders" && e.k !== "big" && e.k !== "hero");
-  if (last && last.k === "selfFlight") {
+function noteSelfFlight(jelly, kind = "selfFlight") {
+  const last = game.chronicle && game.chronicle.find(e => e.k !== "founders" && e.k !== "big" && e.k !== "hero" &&
+    (e.k === kind || e.k !== "selfFlight" && e.k !== "sisterFlight"));
+  if (last && last.k === kind) {
     last.a = Math.round((last.a + jelly) * 10) / 10;
     last.b += 1;
-  } else chronicle("selfFlight", Math.round(jelly * 10) / 10, 1);
+  } else chronicle(kind, Math.round(jelly * 10) / 10, 1);
 }
 
 export function chronicle(kind, a, b) {
@@ -502,24 +508,71 @@ function swapOut(held, snapshot) {
   touchBrood();
 }
 
+//
+// It does so in steps of a second, each nest in its turn: a page draws sixty
+// frames a second, and six more colonies in every one of them was too much for a
+// phone. The time a nest is owed is not in a save, which costs it a second at most.
+const NEST_STEP = 1;
+const owed = new WeakMap();
+let nextNote = 0;
 export function tickNests(dt) {
   const list = nestList(game);
   if (!list.length) return;
+  nextNote -= dt;
+  if (nextNote <= 0) { noteSisters(game); nextNote = NEST_STEP; }
+  let worked = false;
   for (const nest of list) {
-    const held = swapIn(nest);
-    try {
-      tick(dt, true);
-    } finally {
-      swapOut(held, nest);
+    const due = (owed.has(nest) ? owed.get(nest) : ((nest.seat && nest.seat.no) || 1) % 7 / -7 * NEST_STEP) + dt;
+    // a night away takes them in steps twice as long as the nest you play: they
+    // are most of its work, and nobody reads their minutes
+    if (awayJob && due < 2 * dt - 1e-6) { owed.set(nest, due); continue; }
+    // in short frames one at a time
+    if (due < NEST_STEP && dt < NEST_STEP || worked && dt < NEST_STEP && due < 2 * NEST_STEP) { owed.set(nest, due); continue; }
+    owed.set(nest, 0);
+    worked = true;
+    runNest(nest, Math.max(dt, due));
+  }
+}
+
+function runNest(nest, dt) {
+  const order = game.challenge ? "" : orderOf(game, nest);
+  const share = order === "food" ? SISTERS.send : order === "guard" ? SISTERS.eats : 0, flies = order === "fly";
+  const most = order === "guard" ? Infinity : share ? playedRate * dt * SISTERS.most / Math.max(1, game.kin.senders) : 0;
+  const held = swapIn(nest);
+  sending = { share, most, sent: 0 };
+  try {
+    // a colony just founded is on its feet sooner in short steps, as in awayStep()
+    for (let left = dt; left > 1e-6;) {
+      const step = flies && (game.runTime || 0) < SISTERS.young ? Math.min(left, SISTERS.fine) : left;
+      tick(step, true);
+      if (flies) sisterWings();
+      left -= step;
+    }
+  } finally {
+    swapOut(held, nest);
+    // what an army on the road eats comes to nobody
+    const sent = order === "food" ? sending.sent : 0;
+    sending = null;
+    if (nest.seat) nest.seat.sends = sent / dt;
+    if (sent > 0) {
+      game.food += sent;
+      // it is hers, so the score of this colony does not count it
+      setAside(game, sent);
+      const holds = foodCap(game);
+      if (holds > 0) game.food = Math.min(game.food, holds);
     }
   }
 }
+// what the nest being run sends to the one being played, and what that one earns a second
+let sending = null, playedRate = 0;
 
 // A daughter walks out with what she was given, on ground the colony holds.
 // Exactly INHERIT_WIDTH traits and no more: what is not chosen is left behind,
 // which is the whole reason this is a drift rather than an accumulation.
-export function budNest(cellIndex, traitIds) {
-  if (!superReady()) return null;
+// `kind` is the ant she becomes (sisters.js); without one she is what the line is.
+export function budNest(cellIndex, traitIds, kind) {
+  if (!daughtersLeft(game)) return null;
+  if (kind && !sisterKinds(game).includes(kind)) return null;
   const open = buddableCells(game);
   const spot = open.find(x => x.index === cellIndex);
   if (!spot) return null;
@@ -566,10 +619,51 @@ export function budNest(cellIndex, traitIds) {
   clampGarrisons(game);
   settleDaughter(nest, spot.cell.area, spot.cell.ring, taken);
   spot.cell.nest = nest.seat.no;
-  chronicle("bud", chosen.length
+  if (kind && kind !== currentSpecies(game)) becomeSister(nest, kind);
+  if (kind) chronicle("sister", kind, taken);
+  else chronicle("bud", chosen.length
     ? chosen.map(id => traitById(id).name).join(", ") : "nothing at all", taken);
+  noteSisters(game);
   save();
   return nest;
+}
+
+// She is another ant than her mother from her first day, and who walked out with her
+// takes up the work there is in such a nest.
+function becomeSister(nest, kind) {
+  nest.seat.kind = kind;
+  const held = swapIn(nest);
+  try {
+    nest.way = null;
+    settleLife();
+    const main = mainCaste(game);
+    for (const caste in game.ants) {
+      if (caste === main || !lacksCaste(game, caste) || !game.ants[caste]) continue;
+      game.ants[main] += game.ants[caste];
+      game.ants[caste] = 0;
+    }
+    // the Joined have room only where somebody holds on
+    if (lives(game, "joined")) {
+      const links = Math.ceil(population(game) * 0.12) - game.ants.digger, go = Math.min(game.ants[main], Math.max(0, links));
+      game.ants[main] -= go;
+      game.ants.digger += go;
+    }
+  } finally { swapOut(held, nest); }
+}
+
+// What a nest is told to do for the one being played (sisters.js SISTER_ORDERS).
+export function orderSister(index, order) {
+  const nest = index < 0 ? game : nestList(game)[index];
+  if (!nest || !nest.seat || !orderOpen(game, order)) return false;
+  // whoever was in her last brood and is told something else goes on laying
+  if (index >= 0 && order !== "fly" && nest.alates && nest.alates.last > 0) {
+    const held = swapIn(nest);
+    try { endLast(game, flightAnts(), flightGate(game)); touchBrood(); } finally { swapOut(held, nest); }
+  }
+  nest.seat.order = order;
+  noteSisters(game);
+  save();
+  return true;
 }
 
 // A nest past its founding: the queen came with her daughters, so there are no
@@ -612,6 +706,7 @@ function followScent() {
   nest.ants.nurse = nest.ants.excavator = Math.floor(ants / 10);
   nest.ants.forager = ants - nest.ants.nurse - nest.ants.excavator;
   settleDaughter(nest, her.area, her.ring, ants);
+  if (her.kind) becomeSister(nest, her.kind);
   chronicle("back", nest.seat.no);
 }
 
@@ -645,23 +740,23 @@ export function focusNest(index) {
     game[key] = key in nest ? nest[key] : game[key];
   }
   for (const key of NEST_KEYS) nest[key] = held[key];
+  owed.delete(nest);
   openSeat(game);
   touchBrood();
+  // a sister who was raising queens by herself goes on laying while she is played
+  if (orderOf(game, game) === "fly" && lastBroodOn(game)) { endLast(game, flightAnts(), flightGate(game)); touchBrood(); }
+  noteSisters(game);
   save();
   return true;
 }
 
-// Finishing two of the six old ants opens it, as it always did. Most ways through
-// the tree never meet one of them, so the fourth matriline opens it as well.
-export const SUPER_MATRILINES = 4;
-
+// It opens with the first place for a daughter, at tier 7 (sisters.js).
 export function superReady() {
-  return superUnlocked(game, finishedSpecies(game).length) || matrilineCount(game) >= SUPER_MATRILINES;
+  return daughterPlaces(game) > 0;
 }
 
 export function superProgress() {
-  return { have: finishedSpecies(game).length, need: SUPER_SPECIES_NEEDED,
-    lines: matrilineCount(game), needLines: SUPER_MATRILINES };
+  return { have: tierReached(game), need: SISTERS.from };
 }
 
 export function networkNests() {
@@ -1853,18 +1948,22 @@ export function landingOffers() {
 
 // `offer` is the landing place picked from landingOffers(); without one she
 // comes down on neutral land.
-export function doFlight(offer, auto) {
+//
+// `sister` is a nest in the background flying by herself: she lives on as she did, is
+// paid a part (SISTERS.pays), and her flight is in no list, no record and no gate.
+export function doFlight(offer, auto, sister) {
   if (!flightReady()) return 0;
-  const earned = bankFlight(auto);
+  const way = sister ? game.way : game.settings.next.way, level = sister ? dangerLevel(game) : game.settings.next.danger;
+  const earned = bankFlight(auto, sister);
   const together = queensAt(game, offer);
   refoundColony(null, true, offer);
   foundTogether(game, together);
   // the ants who walked along (Colony Fission)
   game.ants[mainCaste(game)] += trait(game, "fission");
   // what was picked for the next colony is this one's from here on
-  beginWay(game, game.settings.next.way);
+  beginWay(game, way);
   settleRooms(game);
-  beginDanger(game, game.settings.next.danger);
+  beginDanger(game, level);
   if (habitatOf(game) && !auto) chronicle("land", habitatOf(game));
   return earned;
 }
@@ -1904,20 +2003,35 @@ export function wingsMost() {
 function wingsTick() {
   if (wingsHand || !wingsWork() || !game.wingsShed) return;
   const order = game.settings.wings;
-  const next = wingsNext(order, { ants: flightAnts(), gate: flightGate(game), ready: queensReady(game),
-    growing: queensGrowing(game), last: lastBroodOn(game), open: lastBroodOpen(), most: wingsMost() });
-  if (next.do === "begin") { beginLast(game); touchBrood(); }
-  else if (next.do === "off") { endLast(game, flightAnts(), flightGate(game)); touchBrood(); }
-  else if (next.do === "raise") raise(game, Math.min(next.raise, queenSpace()), flightAnts(), flightGate(game), game.tally.rate || foodPerSecond(game));
-  else if (next.do === "fly") {
-    const queens = queensReady(game);
+  flyBy(order, queens => {
     awaySum(true);
     if (!(doFlight(wingsPlace(order, flightLands()), true) > 0)) return;
     awaySum(false);
     const flown = game.flights[0];
     if (awayFlights) awayFlights.push(Object.assign({ to: habitatOf(game) }, flown));
     else announce(game, "selfFlight", flown.jelly, queens);
-  }
+  });
+}
+
+// A sister told to fly does it the same way, with orders of her own, and nobody
+// has to have bought anything. Like there, the line has to have flown once itself.
+function sisterWings() {
+  if (game.challenge || !game.wingsShed || !(game.prestige.flightsTaken > 0)) return;
+  flyBy(SISTERS.wings, () => {
+    const seat = game.seat, paid = doFlight(wingsPlace(SISTERS.wings, flightLands()), true, true);
+    if (!(paid > 0)) return;
+    seat.flown = (seat.flown || 0) + 1;
+    seat.paid = Math.round(((seat.paid || 0) + paid) * 10) / 10;
+  });
+}
+
+function flyBy(order, fly) {
+  const next = wingsNext(order, { ants: flightAnts(), gate: flightGate(game), ready: queensReady(game),
+    growing: queensGrowing(game), last: lastBroodOn(game), open: lastBroodOpen(), most: wingsMost() });
+  if (next.do === "begin") { beginLast(game); touchBrood(); }
+  else if (next.do === "off") { endLast(game, flightAnts(), flightGate(game)); touchBrood(); }
+  else if (next.do === "raise") raise(game, Math.min(next.raise, queenSpace()), flightAnts(), flightGate(game), game.tally.rate || foodPerSecond(game));
+  else if (next.do === "fly") fly(queensReady(game));
 }
 
 // A step of the time nobody watched. The first minutes of a colony decide how
@@ -1947,11 +2061,14 @@ export function stepDangerDown() {
 //
 // An automatic flight (`auto`) pays its jelly and stands in the list of flights.
 // Everything that counts flights leaves it out.
-function bankFlight(auto) {
+function bankFlight(auto, sister) {
   const result = sheet(game);
+  if (sister) for (const at of [result, result.kinds || {}]) for (const key of ["jelly", "brood", "battle", "store"]) {
+    if (at[key]) at[key] = Math.round(at[key] * SISTERS.pays * 10) / 10;
+  }
   const earned = result.jelly;
   const gate = game.matriline;
-  gate.gate = Math.round((jellyBanked(game) + Math.min(FLIGHT_COUNTS, earned)) * 100) / 100;
+  if (!sister) gate.gate = Math.round((jellyBanked(game) + Math.min(FLIGHT_COUNTS, earned)) * 100) / 100;
   if (!auto) gate.big = Math.max(gate.big || 0, flightAnts());
   // keep the running totals clean: the payout carries one decimal now
   if (result.kinds) {
@@ -1959,9 +2076,13 @@ function bankFlight(auto) {
     for (const kind in have) have[kind] = Math.round((have[kind] + result.kinds[kind]) * 100) / 100;
     game.prestige.kinds = have;
   } else game.prestige.royalJelly = Math.round((game.prestige.royalJelly + earned) * 100) / 100;
-  recordFlight(game, result, { land: habitatOf(game), way: game.way, danger: dangerLevel(game), auto: !!auto });
+  if (!sister) recordFlight(game, result, { land: habitatOf(game), way: game.way, danger: dangerLevel(game), auto: !!auto });
   game.prestige.royalJellyTotal = Math.round((game.prestige.royalJellyTotal + earned) * 100) / 100;
   game.stats.jellyEver = Math.round(((game.stats.jellyEver || 0) + earned) * 100) / 100;
+  if (sister) {
+    noteSelfFlight(earned, "sisterFlight");
+    return earned;
+  }
   game.best.jelly = Math.max(game.best.jelly || 0, earned);
   if (auto) {
     game.stats.autoFlights = (game.stats.autoFlights || 0) + 1;
@@ -2324,6 +2445,10 @@ export function doMatrilineReset(id, how) {
   m.trialLevels = m.autoLevels = 0;
   m.climbed = Object.assign({}, (game.challenges || {})[choice.id]);
 
+  // The nest she is played in becomes the new ant, whatever it was. Every other one
+  // stays what it is.
+  if (game.seat) game.seat.kind = null;
+  for (const nest of nestList(game)) if (nest.seat && !nest.seat.kind && choice.id !== was) nest.seat.kind = was || GENERIC;
   // the ladder a sister nest was climbing belonged to the old line
   for (const nest of nestList(game)) {
     nest.challenge = null;
@@ -2340,6 +2465,7 @@ export function doMatrilineReset(id, how) {
       from: nest.runTime || 0, look: nest.runTime || 0 });
   }
   refoundColony({ challenge: null, research: greatLevel(game) >= 1 ? game.research : cleanResearch(null) });
+  noteSisters(game);
   // A species whose optimum shares differ from the generic ones says so, and
   // committing to her is where they are set -- the automation would otherwise
   // go on laying to a default measured for a different animal.
@@ -2552,7 +2678,14 @@ export function tick(dt, background) {
   const foodRate = foodPerSecond(game) - storeRate(game);
   const earned = (foodRate - wingRate) * dt + wingRate * wingSeconds;
   const steady = steadyRate(game, foodRate);
+  if (!background && !inAside) playedRate = Math.max(0, foodRate);
   game.food += earned;
+  // a sister who sends food, or feeds an army on the road, does so before any of it is spent
+  if (background && sending && sending.share > 0 && earned > 0) {
+    const sent = Math.min(game.food, earned * sending.share, sending.most - sending.sent);
+    game.food -= sent;
+    sending.sent += sent;
+  }
   game.stats.foodEarned += earned;
   // The high-water mark of what this LINE can produce with nothing holding it
   // back. A trial's target is a fraction of this, which is what makes the ask
@@ -2790,7 +2923,10 @@ function outsideTick(dt, background) {
   checkAchievements();
   checkSpeciesFinished(game);
   discoverLibrary(game);
-  if (!background) momentsTick(game, { superReady: superReady() });
+  if (!background) {
+    noteLine(game);
+    momentsTick(game, { superReady: superReady(), places: daughterPlaces(game) });
+  }
 
   // ...and every other nest in the network runs too. Only the focused nest
   // drives this, or the network would tick itself once per nest per nest.
@@ -2985,6 +3121,9 @@ export function load(later) {
   }
   seatOldNests(game);
   noteHomes(game);
+  for (const nest of [game].concat(nestList(game))) cleanSister(nest.seat);
+  noteLine(game);
+  noteSisters(game);
   keepAutomation();
   touchBrood();
   // excavators used to be dug whenever the nest was full, whatever their share;
@@ -3013,10 +3152,12 @@ export function load(later) {
   beginAway(elapsed, requested, cap);
   // a night with flights builds a map for each new colony, which is seconds of
   // work: whoever draws the page takes it in pieces (ui.js), all others at once
-  if (!(later && wingsWork() && elapsed >= AWAY_LATER)) awayWork(Infinity);
+  if (!(later && slowAway() && elapsed >= AWAY_LATER)) awayWork(Infinity);
   return elapsed;
 }
 
+// what makes a night seconds of work: flights, and every nest beside this one
+const slowAway = () => wingsWork() || nestList(game).length > 0;
 const AWAY_LATER = 900;
 let awayJob = null;
 
@@ -3033,7 +3174,7 @@ function beginAway(elapsed, requested, cap) {
 // A page that slept a long time with the colony open. Returns false when the
 // time is short, or nobody flies in it, and the page may tick it itself.
 export function awayLater(elapsed) {
-  if (awayJob || elapsed < AWAY_LATER || !wingsWork()) return false;
+  if (awayJob || elapsed < AWAY_LATER || !slowAway()) return false;
   beginAway(elapsed, elapsed, offlineCapSeconds(game));
   return true;
 }
