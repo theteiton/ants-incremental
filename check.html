@@ -20,6 +20,7 @@ if(mode==="look"){for(const j of jobs){const f=document.createElement("iframe");
 else{const queue=jobs.slice();await Promise.all(Array.from({length:par},async()=>{const f=document.createElement("iframe");grid.append(f);while(queue.length)await run(queue.shift(),f);}));show();}
 function show(){const L=[];for(const r of res)if(r.bad.length||r.n||r.err.length)L.push(r.j.s+" "+r.j.t+" "+r.j.w+": "+[r.bad.join("; "),r.n?"SHIFT "+r.n+" "+r.shift.join(" | "):"",r.err.join("; ")].filter(Boolean).join(" || "));
  for(const r of res)if(q.get("guide")||q.get("log"))L.push("LOG "+r.j.s+" "+r.j.w+"\n  "+r.log.join("\n  "));L.push("DONE "+res.length+" of "+jobs.length);
+ if(q.get("find")){const F=new RegExp(q.get("find"),"i");for(const s in texts)for(const t of texts[s])if(F.test(t))L.push(s+": "+t.replace(/\s+/g," ").slice(0,260));}
  if(mode==="text"){const count={};for(const s in texts)for(const t of new Set([...texts[s]].map(norm)))count[t]=(count[t]||0)+1;
   for(const s in texts){L.push("== "+s);const did=new Set();for(const t of texts[s]){const k=norm(t);if(did.has(k))continue;did.add(k);if(OWN.test(t)||count[k]<=+(q.get("rare")||1)&&/[a-z]{3}/.test(t))L.push((OWN.test(t)?"* ":"  ")+t.replace(/\s+/g," "));}}}
  out.textContent=L.join("\n");if(mode!=="look")grid.remove();}
