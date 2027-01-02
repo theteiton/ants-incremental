@@ -66,7 +66,7 @@ export function matrilineEnds() {
   const note = inWords(endNote("A new matriline", ", one more toward the Haplotype"));
   if (!note || !standing()) return note;
   const trying = trialElsewhere();
-  return note.slice(0, -1) + ", and they become the new species too. A flight from one of them will pay only for ants raised from then on." +
+  return note.slice(0, -1) + ", and each stays the ant it is. A flight from one of them will pay only for ants raised from then on." +
     (trying ? " The trial in " + (nestName(trying) === "First nest" ? "the first nest" : nestName(trying).toLowerCase()) +
       " ends unpaid." : "");
 }

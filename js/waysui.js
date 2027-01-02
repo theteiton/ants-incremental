@@ -12,6 +12,7 @@ import { huntBonus, huntersOut } from "./raids.js";
 import { aphidPlaces, digBarred, entranceClosed, herdersAtWork, minePlaces, miningDiggers, miningWorkers, LAYER_CM } from "./dig.js";
 import { CELLS } from "./hunt.js";
 import { dulosis } from "./matriline.js";
+import { nestAnt } from "./species.js";
 import { dangerRule } from "./danger.js";
 import { lifeFor, lifeShares, picksWay } from "./lives.js";
 import { capital, lifeSays, theAnt } from "./words.js";
@@ -143,12 +144,12 @@ export function renderWays() {
   hide(el("modalWay"), !open);
   if (!open) return;
   // an ant who lives one way only has nothing to pick
-  const life = lifeFor(game.matriline.species), picks = !life || picksWay({ life });
+  const life = lifeFor(nestAnt(game)), picks = !life || picksWay({ life });
   for (const node of lists) hide(node, !picks);
   hide(oneWay, picks);
   hide(ownShares, !picks || !automationUnlocked(game, "autoRatio"));
   if (!picks) {
-    const says = capital(theAnt(game.matriline.species)) + " lives one way only. " + lifeSays(life);
+    const says = capital(theAnt(nestAnt(game))) + " lives one way only. " + lifeSays(life);
     setText(oneWay, says);
     setText(detail, says);
     return;

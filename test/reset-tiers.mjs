@@ -18,6 +18,7 @@ function supercolony(n) {
   reset(); seed(5); grantAllLineage();
   game.prestige.flightsTaken = 3;
   game.matriline.finished = SP.SPECIES.slice(0, 2).map(s => s.id);
+  game.kin.before = true;
   play(25 * 60, { hand: true });
   const used = new Set();
   for (let i = 0; i < n; i++) {
@@ -33,7 +34,7 @@ function supercolony(n) {
 let homes = [];
 
 // what belongs to the supercolony, which nothing but the crossing may move
-const above = () => JSON.stringify([SC.nests(game).map(n => [n.seat, n.ants, n.traits, n.run.peakPopulation]),
+const above = () => JSON.stringify([SC.nests(game).map(n => [Object.assign({}, n.seat, { kind: 0, sends: 0 }), n.ants, n.traits, n.run.peakPopulation]),
   game.kin.scent, game.kin.levels, game.kin.homes, game.traits, game.seat && [game.seat.no, game.seat.area, game.seat.ring]]);
 
 console.log("=== A FLIGHT ENDS ONE COLONY AND NOTHING ABOVE IT ===");
@@ -168,6 +169,7 @@ console.log("=== THE CROSSING ENDS EVERYTHING BELOW IT AND PAYS SCENT ===");
   game.hunt.tier = 4;
   note(!K.crossingReady(game) && G.doCrossing() === 0, "crossed with one species finished");
   game.matriline.finished = SP.SPECIES.slice(0, 2).map(s => s.id);
+  game.kin.before = true;
   const two = K.scentEarned(game);
   game.matriline.finished = SP.SPECIES.slice(0, 4).map(s => s.id);
   note(near(K.scentEarned(game) / two, 1.5, 0.05), "two species more add " + K.scentEarned(game) / two);

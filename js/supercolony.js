@@ -23,7 +23,8 @@
 
 // Ground is what a nest is founded on, so the supercolony cannot outgrow the
 // map: a daughter needs a held cell, and held cells need Guards to keep them.
-// That is the cap, and it is one the player earns rather than a constant.
+// How many there may be is a matter of tiers and of one trial (sisters.js).
+// This is what the crossing asks for.
 export const SUPER_SPECIES_NEEDED = 2;
 
 // Three, and it is the load-bearing rule of the whole layer. If a daughter
@@ -298,8 +299,3 @@ export function buddableCells(game) {
     .filter(x => x.cell.held && !x.cell.monster && !x.cell.nest);
 }
 
-// Once the line has crossed it owns the layer: daughters can walk out from the
-// first hour of the next supercolony, without finishing two species again.
-export function superUnlocked(game, finishedCount) {
-  return finishedCount >= SUPER_SPECIES_NEEDED || !!(game.kin && game.kin.crossings > 0);
-}

@@ -819,7 +819,7 @@ function renderChronicle() {
 }
 
 
-// Until two species are finished the Matriline tab names the supercolony as a
+// Until a daughter can walk out the Matriline tab names the supercolony as a
 // goal; after that it has a tab of its own (superpanel.js).
 function superOpen() {
   return superReady() || nestList(game).length > 0;
@@ -830,9 +830,8 @@ function renderNetworkGoal() {
   setHidden(el("networkBox"), away);
   if (away) return;
   const progress = superProgress();
-  setText(el("networkNote"), inWords("Opens with the line's " + ["first", "second", "third", "fourth"][progress.needLines - 1] + " matriline (" +
-    progress.lines + " so far), or when " + progress.need + " of the six ants with a rule of their own are finished (" + progress.have + "). ") + "From then the line can send daughters out to nests of their " +
-    "own, and every nest keeps running at once.");
+  setText(el("networkNote"), "Opens with an ant of tier " + progress.need + (progress.have ? " (tier " + progress.have + " so far)" : "") +
+    ". From then the line can send daughters out to nests of their own, each as an ant it has been, and every nest keeps running at once.");
 }
 
 // What each kind of ground tints the paper of the atlas.
@@ -1007,6 +1006,22 @@ function atlasImage(index, board, states, pick) {
     atlasSheet.image = null;
   }
   return atlasSheet.image;
+}
+
+// The Doorstep for the Supercolony tab (superpanel.js), painted again only when it
+// has changed. Returns where each region is, or null while there is no board.
+function superMap(canvas) {
+  const board = mapBoard(0);
+  if (!board) return null;
+  const image = atlasImage(0, board, atlasStates(0, board), -1);
+  const key = image ? atlasSheet.key : "";
+  if (canvas.boardKey !== key && canvas.getContext) {
+    canvas.boardKey = key;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (image) ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  }
+  return { cells: board.cells, at: anchorsOf(board), view: REGION_VIEW };
 }
 
 // two blades crossed: a fight under way, or one just fought
@@ -3669,7 +3684,7 @@ el("territoryPick").onclick = () => {
   render();
 };
 el("territoryAuto").onchange = event => { setPushAuto(game, event.target.checked); render(); };
-buildSuper(() => render());
+buildSuper(() => render(), superMap);
 el("huntPost").onclick = () => {
   const cell = huntPick >= 0 ? cellAt(game, huntPick) : null;
   if (cell) setGarrison(game, huntPick, (cell.guard || 0) + 1);

@@ -113,6 +113,12 @@ export function currentSpecies(game) {
   return (m && m.species) || GENERIC;
 }
 
+// The ant this nest is. A daughter can be another one than the line (sisters.js), and
+// a trial is always the line's.
+export function nestAnt(game) {
+  return (!game.challenge && game.seat && game.seat.kind) || currentSpecies(game);
+}
+
 export function playingSpecies(game) {
   const id = currentSpecies(game);
   return id === GENERIC ? null : speciesById(id);
@@ -131,7 +137,7 @@ export function finishedSpecies(game) {
 // one being played, so everything that reads an active goes through here and
 // there is no second place for it to disagree.
 export function activeValue(game, key, fallback) {
-  const species = playingSpecies(game);
+  const species = speciesById(nestAnt(game));
   if (!species || !species.active) return fallback;
   const value = species.active[key];
   return value === undefined ? fallback : value;

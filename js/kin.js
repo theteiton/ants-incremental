@@ -46,7 +46,11 @@ export function kinLineById(id) {
   return INDEX[id] || null;
 }
 
-const blank = () => ({ scent: 0, total: 0, crossings: 0, levels: {}, coming: [], homes: [] });
+// tier and been: how far up the lines of this supercolony have come and the ants they
+// were. before: it had daughters in a save from before places (sisters.js). gift, lent
+// and senders are reckoned while it runs and mean nothing in a save.
+const blank = () => ({ scent: 0, total: 0, crossings: 0, levels: {}, coming: [], homes: [],
+  tier: 0, been: [], before: false, gift: null, lent: null, senders: 0 });
 const tidy = x => Math.round(x * 100) / 100;
 
 // what a save holds, made safe; a save from before scent has none
@@ -64,8 +68,12 @@ export function cleanKin(data) {
   if (Array.isArray(data.coming)) {
     out.coming = data.coming.filter(c => c && typeof c.area === "string" && num(c.ring))
       .slice(0, 64).map(c => ({ area: c.area, ring: Math.floor(c.ring),
-        traits: Array.isArray(c.traits) ? c.traits.filter(t => typeof t === "string") : [] }));
+        traits: Array.isArray(c.traits) ? c.traits.filter(t => typeof t === "string") : [],
+        kind: typeof c.kind === "string" ? c.kind : null }));
   }
+  out.tier = Math.floor(num(data.tier));
+  if (Array.isArray(data.been)) out.been = [...new Set(data.been.filter(id => typeof id === "string"))];
+  out.before = data.before === true;
   return out;
 }
 
@@ -144,6 +152,13 @@ export function kinWays(game) {
   return INDEX.ways.step * kinLevel(game, "ways");
 }
 
+// What her sisters bring to the nest being played (sisters.js reckons it), never into
+// a trial.
+export function sisterGift(game, kind) {
+  const gift = game.kin && game.kin.gift;
+  return gift && game.seat && game.seat.no === gift.no && !game.challenge ? gift[kind] || 0 : 0;
+}
+
 // ------------------------------------------------------------- when they end
 
 // Every daughter, what she has raised herself and what she would leave. A second
@@ -152,7 +167,7 @@ export function kinWays(game) {
 export function scentReport(game) {
   const list = [game].concat(nests(game)).filter(n => n.seat && n.seat.no > 1).map(n => {
     const raised = raisedHere(n);
-    return { no: n.seat.no, area: n.seat.area, ring: n.seat.ring, traits: n.traits || [], raised,
+    return { no: n.seat.no, area: n.seat.area, ring: n.seat.ring, traits: n.traits || [], kind: n.seat.kind || null, raised,
       scent: raised >= KIN.from ? Math.pow(raised / KIN.from, KIN.power) : 0 };
   }).sort((a, b) => b.raised - a.raised || a.no - b.no);
   const seen = {};
@@ -193,7 +208,7 @@ export function endKin(game) {
   kin.crossings = (kin.crossings || 0) + 1;
   // the strongest follow, however young; those who had not found this nest yet
   // keep looking for the next
-  kin.coming = report.filter(d => d.area).map(d => ({ area: d.area, ring: d.ring, traits: d.traits.slice() }))
+  kin.coming = report.filter(d => d.area).map(d => ({ area: d.area, ring: d.ring, traits: d.traits.slice(), kind: d.kind }))
     .concat(kin.coming).slice(0, kinLevel(game, "back"));
   kin.homes = [];
   return { nests: report.length, earned };

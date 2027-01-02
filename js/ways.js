@@ -25,6 +25,7 @@ import { anAnt, capital } from "./words.js";
 import { tableMult } from "./royaltable.js";
 import { nomadic, dulosis, gardenActive } from "./matriline.js";
 import { dangerRule } from "./danger.js";
+import { currentSpecies, nestAnt, speciesRatios } from "./species.js";
 import { otherFood, roadCarries } from "./challenges.js";
 import { lifeFor, lifeShares, lifeWay, livesByFights, packFigure, picksWay } from "./lives.js";
 
@@ -68,8 +69,8 @@ export function waysOpen(game) {
 
 // Why this line cannot live so, or null.
 export function wayBarred(game, id) {
-  const next = lifeFor(game.matriline && game.matriline.species);
-  if (next && !picksWay({ life: next }) && lifeWay({ life: next }) !== id) return capital(anAnt(game.matriline.species)) + " lives one way only, and it is not this one.";
+  const ant = nestAnt(game), next = lifeFor(ant);
+  if (next && !picksWay({ life: next }) && lifeWay({ life: next }) !== id) return capital(anAnt(ant)) + " lives one way only, and it is not this one.";
   if (nomadic(game) && (id === "mine" || id === "herd")) return capital(anAnt("eciton")) + " has no nest, so she has no mine and no barn.";
   if (dulosis(game) && (id === "mine" || id === "herd")) return "A Slave-Maker lays only soldiers, who neither dig nor milk.";
   if (gardenActive(game) && id !== "gather") return capital(anAnt("atta")) + " lives on her fungus, and it grows on nothing but leaves from outside.";
@@ -99,11 +100,19 @@ export function wayShares(game, id) {
 export function casteShares(game) {
   const hers = lifeShares(game);
   if (hers) return (game.settings.lifeShares && game.settings.lifeShares[game.life.g]) || hers;
-  return (game.way ? wayShares(game, game.way) : game.settings.ratios) || {};
+  const her = otherAnt(game), set = game.settings;
+  if (her && set.sisterShares && set.sisterShares[her]) return set.sisterShares[her];
+  if (her && speciesRatios(her)) return speciesRatios(her);
+  return (game.way ? wayShares(game, game.way) : her && speciesRatios(currentSpecies(game)) ? USUAL : set.ratios) || {};
 }
+// A sister of another kind (sisters.js) lays to shares of her own, and what the
+// player changes in her nest is kept for her kind.
+const otherAnt = game => nestAnt(game) === currentSpecies(game) ? null : nestAnt(game);
+const USUAL = { forager: 0, excavator: 3, digger: 15, nurse: 5, soldier: 8, herder: 3, gardener: 2 };
 
 export function setCasteShares(game, shares) {
   if (lifeShares(game)) game.settings.lifeShares = Object.assign({}, game.settings.lifeShares, { [game.life.g]: shares });
+  else if (otherAnt(game)) game.settings.sisterShares = Object.assign({}, game.settings.sisterShares, { [otherAnt(game)]: shares });
   else if (game.way) game.settings.wayShares = Object.assign({}, game.settings.wayShares, { [game.way]: shares });
   else game.settings.ratios = shares;
 }

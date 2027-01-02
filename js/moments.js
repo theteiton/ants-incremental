@@ -145,7 +145,10 @@ defineMoment("newAnt", { big: true, tab: "matriline",
   text: m => "The line has become her. " + antById(m.a).line + (lifeFor(m.a) ? " " + lifeSays(lifeFor(m.a)) : "") });
 defineMoment("supercolony", { big: true, tab: "supercolony",
   title: () => "The Supercolony is open",
-  text: () => "A daughter can walk out and found a second nest that runs beside this one." });
+  text: () => "A daughter can walk out and found a second nest, as any ant the line has been. It runs beside this one." });
+defineMoment("daughterPlace", { tab: "supercolony",
+  title: () => "One more daughter can walk out",
+  text: m => "The line can have " + m.a + " of them now." });
 defineMoment("map", { ofColony: true, big: true, tab: "combat",
   title: m => "The " + levelName(m.a) + " is open",
   text: m => (m.a === "territory" ? "All the ground round the nest was held at once, so the army looks further out." :
@@ -228,7 +231,10 @@ export function momentsTick(game, now) {
     if (seen.lost !== attempt && challengeFailed(game)) { seen.lost = attempt; announce(game, "trialLost", game.challenge); }
   }
   for (const id of finished) if (seen.finished.indexOf(id) < 0) { seen.finished.push(id); announce(game, "species", id); }
+  const places = now.places || 0;
   if (!seen.super && now.superReady) { seen.super = true; announce(game, "supercolony"); }
+  else if (places > (seen.places === undefined ? places : seen.places)) announce(game, "daughterPlace", places);
+  seen.places = places;
   for (const id of open) {
     if (seen.open.indexOf(id) >= 0) continue;
     if (seen.maps.indexOf(id) < 0) { seen.maps.push(id); announce(game, "map", id); }

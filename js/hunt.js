@@ -19,7 +19,7 @@ import { startRegion } from "./worldmap.js";
 import { creatureName } from "./names.js";
 import { colonySleeps, isWinter, winterFoeMult } from "./winter.js";
 import { bareField, groundRng, landGroundMult, landSeed } from "./landing.js";
-import { homeShare, sisterHomes } from "./kin.js";
+import { homeShare, sisterGift, sisterHomes } from "./kin.js";
 import { dangerRule } from "./danger.js";
 
 export const SECTORS = 6;
@@ -531,7 +531,7 @@ export function boardClear(game) {
 export function territoryOf(game, kind) {
   const h = game.hunt;
   let held = homeGround(game.seat, kind);
-  const kin = kinGround(game, kind);
+  const kin = kinGround(game, kind) + sisterGift(game, kind);
   if (!h || !h.open) return 1 + held + kin;
   // at some levels of Danger what the nest holds out there gives nothing
   if (!dangerRule(game, "poor")) for (const c of h.cells) {
