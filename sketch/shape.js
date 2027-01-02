@@ -128,7 +128,7 @@ function freeFor(nest, r, gap) {
 // whatever stands between
 function wayIn(nest, r, longest) {
   const E = [r.x, r.y - 5]; let best = null;
-  for (const line of nest.lines) for (let i = 0; i < line.pts.length; i += line.shaft ? 2 : 3) {
+  for (const line of nest.lines) for (let i = 0; i < line.pts.length; i += line.shaft ? 2 : line.stub ? 1 : 3) {
     const P = line.pts[i]; if (!line.shaft && i < 4) continue;
     const dx = E[0] - P[0], dy = E[1] - P[1], side = Math.sign(dx) || 1, door = [r.x - side * (r.w * 0.3), E[1]];
     if (P[1] < 10 || Math.abs(dx) < r.w * 0.3 || dy < -8 || dy > 130) continue;
@@ -192,7 +192,7 @@ export function placesFor(nest, k, level) {
     if (!freeFor(nest, r, gap)) return;
     const way = wayIn(nest, r, FAR[nest.design]); if (!way) return;
     r.way = way; r.fit = suits(nest, r);
-    r.score = nest.design === "B" ? r.fit * 0.9 - way.cost / 700 - y / 1500 + (way.parent.shaft ? 0 : 0.34) + 0.3 * Math.abs(x - W / 2) / (W / 2) + darts() * 0.1
+    r.score = nest.design === "B" ? r.fit * 0.9 - way.cost / 700 - y / 1500 + (way.parent.shaft ? 0 : way.parent.stub ? 0.62 : 0.3) + 0.3 * Math.abs(x - W / 2) / (W / 2) + darts() * 0.1
       : r.fit - way.cost / 420 - y / 2600;
     out.push(r);
   };
@@ -213,7 +213,23 @@ export function placesFor(nest, k, level) {
 export function dig(nest, r, level) {
   const line = { pts: r.way.pts, parent: r.way.parent, i: r.way.i, w: 0.7 };
   const room = { k: r.k, x: r.x, y: r.y, w: r.w, h: r.h, level, line, id: nest.rooms.length };
-  nest.lines.push(line); nest.rooms.push(room); return room;
+  nest.lines.push(line); nest.rooms.push(room);
+  if (nest.design === "B") goOn(nest, room);
+  return room;
+}
+
+// B: behind a room the tunnel goes on a little way, and the next may begin there
+function goOn(nest, r) {
+  const side = Math.sign(r.x - W * 0.5) || 1, from = [r.x + side * r.w * 0.3, r.y - 5];
+  for (const out of [side, -side]) for (const [dx, dy] of [[30, 46], [14, 52], [44, 34], [0, 44]]) {
+    const A = out === side ? from : [r.x - side * r.w * 0.3, r.y - 5], E = [A[0] + out * dx, A[1] + dy], pts = [];
+    if (E[0] < 9 || E[0] > W - 9 || E[1] > nest.end - 10) continue;
+    for (let t = 0; t <= 1.001; t += 0.1) pts.push(cubic(A, [A[0] + out * dx * 0.8 + out * 8, A[1] + 3], [E[0] + out * 5, E[1] - dy * 0.5], E, t));
+    const ok = pts.every(([x, y], n) => nest.rooms.every(o => { const b = box(o); return o === r ? n < 5 || y > b.b - 6 || Math.abs(x - r.x) > r.w * 0.45 : !(x > b.l - 6 && x < b.r + 6 && y > b.t - 6 && y < b.b + 3); }) &&
+      nest.g.stones.every(s => Math.hypot(x - s.x, y - s.y) > s.r + 5) && nest.shafts.every(s => Math.abs(x - s.at(y)) > 15));
+    if (!ok) continue;
+    nest.lines.push({ pts, parent: r.line, i: r.line.pts.length - 2, w: 0.7, stub: true }); return;
+  }
 }
 
 // The ants choose: near the door, fair ground. `how` "best" takes what suits most.

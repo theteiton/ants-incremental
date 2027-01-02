@@ -1,4 +1,4 @@
-import * as S from "./shape.js?v=9"; import * as I from "./ink.js?v=9";
+import * as S from "./shape.js?v=10"; import * as I from "./ink.js?v=10";
 const q = new URLSearchParams(location.search);
 // [building, metres dug when it was begun, level young, grown, great]: one nest, three times
 const H = [["gallery",30,5,18,35],["scent",30,1,15,32],["brood",30,1,16,33],["royal",45,0,15,32],["aphids",60,0,15,32],["garden",75,0,15,30],["guard",90,0,15,31],["larder",100,0,13,30],["midden",120,0,12,29],["yard",130,0,12,29],["granary",150,0,13,30],["masons",170,0,12,29],
