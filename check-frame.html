@@ -43,6 +43,8 @@
     const nx = n ? n.textContent.replace(/ [\d.KM]+ to go\.$/, "") : ""; if (nx !== wasNext) { wasNext = nx; log.push(((Date.now() - t0) / 1000).toFixed(0) + "s NEXT " + nx); }
     if (q.get("guide")) { if (vis(b) && !b.disabled) b.click(); const bs = [...document.querySelectorAll("main button")].filter(x => vis(x) && !x.disabled);
       for (const w of ["Shed her wings", "Strip a wing", "Rally the", "Lay max"]) { const x = bs.find(x => x.textContent.startsWith(w)); if (x) x.click(); }
+      const k = (window.__k = (window.__k || 0) + 1), go = t => { const x = document.getElementById("tabButton-" + t); if (vis(x)) x.click(); };
+      if (k % 12 === 0) go("upgrades"); if (k % 12 === 2) { const up = bs.filter(x => x.id !== "instinct" && /Lv \d+ . \d+/.test(x.textContent)); for (const x of up) x.click(); } if (k % 12 === 4) go("ants");
       if (Math.random() < 0.2) { const r = Math.random(), c = bs.filter(x => /^(Forager|Excavator|Digger|Nurse|Soldier|Scout|Herder|Gardener)$/.test(x.textContent.trim())); const x = r < 0.6 ? c[0] : c[Math.floor(Math.random() * c.length)]; if (x) x.click(); } }
   }, 200);
 })();
