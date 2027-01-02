@@ -32,6 +32,7 @@ another ant.
 **Pace.** A grown line of Argentine ants has about 10% more ants after a hundred minutes than
 with the sisters alone (6 maps), one of driver ants the same (4 maps). It comes from the room
 in the buildings. First flights are as in 0.7.4.0.
+
 ## 0.8.0.0 — preview, January 2027
 
 Teiton chose from five pictures (next-five/supercolony): "1 A + B (trial gives 1 extra
