@@ -196,7 +196,8 @@ export function trialShort(challenge, level) {
 
 export function trialGoalShort(challenge) {
   if (challenge.stages && game.challenge !== challenge.id) return "pass all " + challenge.stages.length;
-  return fmt(challengeTargetAmount(game, challenge)) + " " + targetKind(challenge, game).noun;
+  const kind = targetKind(challenge, game);
+  return fmt(challengeTargetAmount(game, challenge)) + " " + (kind.short || kind.noun);
 }
 
 // what the next level pays, and the automation that the first one keeps

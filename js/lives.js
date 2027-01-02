@@ -38,8 +38,8 @@ export const LIFE = {
   // what a held region adds
   // `gives`: what each of her orders is worth (GROWS); `wide`: for how many times her
   // ants the nest makes room under each, and then it rests
-  rooted: { work: 45, step: 1.3, from: 3, region: 0.06, pay: 0.95, sap: 1.1, grow: 0.089, gives: [0.15, 0.5, 1], wide: [1.5, 4, 1.5] },
-  amber: { work: 45, step: 1.3, from: 3, region: 0.06, pay: 0.7, sap: 1.4, grow: 0.065, gives: [0.15, 0.5, 1], wide: [1.5, 4, 1.5] },
+  rooted: { work: 45, step: 1.3, from: 3, region: 0.06, pay: 0.9, sap: 1.04, grow: 0.089, gives: [0.15, 0.5, 1], wide: [1.5, 4, 1.5] },
+  amber: { work: 45, step: 1.3, from: 3, region: 0.06, pay: 0.66, sap: 1.32, grow: 0.065, gives: [0.15, 0.5, 1], wide: [1.5, 4, 1.5] },
   // ants one link holds, how that falls with their number, and what part of a link a
   // founder is
   joined: { founder: 0.2, each: 15, by: 0.97, pay: 1.1, grow: 0.097, gives: [0.15, 0.5, 1], wide: [1.5, 4, 1.5], bare: 200 },
