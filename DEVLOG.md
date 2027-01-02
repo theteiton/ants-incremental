@@ -21,10 +21,12 @@ Teiton asked for a full test of the game. What was played, what it measured and 
 changes that wait for his word are in the project's full-test/REPORT.md. Only faults are
 repaired here: no goal, price or rule is different.
 
-**Hints that stopped.** The gallery step showed once. A player who did nothing but follow
-the hints filled the first gallery at 38 ants and was told nothing more for good; now the
-step comes back whenever the nest is full, and that player has a flight ready after about
-75 minutes. The box keeps its place for a minute after its last word.
+**Hints that stopped.** The laying step went after the first of five eggs, the gallery
+step showed once, and between 24 and 256 ants nothing was said at all. A player who did
+nothing but follow the hints stood at 24 to 38 ants for good. Each step stands until it
+is done now, the gallery comes back whenever the nest is full, and the assistant points
+from the first gallery on: that player has 302 ants after 45 minutes and a flight ready
+after about 70. The box keeps its place for a minute after its last word.
 
 **The Three Tests played by themselves.** `autoPlay` gave no order to a colony that takes
 orders, so a pack stood in the open through the siege and lost it again and again. It

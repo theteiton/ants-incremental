@@ -965,10 +965,11 @@ export const TUTORIAL_STEPS = [
     // the queen panel right above already says why; this only says where to start
     text: "Start here: press Shed her wings. Everything else in the colony waits on it." },
   { id: "lay",
-    when: () => game.emerged === 0 && game.eggs.length === 0,
+    // until her reserves are laid: it used to go after the first of the five
+    when: () => game.emerged === 0 && canLay(game.nextCaste),
     text: () => "Lay an egg. Each costs 20 reserves, so there are " + (foundingQueens(game) > 1
       ? Math.floor(game.reserves / RESERVE_EGG_COST) + " in the " + foundingQueens(game) + " of them — and the first " + foundingGeneration(game)
-      : "five in her — and the first four") +
+      : Math.floor(game.reserves / RESERVE_EGG_COST) + " in her — and the first four") +
       " hatch as nanitics whatever caste you choose. That is how you get them; they cannot be laid on purpose.",
     act: () => layEgg(game.nextCaste), label: "Lay an egg" },
   { id: "strip",
@@ -1083,7 +1084,8 @@ export function tutorialStep() {
       return { id: step.id, text: typeof step.text === "function" ? step.text() : step.text, act: step.act || null,
         label: step.act ? (typeof step.label === "function" ? step.label() : step.label) : null };
     }
-    return null;
+    // from the first gallery on she points as well, or nothing is said until 256 ants
+    if (!isUnlocked(game, "excavator")) return null;
   }
   for (const step of ASSISTANT_STEPS) {
     if (!step.when()) continue;

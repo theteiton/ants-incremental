@@ -47,7 +47,14 @@ if (last !== "(none)" && openingIds.includes(last)) {
 console.log("\n=== A PLAYER WHO DOES ONLY WHAT SHE SAYS ===");
 G.hardReset();
 G.shedWings();
-for (let t = 0; t < 45 * 60; t++) { const step = G.tutorialStep(); if (step && step.act) step.act(); if (G.stripReady()) G.stripWing(); G.tick(1); }
+for (let t = 0; t < 45 * 60; t++) {
+  const step = G.tutorialStep();
+  if (step && step.act) step.act();
+  else if (step && step.id === "upgrades") for (const line of A.UPGRADES) G.buyUpgradeLevels(line.id);
+  else if (step) G.layEgg("forager"); // she explains something, and the player goes on laying
+  if (G.stripReady()) G.stripWing();
+  G.tick(1);
+}
 console.log("  ants after 45 minutes:", A.population(G.game));
 // the first gallery used to fill at 38 ants, and nothing was said after it
 if (A.population(G.game) < 200) bad.push("the hints leave a player standing at " + A.population(G.game) + " ants");

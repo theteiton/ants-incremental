@@ -714,7 +714,7 @@ export function libraryUnread(game) {
 export const UPDATES = [
   { version: "0.7.2.1", name: "After the full test",
     changes: [
-      "The little ant goes on past the first gallery. When the nest is full she says so and offers to raise it: a new player who did only what she said stood still at 38 ants.",
+      "The little ant goes on past the first gallery. When the nest is full she says so and offers to raise it, she asks for all five first eggs, and she points to the next step before the first soldier. A new player who did only what she said used to stand still at 24 to 38 ants.",
       "Her box keeps its place between two hints, so the page no longer moves under a click.",
       "Erase colony can no longer be confirmed by a double click. Picking another ant on the Matriline tab takes back the question whether you are sure.",
       "Pack hunters and the Unburied close their ranks for the siege when they play The Three Tests by themselves. They used to lose it.",
