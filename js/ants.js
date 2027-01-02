@@ -1211,14 +1211,21 @@ export function eggCurve(game, casteId) {
 // each egg costs more again. Room used to hold a large nest back; since the
 // galleries have levels it is this. It goes on rising: held at 4,500 ants, as it
 // first was, a finished lineage had six times the live game's ants after four
-// hours, because buildings that pay a percentage multiply one another. Only a
-// colony that keeps its food in its own bodies stops there: past that its eggs
-// would cost more than it can hold, and it would never lay again.
-export const CROWD = { from: 2000, jars: 4500 };
+// hours, because buildings that pay a percentage multiply one another.
+//
+// A colony that keeps its food in its own bodies cannot save for an egg dearer
+// than they hold, so for her the rise past `jars` ants waits wherever the next
+// forager would cost more than `share` of that. Held at 4,500 for good, which was
+// the first answer, Honeypot ants had four times everybody else's ants in an hour.
+export const CROWD = { from: 2000, jars: 4500, share: 0.8 };
 export function crowdMult(game) {
   const n = population(game);
   if (n <= CROWD.from) return 1;
-  return (foodCap(game) > 0 ? Math.min(n, CROWD.jars) : n) / CROWD.from;
+  const holds = foodCap(game);
+  if (!(holds > 0) || n <= CROWD.jars) return n / CROWD.from;
+  const curve = CASTE_COSTS.forager;
+  const egg = plainEgg(game, curve) * Math.pow(Math.max(1, casteStock(game, "forager")), curve.exponent);
+  return Math.max(CROWD.jars, Math.min(n, CROWD.share * holds / egg * CROWD.from)) / CROWD.from;
 }
 
 // A colony that lives from its jars cannot save for an egg dearer than all of
@@ -1236,7 +1243,11 @@ function jarPrice(game) {
 }
 function eggBase(game, curve) {
   if (!game) return curve.base;
-  return curve.base * crowdMult(game) * eggCostMultiplier(game) * instinctEggCost(game) *
+  return plainEgg(game, curve) * crowdMult(game);
+}
+// everything in the price but the size of the nest
+function plainEgg(game, curve) {
+  return curve.base * eggCostMultiplier(game) * instinctEggCost(game) *
     passiveEggCost(game) * nurseThrift(game) * territoryEgg(game) * trophyEgg(game) * roomEggMult(game) / tableMult(game, "egg");
 }
 
