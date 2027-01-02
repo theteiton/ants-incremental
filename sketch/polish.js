@@ -33,7 +33,7 @@ const cardC = c => `<div class="challenge sh${c.group === "great" ? " great" : "
   <span class="challenge-rule">${esc(c.rule)}</span><span class="challenge-target">${esc(first(c.target))}</span>${c.resets ? `<span class="challenge-resets">${esc(first(c.resets))}</span>` : ""}${acts(c, "More ▾")}</div>`;
 const listB = (cs, open) => `<div class="li">${cs.map(c => { const s = SHORT[c.id], on = c.id === open;
   return `<div class="row${on ? " on" : ""}"><b>${c.name}</b>${dots(c.level, c.top)}<em>${on ? "▾" : "▸"}</em><span class="g">${s[1]}</span></div>` +
-    (on ? `<div class="open sh"><span class="r">${s[0]}</span><span class="challenge-hint">${esc(c.hint.replace("What decides it: ", ""))}</span><span class="p">Pays ${s[2]}</span>${acts(c)}</div>` : ""); }).join("")}</div>`;
+    (on ? `<div class="open sh"><span class="r">${s[0]}</span><span class="challenge-hint">${esc(c.hint)}</span><span class="p">Pays ${s[2]}</span>${acts(c)}</div>` : ""); }).join("")}</div>`;
 
 const ORDER = ["blight", "drought", "siege", "repletes", "sealed", "barren", "dulosis", "sterile", "callow", "k_skies", "great4"];
 const words = h => { const d = document.createElement("div"); d.innerHTML = h.replace(/></g, "> <"); return d.textContent.split(/\s+/).filter(x => /\w/.test(x)).length; };
@@ -57,10 +57,10 @@ async function go() {
     page.innerHTML = top0(P, t, s) + `<div class="two"><div><p class="cap"><b>Today</b></p>${phone(before)}${stat(before)}</div><div><p class="cap"><b>${P}</b> <span>on a phone</span></p>${phone(after)}${stat(after)}</div></div>`;
   } else if (P === "1pc") {
     page.style.width = "1000px"; page.style.zoom = 1.2;
-    const c = all[0], four = ["drought", "siege"].map(id => cs.find(x => x.id === id));
-    page.innerHTML = top0("1", "The same trial on a PC", "The Blight, as wide as its card is on a computer.") +
-      `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start"><div><p class="cap"><b>Today</b> <span>${words(today(c))} words</span></p>${today(c)}</div><div><p class="cap"><b>1A Short cards</b> <span>${words(cardA(c))} words</span></p>${cardA(c)}<div style="height:10px"></div>${four.map(cardA).join('<div style="height:10px"></div>')}</div><div><p class="cap"><b>1C Folded</b> <span>${words(cardC(c))} words</span></p>${cardC(c)}</div></div>
-      <p class="cap" style="margin-top:12px"><b>1B A list, one trial open</b> <span>across the whole tab</span></p>${listB(all.slice(0, 5), "blight")}`;
+    const c = all[0];
+    page.innerHTML = top0("1", "The same trial on a PC", "The Blight as wide as its card is on a computer, and the three ways beside it.") +
+      `<div style="display:grid;grid-template-columns:310px 1fr 1fr;gap:16px;align-items:start"><div style="grid-row:1 / 3"><p class="cap"><b>Today</b> <span>${words(today(c))} words</span></p>${today(c)}</div><div><p class="cap"><b>1A Short cards</b> <span>${words(cardA(c))} words</span></p>${cardA(c)}</div><div><p class="cap"><b>1C Folded</b> <span>${words(cardC(c))} words</span></p>${cardC(c)}</div>
+      <div style="grid-column:2 / 4"><p class="cap"><b>1B A list, one trial open</b> <span>across the whole tab</span></p>${listB(all.slice(0, 4), "blight")}</div></div>`;
   } else if (P === "2") {
     const g = await (await fetch("growth.json")).json(), T = [5, 10, 20, 30, 40, 60], W = 764, H = 395, L = 44, R = 168, B = 26, max = 340e3;
     const X = t => L + (W - L - R) * t / 60, Y = v => 8 + (H - 8 - B) * (1 - v / max);
@@ -91,7 +91,7 @@ async function go() {
       tile("3A", "It stops", "97.9K", "392K", 25, "Room for four times her ants. The plant rests, and grows on when more hatch.", "Only the number changes. She grows as fast as before.") +
       tile("3B", "Tenders hold it", "95.4K", "143K", 67, "Each shoot tender keeps 25 places open. 5.73K of them hold room for 143K.", "Same growth with 6 tenders in 100. Below 4 in 100 the nest fills and growth stops.") +
       tile("3C", "You say what grows", "103K", "175K", 59, "The plant is growing nectar. Room stays as it is until you need more.", "Fits four times her ants at most. Goes back to room by itself before the nest is full.",
-        `<div class="way-chips"><button class="chip">Room</button><button class="chip picked">Nectar</button><button class="chip">Thorns</button></div><p class="way-detail dim" style="margin:6px 0 8px">15% more food from outside. Thorns: 25% more strength at home.</p>`) + `</div>
+        `<div class="way-chips"><button class="chip">Room</button><button class="chip picked">Nectar</button><button class="chip">Thorns</button></div><p class="way-detail dim" style="margin:6px 0 8px">15% more food from outside. Thorns would give 25% more strength at home, not tried yet.</p>`) + `</div>
       <table class="t" style="margin-top:10px"><tr><th>Ants after an hour, four maps</th><th>Today</th><th>3A</th><th>3B</th><th>3C, nectar</th></tr><tr><td>Overgrown</td><td>95.4K</td><td>97.9K</td><td>95.4K</td><td>103K</td></tr><tr><td>Sleepers</td><td>98.9K</td><td>97.6K</td><td>98.9K</td><td>97.2K</td></tr><tr><td>Joined</td><td>71.1K</td><td>71.1K</td><td>71.1K</td><td>68.8K</td></tr></table>`;
   } else if (P === "4") {
     const tabs = (b) => `<div class="tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button>Trials</button><button class="active">Library${b}</button><button>Settings</button></div>`;
@@ -99,9 +99,9 @@ async function go() {
     const spot = (n, d, t) => `<g transform="translate(${t} 0)"><rect x="4" y="6" width="96" height="66" rx="16" fill="#cbb48a" stroke="#8a6f48"/><rect x="5" y="${72 - 60 * d / 100}" width="94" height="${60 * d / 100}" rx="12" fill="#7fa6b8" fill-opacity=".55"/><text x="52" y="32" text-anchor="middle" font-size="12.5" font-weight="700">${n}</text>`;
     const drop = (x, y) => `<path transform="translate(${x} ${y})" d="M0 -7C3 -3 5 0 5 3A5 5 0 0 1 -5 3C-5 0 -3 -3 0 -7Z" fill="#2f5f94"/>`;
     const pic = after => `<svg width="340" height="80" viewBox="0 0 340 80" style="max-width:100%">${[["Gallery", 31, 0], ["Brood room", 62, 112], ["Free", 84, 224]].map(([n, d, x]) => spot(n, d, x) + (after ? drop(33, 52) : "") + `<text x="${after ? 62 : 52}" y="56" text-anchor="middle" font-size="13">${d}%</text></g>`).join("")}</svg>`;
-    page.innerHTML = top0("4", "Two small things, built with any choice", "New Library pages, and the percentages on the Dig tab.") + `<div class="two">
-      <div><p class="cap"><b>Today</b></p><div class="tile">${tabs('<span class="badge">89</span>')}${ent("The queen", "Lays every egg there is. She is never counted among the ants.")}${ent("Forager", "Gathers food outside the nest.")}<p class="foot">The number counts every page not read. Opening the tab wipes it, and no page says that it is new.</p></div></div>
-      <div><p class="cap"><b>After</b></p><div class="tile">${tabs('<span class="badge"></span>')}<h4 style="font-size:14px">New since you last looked: 7</h4>${ent("Ember ant", "Your line can become her, or once could.", 1)}${ent("Four Skies", "Four skies take turns, and each takes one thing away.", 1)}<p class="foot">A quiet dot, no number. New pages stand first and lose the mark once you have seen them.</p></div></div>
+    page.innerHTML = top0("4", "Two small things beside it", "New Library pages, and the percentages on the Dig tab.") + `<div class="two">
+      <div><p class="cap"><b>Today</b></p><div class="tile">${tabs('<span class="badge">89</span>')}${ent("Queen", "The one ant every colony is built from. She lands already mated, sheds her wings, and never flies again.")}${ent("Forager", "Gathers food, which is what everything else is bought with.")}<p class="foot">The number counts every page not read. Opening the tab wipes it, and no page says that it is new.</p></div></div>
+      <div><p class="cap"><b>After</b></p><div class="tile">${tabs('<span class="badge"></span>')}<h4 style="font-size:14px">New since you last looked: 7</h4>${ent("Ember ant", "Your line can become her, or once could.", 1)}${ent("Smoke ant", "Your line can become her, or once could.", 1)}<p class="foot">A quiet dot, no number. New pages stand first and lose the mark once you have seen them.</p></div></div>
       <div><div class="tile"><h4>Dig tab</h4>${pic(false)}<p class="foot">What is 31% of a gallery? Only a line under the picture says damp.</p></div></div>
       <div><div class="tile"><h4>Dig tab</h4>${pic(true)}<p class="foot">A drop beside each number: this spot is 31% damp.</p></div></div></div>`;
   }
