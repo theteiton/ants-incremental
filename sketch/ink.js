@@ -1,8 +1,8 @@
 // The nest drawn as a page of an atlas: soil in washes and ink, damp as
 // watercolour, rooms as dark hollows with what is in them. A sketch.
 
-import { HULL, W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=20";
-import { landRng } from "../js/terrain.js?v=20270102e";
+import { HULL, W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=21";
+import { landRng } from "../js/terrain.js?v=21270102e";
 
 export const INK = "#33261a";
 const PAPER = "#ece0c4", HOLE = "#352519", HOLE2 = "#4a3524", FLOOR = "#6b4f36";

@@ -1,7 +1,7 @@
 // The page that moves: look at a nest in each design, or build one room by room.
-import * as S from "./shape.js?v=20"; import * as I from "./ink.js?v=20";
-import { nestAt, metres, pc, P, WAYS, H, NAME, SAY, tone } from "./page.js?v=20";
-import { ROOMS } from "../js/dig.js?v=20270102e"; import { buildingName } from "../js/buildings.js?v=20270102e";
+import * as S from "./shape.js?v=21"; import * as I from "./ink.js?v=21";
+import { nestAt, metres, pc, P, WAYS, H, NAME, SAY, tone } from "./page.js?v=21";
+import { ROOMS } from "../js/dig.js?v=21270102e"; import { buildingName } from "../js/buildings.js?v=21270102e";
 
 const page = document.getElementById("page"), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
 let design = "B", age = "grown", nest, V, still, lit = "", ghosts = [], chosen = -1, mine = false, step = 0, seed = "k7";

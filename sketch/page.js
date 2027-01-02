@@ -1,7 +1,7 @@
 // The sketch pages. ?p=A-pc | A-phone | B-... | C-... | all | level | life, or nothing
 // for the page that moves. It reads the game's own figures and no save.
-import * as S from "./shape.js?v=20"; import * as I from "./ink.js?v=20";
-import { AIR } from "../js/humid.js?v=20270102e"; import { ROOMS } from "../js/dig.js?v=20270102e"; import { buildingName } from "../js/buildings.js?v=20270102e";
+import * as S from "./shape.js?v=21"; import * as I from "./ink.js?v=21";
+import { AIR } from "../js/humid.js?v=21270102e"; import { ROOMS } from "../js/dig.js?v=21270102e"; import { buildingName } from "../js/buildings.js?v=21270102e";
 const q = new URLSearchParams(location.search), which = q.get("p") || "", SEED = q.get("seed") || "k7", zoom = +(q.get("z") || 1), off = +(q.get("y") || 0);
 const page = document.getElementById("page");
 
@@ -93,7 +93,7 @@ if (what === "pc") {
   const row = el("div", "two"), now = el("div", "opt"); row.append(now);
   for (const d of "ABC") { const b = el("div", "opt"); b.append(el("h2", "", `<i>${d}</i> ${NAME[d]}`), draw(nest(d, "grown"), 358, { faces: 18, ants: 4681 }), el("p", "", SAY[d])); row.append(b); }
   put([cap("?", "Three ways to grow a nest, beside the map of today", "The same colony in each: 12 buildings, 4,681 ants, 1.8 m deep, as wide as a phone."), row], 1538);
-  Promise.all([import("../js/nestmap.js?v=20270102e"), fetch("dev/saves/64-a-trait-that-grows.json").then(r => r.json())]).then(([m, j]) => {
+  Promise.all([import("../js/nestmap.js?v=21270102e"), fetch("dev/saves/64-a-trait-that-grows.json").then(r => r.json())]).then(([m, j]) => {
     const g = j.game || j.state || j, h = m.nestShape(g, 358).height, c = document.createElement("canvas"); c.width = 358 * zoom; c.height = h * zoom; c.style.cssText = `display:block;width:358px;height:${h}px;border-radius:6px`;
     m.drawNest(c.getContext("2d"), g, c.width, c.height, 71234, zoom, () => ({})); now.append(el("h2", "", "<i>Now</i> Four fixed lines"), c, el("p", "", "48 boxes of one size, two on each side of a straight shaft."));
   });
@@ -109,7 +109,7 @@ if (which === "level") {
   box.append(el("h2", "", "Each kind has its own size, here all at level 18"), one(1180, 242, list));
   const halls = ["cistern", "infirmary", "captives", "jars", "stone", "vault", "bastion", "habit", "founders"], NAMES = { cistern: "Deep Cistern", infirmary: "Infirmary", captives: "Captives' Quarter", jars: "Living Larder", stone: "Stone Halls", vault: "Warm Vault", bastion: "Bastion", habit: "Hall of Habits", founders: "Founders' Hall" };
   box.append(el("h2", "", "The nine unique buildings get a place in the nest too. Today they stand outside the map"), one(1180, 126, halls.map((k, i) => Object.assign(room(k, 12, 76 + i * 128.5, 96, NAMES[k]), { w: 112, h: 66 }))));
-  put([cap("+", "How big a building is, and how you see its level", "The same in all three designs. Real chambers grow bays at their edges too, and are largest near the top."), box], 1212);
+  put([cap("+", "How big a building is, and how you see its level", "For A and B. In C a room spreads instead, as far as the ground beside it allows. Real chambers grow bays at their edges too."), box], 1212);
 } else if (which === "life") {
   const row = el("div", "two"), R3 = { 107: ["plant", "Overgrown ants", "The plant grows round them. Rooms are hollows in its flesh, and nobody digs.", { gallery: "Hollow Stem", garden: "Nectar Cups" }, 19],
     108: ["amber", "Sleepers", "Layers of old resin round the trunk. Each room is a bubble in it.", { gallery: "Resin", garden: "Gum Bed" }, 19], 109: ["chain", "The Joined", "The ants hold on to each other. Their rooms are the gaps between the bodies.", { garden: "Hanging Bed" }, 0] };
@@ -120,5 +120,5 @@ if (which === "level") {
     put([cap("+", "Nests that nobody digs", "The same rooms and rules, in another body. Instead of depth, the size of the colony opens more of it."), row], 1160);
   });
 }
-if (!which) import("./live.js?v=20");
+if (!which) import("./live.js?v=21");
 window.DONE = true;
