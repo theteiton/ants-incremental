@@ -3,7 +3,7 @@ export const DATA = {
     sub: "One step today brings 1% more ants. Here is the same ant three times: Trap-jaw, tier 4.",
     bars: [["Today", 4], ["A  all × 2.5", 10], ["B  hers × 3", 6], ["C  jumps", 6]],
     under: "More ants after an hour: a whole line of six evolutions against none. Simulated, 27 lines on 5 maps.",
-    a: ["A boss that beats you stays up to 23% weaker for the next fight.", "Mutants and heroes learn 70% faster.", "Now 37.5%.", "You keep all of it. <b>Weak:</b> lines drift apart. The best gets 30% more ants, the worst none."],
+    a: ["A boss that beats you stays up to 23% weaker for the next fight.", "Mutants and heroes learn 70% faster.", "37.5% before.", "You keep all of it. <b>Weak:</b> lines drift apart. The best gets 30% more ants, the worst none."],
     b: ["A boss that beats you stays up to 27% weaker for the next fight.", "Back to 10% once the line becomes somebody else.", "She is at her best at what she is. <b>Weak:</b> moving on takes something away again."],
     c: ["A boss that beats you stays up to 25% weaker for the next fight.", "Something to wait for. <b>Weak:</b> two of three steps stay as small as today, and 16 of 29 traits do nothing new at level 3 yet."] },
   own: { pick: "A",

@@ -71,7 +71,7 @@ function own() {
   const D = DATA.own;
   const habit = (h, on) => `<div class="habit${on ? " on" : ""}"><b>${h[0]}</b><span class="plus">+ ${h[1]}</span><span class="minus">− ${h[2]}</span><span class="small">${h[3]}</span></div>`;
   return head("2. What does she do that no other ant does?", D.sub) +
-    opt("A", "Two habits, and you pick one", `<div class="screen"><div class="art">${art("trapjaw", 6)}<div><b class="ant-name">${antName("trapjaw")}</b><span class="small">How will she live? It holds until the next flight, then you may pick again.</span></div></div>
+    opt("A", "Two habits, and you pick one", `<div class="screen"><div class="art">${art("trapjaw", 6)}<div><b class="ant-name">${antName("trapjaw")}</b><span class="small">How will she live? You pick again after each flight.</span></div></div>
       <div class="two" style="margin-top:8px">${habit(D.habits[0], true)}${habit(D.habits[1])}</div>
       <p class="small" style="margin:8px 0 0">${D.others}</p></div>`, D.a, D.pick === "A") +
     opt("B", "Her Firstborn, one ant you place", `<div class="screen"><div class="art">${art("trapjaw", 7)}<div><b class="ant-name">Amber-Jaw, the Firstborn</b><span class="small">She hatches in every colony. You say where she stands.</span></div></div>

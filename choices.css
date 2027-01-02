@@ -42,8 +42,8 @@ canvas { image-rendering: pixelated; flex: none; }
 .become .pair { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 8px 0 4px; }
 .become .was { opacity: .55; }
 .become ul { text-align: left; margin: 8px 0 10px; font-size: 14px; line-height: 1.45; }
-.become li { padding: 5px 0; border-top: 1px solid var(--line); }
-.become li b { color: var(--accent-soft); }
+.become ul li { padding: 5px 0; border-top: 1px solid var(--line); }
+.become ul li b { color: var(--accent-soft); }
 .ant-path { justify-content: center; }
 .slip { border: 1px solid var(--good); border-left-width: 4px; border-radius: 8px; padding: 9px 12px; background: #fffaf0; font-size: 14px; line-height: 1.45; }
 .slip b { font-size: 15px; }
