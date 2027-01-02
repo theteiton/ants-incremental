@@ -1,6 +1,7 @@
 // Sketch only. Reads two files of figures and no save.
 const P = new URLSearchParams(location.search).get("p") || "1A";
 const page = document.getElementById("page");
+page.setAttribute("aria-hidden", "true");
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const top0 = (l, t, s) => `<div class="top"><span class="let">${l}</span><div><h3>${t}</h3><p>${s}</p></div></div><span class="sk">sketch</span>`;
 const bar = (a) => `<div class="bar0">${a.map(x => `<div><b>${x[0]}</b><i>${x[1]}</i></div>`).join("")}</div>`;
@@ -64,18 +65,18 @@ async function go() {
     const g = await (await fetch("growth.json")).json(), T = [5, 10, 20, 30, 40, 60], W = 764, H = 395, L = 44, R = 168, B = 26, max = 340e3;
     const X = t => L + (W - L - R) * t / 60, Y = v => 8 + (H - 8 - B) * (1 - v / max);
     const line = (v, c, w, d) => `<path d="M${X(0)} ${Y(0)}${v.map((y, i) => `L${X(T[i]).toFixed(1)} ${Y(y).toFixed(1)}`).join("")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"${d ? ` stroke-dasharray="${d}"` : ""}/>`;
-    const rest = Object.keys(g).filter(k => !["A", "B", "C", "myrmecocystus", "solenopsis", "f_ember"].includes(k));
+    const rest = Object.keys(g).filter(k => !["A", "B", "C", "myrmecocystus", "solenopsis", "f_scorch", "f_ember", "f_blaze", "f_lava"].includes(k));
     const lab = (v, c, t, s, dy = 0) => `<circle cx="${X(60)}" cy="${Y(v)}" r="4" fill="${c}"/><text x="${X(60) + 9}" y="${Y(v) + 4 + dy}" font-size="13" font-weight="700">${t}</text>${s ? `<text x="${X(60) + 9}" y="${Y(v) + 19 + dy}" font-size="12" fill-opacity=".75">${s}</text>` : ""}`;
     const bl = "#2f5f94", red = "#a8402a", ink = "#33261a";
-    page.innerHTML = top0("2", "Ants in the first hour", "Fire ants are in the middle. Honeypot ants grow three to four times as large as the rest.") +
+    page.innerHTML = top0("2", "Ants in the first hour", "Fire ants are in the middle. Honeypot ants get four times as many as the middle of the field.") +
       `<div class="tile"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="max-width:100%;display:block">
       ${[0, 1e5, 2e5, 3e5].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#cdb994" stroke-width="1"/><text x="${L - 7}" y="${Y(v) + 4}" font-size="12" text-anchor="end">${v ? v / 1e3 + "K" : 0}</text>`).join("")}
       ${[0, 20, 40, 60].map(t => `<text x="${X(t)}" y="${H - 6}" font-size="12" text-anchor="middle">${t ? t + " min" : "0"}</text>`).join("")}
       ${rest.map(k => line(g[k], "#c2b08c", 1.5)).join("")}
-      ${line(g.solenopsis, red, 2.5)}${line(g.f_ember, red, 2.5)}
+      ${line(g.solenopsis, red, 2.5)}${line(g.f_ember, red, 2.5)}${line(g.f_scorch, red, 2.5)}
       ${line(g.C, bl, 2.5, "2 5")}${line(g.B, bl, 2.5, "9 5")}${line(g.A, bl, 2.5)}${line(g.myrmecocystus, ink, 3)}
-      ${lab(g.myrmecocystus[5], ink, "Honeypot, today", fmt(g.myrmecocystus[5]))}${lab(g.C[5], bl, "Honeypot, 2C", fmt(g.C[5]))}${lab(g.B[5], bl, "Honeypot, 2B", fmt(g.B[5]))}${lab(g.A[5], bl, "Honeypot, 2A", fmt(g.A[5]), -10)}${lab(g.solenopsis[5], red, "Fire ants", "80K to 83K", 8)}
-      <text x="${X(60) + 9}" y="${Y(3.2e4)}" font-size="12" fill-opacity=".75">grey: 23 other ants,</text><text x="${X(60) + 9}" y="${Y(3.2e4) + 15}" font-size="12" fill-opacity=".75">25K to 120K</text></svg></div>
+      ${lab(g.myrmecocystus[5], ink, "Honeypot, today", fmt(g.myrmecocystus[5]))}${lab(g.C[5], bl, "Honeypot, 2C", fmt(g.C[5]))}${lab(g.B[5], bl, "Honeypot, 2B", fmt(g.B[5]), -10)}${lab(g.A[5], bl, "Honeypot, 2A", fmt(g.A[5]), -5)}${lab(g.solenopsis[5], red, "Fire ants, all five", "74K to 83K", 12)}
+      <text x="${X(60) + 9}" y="${Y(3.2e4)}" font-size="12" fill-opacity=".75">grey: ${rest.length} other ants,</text><text x="${X(60) + 9}" y="${Y(3.2e4) + 15}" font-size="12" fill-opacity=".75">25K to 120K</text></svg></div>
       <table class="t" style="margin-top:7px"><tr><th>Honeypot ants</th><th>1 hour</th><th>3 hours</th><th>her own trial, level 3</th></tr>
       <tr><td><b>Today</b></td><td>330K</td><td>1.1M to 1.7M</td><td>22 min</td></tr>
       <tr><td><b>2A</b> Eggs get dearer with size, nearly as for everyone</td><td>106K</td><td>249K to 401K</td><td>36 min</td></tr>
