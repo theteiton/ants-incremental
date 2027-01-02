@@ -244,7 +244,7 @@ export const LIBRARY = [
     done: game => nestList(game).length > 0,
     full: "This is budding rather than a nuptial flight: she does not mate in the air and land alone, she leaves on foot with a share of the workers, so the mother is that many ants poorer and the daughter is alive from her first second. Real, and the reason a Linepithema humile supercolony runs six thousand kilometres along one coast. She carries exactly " + INHERIT_WIDTH + " of her mother's traits and no more — what you do not send stays behind, which is why two supercolonies built by two players drift apart instead of converging. The ground she is sent to is hers for good and pays her " + HOME_GROUND + " times what holding it pays you, so ground further out makes a stronger home. A trait she was not sent with she can still earn, by doing herself what it asks. A flight, a trial or a new matriline ends only the colony in the nest you play: the nest keeps its ground and its traits, and the others run on. A new matriline makes the nest you play the new ant, and every other nest stays the ant it was. Each of those flies with the ants it has raised since, and is paid for them. Only the crossing ends them." },
 
-  { id: "sisters", group: "matriline", term: "Sisters",
+  { id: "sisterNests", group: "matriline", term: "Sisters",
     known: game => tierReached(game) >= SISTERS.from || nestList(game).length > 0,
     short: "A daughter can be any ant the line has been. She lives like her, and brings your nest something of her own.",
     done: game => nestList(game).some(n => n.seat && n.seat.kind),

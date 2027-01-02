@@ -250,7 +250,7 @@ function renderGifts(report) {
   if (!game.challenge) for (const s of report) {
     if (s.share > 0) {
       sum[s.brings.kind] = (sum[s.brings.kind] || 0) + s.share;
-      from[s.brings.kind] = (from[s.brings.kind] || new Set()).add(groupName(s.brings.group).toLowerCase());
+      from[s.brings.kind] = (from[s.brings.kind] || new Set()).add(s.brings.group === "root" ? "the first ant" : groupName(s.brings.group).toLowerCase());
     }
     if (s.order === "guard") {
       sum.strength = (sum.strength || 0) + SISTERS.stand * s.size;
@@ -266,7 +266,7 @@ function renderGifts(report) {
   lines.forEach((t, i) => setText(box.children[i], t));
   const lent = {};
   if (!game.challenge) for (const s of report) if (s.share > 0) lent[s.brings.trait] = (lent[s.brings.trait] || 0) + 1;
-  setText(el("superLent"), Object.keys(lent).map(t => traitName(t) + (lent[t] > 1 ? ", " + lent[t] + " levels" : "")).join(", ") || "None.");
+  setText(el("superLent"), Object.keys(lent).map(t => traitName(t) + (lent[t] > 1 ? " (" + lent[t] + " levels)" : "")).join(", ") || "None.");
   setText(el("superSizeNote"), "A larger sister brings more, up to your own size. Of two who live the same way the smaller brings half. All the food they send is never more than you gather yourself.");
   renderMap(report);
 }

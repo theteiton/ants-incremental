@@ -31,7 +31,8 @@ export const SISTERS = {
   stand: 0.25,            // strength her army adds at your gate
   eats: 0.3,              // ...and what of her food it eats there
   pays: 0.5,              // of what a flight by hand would, when she flies by herself
-  wings: { queens: 6, last: true, land: null, size: 20 }   // how she flies (autoflight.js)
+  wings: { queens: 6, last: true, land: null, size: 20 },  // how she flies (autoflight.js)
+  young: 300, fine: 6     // away, after a flight of hers, in steps this short
 };
 
 // The great trial of tier 7 by level. The trial itself is not in the game yet: until

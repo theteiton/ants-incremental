@@ -43,7 +43,13 @@ They used to become the new species too.
 
 **Cost.** In the open page a nest beside the played one runs once a second, one of them a
 frame, and no longer sixty times a second. A time away with daughters is worked through in
-pieces with its progress shown.
+pieces with its progress shown, and takes the sisters in steps twice as long as the nest you
+play (36 to 24 s of computing for eight hours with five sisters, one of them flying; 4 s
+alone; 0.7.3.0 took 19 s for the same five nests without orders).
+
+**Measured**, one hour beside the same nest alone, two maps, three ants: four sisters with
+mixed orders food x1.3 to 2.1, strength x1.8 to 3.0, ants x1.03 to 1.21. Four who fly
+pay 2,900 to 3,500 Royal Jelly an hour between them, the nest you play 1,600 to 1,900.
 
 ## 0.7.3.0 — preview, January 2027
 

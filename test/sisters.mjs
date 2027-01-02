@@ -1,6 +1,7 @@
 // The sisters of a supercolony (js/sisters.js): how many there may be, which ant
 // each is, what she brings to the nest being played and the orders she follows.
 import { G, A, C, R, S, game, seed, reset, grantAllLineage, play, checkState } from "./harness.mjs";
+import { readFileSync } from "node:fs";
 const SC = await import("../js/supercolony.js");
 const SI = await import("../js/sisters.js");
 const T = await import("../js/tree.js");
@@ -147,6 +148,17 @@ console.log("=== ANY ANT OF THE TREE CAN BE A SISTER ===");
   }
   for (const p of problems) bad.push(p);
   note(!slow.length, "these shrink in their first five minutes: " + slow.join(", "));
+}
+
+console.log("=== AN HOUR AWAY IS AN HOUR FOR HER TOO ===");
+{
+  reset(); seed(5);
+  const data = JSON.parse(readFileSync(new URL("../dev/saves/121-four-sisters.json", import.meta.url), "utf8"));
+  const ages = data.nests.map(n => n.runTime);
+  data.lastSave = Date.now() - 3600 * 1000;
+  G.importSave(S.encodeSave(data));
+  SC.nests(game).forEach((n, i) => note(n.seat.flown || n.runTime - ages[i] > 3600 - 30 && n.runTime - ages[i] < 3600 + 30, "nest " + i + " lived " + Math.round(n.runTime - ages[i]) + " s of it"));
+  checkState("after an hour away", bad);
 }
 
 console.log("=== SAVES FROM BEFORE ===");

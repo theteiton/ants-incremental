@@ -522,6 +522,9 @@ export function tickNests(dt) {
   let worked = false;
   for (const nest of list) {
     const due = (owed.has(nest) ? owed.get(nest) : ((nest.seat && nest.seat.no) || 1) % 7 / -7 * NEST_STEP) + dt;
+    // a night away takes them in steps twice as long as the nest you play: they
+    // are most of its work, and nobody reads their minutes
+    if (awayJob && due < 2 * dt - 1e-6) { owed.set(nest, due); continue; }
     // in short frames one at a time
     if (due < NEST_STEP && dt < NEST_STEP || worked && dt < NEST_STEP && due < 2 * NEST_STEP) { owed.set(nest, due); continue; }
     owed.set(nest, 0);
@@ -539,7 +542,7 @@ function runNest(nest, dt) {
   try {
     // a colony just founded is on its feet sooner in short steps, as in awayStep()
     for (let left = dt; left > 1e-6;) {
-      const step = flies && (game.runTime || 0) < WINGS.young ? Math.min(left, WINGS.fine) : left;
+      const step = flies && (game.runTime || 0) < SISTERS.young ? Math.min(left, SISTERS.fine) : left;
       tick(step, true);
       if (flies) sisterWings();
       left -= step;
