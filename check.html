@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>check</title>
+<style>body{margin:6px;font:12px/1.35 sans-serif;background:#ddd}#grid{display:flex;flex-wrap:wrap;gap:6px}iframe{border:1px solid #000;background:#fff}pre{white-space:pre-wrap;background:#fff;padding:6px}</style>
+<div id="grid" aria-hidden="true"></div><pre id="out">working</pre>
+<script type="module">
+const q=new URLSearchParams(location.search),saves=q.get("saves").split(","),tabs=(q.get("tabs")||"ants").split(","),widths=(q.get("w")||"390").split(",").map(Number),h=+(q.get("h")||800),par=+(q.get("par")||6),sec=+(q.get("sec")||7),mode=q.get("mode")||"look",names=q.get("names")||"";
+const grid=document.getElementById("grid"),out=document.getElementById("out"),jobs=[];
+for(const w of widths)for(const s of saves)for(const t of tabs)jobs.push({w,s,t});
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),norm=s=>s.replace(/[\d.,]+[KMBT]?(\/s)?/g,"#").replace(/\s+/g," ").trim();
+const OWN=/\b(foragers?|diggers?|excavators?|galler(y|ies)|fungus gardens?|working faces?|undefined|NaN|null|Infinity|object)\b/i;
+const res=[],texts={};
+function seen(win){const list=[],walk=win.document.createTreeWalker(win.document.body,4);let n;while(n=walk.nextNode()){const e=n.parentElement;if(!e||/SCRIPT|STYLE|OPTION/.test(e.tagName)||!n.data.trim())continue;if(!e.offsetParent&&win.getComputedStyle(e).position!=="fixed")continue;if(e.closest("[data-plain]"))continue;const b=e.closest("p,li,button,h1,h2,h3,h4,td,label,span")||e;list.push((b.textContent.length<400?b:e).textContent.trim());}return[...new Set(list)];}
+async function run(j,f){f.width=j.w;f.height=h;f.src="check-frame.html?save="+j.s+"&tab="+j.t+(names?"&names="+names:"")+["away","speed","dev","theme","press","hide","guide"].filter(k=>q.get(k)).map(k=>"&"+k+"="+encodeURIComponent(q.get(k))).join("")+"&r="+Math.random();await new Promise(r=>f.onload=r);await wait(4000+sec*1000);const at=q.get("at");if(at){const e=f.contentDocument.querySelector(at);if(e){const p=e.closest("main")||e;e.scrollIntoView({block:"start"});f.contentWindow.scrollBy(0,-110);}}const win=f.contentWindow,doc=win.document,bad=[];
+ const de=doc.documentElement;if(de.scrollWidth>win.innerWidth+1)bad.push("page wider "+de.scrollWidth+">"+win.innerWidth);
+ for(const e of doc.querySelectorAll("main *,header *,nav *")){if(!e.offsetParent)continue;const r=e.getBoundingClientRect();if(r.width&&r.right>win.innerWidth+2&&!e.closest(".scroll,[style*=overflow]"))bad.push("out "+(e.id||e.className||e.tagName));else if(e.children.length===0&&e.scrollWidth>e.clientWidth+2&&e.clientWidth>0&&win.getComputedStyle(e).display!=="inline"&&!/CANVAS|INPUT|SELECT/.test(e.tagName))bad.push("cut "+(e.id||e.className||e.tagName)+": "+e.textContent.slice(0,40));}
+ const sh={};for(const s of win.__shift)sh[s]=(sh[s]||0)+1;
+ const tx=seen(win);texts[j.s]=new Set([...(texts[j.s]||[]),...tx]);
+ res.push({j,bad:[...new Set(bad)].slice(0,6),shift:Object.entries(sh).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x.join(" x")),n:win.__shift.length,err:win.__err,log:win.__log});}
+await wait(5000);
+if(mode==="look"){for(const j of jobs){const f=document.createElement("iframe");grid.append(f);run(j,f).then(()=>{if(res.length===jobs.length)show();});}}
+else{const queue=jobs.slice();await Promise.all(Array.from({length:par},async()=>{const f=document.createElement("iframe");grid.append(f);while(queue.length)await run(queue.shift(),f);}));show();}
+function show(){const L=[];for(const r of res)if(r.bad.length||r.n||r.err.length)L.push(r.j.s+" "+r.j.t+" "+r.j.w+": "+[r.bad.join("; "),r.n?"SHIFT "+r.n+" "+r.shift.join(" | "):"",r.err.join("; ")].filter(Boolean).join(" || "));
+ for(const r of res)if(q.get("guide")||q.get("log"))L.push("LOG "+r.j.s+" "+r.j.w+"\n  "+r.log.join("\n  "));L.push("DONE "+res.length+" of "+jobs.length);
+ if(mode==="text"){const count={};for(const s in texts)for(const t of new Set([...texts[s]].map(norm)))count[t]=(count[t]||0)+1;
+  for(const s in texts){L.push("== "+s);const did=new Set();for(const t of texts[s]){const k=norm(t);if(did.has(k))continue;did.add(k);if(OWN.test(t)||count[k]<=+(q.get("rare")||1)&&/[a-z]{3}/.test(t))L.push((OWN.test(t)?"* ":"  ")+t.replace(/\s+/g," "));}}}
+ out.textContent=L.join("\n");if(mode!=="look")grid.remove();}
+</script>
