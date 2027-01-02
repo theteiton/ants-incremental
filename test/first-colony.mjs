@@ -87,7 +87,7 @@ fresh(); size(10); ok("before the Digger", /At 16 ants.*Diggers/.test(G.tutorial
 size(17); game.food = 1e5; game.dig.queen = 10;
 ok("lay a Digger", G.tutorialStep().id === "digger", G.tutorialStep().id);
 ok("and the button does", G.doAssistantStep("digger") && game.eggs.some(e => e.caste === "digger"));
-ok("once", !G.doAssistantStep("digger") && /in the brood/.test(G.tutorialStep().text));
+ok("once", !G.doAssistantStep("digger") && G.tutorialStep()?.id !== "digger");
 ok("the line over it", /^Next: the Dig tab, .*once a Digger has hatched/.test(V.nextText(game, String)), V.nextText(game, String));
 game.eggs.length = 0; game.ants.digger = 1; ok("then the gallery", G.tutorialStep().id === "gallery");
 size(230); game.ants.soldier = 0; game.food = 1e7; game.dig.gallery = 12; game.dig.brood = 9; game.dig.queen = 60;

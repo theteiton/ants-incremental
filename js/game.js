@@ -987,10 +987,10 @@ export const TUTORIAL_STEPS = [
     text: () => first(game) ? "Keep laying. At 16 ants the queen can lay Diggers, and with the first of them the colony begins to build."
       : "Keep laying. At 16 ants the Dig tab opens, where the colony builds: a gallery is the room you are about to run out of." },
   { id: "digger",
-    when: () => first(game) && !digUnlocked(game) && isUnlocked(game, "digger"),
-    text: () => game.eggs.some(e => e.caste === "digger") ? "A Digger is in the brood. The Dig tab opens when she hatches, and there the colony builds."
-      : "Lay a Digger. She cuts the shaft and mines food in it, and when she hatches the Dig tab opens, where the colony builds.",
-    act: () => !game.eggs.some(e => e.caste === "digger") && layEgg("digger"), label: "Lay a Digger" },
+    // what opens with her stands in the line over this one
+    when: () => first(game) && !digUnlocked(game) && isUnlocked(game, "digger") && !game.eggs.some(e => e.caste === "digger"),
+    text: "Lay a Digger. She cuts the shaft under the nest and mines food in it.",
+    act: () => layEgg("digger"), label: "Lay a Digger" },
   { id: "gallery",
     // the first one, and again whenever the nest is full: one level is eight ants
     when: () => digUnlocked(game) && !digBarred(game) && roomOpen(game, "gallery") &&
