@@ -20,7 +20,7 @@ const P = LIFE.pack, K = LIFE.keeper, E = LIFE.elem, U = LIFE.unburied;
 const grows = (g, names, says) => names.map((name, o) => ({ name, text: () => says[o] + " " +
   ["It brings " + pct(LIFE[g].gives[0]) + " more food, from outside and from inside.",
     "Eggs develop " + pct(LIFE[g].gives[1]) + " faster. It pays most while the nest is young, and when a raid brings workers home.",
-    "Every ant fights " + pct(LIFE[g].gives[2]) + " harder. It pays when attacks get in, in a siege and at a higher danger."][o] +
+    "Whoever defends the nest fights " + pct(LIFE[g].gives[2]) + " harder. It pays when attacks get in, in a siege and at a higher danger."][o] +
   " There is room for up to " + LIFE[g].wide[o] + " times her ants." }));
 const ORDERS = {
   pack: [

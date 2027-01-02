@@ -38,11 +38,11 @@ export const LIFE = {
   // what a held region adds
   // `gives`: what each of her orders is worth (GROWS); `wide`: for how many times her
   // ants the nest makes room under each, and then it rests
-  rooted: { work: 45, step: 1.3, from: 3, region: 0.06, pay: 0.95, sap: 1.1, grow: 0.089, gives: [0.15, 0.5, 0.35], wide: [1.5, 4, 1.5] },
-  amber: { work: 45, step: 1.3, from: 3, region: 0.06, pay: 0.7, sap: 1.4, grow: 0.065, gives: [0.15, 0.5, 0.35], wide: [1.5, 4, 1.5] },
+  rooted: { work: 45, step: 1.3, from: 3, region: 0.06, pay: 0.95, sap: 1.1, grow: 0.089, gives: [0.15, 0.5, 1], wide: [1.5, 4, 1.5] },
+  amber: { work: 45, step: 1.3, from: 3, region: 0.06, pay: 0.7, sap: 1.4, grow: 0.065, gives: [0.15, 0.5, 1], wide: [1.5, 4, 1.5] },
   // ants one link holds, how that falls with their number, and what part of a link a
   // founder is
-  joined: { founder: 0.2, each: 15, by: 0.97, pay: 1.1, grow: 0.097, gives: [0.15, 0.5, 0.35], wide: [1.5, 4, 1.5], bare: 200 },
+  joined: { founder: 0.2, each: 15, by: 0.97, pay: 1.1, grow: 0.097, gives: [0.15, 0.5, 1], wide: [1.5, 4, 1.5], bare: 200 },
   // share of the dead who come back, seconds until half of them are gone, and the
   // workers let go each minute under each order; what the living bring while nobody
   // goes, what one of the dead mines, and what each fights like in soldiers
@@ -191,7 +191,7 @@ const OWN_ORDER = { light: 1, fire: 2, water: 0, stone: 2, wind: 0 };
 export const ownOrder = game => lives(game, "elem") ? OWN_ORDER[game.life.e] : -1;
 // What the nest itself grows when it is a plant, resin or the ants: the first of her
 // orders feeds her, the second widens it for the brood, the third arms it.
-export const GROWS = ["food", "hatch", "army"];
+export const GROWS = ["food", "hatch", "gate"];
 // what her order adds to this now: an element's only in her hour
 export function orderGives(game, pays) {
   const grows = game.life && LIFE[game.life.g].gives;
@@ -329,6 +329,10 @@ export function setLifeOrder(game, o) {
   game.life.o = Math.floor(o);
   return true;
 }
+
+// those whose third order is about the nest's own defence, and what they do otherwise
+export const closesUp = game => !!game.life && ["pack", "unburied", "rooted", "amber", "joined"].indexOf(game.life.g) >= 0;
+export const usualOrder = game => START[game.life.g] || 0;
 
 // shares the player set, kept for each group
 export function cleanLifeShares(data) {
