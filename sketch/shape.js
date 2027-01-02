@@ -120,6 +120,7 @@ function clash(a, b, gx, gy) { return a.l < b.r + gx && a.r > b.l - gx && a.t < 
 function freeFor(nest, r, gap) {
   const b = box(r);
   if (b.l < 4 || b.r > W - 4 || b.t < 20 || r.y > nest.end - 4) return false;
+  if (nest.hull) for (const y of [r.y - r.h, r.y - r.h / 2, r.y + 8]) { const half = nest.hull(y / (nest.end + 46)) * W - 9; if (b.l < W / 2 - half || b.r > W / 2 + half) return false; }
   for (const o of nest.rooms) if (clash(b, box(o), gap, gap)) return false;
   for (const s of nest.g.stones) if (b.l < s.x + s.r + 1 && b.r > s.x - s.r - 1 && b.t < s.y + s.r && b.b > s.y - s.r) return false;
   for (const s of nest.shafts) for (let y = Math.max(s.y0, b.t - 2); y <= Math.min(s.y1, b.b); y += 6) { const x = s.at(y); if (x > b.l - 7 && x < b.r + 7) return false; }
@@ -184,6 +185,9 @@ function measure(nest, k, level) {
   return [w, h];
 }
 
+// a player who leaves ground between the rooms, so that they can spread
+const crowded = (nest, r) => { let n = 0; for (const o of nest.rooms) if (clash(box(r), box(o), 46, 26)) n += 0.22; for (const s of nest.shafts) if (Math.abs(r.x - s.at(r.y)) < r.w / 2 + 26) n += 0.1; return n; };
+
 // every place where this building could go now, best first
 export function placesFor(nest, k, level) {
   const [w0, h] = measure(nest, k, level), out = [];
@@ -195,7 +199,7 @@ export function placesFor(nest, k, level) {
     const way = wayIn(nest, r, FAR[nest.design]); if (!way) return;
     r.way = way; r.fit = suits(nest, r);
     r.score = nest.design === "B" ? r.fit * 0.8 - way.cost / 900 - y / 1300 + (way.parent.shaft ? 0 : way.parent.stub ? 0.34 : 0.2) + darts() * 0.35
-      : r.fit - way.cost / 420 - y / 2600;
+      : nest.design === "C" ? r.fit - way.cost / 1100 - y / 4200 - crowded(nest, r) : r.fit - way.cost / 420 - y / 2600;
     out.push(r);
   };
   if (nest.design === "A") {
@@ -251,6 +255,7 @@ function goOn(nest, r) {
   for (const out of roll === 1 ? [-side, side] : [side, -side]) for (const [dx, dy] of turns.slice(roll).concat(turns.slice(0, roll))) {
     const A = out === side ? from : [r.x - side * r.w * 0.3, r.y - 5], E = [A[0] + out * dx, A[1] + dy], pts = [];
     if (E[0] < 9 || E[0] > W - 9 || E[1] > nest.end - 10) continue;
+    if (nest.hull && Math.abs(E[0] - W / 2) > nest.hull(E[1] / (nest.end + 46)) * W - 16) continue;
     for (let t = 0; t <= 1.001; t += 0.1) pts.push(cubic(A, [A[0] + out * dx * 0.8 + out * 8, A[1] + 3], [E[0] + out * 5, E[1] - dy * 0.5], E, t));
     const ok = pts.every(([x, y], n) => nest.rooms.every(o => { const b = box(o); return o === r ? n < 5 || y > b.b - 6 || Math.abs(x - r.x) > r.w * 0.45 : !(x > b.l - 6 && x < b.r + 6 && y > b.t - 6 && y < b.b + 3); }) &&
       nest.g.stones.every(s => Math.hypot(x - s.x, y - s.y) > s.r + 5) && nest.shafts.every(s => Math.abs(x - s.at(y)) > 15));
@@ -283,11 +288,12 @@ export function ends(nest, k, level, most) {
 }
 
 // `list`: [kind, level, depth in cm when it was begun]
-export function build(seed, deepCm, design, list, how) {
+export function build(seed, deepCm, design, list, how, hull) {
   const nest = newNest(seed, list.length && list[0][2] !== undefined ? list[0][2] : deepCm, design), left = [];
+  if (hull) { nest.hull = hull; nest.g.stones = []; }
   for (const [k, level, cm] of list) {
     if (cm !== undefined && cm > nest.deepCm) deepen(nest, cm);
-    if (design === "A" && nest.rooms.length === 4) openSecond(nest);
+    if (design === "A" && nest.rooms.length === 5) openSecond(nest);
     if (!antsDig(nest, k, level, how)) left.push(k);
   }
   if (deepCm > nest.deepCm) deepen(nest, deepCm);
@@ -301,3 +307,11 @@ export function wayOut(line, i) {
   for (let g = 0; l && g < 20; g++) { for (let j = n; j >= 0; j--) out.push(l.pts[j]); n = l.i || 0; l = l.parent; }
   return out;
 }
+
+// Nests that nobody digs: half the width at each part of the height, 0 to 1
+const arc = x => Math.sqrt(Math.max(0, 1 - x * x));
+export const HULL = {
+  plant: t => 0.49 * arc((t - 0.56) / 0.585),
+  amber: t => t < 0.25 ? 0.44 + 0.18 * t : 0.485 * Math.pow(arc((t - 0.25) / 0.76), 0.85),
+  chain: t => t < 0.42 ? 0.485 : 0.485 * Math.pow(arc((t - 0.42) / 0.59), 0.8)
+};

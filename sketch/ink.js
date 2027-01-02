@@ -1,7 +1,7 @@
 // The nest drawn as a page of an atlas: soil in washes and ink, damp as
 // watercolour, rooms as dark hollows with what is in them. A sketch.
 
-import { W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=12";
+import { HULL, W, yOf, cmOf, bottomCm, fill, storeys, sizeOf, NAME, wayOut, build } from "./shape.js?v=13";
 import { landRng } from "../js/terrain.js?v=20270102e";
 
 export const INK = "#33261a";
@@ -195,6 +195,7 @@ export function paper(ctx, nest, V, o) {
     else if (cm < 200) { ctx.ellipse(x, y, R(1.4, 3.8), R(1, 2.6), R(0, 3), 0, 6.3); ctx.stroke(); }
     else if (i % 2) { ctx.moveTo(x, y); ctx.lineTo(x + R(6, 15), y - R(3, 8)); ctx.stroke(); }
   }
+  if (o.skin === "chain") for (let i = 0; i < w * (h - SKYH) / 74; i++) { const c = ["#7a3322", "#8f4630", "#a65c40", "#6a2a1c", "#b87252"][Math.floor(rng() * 5)]; ant(ctx, R(0, w), R(SKYH, h), R(0, 6.28), V.s * 0.9, c); }
   // stones, hatched on the side away from the light
   for (const s of nest.g.stones) {
     if (V.y(s.y) > h + 20 || o.faces && Math.hypot(s.x - nest.shafts[0].at(nest.end), (s.y - nest.end - 8) * 2) < 70) continue;
@@ -247,7 +248,11 @@ function ghost(ctx, nest, V, g, o) {
   ctx.save(); ctx.lineCap = "round";
   if (g.way) { ctx.beginPath(); g.way.pts.forEach((p, i) => i ? ctx.lineTo(V.x(p[0]), V.y(p[1])) : ctx.moveTo(V.x(p[0]), V.y(p[1]))); ctx.setLineDash([2, 6]); ctx.strokeStyle = C; ctx.lineWidth = 4; ctx.stroke(); }
   const b = [r.x - r.w / 2, r.y - r.h, r.w, r.h + 1]; ctx.beginPath(); ctx.roundRect(...b, 15); ctx.fillStyle = g.hand ? "rgba(58,104,43,.38)" : "rgba(250,243,226,.9)"; ctx.fill(); ctx.setLineDash(g.chosen ? [] : [6, 4]); ctx.strokeStyle = C; ctx.lineWidth = g.chosen ? 3 : 2; ctx.stroke(); ctx.setLineDash([]);
-  if (g.big) { ctx.font = `700 ${V.wide ? 14 : 12.5}px system-ui, sans-serif`; ctx.fillStyle = C; ctx.textAlign = "center"; ctx.fillText(g.big, r.x, r.y - r.h / 2 + 0); ctx.font = `${V.wide ? 12 : 11}px system-ui, sans-serif`; ctx.fillStyle = INK; ctx.fillText(g.small || "", r.x, r.y - r.h / 2 + 13); }
+  if (g.hand) {
+    if (g.room) { ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(r.x - g.room[0] * V.rs / 2, r.y - g.room[1] * V.sy, g.room[0] * V.rs, g.room[1] * V.sy + 2, 18); ctx.stroke(); ctx.setLineDash([]); }
+    const by = r.y - Math.max(r.h, g.room ? g.room[1] * V.sy : 0) - 42; ctx.beginPath(); ctx.roundRect(r.x - 46, by, 92, 36, 8); ctx.fillStyle = "#fffaf0"; ctx.fill(); ctx.lineWidth = 2; ctx.stroke(); ctx.textAlign = "center"; ctx.fillStyle = C; ctx.font = "700 14px system-ui, sans-serif"; ctx.fillText(g.big, r.x, by + 16); ctx.fillStyle = INK; ctx.font = "11.5px system-ui, sans-serif"; ctx.fillText(g.small, r.x, by + 30);
+    ctx.fillStyle = "rgba(51,38,26,.22)"; ctx.strokeStyle = "rgba(51,38,26,.6)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(r.x + 8, r.y + 2, 15, 0, 6.3); ctx.fill(); ctx.stroke();
+  } else if (g.big) { ctx.font = `700 ${V.wide ? 14 : 12.5}px system-ui, sans-serif`; ctx.fillStyle = C; ctx.textAlign = "center"; ctx.fillText(g.big, r.x, r.y - r.h / 2 + 0); ctx.font = `${V.wide ? 12 : 11}px system-ui, sans-serif`; ctx.fillStyle = INK; ctx.fillText(g.small || "", r.x, r.y - r.h / 2 + 13); }
   ctx.restore();
 }
 
@@ -287,11 +292,8 @@ function ruler(ctx, nest, V, rooms) {
 
 // the outline of a nest nobody dug
 function shell(ctx, nest, V, skin) {
-  const w = V.width, h = V.height, c = w / 2; ctx.beginPath();
-  if (skin === "plant") { ctx.moveTo(c - 16, 0); ctx.bezierCurveTo(c - 20, 20, c - 34, 30, c - w * 0.3, 44); ctx.bezierCurveTo(-w * 0.05, 90, 0, h * 0.5, w * 0.03, h * 0.7); ctx.bezierCurveTo(w * 0.07, h * 0.93, c - 50, h - 5, c, h - 4); ctx.bezierCurveTo(c + 50, h - 5, w * 0.93, h * 0.93, w * 0.97, h * 0.7); ctx.bezierCurveTo(w, h * 0.5, w * 1.05, 90, c + w * 0.3, 44); ctx.bezierCurveTo(c + 34, 30, c + 20, 20, c + 16, 0); }
-  else if (skin === "amber") { ctx.moveTo(c - w * 0.42, 30); ctx.bezierCurveTo(c - w * 0.2, 22, c + w * 0.24, 26, c + w * 0.43, 32); ctx.bezierCurveTo(w * 1.02, 120, w * 0.98, h * 0.55, w * 0.95, h * 0.72); ctx.bezierCurveTo(w * 0.9, h * 0.9, c + 60, h * 0.94, c + 10, h - 4); ctx.bezierCurveTo(c - 40, h * 0.95, w * 0.1, h * 0.92, w * 0.05, h * 0.72); ctx.bezierCurveTo(w * 0.01, h * 0.5, -w * 0.02, 120, c - w * 0.42, 30); }
-  else { const q = landRng("chain"); ctx.moveTo(w * 0.04, 30); for (let i = 1; i <= 16; i++) ctx.lineTo(w * (0.04 + 0.92 * i / 16), 30 + q() * 3); const L = []; for (let i = 0; i <= 20; i++) { const t = i / 20; L.push([w * (0.5 + 0.49 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, t - 0.35) / 0.65, 2.2))) - q() * 0.012), 32 + (h - 38) * t]); } L.forEach(p => ctx.lineTo(...p)); L.reverse().forEach(p => ctx.lineTo(w - p[0] + q() * 3, p[1])); }
-  ctx.closePath();
+  const q = landRng("shell" + skin), L = [], H0 = V.height - SKYH; for (let i = 0; i <= 60; i++) { const t = i / 60; L.push([HULL[skin](t) * V.width - (skin === "chain" ? q() * 3 : 0), SKYH + t * (H0 - 4)]); }
+  ctx.beginPath(); ctx.moveTo(V.width / 2, L[0][1] - 3); L.forEach(p => ctx.lineTo(V.width / 2 + p[0], p[1])); L.reverse().forEach(p => ctx.lineTo(V.width / 2 - p[0], p[1])); ctx.closePath();
 }
 
 function top(ctx, nest, V, o, earth, rng) {
@@ -334,3 +336,13 @@ export function crowd(ctx, nest, V, o, now) {
   // along the ground
   for (let i = 0; i < many * 0.45; i++) { const c = (t * 0.05 * (1 + jit(i, 5)) + jit(i, 6) * 2) % 2, dir = jit(i, 7) < 0.5 ? -1 : 1, u = c < 1 ? c : 2 - c, x = hill[0] + dir * (12 + u * V.width * 0.6), up = Math.max(0, 1 - Math.abs(x - hill[0]) / hill[2]); if (x < 4 || x > V.width - 4) continue; ant(ctx, x, SKYH - 2.5 - (SKYH - hill[1]) * Math.pow(up, 1.6), (c < 1) === (dir > 0) ? 0 : Math.PI, V.s * 0.86, ANT.forager, c > 1 ? "#7fa653" : ""); }
 }
+
+// rooms on a plain shelf of soil, to compare them
+export function shelf(ctx, list, w, h, s) {
+  ctx.fillStyle = "#dfcba3"; ctx.beginPath(); ctx.roundRect(0, 0, w, h, 6); ctx.fill(); const q = landRng("shelf"); ctx.fillStyle = "rgba(60,40,22,.25)"; for (let i = 0; i < w * h / 500; i++) { ctx.beginPath(); ctx.arc(q() * w, q() * h, 0.8, 0, 6.3); ctx.fill(); }
+  const V = { s }; list.forEach((r, i) => { r.id = i + 1; r.side = 1; r.hollows = hollows(r);
+    ctx.lineJoin = "round"; ctx.strokeStyle = LINE; ctx.lineWidth = 3.4; roomPath(ctx, r); ctx.stroke(); const g = ctx.createLinearGradient(0, r.y - r.h, 0, r.y); g.addColorStop(0, HOLE); g.addColorStop(0.7, HOLE2); g.addColorStop(1, FLOOR); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); roomPath(ctx, r); ctx.clip(); ctx.fillStyle = KIND[r.k]; ctx.globalAlpha = 0.34; ctx.fillRect(r.x - r.w, r.y - 4, r.w * 2, 6); ctx.globalAlpha = 1; inside(ctx, r, V); ctx.restore();
+    halo(ctx, r.say, r.x, r.y + 17, serif(14, "600")); if (r.sub) halo(ctx, r.sub, r.x, r.y + 33, "12.5px system-ui, sans-serif", "#5b4632"); });
+}
+export { TITLES };
