@@ -39,7 +39,7 @@ import {
 } from "./prestige.js";
 import { casteSays, casteWord } from "./words.js";
 import { bigBodies, bigMouths } from "./mutants.js";
-import { lacksCaste, linkRoom, lives, mainCaste, outsideLife, packFigure, packPay, roomless, standIn } from "./lives.js";
+import { lacksCaste, linkRoom, linksHold, lives, mainCaste, outsideLife, packFigure, packPay, roomless, standIn } from "./lives.js";
 
 export const CASTES = {
   nanitic: {
@@ -1096,7 +1096,8 @@ export function populationCap(game) {
   if (sealedActive(game)) room = (BASE_POPULATION_CAP + prestigeBaseCap(game)) * sealedCapScale(game);
   else if (nomadic(game)) room = nomadCap(game) + instinctBaseCap(game) + digCapAdd(game);
   else room = (roomPopCap(game) + linkRoom(game) * boost(game, "mine")) * galleryMult(game) + prestigeBaseCap(game) + instinctBaseCap(game) + digCapAdd(game);
-  return Math.max(1, Math.floor(room * roomMults(game))) + housedGuards(game) + (sealedActive(game) ? 0 : roomless(game));
+  room = Math.max(1, Math.floor(room * roomMults(game))) + housedGuards(game) + (sealedActive(game) ? 0 : roomless(game));
+  return sealedActive(game) ? room : linksHold(game, room, population(game) + game.eggs.length);
 }
 
 // soldiers of any grade living in the guard chamber

@@ -154,7 +154,17 @@ function drawSpots(ctx, game, L, k, marks, layer) {
     if (top) ctx.fillText(top, mid, b.y + b.h * 0.32);
     ctx.font = text + "px sans-serif";
     ctx.fillStyle = room && mark.tone ? TONES[mark.tone] : LABEL;
-    ctx.fillText(low, mid, b.y + b.h * (top ? 0.7 : 0.52));
+    const at = b.y + b.h * (top ? 0.7 : 0.52);
+    // a drop before the figure, so it reads as how damp it is there
+    if (low === damp + "%") {
+      const r = 3.2 * k, x = mid - low.length * text * 0.29 - r * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(x, at - r * 2);
+      ctx.quadraticCurveTo(x + r * 1.5, at, x, at + r * 1.2);
+      ctx.quadraticCurveTo(x - r * 1.5, at, x, at - r * 2);
+      ctx.fill();
+      ctx.fillText(low, mid + r, at);
+    } else ctx.fillText(low, mid, at);
   }
   ctx.globalAlpha = 1;
 }

@@ -16,6 +16,12 @@ const pct = n => Math.round(n * 100) + "%";
 
 // The three positions of the switch and what each does, in figures.
 const P = LIFE.pack, K = LIFE.keeper, E = LIFE.elem, U = LIFE.unburied;
+// What a nest grows that is a plant, resin or the ants: the same three, each in her words.
+const grows = (g, names, says) => names.map((name, o) => ({ name, text: () => says[o] + " " +
+  ["It brings " + pct(LIFE[g].gives[0]) + " more food, from outside and from inside.",
+    "Eggs develop " + pct(LIFE[g].gives[1]) + " faster. It pays most while the nest is young, and when a raid brings workers home.",
+    "Every ant fights " + pct(LIFE[g].gives[2]) + " harder. It pays when attacks get in, in a siege and at a higher danger."][o] +
+  " There is room for up to " + LIFE[g].wide[o] + " times her ants." }));
 const ORDERS = {
   pack: [
     { name: "Spread out", text: () => "Everybody hunts: " + pct(P.hunt[0] - 1) + " more food, and " + pct(1 - P.guard[0]) + " less strength." },
@@ -32,6 +38,9 @@ const ORDERS = {
     { name: "Brood", text: () => "At its best hour, eggs develop up to " + pct(E.brood * own(1)) + " faster." },
     { name: "Army", text: () => "At its best hour, every ant fights up to " + pct(E.jaws * own(2)) + " harder." }
   ],
+  rooted: grows("rooted", ["Nectar", "Room", "Thorns"], ["The plant puts out nectar.", "The plant opens wide stems for the brood.", "The plant grows thorns round the nest."]),
+  amber: grows("amber", ["Gum", "Room", "Shell"], ["The resin runs, and she drinks it.", "The resin sets in wide, warm chambers.", "The resin hardens round the nest."]),
+  joined: grows("joined", ["Reach", "Hold", "Close up"], ["The links reach out for food.", "The links open wide and hold the brood between them.", "The links close up, jaws outwards."]),
   unburied: [
     { name: "Stay", text: () => "Nobody walks out, and the living bring " + pct(U.living[0] - 1) + " more food from outside. Only those who die in fights come back." },
     { name: "Dig", text: () => pct2(U.go[1]) + " of the foragers walk out each minute. " + pct(U.back) + " of them come back to dig, and mine " + U.mine[1] + " times as hard." },
@@ -56,11 +65,11 @@ function standsNow() {
       ". " + (hourNow(game) > 0 ? "It lasts " : "Her hour comes in ") + fmtTime(hourLeft(game)) + ".";
     case "rooted": case "amber": {
       const room = populationCap(game), held = population(game);
-      if (room > held * 4) return "There is room for " + fmt(room) + " ants, far more than live here. Food is what holds the nest back now.";
+      if (room >= held * f.wide[life.o]) return "There is room for " + fmt(room) + " ants. That is enough for now, and it grows on with them.";
       const left = Math.max(0, growthWork(game) - life.n) / (growthSpeed(game) / Math.sqrt(builderMult(game)));
       return "Room for a quarter more ants in " + fmtTime(left) + ", with " + fmt(game.ants.excavator || 0) + " excavators at it.";
     }
-    case "joined": return fmt(game.ants.digger || 0) + " diggers hold the nest together.";
+    case "joined": return fmt(game.ants.digger || 0) + " diggers hold the nest together, with room for " + fmt(populationCap(game)) + " ants.";
     case "unburied": return fmt(game.ants.digger || 0) + " diggers have come back. Half of them fade in " + fmtTime(f.half) + ".";
   }
   return "";
