@@ -55,7 +55,7 @@ import {
   EGG_PROTEIN_COST,
   FED_EGG_SPEED,
   RAID_INTERVAL,
-  raidInterval,
+  raidInterval, attackerPower, homeDefence,
   raidCountdown as countdownFor,
   raidImminent as imminentFor,
   raidsUnlocked,
@@ -168,7 +168,7 @@ import { INHERIT_WIDTH, traitById, nestTraits, earnedTraits, nests as nestList,
 import { initHunt, huntTick, huntUnlocked, marchTick, circleWhole, circlesTaken, groundWon, heldCells,
   SPAWN_SECONDS, ADVANCE_SECONDS, setGarrison, garrisonAvailable, marchesOut,
   seedBoard, canOccupy,
-  garrisonedGuards, clampGarrisons } from "./hunt.js";
+  garrisonedGuards, clampGarrisons, marchShare } from "./hunt.js";
 import { openLevels } from "./worldmap.js";
 import { WINTER, blankWinter, colonySleeps, daughterWinter, isWinter, winterStory, storeRate, thawSeconds, winterGround, winterSurfaceMult, winterTick } from "./winter.js";
 import { cleanLanding, habitatOf, LAND_WORDS, landAt, landTick, landingOffers as offersFor, landSpawnMult, landSurfaceMult,
@@ -189,6 +189,7 @@ import { beginWay, casteShares, cleanWay, herdsWatched, wayBarred, waysOpen, way
 import { beginDanger, blankDanger, dangerLevel, dangerOpen, dangerReach, daughterDanger, keepDangerOpen, openByFlight, stepDown } from "./danger.js";
 import { blankTally, recordFlight, setAside, sheet, steadyRate, tallyTick } from "./score.js";
 import { keptIds } from "./keepers.js";
+import { FIRST, first, instinctsOpen, waitsFirst } from "./firsthour.js";
 // real imports, not re-exports: these are USED in tick() below
 import { monsterPower, raidsUnlocked as raidsOpen } from "./raids.js";
 import { awardTrophy, trophyCount } from "./trophies.js";
@@ -333,7 +334,7 @@ function blankGame() {
     // level: the level is computed from XP and nothing here touches XP.
     instincts: [],
     runTime: 0,
-    run: { peakPopulation: 0, peakCastes: {}, peakStrength: 0, foodEarned: 0, broodFull: 0 },
+    run: { peakPopulation: 0, peakCastes: {}, peakStrength: 0, foodEarned: 0, broodFull: 0, first: 1 },
     best: { population: 0, jelly: 0, timeTo1000: 0, score: 0 },
     // the last flights of the line, newest first (score.js)
     flights: [],
@@ -982,25 +983,32 @@ export const TUTORIAL_STEPS = [
     when: () => game.emerged > 0 && population(game) < 8,
     text: "The founders work at six times a forager and fade by half every twenty minutes. The opening is a race to raise real workers before they are spent." },
   { id: "excavator",
-    when: () => population(game) >= 8 && !isUnlocked(game, "excavator"),
-    text: "Keep laying. At 16 ants the Dig tab opens, where the colony builds: a gallery is the room you are about to run out of." },
+    when: () => population(game) >= 8 && !isUnlocked(game, first(game) ? "digger" : "excavator"),
+    text: () => first(game) ? "Keep laying. At 16 ants the queen can lay Diggers, and with the first of them the colony begins to build."
+      : "Keep laying. At 16 ants the Dig tab opens, where the colony builds: a gallery is the room you are about to run out of." },
+  { id: "digger",
+    when: () => first(game) && !digUnlocked(game) && isUnlocked(game, "digger"),
+    text: () => game.eggs.some(e => e.caste === "digger") ? "A Digger is in the brood. The Dig tab opens when she hatches, and there the colony builds."
+      : "Lay a Digger. She cuts the shaft and mines food in it, and when she hatches the Dig tab opens, where the colony builds.",
+    act: () => !game.eggs.some(e => e.caste === "digger") && layEgg("digger"), label: "Lay a Digger" },
   { id: "gallery",
     // the first one, and again whenever the nest is full: one level is eight ants
-    when: () => isUnlocked(game, "excavator") && !digBarred(game) && roomOpen(game, "gallery") &&
+    when: () => digUnlocked(game) && !digBarred(game) && roomOpen(game, "gallery") &&
       (!(game.dig.gallery > 0) || broodSpace() <= 0 && levelsOwned(game, null) > 0),
     text: () => "The nest holds " + populationCap(game) + " ants and not one more. " + (game.dig.gallery > 0 ? "Raise the gallery" : "Build a gallery") +
       " on the Dig tab: it costs " + fmtAmount(roomCost(game, "gallery")) + " food" + (game.dig.gallery > 0
-      ? " and makes room for " + fmtAmount(places(game, "gallery", (game.dig.gallery || 0) + 1)) + "." : ", and every level after it twice the last."),
+      ? " and makes room for " + fmtAmount(galleryNext()) + "." : ", and every level after it about twice the last."),
     act: () => buildRoom("gallery"), label: () => game.dig.gallery > 0 ? "Raise the gallery" : "Build a gallery" },
   { id: "upgrades",
-    when: () => isUnlocked(game, "excavator") && levelsOwned(game, null) === 0,
+    when: () => digUnlocked(game) && levelsOwned(game, null) === 0,
     text: "The Upgrades tab has something you can afford. Every one of them shows what it does to your rates right now, so you can see which is worth it." },
   { id: "nurse",
     when: () => population(game) >= 40 && !isUnlocked(game, "nurse"),
-    text: "Only a few eggs develop at once and the rest queue. A brood room holds more, and nurses, from 64 ants, make every egg faster." },
+    text: () => "Only a few eggs develop at once and the rest queue. " + (first(game) ? "Nurses, from 64 ants, make every egg faster, and a brood room, from " + FIRST["room.brood"] + ", holds more."
+      : "A brood room holds more, and nurses, from 64 ants, make every egg faster.") },
   { id: "soldier",
     when: () => population(game) >= 200 && !isUnlocked(game, "soldier"),
-    text: "Something starts attacking at 256 ants. Soldiers unlock there too — lose your last one and the nest goes to ground rather than dying, but it halves your food until an army stands again." }
+    text: () => "Something starts attacking at 256 ants. " + (first(game) ? "Soldiers can be laid from " + FIRST["ant.soldier"] + " on" : "Soldiers unlock there too") + " — lose your last one and the nest goes to ground rather than dying, but it halves your food until an army stands again." }
 ];
 
 // Past the opening the assistant keeps going, but it stops explaining and starts
@@ -1009,6 +1017,13 @@ export const TUTORIAL_STEPS = [
 // eggs, flying and resetting a matriline are all left to the player, because an
 // assistant that does those is the automated mistake the game refuses to make.
 export const ASSISTANT_STEPS = [
+  { id: "army",
+    // once, before anything has ever come: whoever lays few soldiers loses the
+    // first fight, and nothing else on the page says so in time
+    when: () => soldiersShort() > 0,
+    text: () => { const n = soldiersShort(); return (nestFound(game) ? "The first attack is on its way" : "Something attacks the nest from 256 ants on") +
+      ". With " + (n === 1 ? "one more soldier" : fmtAmount(n) + " more soldiers") + " the colony should hold it."; },
+    act: () => layEggs(soldiersShort(), "soldier") > 0, label: "Lay soldiers" },
   { id: "strip_more",
     when: () => stripReady() && game.wings > 0,
     text: () => "There is still a wing to strip \u2014 80 food over ten seconds.",
@@ -1032,7 +1047,7 @@ export const ASSISTANT_STEPS = [
   { id: "dig",
     when: () => !lastBroodOn(game) && broodSpace() <= 0 && !digBarred(game) && digUnlocked(game) && roomOpen(game, "gallery"),
     text: () => "The nest is full. The next level of the gallery costs " + fmtAmount(roomCost(game, "gallery")) +
-      " food, on the Dig tab, and holds " + fmtAmount(places(game, "gallery", (game.dig.gallery || 0) + 1)) + " ants.",
+      " food, on the Dig tab, and makes room for " + fmtAmount(galleryNext()) + " ants.",
     act: () => buildRoom("gallery"), label: "Raise the gallery" },
   { id: "lay_on",
     // what automatic laying does by itself is nobody's next step: it was, for one
@@ -1054,6 +1069,25 @@ export const ASSISTANT_STEPS = [
     text: () => "The Matriline is open. Beginning one commits the line to a species for the whole run.",
     act: null }
 ];
+
+// what the nest holds with one more level of the gallery
+function galleryNext() {
+  return populationCap(Object.assign({}, game, { dig: Object.assign({}, game.dig, { gallery: (game.dig.gallery || 0) + 1 }) }));
+}
+
+// How many more soldiers the first attack of a first colony asks for, those in
+// the brood counted as grown and those out with a column as home. Twice what the
+// attacker is worth, because half of them may be out when it comes, and never under
+// ARMY_LEAST, because the one that comes is often stronger than the one in sight at
+// 225 ants. 0 once it has come.
+const ARMY_SPARE = 2, ARMY_LEAST = 12;
+function soldiersShort() {
+  if (!waitsFirst(game) || !isUnlocked(game, "soldier")) return 0;
+  const laid = game.eggs.reduce((n, e) => n + (e.caste === "soldier"), 0), need = ARMY_SPARE * attackerPower(game) * (1 - marchShare(game));
+  const holds = n => homeDefence(Object.assign({}, game, { ants: Object.assign({}, game.ants, { soldier: game.ants.soldier + laid + n }) }));
+  const now = holds(0), few = Math.max(0, ARMY_LEAST - soldierCount(game) - laid);
+  return now >= need ? few : Math.max(few, Math.ceil((need - now) / Math.max(1e-9, holds(1) - now)));
+}
 
 // the affordable upgrade with the most gain per unit of cost, which is what the
 // suggestion is worth only if it is honest
@@ -1086,7 +1120,7 @@ export function tutorialStep() {
         label: step.act ? (typeof step.label === "function" ? step.label() : step.label) : null };
     }
     // from the first gallery on she points as well, or nothing is said until 256 ants
-    if (!isUnlocked(game, "excavator")) return null;
+    if (!digUnlocked(game)) return null;
   }
   for (const step of ASSISTANT_STEPS) {
     if (!step.when()) continue;
@@ -2394,7 +2428,7 @@ export function doCrossing() {
 
 export function buyInstinct(id) {
   const instinct = instinctById(id);
-  if (!instinct || instinctOwned(game, id)) return false;
+  if (!instinct || instinctOwned(game, id) || !instinctsOpen(game)) return false;
   if (instinctPoints(game) < instinct.cost) return false;
   game.instincts = (game.instincts || []).concat([id]);
   return true;

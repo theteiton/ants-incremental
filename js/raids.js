@@ -1,5 +1,6 @@
 import { added, boost } from "./boosts.js";
 import { columnHunts, lifeLost, lives, packFigure, shadeFights, soldierLife, strengthLife, theDead } from "./lives.js";
+import { metFirst } from "./firsthour.js";
 import { crowdMult, effectTotal, housedGuards, foodPerSecond, globalFoodMultiplier, population, populationCap, runPeakCount,
   SOLDIER_RANKS, FIGHTER_IDS, rankOf, specialistOf, SPECIALISTS, soldierCount } from "./ants.js";
 import { territoryHuntMult, PATROL_LOSS, PATROL_BREAK_LOSS } from "./territory.js";
@@ -735,7 +736,7 @@ export function resolveRaid(game, cell, attacking, share) {
     : (region ? regionDefence(game, cell) : homeDefence(game));
   const won = defence >= power;
   const boss = !!(cell && cell.boss);
-  if (!cell) { noteAttack(game, won, defence * monsterRamp(game) / power); doorFought(game, won, { home: defence, foe: power, out: marchShare(game), m: which }); }
+  if (!cell) { noteAttack(game, won, defence * monsterRamp(game) / power); doorFought(game, won, { home: defence, foe: power, out: marchShare(game), m: which }); metFirst(game); }
   const kind = retaking ? "retake" : attacking ? "column" : region ? "ground" : "gate", outside = attacking ? 0 : marchShare(game);
   const soldier = combatPerSoldier(game) * combatMultiplier(game);
   const name = cell ? cell.name || null : game.monsterName || null;

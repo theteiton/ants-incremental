@@ -112,7 +112,7 @@ colony(24, null, false, true); until("winter");
   cells[k].held = true;
   note(HG.couldHold(game, cells[k]) && !(cells[k].guard > 0), "one it could keep as the army stands");
   const lost = game.raidsLost, ants = A.population(game);
-  game.settings.autoLay = game.settings.autoBuy = false;
+  game.settings.autoLay = game.settings.autoBuy = game.settings.autoBuild = false;
   go(game.winter.clock - 0.5); const before = game.food; G.tick(1);
   note(game.food - before > worth * 0.8, "paid");
   note(cells[k].held && cells[j].held, "the colony stays on what it can keep, and where a Guard stands");

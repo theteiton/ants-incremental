@@ -31,7 +31,7 @@ H.reset(); H.seed(3);
 click("tabButton-settings"); click("tabButton-ants");
 ok("hiding is on in a new game", V.hiding(game));
 ok("no tab beyond ants and settings at the start", !names.some(n => shows("tabButton-" + n)), names.filter(n => shows("tabButton-" + n)).join());
-ok("the egg menu starts with the forager and the next ants", A.layableCastes(game).filter(V.casteShown(game)).join() === "forager,excavator,digger", A.layableCastes(game).filter(V.casteShown(game)).join());
+ok("the egg menu starts with the forager and the next ants", A.layableCastes(game).filter(V.casteShown(game)).join() === "forager,digger", A.layableCastes(game).filter(V.casteShown(game)).join());
 game.settings.hideAhead = false;
 click("tabButton-ants");
 ok("off: every ant is listed", A.layableCastes(game).every(V.casteShown(game)));
@@ -141,7 +141,7 @@ console.log("  " + T.ANTS.length + " ants, " + ways.size + " ways of life: " + [
 say("THE LITTLE ANT SAYS IT ONCE, AND IS THEN QUIET");
 H.reset(); H.seed(5); G.shedWings();
 game.seen.met = Object.assign({}, game.seen.met); click("tabButton-ants"); game.seen.fresh = [];
-H.play(1); game.seen.met["ant.nurse"] = 0; game.peakPopulation = 70;
+H.play(1); game.seen.met["ant.nurse"] = 0; game.peakPopulation = game.run.peakPopulation = 70;
 click("tabButton-ants");
 ok("she speaks of the nurse", /^New: .*Nurse/.test(elementFor("tutorialText").textContent), elementFor("tutorialText").textContent);
 ok("Next stands over it", /^Next at /.test(elementFor("tutorialNext").textContent), elementFor("tutorialNext").textContent);

@@ -19,6 +19,7 @@ ok(/\nhtml \{[^}]*background: var\(--bg\)/.test(css), "the root has no colour of
 console.log("=== A BUILDING THAT CAN BE BEGUN, AND ONE IN A POOR SPOT ===");
 G.hardReset();
 g.wingsShed = true; g.emerged = 4; g.ants.forager = 30; g.run.peakPopulation = 30;
+delete g.run.first; // every early building open at once (firsthour.js)
 for (const id of ["excavator", "digger"]) g.ants[id] = 1;
 g.settings.autoBuild = false;
 const list = elementFor("roomList"), card = k => list.children[D.ROOM_KINDS.indexOf(k)];

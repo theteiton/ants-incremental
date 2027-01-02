@@ -133,7 +133,7 @@ ok("a lost attack shuts the entrance", game.lastRaid.won === false && D.entrance
 game.lossStreak = 1;
 for (const c of game.hunt.cells) c.held = c.lost = false;      // ground outside is fought over all the same
 for (let i = 0; i < 590; i++) { game.lossStreak = 1; G.tick(1); }
-ok("nothing attacks meanwhile and it stays shut", D.entranceClosed(game) && game.raidsLost === 2, [game.plan.shut, game.raidsLost]);
+ok("nothing attacks meanwhile and it stays shut", D.entranceClosed(game) && game.fights.filter(f => f.k === "gate" && !f.won).length === 2, [game.plan.shut, game.fights.map(f => f.k)]);
 for (let i = 0; i < 15; i++) { game.lossStreak = 1; G.tick(1); }
 ok("and opens after ten minutes at the latest", !D.entranceClosed(game));
 G.setPlan("reopen", 0); loses(); G.tick(1);

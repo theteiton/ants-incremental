@@ -13,7 +13,8 @@ import { AIR, airEgg, airFood, airHatch, airStrength, outerRooms, ownSpot, roomA
 import { winterDigSpeed, winterMineMult, winterSurfaceMult } from "./winter.js";
 import { deepStrength, deepTick, forkWaits, gardenPoints, layerDone, legFinds, nextLayerWork, oldFaces,
   rootWorkers, shutInMult } from "./forks.js";
-import { grown, levelFromCount, needsSpace, PRICE_STEP } from "./buildings.js";
+import { galleryEase, grown, housedInRooms, levelFromCount, needsSpace, PRICE_STEP } from "./buildings.js";
+import { opensFirst } from "./firsthour.js";
 import { eventLayMult } from "./events.js";
 import { foundingQueens } from "./alates.js";
 import { studyCombat, studyGarden, studyHatch, studyStores } from "./research.js";
@@ -138,7 +139,9 @@ const GRANTED = ["gallery", "brood", "royal", "workings"];
 
 export function roomOpen(game, kind) {
   const room = ROOMS[kind];
-  return !!room && !shutRoom(game, kind) && (!room.unlock || room.unlock(game));
+  if (!room || shutRoom(game, kind)) return false;
+  const early = opensFirst(game, "room." + kind);
+  return early !== undefined ? early : !room.unlock || room.unlock(game);
 }
 export const LAYER_CM = 10;
 const LAYER_WORK = 600;
@@ -203,7 +206,8 @@ export function digState(game) {
 }
 
 export function digUnlocked(game) {
-  return isUnlocked(game, "excavator");
+  const early = opensFirst(game, "tab.dig");
+  return early !== undefined ? early : isUnlocked(game, "excavator");
 }
 
 // Under Sealed Nest the soil sets like stone, and a nomadic column has no nest
@@ -338,6 +342,11 @@ export function roomPopCap(game) {
   return digBarred(game) ? ROOMS.gallery.base : places(game, "gallery");
 }
 
+// ants who live where they work, in every building but the gallery (buildings.js)
+export function workRooms(game) {
+  return digBarred(game) ? 0 : housedInRooms(game);
+}
+
 export function roomBroodCap(game) {
   return digBarred(game) ? ROOMS.brood.base : places(game, "brood");
 }
@@ -437,7 +446,7 @@ export function grantRoomsForSave(game, read) {
 
 export function roomCost(game, kind) {
   const n = (game.dig && game.dig[kind]) || 0;
-  return ROOMS[kind].cost * Math.pow(PRICE_STEP, n) * landRoomCostMult(game) * builderMult(game) * wayRoomPrice(game, kind) * (1 - paidShare(game, kind));
+  return ROOMS[kind].cost * Math.pow(PRICE_STEP, n) * (kind === "gallery" ? galleryEase(n) : 1) * landRoomCostMult(game) * builderMult(game) * wayRoomPrice(game, kind) * (1 - paidShare(game, kind));
 }
 
 // A colony that keeps its food in its own bodies (Honeypot, the Repletes) can

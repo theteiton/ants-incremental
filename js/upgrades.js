@@ -91,7 +91,7 @@ import { herdPay, minePay, outsidePay, wayById } from "./ways.js";
 import { tableMult } from "./royaltable.js";
 import { STUDIES, studied, studyAwayHours, studyCombat, studyGarden, studyHatch } from "./research.js";
 import { linkRoom, outsideLife, sourceLife, standIn } from "./lives.js";
-import { roomBroodCap, aphidFood, roomPopCap, diggers, digMining, digFoodMult, entranceClosed, layRate, surfaceMult } from "./dig.js";
+import { roomBroodCap, aphidFood, roomPopCap, workRooms, diggers, digMining, digFoodMult, entranceClosed, layRate, surfaceMult } from "./dig.js";
 import { hiding, met, upgradeShown } from "./reveal.js";
 import { colonySleeps, isWinter, storeRate } from "./winter.js";
 import { eventFoodMult } from "./events.js";
@@ -351,6 +351,7 @@ function capFormula(game) {
     galleryMult(game) !== 1 && row("× wider tunnels", "×" + f(galleryMult(game))),
     tableMult(game, "room") > 1 && row("× royal table", "×" + f(tableMult(game, "room"))),
     prestigeBaseCap(game) > 0 && row("+ lineage", fmt(prestigeBaseCap(game))),
+    workRooms(game) > 0 && row("+ who live where they work", fmt(workRooms(game))),
     housedGuards(game) > 0 && row("+ housed soldiers", fmt(housedGuards(game)))
   ]);
 }

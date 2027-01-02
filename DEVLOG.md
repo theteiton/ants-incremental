@@ -15,6 +15,30 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.7.4.0 — preview, January 2027
+
+Teiton, choosing from six pictures: "1B looks better, but digging tab before diggers?? maybe
+first diggeeeer unlocks, then dig tab, and after few buildings build, then excavators?? 3 A is
+better, 2 mix c and B, cheaper gallery, rooms hold ants equal to their level or an fixed size
+per building [...] early game."
+
+**The first colony opens one thing at a time** (js/firsthour.js). Seven things came together at
+16 ants and seven more at 256. Now: Diggers at 16, the Dig tab with the first of them (24 ants
+at the latest, before the bare nest's 30 are full), working faces 32, scent hall 45, nurses 64,
+brood room 80, Excavators once three different buildings stand (100 at the latest), royal
+chamber 110, instincts 130, aphid barn 150, soldiers 225, attacks and the map 256 as before,
+guard chamber 285, scouts 330, larder 400, granary 620, Plans at 1.2 m. Played calmly, at most
+two things now come within half a minute. The order holds for the first colony of a new save
+only; one already under way, every flight, trial and way of living keep the old gates.
+
+**Room** (js/buildings.js, every figure in one place). Each level of a building has room for
+three to five ants who work there; the first galleries cost less and the price is the old one
+from level 13 on. Alone each took the first flight from 39 to 35 minutes, so both are at about
+half strength and come to 36 together.
+
+**Before the first attack** she says how many soldiers are missing and lays them, in her usual
+line. The pacing table has moved with the room (test/pacing.mjs).
+
 ## 0.7.3.0 — preview, January 2027
 
 Teiton: "now, I want all game parts to unlock by progress. if you look at ants,

@@ -389,7 +389,10 @@ export function applySave(game, fresh, data) {
         foodEarned: savedRun.foodEarned || 0,
         // the rolling brood-saturation figure the bottleneck line reads. A save
         // that predates it starts at zero and settles within a minute of play.
-        broodFull: savedRun.broodFull || 0 }
+        broodFull: savedRun.broodFull || 0,
+        // the first colony of its save, which opens things in its own order
+        // (firsthour.js); one that began before that order has no mark
+        ...(savedRun.first ? { first: savedRun.first === 2 ? 2 : 1 } : {}) }
     // a save written before the split earned its gates already; keep them
     : { peakPopulation: data.peakPopulation || 0,
         peakCastes: Object.assign({}, data.peakCastes || {}),

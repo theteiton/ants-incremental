@@ -6,8 +6,8 @@
 // is not reached yet" on (settings.hideAhead) a screen shows what is met, and of
 // each kind the next one with what opens it. Off, everything is listed.
 //
-// Nothing here is a rule: the gates stand where they always did, and this file
-// only reads them. ui.js looks once a frame (lookAround), and what is new then
+// Nothing here is a rule: the gates stand where they always did (or, in the first
+// colony of a save, in firsthour.js), and this file only reads them. ui.js looks once a frame (lookAround), and what is new then
 // waits in game.seen.fresh until the little ant has said it.
 
 import { CASTES, UPGRADES, casteUnlockAt, isUnlocked, layableCastes, levelReq, neverLaid, population, runPeakCount,
@@ -24,7 +24,9 @@ import { INSTINCTS, instinctOwned } from "./instincts.js";
 import { MATRILINE_UPGRADES, currentSpecies, matrilineUpgradeOwned, matrilineVisible } from "./matriline.js";
 import { bestTrialLevel, challengesUnlocked, trialLevelsEver } from "./challenges.js";
 import { libraryUnlocked } from "./library.js";
-import { OPEN_DEPTH, plansOpen, studyLocked } from "./plans.js";
+import { plansDepth, plansOpen, studyLocked } from "./plans.js";
+import { FIRST, FIRST_BUILDINGS, FIRST_HATCHED, first, instinctsOpen, opensFirst, sizeFirst } from "./firsthour.js";
+import { standing } from "./buildings.js";
 import { STUDIES, studied } from "./research.js";
 import { KINDS, TRAITS, TRAIT_IDS, traitOpen } from "./mutants.js";
 import { onLand } from "./landing.js";
@@ -51,17 +53,17 @@ export function prestigeOpen(game) {
 }
 
 const GATES = {
-  "tab.upgrades": worked,
-  "tab.achievements": worked,
+  "tab.upgrades": game => first(game) ? game.emerged >= FIRST_HATCHED : worked(game),
+  "tab.achievements": game => { const early = opensFirst(game, "tab.achievements"); return early !== undefined ? early : worked(game); },
   "tab.library": libraryUnlocked,
-  "tab.dig": game => digUnlocked(game) || most(game) >= CASTES.excavator.unlockAt,
+  "tab.dig": game => digUnlocked(game) || !first(game) && most(game) >= CASTES.excavator.unlockAt,
   "tab.plans": plansOpen,
-  "tab.combat": game => raidsUnlocked(game) || most(game) >= CASTES.soldier.unlockAt,
+  "tab.combat": game => raidsUnlocked(game) || !first(game) && most(game) >= CASTES.soldier.unlockAt,
   "tab.prestige": prestigeOpen,
   "tab.challenges": game => challengesUnlocked(game) || trialLevelsEver(game) > 0,
   "tab.matriline": game => matrilineVisible(game) || ((game.kin && game.kin.crossings) || 0) > 0,
   close: game => closeResearchReady(game) || digState(game).research || deepest(game) >= CLOSE_DEPTH * LAYER_CM,
-  instincts: game => (game.achievementPoints || 0) >= INSTINCTS[0].cost || (game.instincts || []).length > 0,
+  instincts: game => instinctsOpen(game) && (game.achievementPoints || 0) >= INSTINCTS[0].cost || (game.instincts || []).length > 0,
   trade: exchangeReady,
   grades: game => bestTrialLevel(game, "siege") > 0
 };
@@ -71,7 +73,7 @@ function gates() {
   if (all) return all;
   all = Object.assign({}, GATES);
   for (const id of layableCastes()) all["ant." + id] = game => held(game, id) > 0 || isUnlocked(game, id) ||
-    !CASTES[id].needs && !neverLaid(game, id) && most(game) >= CASTES[id].unlockAt;
+    !first(game) && !CASTES[id].needs && !neverLaid(game, id) && most(game) >= CASTES[id].unlockAt;
   for (const kind of ROOM_KINDS) all["room." + kind] = game => !digBarred(game) && digUnlocked(game) && roomOpen(game, kind);
   for (const u of UPGRADES) all["up." + u.id] = game => upgradeLevel(game, u) > 0 || upgradeUnlocked(game, u) ||
     reached(game, levelReq(u, 1)) && (!u.afterFirstRaid || fought(game));
@@ -96,6 +98,8 @@ const SAID = /^(tab|ant|room|own)\.|^(close|instincts)$/;
 // every nest has these from its first building on, the gallery is her own hint, and
 // the Library is there from the landing
 const PLAIN = ["tab.library", "room.gallery", "room.brood", "room.royal", "room.workings", "ant.forager"];
+// ...but in the first nest the others come one by one, and each is news
+const silent = (game, id) => PLAIN.includes(id) && !(first(game) && id !== "room.gallery" && FIRST[id] !== undefined);
 
 // Once a frame. A save from before this file only takes stock: what it had is no
 // news, and neither is any building to a line that has flown.
@@ -106,7 +110,7 @@ export function lookAround(game) {
   if (!Array.isArray(s.fresh)) s.fresh = [];
   const found = id => {
     s.met[id] = 1;
-    if (!first && SAID.test(id) && !PLAIN.includes(id)) s.fresh.push(id);
+    if (!first && SAID.test(id) && !silent(game, id)) s.fresh.push(id);
   };
   const list = gates();
   for (const id in list) if (!s.met[id] && (list[id](game) || first && flown(game) && id.startsWith("room."))) found(id);
@@ -200,25 +204,38 @@ const PURPOSE = { excavator: "who make every building cheaper", digger: "who dig
   herder: "who milk the aphids", gardener: "who tend the fungus", soldier: "who fight and hunt", scout: "who find out how strong everything is" };
 const names = list => list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1];
 
+const THREE = ["no", "one", "two", "three"][FIRST_BUILDINGS];
+// the buildings that open with the size of the nest, and the size
+function roomSizes(game) {
+  const list = Object.assign({}, ROOM_SIZE);
+  if (first(game)) for (const kind of ROOM_KINDS) if (kind !== "gallery" && FIRST["room." + kind]) list[kind] = FIRST["room." + kind];
+  return list;
+}
+
 // What opens with the size of this colony, nearest first. Only what this ant can
 // have: her own workers by their own names, and no room she never builds.
 export function ahead(game) {
   const size = runPeakCount(game, "population"), list = [], dig = !digBarred(game);
-  const add = (at, name, why, rank) => { if (at > size) list.push({ at, name, why, rank }); };
+  const early = first(game);
+  // `once`: what opens it before that size
+  const add = (at, name, why, rank, once) => { if (at > size) list.push({ at, name, why, rank, once }); };
   for (const id of layableCastes(game)) {
     if (isUnlocked(game, id) || CASTES[id].needs && !(digState(game)[CASTES[id].needs] > 0)) continue;
-    add(casteUnlockAt(game, id), plural(CASTES[id].name), CASTES[id].name === CASTES[id].usual ? PURPOSE[id] : "", 0);
+    add(casteUnlockAt(game, id), plural(CASTES[id].name), CASTES[id].name === CASTES[id].usual ? PURPOSE[id] : "", 0, early && id === "excavator" ? "once " + THREE + " buildings stand" : "");
   }
-  if (dig && !met(game, "tab.dig")) add(CASTES.excavator.unlockAt, "the Dig tab", "where the colony builds", 1);
+  if (dig && !met(game, "tab.dig")) add(sizeFirst(game, "tab.dig", CASTES.excavator.unlockAt), "the Dig tab", "where the colony builds", 1, early ? "once a Digger has hatched" : "");
+  if (early && !met(game, "tab.achievements")) add(FIRST["tab.achievements"], "the Achievements tab", "where every step feeds the colony a little better", 1);
+  if (early && !met(game, "instincts")) add(FIRST.instincts, "instincts", "which are kept for good", 2);
   if (!raidsUnlocked(game)) add(raidUnlockAt(game), "the Combat tab", "", 1);
   if (!nestFound(game)) add(raidUnlockAt(game), "the first attack", "", 2);
-  if (dig) for (const kind in ROOM_SIZE) if (!roomOpen(game, kind) && !shutRoom(game, kind)) {
-    add(ROOM_SIZE[kind], ROOMS[kind].name, ROOMS[kind].short, 3);
+  const sizes = roomSizes(game);
+  if (dig) for (const kind in sizes) if (!roomOpen(game, kind) && !shutRoom(game, kind)) {
+    add(sizes[kind], ROOMS[kind].name, ROOMS[kind].short, 3);
   }
   if (dig && !lifeDigs(game)) {
     if (!roomOpen(game, "garden") && !shutRoom(game, "garden")) add(sizeFor(GARDEN_DEPTH), ROOMS.garden.name, ROOMS.garden.short, 3);
     if (!digState(game).research) add(sizeFor(CLOSE_DEPTH), "closing the entrance", "", 4);
-    if (!met(game, "tab.plans")) add(sizeFor(OPEN_DEPTH), "the Plans tab", "", 4);
+    if (!met(game, "tab.plans")) add(sizeFor(plansDepth(game)), "the Plans tab", "", 4);
   }
   const gate = flightGate(game);
   add(queensFrom(gate), "winged queens", "who are raised for the nuptial flight", 1);
@@ -230,6 +247,7 @@ export function nextText(game, fmt) {
   const list = ahead(game);
   if (!list.length) return "";
   const at = list[0].at, here = list.filter(x => x.at === at), one = here[0];
+  if (here.length === 1 && one.once) return "Next: " + one.name + ", " + one.why + ", " + one.once + ". At " + fmt(at) + " ants in any case.";
   const what = here.length > 1 || !one.why ? names(here.map(x => x.name)) + "."
     : one.name + (/^[A-Z]/.test(one.why) ? ". " + one.why : ", " + one.why + ".");
   return "Next at " + fmt(at) + " ants: " + what + " " + fmt(Math.max(1, at - runPeakCount(game, "population"))) + " to go.";
@@ -241,7 +259,7 @@ export function nextBelow(game) {
   const now = reach(game), list = [];
   if (!roomOpen(game, "garden") && !shutRoom(game, "garden")) list.push([GARDEN_DEPTH, ROOMS.garden.name]);
   if (!digState(game).research) list.push([CLOSE_DEPTH, "how to close the entrance"]);
-  if (!met(game, "tab.plans")) list.push([OPEN_DEPTH, "the Plans tab"]);
+  if (!met(game, "tab.plans")) list.push([plansDepth(game), "the Plans tab"]);
   list.push([FORK_DEPTH, "the first fork, with two ways to choose from"]);
   const left = list.filter(x => x[0] > now);
   if (!left.length) return "";
@@ -257,9 +275,10 @@ export function nextRoom(game, fmt) {
   if (digBarred(game)) return "";
   const size = runPeakCount(game, "population");
   const shut = ROOM_KINDS.filter(k => !roomOpen(game, k) && !shutRoom(game, k));
-  const bySize = Object.assign({ guard: raidUnlockAt(game), larder: raidUnlockAt(game) }, ROOM_SIZE);
+  const bySize = Object.assign({ guard: raidUnlockAt(game), larder: raidUnlockAt(game) }, roomSizes(game));
   const sized = shut.filter(k => bySize[k] > size).sort((a, b) => bySize[a] - bySize[b]);
-  if (sized.length) return "Next building: " + names(sized.filter(k => bySize[k] === bySize[sized[0]]).map(k => ROOMS[k].name)) + ", at " + fmt(bySize[sized[0]]) + " ants.";
+  if (sized.length) return "Next building: " + names(sized.filter(k => bySize[k] === bySize[sized[0]]).map(k => ROOMS[k].name)) + ", at " + fmt(bySize[sized[0]]) + " ants." +
+    (first(game) && !isUnlocked(game, "excavator") ? " Excavators come once " + THREE + " different buildings stand, and " + ["none stands", "one stands", "two stand"][standing(game)] + " now." : "");
   const other = shut.find(k => ROOM_ASKS[k] && (k !== "midden" || roomOpen(game, "garden")) && !(k === "masons" && shutRoom(game, "gallery")));
   return other ? "Next building: " + ROOMS[other].name + ", " + ROOM_ASKS[other]() + "." : "";
 }

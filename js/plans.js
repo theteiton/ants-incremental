@@ -24,9 +24,12 @@ import { ROOMS, buildRoom, byInstalments, digBarred, digState, entranceClosed, n
 import { FORKS, WAYS, cavernReady, chooseWay, currentFork, deepPlaces, setWar, settleNest, takeCavern } from "./forks.js";
 import { RIVER, onLand, steadyLand } from "./landing.js";
 import { isWinter } from "./winter.js";
+import { FIRST_PLANS, first } from "./firsthour.js";
 import { PLAN_ROOM, STUDIES, beginStudy, currentStudy, studied, studyById, studyCost, studyFull, studyTick } from "./research.js";
 
 export const OPEN_DEPTH = 10;
+// a layer or two further down in the first nest, or it would open with the door
+export const plansDepth = game => first(game) ? FIRST_PLANS : OPEN_DEPTH;
 export const SHARES = [0.1, 0.25, 0.5];
 export const NEST_ORDERS = ["ask", "in", "strip"];
 export const WAR_ORDERS = ["ask", "war"];
@@ -91,7 +94,7 @@ function releaseSaved(game) {
 // ------------------------------------------------------------- reading it
 
 export function plansOpen(game) {
-  return deepest(game) >= OPEN_DEPTH * 10 || STUDIES.some(s => studied(game, s.id) > 0) || !!currentStudy(game);
+  return deepest(game) >= plansDepth(game) * 10 || STUDIES.some(s => studied(game, s.id) > 0) || !!currentStudy(game);
 }
 
 export function planRoom(game) {

@@ -24,9 +24,14 @@ const TOLERANCE = 0.08;
 // Moved 26 December 2026: the army takes all the ground round the nest by itself
 // and held ground feeds and houses the colony, so an untouched colony grows
 // faster from about 500 ants on (1,000 ants idle 63.7 -> 55.7, 2,000 102 -> 73).
+// Moved 2 January 2027: the young gallery is cheaper and whoever works in a
+// building lives there (buildings.js), which Teiton chose for the first hour. This
+// player lays no diggers, so room is all it waits for and it gains the most; played
+// by hand the first flight comes after about 36 minutes, from 39 (1,000 ants idle
+// 55.7 -> 47.5, rallying 42.5 -> 33.5).
 const CANON = {
-  idle:     { 20: 1.2, 50: 4.2, 100: 9.8, 250: 25.6, 500: 38.8, 1000: 55.7, 2000: 73.1 },
-  rallying: { 20: 1.2, 50: 3.6, 100: 7.5, 250: 19.7, 500: 32.2, 1000: 42.5, 2000: 59.1 }
+  idle:     { 20: 1.2, 50: 4.1, 100: 9.0, 250: 19.9, 500: 32.1, 1000: 47.5, 2000: 63.7 },
+  rallying: { 20: 1.2, 50: 3.5, 100: 6.6, 250: 14.8, 500: 22.9, 1000: 33.5, 2000: 51.1 }
 };
 const MARKS = [20, 50, 100, 250, 500, 1000, 2000];
 

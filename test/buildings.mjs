@@ -13,7 +13,7 @@ const ok = (yes, what) => { if (!yes) bad.push(what); };
 H.reset(); H.seed(1); game.ants.forager = 20; game.dig.depth = 20;
 for (const kind of D.ROOM_KINDS) {
   game.dig[kind] = 1; const one = D.roomCost(game, kind);
-  game.dig[kind] = 2; ok(Math.abs(D.roomCost(game, kind) / one - 2) < 1e-9, kind + ": the next level is not twice the price");
+  game.dig[kind] = 2; ok(Math.abs(D.roomCost(game, kind) / one - (kind === "gallery" ? 1.8 : 2)) < 1e-9, kind + ": the next level is not twice the price, or 1.8 for a young gallery");
 }
 for (const [kind, read] of [["gallery", D.roomPopCap], ["brood", D.roomBroodCap], ["guard", D.guardPosts]]) {
   game.dig[kind] = 10; const a = read(game); game.dig[kind] = 13;

@@ -7,7 +7,8 @@ import { storeRate, winterHatchMult } from "./winter.js";
 import { eventFoodMult, eventHatchMult } from "./events.js";
 import { foundingQueens, queenBroodMult } from "./alates.js";
 import { aphidFood, digMining, surfaceMult, digFoodMult, digHatchMult, digBroodMult, digCapAdd,
-  roomPopCap, roomBroodCap, roomEggMult, guardPosts } from "./dig.js";
+  roomPopCap, roomBroodCap, roomEggMult, guardPosts, workRooms } from "./dig.js";
+import { opensFirst, sizeFirst } from "./firsthour.js";
 import { rootFood } from "./forks.js";
 import { moreColumns, outsidePay, preyPay, soldierPrice, wayUnlock } from "./ways.js";
 import { huntBonus, huntersOut, nestFound } from "./raids.js";
@@ -1089,14 +1090,15 @@ export function roomMults(game) {
 
 // The galleries are the room (dig.js). A nomadic column has no nest to build
 // in and holds what it holds; under Sealed Nest nothing can be dug, by instinct
-// or by hand. Soldiers housed in the guard chamber take no gallery room.
+// or by hand. Soldiers housed in the guard chamber take no gallery room, and
+// neither do those who live in the building they work in.
 export function populationCap(game) {
   let room = trialRoom(game);
   if (room) return Math.floor(room);
   if (sealedActive(game)) room = (BASE_POPULATION_CAP + prestigeBaseCap(game)) * sealedCapScale(game);
   else if (nomadic(game)) room = nomadCap(game) + instinctBaseCap(game) + digCapAdd(game);
   else room = (roomPopCap(game) + linkRoom(game) * boost(game, "mine")) * galleryMult(game) + prestigeBaseCap(game) + instinctBaseCap(game) + digCapAdd(game);
-  return Math.max(1, Math.floor(room * roomMults(game))) + housedGuards(game) + (sealedActive(game) ? 0 : roomless(game));
+  return Math.max(1, Math.floor(room * roomMults(game))) + housedGuards(game) + workRooms(game) + (sealedActive(game) ? 0 : roomless(game));
 }
 
 // soldiers of any grade living in the guard chamber
@@ -1344,7 +1346,7 @@ export function casteUnlockAt(game, casteId) {
   if (casteId === "soldier" && (dulosis(game) || lives(game, "pack"))) return 0;
   if (casteId === "soldier" && siegeActive(game)) return SIEGE_UNLOCK;
   if (trialFrom(game) && (kindOn(game, "chain") || casteId === "soldier")) return Math.min(trialFrom(game), CASTES[casteId].unlockAt);
-  return wayUnlock(game, casteId, CASTES[casteId].unlockAt);
+  return wayUnlock(game, casteId, sizeFirst(game, "ant." + casteId, CASTES[casteId].unlockAt));
 }
 
 export function isUnlocked(game, casteId) {
@@ -1352,7 +1354,8 @@ export function isUnlocked(game, casteId) {
   if (lacksCaste(game, casteId)) return false;
   const needs = CASTES[casteId].needs;
   if (needs && !((game.dig && game.dig[needs]) > 0)) return false;
-  return runPeakCount(game, "population") >= casteUnlockAt(game, casteId);
+  const early = opensFirst(game, "ant." + casteId);
+  return early !== undefined ? early : runPeakCount(game, "population") >= casteUnlockAt(game, casteId);
 }
 
 // A kind this colony's queen never raises, whatever its size: by how she lives, or

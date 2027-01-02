@@ -22,6 +22,7 @@ import { fmt, fmtFactor, watch, setText, setClass, setWidth } from "./panels.js"
 function setHidden(node, hide) { if (node && node.hidden !== !!hide) node.hidden = !!hide; }
 
 import { INSTINCTS, instinctOwned, instinctPoints, instinctsSpent } from "./instincts.js";
+import { FIRST, instinctsOpen } from "./firsthour.js";
 import { trophyCount, trophyKills, poolFound, poolKills, poolComplete, poolsComplete,
   poolXp, POOL_TIER_XP } from "./trophies.js";
 import { POOLS, monsterById } from "./bestiary.js";
@@ -865,7 +866,7 @@ function instinctEffectText(game, instinct) {
 }
 
 export function renderInstincts(game) {
-  const available = instinctPoints(game);
+  const available = instinctPoints(game), early = !instinctsOpen(game);
   // when Hide maxed empties the block entirely, the heading and the count go
   // with it rather than leaving a title over nothing
   const allHeld = INSTINCTS.every(i => instinctOwned(game, i.id));
@@ -876,7 +877,7 @@ export function renderInstincts(game) {
   const spent = instinctsSpent(game);
   setText(el("instinctIntro"),
     "Instincts cost achievement points and are kept for good. " +
-    earned + " earned, " + spent + " spent, " + available + " left.");
+    earned + " earned, " + spent + " spent, " + available + " left." + (early ? " They can be learned from " + FIRST.instincts + " ants on." : ""));
   const now = Date.now();
   const key = (game.instincts || []).length + "|" + available;
   const due = key !== instinctPreview.key || now - instinctPreview.at >= INSTINCT_PREVIEW_MS;
@@ -886,7 +887,7 @@ export function renderInstincts(game) {
     const ui = instinctCards[instinct.id];
     if (!ui) continue;
     const owned = instinctOwned(game, instinct.id);
-    const afford = available >= instinct.cost;
+    const afford = !early && available >= instinct.cost;
     setText(ui.name, instinct.name);
     setText(ui.level, owned ? "held" : "not bought");
     setText(ui.desc, instinct.desc);
@@ -896,6 +897,7 @@ export function renderInstincts(game) {
       ? "held for good"
       : afford
       ? "Click to buy \u2014 " + instinct.cost + " points"
+      : early ? instinct.cost + " points, from " + FIRST.instincts + " ants on"
       : instinct.cost + " points, " + (instinct.cost - available) + " more needed");
     if (due) {
       instinctPreview.text[instinct.id] = owned ? "" : instinctEffectText(game, instinct);

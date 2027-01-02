@@ -48,6 +48,7 @@ arithmetic on the palette rather than a matter of taste.
 |---|---|
 | `new-colony` | the opening minutes not playing at all |
 | `lives` | a colony asked for a worker, a room or a shaft its ant does not have; one that stands still; an old save changed by it |
+| `first-colony` | something opening out of its turn in the first colony; an older colony or a later one going by that order; a building without its room; a careless player not warned of the first attack |
 | `save-load` | a save that will not round-trip |
 | `migrations` | an old save losing something on load |
 | `tabs` | a tab that throws when opened |

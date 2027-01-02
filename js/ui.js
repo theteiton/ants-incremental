@@ -217,6 +217,7 @@ import { foundingQueens, queensFrom, queensReady } from "./alates.js";
 import { roomSpaces, roomsCut, spacesFree, nextSpaceAt, nestFlooded, landExtraCrew, habitatOf } from "./landing.js";
 import { buildForks, renderForks, wayText } from "./forksui.js";
 import { deepProtein, deepWaiting, fishers, nextLayerWork } from "./forks.js";
+import { FIRST_BUILDINGS, first, instinctsOpen } from "./firsthour.js";
 import { casteShown, hiding, lineageShown, lookAround, met, newsOf, nextBelow, nextRoom, nextText, open, prestigeOpen } from "./reveal.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
   libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
@@ -659,7 +660,7 @@ function renderBrood() {
     setText(button, unlocked
       ? CASTES[id].name
       : CASTES[id].name + " — " + (runPeakCount(game, "population") >= casteUnlockAt(game, id)
-        ? "needs the " + ROOMS[CASTES[id].needs].name.toLowerCase() : casteUnlockAt(game, id) + " ants"));
+        ? "needs the " + ROOMS[CASTES[id].needs].name.toLowerCase() : id === "excavator" && first(game) ? FIRST_BUILDINGS + " buildings" : casteUnlockAt(game, id) + " ants"));
   });
 
   const autoRow = el("autoLayRow");
@@ -1490,7 +1491,7 @@ function renderHunt() {
   setHidden(el("huntBoard"), !open);
   if (!open) {
     setText(el("huntLocked"), "The ground beyond the nest is not yet the colony's concern. " +
-      "It opens with the soldiers, at " + fmt(RAID_UNLOCK) + " ants.");
+      "It opens at " + fmt(RAID_UNLOCK) + " ants.");
     return;
   }
   const h = game.hunt;
@@ -2991,7 +2992,7 @@ function render() {
     // a sub-tab can say that something is waiting on it, which is the whole
     // point of a dot -- a track that moved, or an instinct you can now afford
     markSubTab("achievementTabs", "tracks", newTrackCount(game));
-    markSubTab("achievementTabs", "instincts", affordableInstincts(game));
+    markSubTab("achievementTabs", "instincts", instinctsOpen(game) ? affordableInstincts(game) : 0);
   }
   else if (activeTab === "combat") {
     renderFighters();

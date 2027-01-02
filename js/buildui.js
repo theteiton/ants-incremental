@@ -11,7 +11,7 @@ import { ORDERS, ORDER_IDS, buildGoal, buildOrder, choiceName, choices, nextBuil
 import { game as now, automationUnlocked, buildRoom, easyPrice, queenBound, raiseUnique, setBuildOrder, setSetting } from "./game.js";
 import { ROOMS, ROOM_KINDS, aphidFood, aphidPlaces, excavatorMult, hallPrice, digBarred, diggers, guardPosts, layRate, minePlaces, roomCost,
   roomFits, roomOpen, roomPayable, byInstalments } from "./dig.js";
-import { buildingName } from "./buildings.js";
+import { buildingName, houses } from "./buildings.js";
 import { lifeDigs } from "./lives.js";
 import { hiding, met } from "./reveal.js";
 import { hers, livingAs, roomWord } from "./words.js";
@@ -62,7 +62,12 @@ const DOES = {
     brief: (a, b) => "buildings cost " + points(1 - 1 / (1 + a)) + " → " + points(1 - 1 / (1 + b)) + " less" }
 };
 
-export function doesNow(game, kind) { return DOES[kind].say(DOES[kind].read(game), game); }
+// who lives where they work: "room for 12 ants", and what the next level makes of it
+const homes = (game, kind) => { const n = houses(kind, levelOf(game, kind)); return n > 0 ? "room for " + fmt(n) + " ants" : ""; };
+const homesNext = (game, kind) => { const n = levelOf(game, kind), then = houses(kind, n + 1);
+  return then > 0 ? ", room for " + (n ? fmt(houses(kind, n)) + " → " : "") + fmt(then) + " ants" : ""; };
+
+export function doesNow(game, kind) { return [DOES[kind].say(DOES[kind].read(game), game), homes(game, kind)].filter(Boolean).join(", "); }
 
 // what the air adds on top, for buildings whose work is something else
 const AIRED = { food: x => "food +" + points(x) + " from its stores", hatch: x => "eggs develop " + points(x) + " faster",
@@ -124,7 +129,7 @@ export function buildBuildings(list, render) {
     watch(card, { get title() { return ROOMS[kind].name; }, body: () => ROOMS[kind].text,
       note: () => (c.state === "poor" ? (spotGrade(c.game, kind) === "none" ? "It has no spot yet and stands in the outer nest. " + (lifeDigs(c.game) ? "Digging deeper" : "A larger colony") + " opens spots. "
         : "It stands in a poor spot. Tap it on the map to move it. ") : "") + (c.game && levelOf(c.game, kind) ? "Now " + [doesNow(c.game, kind), airNow(c.game, kind)].filter(Boolean).join("; ") + ". " : "") +
-        "Every level costs twice the last one. Excavators make all buildings cheaper: they save " +
+        (kind === "gallery" ? "Every level costs about twice the last one, the first six a little less. " : "Every level costs twice the last one. ") + "Excavators make all buildings cheaper: they save " +
         points(1 - excavatorMult(c.game || { ants: {} })) + " now.", warn: false });
     list.appendChild(card);
     cards[kind] = c;
@@ -156,7 +161,7 @@ export function renderBuildings(game) {
     put(c.level, (grownName.toLowerCase().includes(plain) || n < 4 ? "" : plain + ", ") + (n ? "level " + n : c.state === "ready" ? "can build" : "not built") +
       (grade === "poor" ? " · poor spot" : grade === "none" ? " · no spot yet" : grade === "fair" ? " · fair spot" : "") + (back ? " · needed now" : ""));
     const does = DOES[kind], then = raised(game, kind);
-    put(c.now, n || !AIR[kind] || ["gallery", "brood", "royal"].includes(kind) ? does.brief(does.read(game), does.read(then), game, then) : ROOMS[kind].short);
+    put(c.now, n || !AIR[kind] || ["gallery", "brood", "royal"].includes(kind) ? does.brief(does.read(game), does.read(then), game, then) + homesNext(game, kind) : ROOMS[kind].short);
     put(c.button, (n ? "Raise · " : AIR[kind] ? "Place · " : "Build · ") + (byInstalments(game, kind) || !roomFits(game, kind) ? costLine(game, kind) : fmt(roomCost(game, kind))));
     // the first level can be placed on the map before it can be paid for
     const wait = n || !AIR[kind] ? off : false;

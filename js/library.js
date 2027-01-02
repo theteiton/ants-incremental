@@ -561,7 +561,7 @@ export const LIBRARY = [
     known: game => digUnlocked(game),
     short: "There is one of each building, and it grows by levels. The Dig tab marks the one holding the colony back.",
     done: game => { const d = game.dig || {}; return ["gallery", "brood", "royal", "workings", "garden", "guard"].some(k => (d[k] || 0) > 0); },
-    full: "Every level costs twice the last. A building that gives places holds a quarter more with each level, so three levels double it, and it gets a new name: the gallery holds the ants, the brood room the eggs that develop at once, the royal chamber the queen's laying, the working faces the miners. A building that gives a percentage adds the same amount each level: the fungus garden, from 50 cm down, " + pct(AIR.garden.base) + " to " + pct(AIR.garden.base + AIR.garden.gain) + " of all food, and the guard chamber, once attacks begin, " + pct(AIR.guard.base) + " to " + pct(AIR.guard.base + AIR.guard.gain) + " of fighting strength. The guard chamber also has posts: soldiers who live there take no room in the gallery and fight half as hard again at the gate, the strongest first. Excavators make every building cheaper, and a line that has flown once pays a quarter of every price. All but the working faces stand on a spot of the nest map, and you choose which. Builders' Instinct raises what is holding the colony back, and the garden and the guards when they are cheap. Where nothing can be dug — Sealed Nest, a column on the march — there are no buildings." },
+    full: "Every level costs twice the last, and the first six of the gallery a little less. Whoever works in a building lives there too, so every level of any but the gallery and the guard chamber also makes room for three to five ants. A building that gives places holds a quarter more with each level, so three levels double it, and it gets a new name: the gallery holds the ants, the brood room the eggs that develop at once, the royal chamber the queen's laying, the working faces the miners. A building that gives a percentage adds the same amount each level: the fungus garden, from 50 cm down, " + pct(AIR.garden.base) + " to " + pct(AIR.garden.base + AIR.garden.gain) + " of all food, and the guard chamber, once attacks begin, " + pct(AIR.guard.base) + " to " + pct(AIR.guard.base + AIR.guard.gain) + " of fighting strength. The guard chamber also has posts: soldiers who live there take no room in the gallery and fight half as hard again at the gate, the strongest first. Excavators make every building cheaper, and a line that has flown once pays a quarter of every price. All but the working faces stand on a spot of the nest map, and you choose which. Builders' Instinct raises what is holding the colony back, and the garden and the guards when they are cheap. Where nothing can be dug — Sealed Nest, a column on the march — there are no buildings." },
 
   { id: "buildorder", group: "dig", term: "Building in order",
     known: game => automationUnlocked(game, "autoBuild"),
@@ -712,6 +712,14 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.7.4.0", name: "One thing at a time",
+    changes: [
+      "In the first colony of a new game things open one by one. Diggers come first, at 16 ants, and the Dig tab opens when the first of them hatches. Excavators come once three different buildings stand. Nurses, the brood room, the royal chamber, instincts, soldiers, the guard chamber and scouts each have a size of their own.",
+      "Every building but the gallery and the guard chamber now also has room for the ants who work there, three to five with every level. Its card says how many.",
+      "The first levels of the gallery cost less. From level 13 on the price is what it was.",
+      "In a first colony the little ant says before the first attack how many soldiers are missing, and can lay them.",
+      "A colony already under way keeps everything it has opened, and after the first flight things open when they always did."
+    ] },
   { version: "0.7.3.0", name: "Everything in its time",
     changes: [
       "Ants, tabs, buildings, upgrades, achievements, instincts, lineage traits and studies now come into view as you reach them. The next one of each kind is always shown, with what it asks for.",
