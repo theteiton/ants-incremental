@@ -30,7 +30,7 @@ Laying every kind it takes 23 to 44 minutes; with the usual shares 27 to 64 on f
 and still more than 90 on three.
 
 **Nanitic Line, level 1:** 350K to 490K. 4.3 to 6.5 minutes became 6.1 to 11.0. At 1.5
-times two maps in eight left no room to spare, at twice the goal most could not do it.
+times two maps in eight left no room to spare, at twice the goal three in eight could not do it at all.
 
 **The Repletes, level 1:** 150K to 350K, and the goal rises a little slower with what the
 line learned (power 0.63 to 0.59), so level 2 never asks less. 5.3 to 7.8 minutes became
