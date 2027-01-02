@@ -67,7 +67,7 @@ function ladder() {
   for (let n = 1; n <= 15; n++) s += `<rect x="${X(n)}" y="${Y(ask(n))}" width="28" height="${150 - Y(ask(n))}" fill="${n <= 14 ? "#3f6e2e" : "#a8402a"}" opacity=".75"/><text x="${X(n) + 14}" y="163" font-size="11" text-anchor="middle" fill="#6b5643">${n}</text>`;
   s += `<polyline fill="none" stroke="#33261a" stroke-width="2.5" points="${had.map((v, i) => X(i + 1) + 14 + "," + Y(v)).join(" ")}"/>`;
   [[1e2, "100"], [1e3, "1K"], [1e4, "10K"], [1e5, "100K"]].forEach(([v, t]) => s += `<text x="34" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="#6b5643">${t}</text>`);
-  return `<svg viewBox="0 0 560 168" style="width:100%">${s}<text x="44" y="14" font-size="12" fill="#33261a">line: your ants at each sunset · bars: what the day asks</text></svg>`;
+  return `<svg viewBox="0 -12 560 180" style="width:100%">${s}<text x="44" y="-1" font-size="12" fill="#33261a">line: your ants at each sunset · bars: what the day asks</text></svg>`;
 }
 
 const PICS = {
@@ -126,7 +126,7 @@ facts(["You do", "See how far she gets, come back stronger, beat your record."],
 <span class="challenge-flavour">Everything she was, in one afternoon.</span>
 <span class="challenge-rule">One colony lives through the ten ants of your own line, from the first to the last. Each chapter has the way of life of that ant, and ends at the number of ants it asks.</span>
 <div class="box"><b>Chapter 5: Blaze ant</b> · fire feeds the army<br><span class="big">6,120</span> of 8,000 ants${meter(76)}</div></div>
-<div style="margin-top:8px;display:grid;gap:4px">${[["Primordial ant","nobody digs, all hunt","500"],["Light ant","the sky swings every 8 minutes","1,000"],["Scorch ant","fire meets the nest","2,000"],["Ember ant","she keeps the heat","4,000"],["Blaze ant","she becomes the fire","8,000"],["Lava ant","","12,000"],["Volcano ant","","20,000"],["Meteor ant","","30,000"],["Comet ant","","40,000"],["Sun ant","her own rule, and the end","50,000"]].map(([a, b, c], i) => `<div class="box" style="padding:4px 11px;display:flex;gap:8px;${i === 4 ? "border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)" : i > 4 ? "opacity:.7" : ""}"><b style="flex:0 0 150px">${i < 4 ? "✓" : i + 1 + "."} ${a}</b><span class="dim" style="flex:1">${b}</span><span>${c} ants</span></div>`).join("")}</div>
+<div style="margin-top:8px;display:grid;gap:4px">${[["Primordial ant","nobody digs, all hunt","500"],["Light ant","the sky swings every 8 minutes","1,000"],["Scorch ant","fire meets the nest","2,000"],["Ember ant","she keeps the heat","4,000"],["Blaze ant","she becomes the fire","8,000"],["Lava ant","fire goes into the rock","12,000"],["Volcano ant","she builds upwards","20,000"],["Meteor ant","she throws herself up","30,000"],["Comet ant","she misses, and comes back","40,000"],["Sun ant","her own rule, and the end","50,000"]].map(([a, b, c], i) => `<div class="box" style="padding:4px 11px;display:flex;gap:8px;${i === 4 ? "border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)" : i > 4 ? "opacity:.7" : ""}"><b style="flex:0 0 150px">${i < 4 ? "✓" : i + 1 + "."} ${a}</b><span class="dim" style="flex:1">${b}</span><span>${c} ants</span></div>`).join("")}</div>
 <p class="small acc" style="margin-top:7px">Pays, for good and for every line: her own bonus, one for each of the nine ends. The Sun ant: achievements count 10% more.</p></div>` +
 facts(["You do", "Change how you play ten times, as her life changes."], ["Measured", "@MEASD"], ["Work", "Medium. Every way of life is built already."], ["Weak point", "It repeats what you have just played, and it is the same for two ends of one branch."]),
 
@@ -144,7 +144,7 @@ facts(["You do", "Pick one trait, then climb the ten tiers again on another way.
 <h3>The nine ends</h3><div class="chips">${["Sun","Matabele","Driver","Argentine","Wood","World","Jungle","Ancestor","Colossus"].map((n, i) => `<span class="${i ? "" : "done"}">${i ? "" : "✓ "}${n}</span>`).join("")}</div>
 <p class="small dim" style="margin-top:5px">1 of 9 stands. An end you have already only makes her trait one level stronger.</p>
 <button style="width:100%;margin-top:8px">Leave her here and begin a new line</button></div>` +
-facts(["You do", "Collect ends. Nothing you finished is taken away."], ["Measured", "@MEASF"], ["Work", "Medium, after the Supercolony is settled."], ["Weak point", "Nine traits at level 3 add up. Later lines get easier and need harder goals."]),
+facts(["You do", "Collect ends. Nothing you finished is taken away."], ["Measured", "@MEASF"], ["Work", "Medium, after the Supercolony is settled."], ["Weak point", "Most single ends give little, and a line takes as long as before. It waits for the Supercolony."]),
 
 "11C": () => cap("11C", "The next line begins at tier 4", "When a line is complete, here with the Sun ant") + bar("151,402", "163,000", "7.4B/s", "12m 00s") + tabs("Matriline") + `<div class="in">${her()}
 <h2 style="margin-top:10px">Her line is complete</h2><p class="small">You know how a line begins. The next one may start at any ant of tier 4, with the traits of the ants before her.</p>
