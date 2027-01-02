@@ -11,7 +11,7 @@
 // Teiton's ask, 2 January: "x minutes of trial plays auto while player waits few
 // seconds". How many minutes, and what makes them grow, is in AUTO, so the ways
 // he named can be held against each other.
-import { lifeShares, lives, setLifeOrder } from "./lives.js";
+import { closesUp, lifeShares, lives, setLifeOrder, usualOrder } from "./lives.js";
 import { casteShares, setCasteShares } from "./ways.js";
 import { game, canPlayAside, openAside, playAside, bankAside, tick, automationOn, buyUpgrade, carryOutSick,
   challengeCount, challengeMet, sendWatch, shedWings, startRally, rallyReady, stripReady, stripWing, watchSize } from "./game.js";
@@ -81,6 +81,7 @@ export function autoBegin(id) {
   // a pack has no soldiers to raise more of, so it closes its ranks
   if (SHARES[id] && SHARES[id].soldier >= 40 && lives(game, "pack")) setLifeOrder(game, 2);
   if (SHARES[id] && SHARES[id].soldier >= 40 && lives(game, "unburied")) setLifeOrder(game, 2);
+  if (id === "siege" && closesUp(game)) setLifeOrder(game, 2);
   if (id === "k_chain") layTo(chainShares(GATHER));
 }
 
@@ -108,7 +109,7 @@ export function autoPlay() {
     const army = trialStage(game, ch) === 1 || trialStage(game, ch) === 0 && challengeCount() > challengeTargetAmount(game, ch) * 0.6;
     if ((laysTo().soldier === FIGHTS.soldier) !== army) layTo({ soldier: army ? FIGHTS.soldier : 8 });
     // those who take orders close their ranks for the siege, and only for it
-    if (lives(game, "pack") || lives(game, "unburied")) setLifeOrder(game, trialStage(game, ch) === 1 ? 2 : 1);
+    if (closesUp(game)) setLifeOrder(game, trialStage(game, ch) === 1 ? 2 : usualOrder(game));
     // and for the last test a pack lays every kind: soldiers alone are soon dearer than the nest can hold
     if (lives(game, "pack") && trialStage(game, ch) === 2) layTo({ digger: 25, excavator: 20, nurse: 20 });
   }

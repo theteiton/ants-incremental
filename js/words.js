@@ -454,9 +454,9 @@ const LIFE_SAYS = {
   pack: "No foragers and no diggers. The army brings the food, and eats by the fights won lately.",
   trail: "One trail feeds her. It pays more the longer it stays open and fades when it is shut.",
   keeper: "She lives on aphids from the first days. You say whether the herd breeds, is milked or is eaten.",
-  rooted: "Nobody digs. The plant round her makes the room, faster with tenders and with held ground.",
-  amber: "Nobody digs. The resin round her makes the room, and gives more food than the world outside.",
-  joined: "Nobody digs. The ants are the nest: each link you lay makes room for thirteen others or more.",
+  rooted: "Nobody digs. The plant round her makes the room. You say what else it grows: nectar, wide stems or thorns.",
+  amber: "Nobody digs. The resin round her makes the room and feeds her. You say whether it runs, widens or hardens.",
+  joined: "Nobody digs. The ants are the nest. You say whether the links reach out, hold the brood or close up.",
   unburied: "No diggers are laid. The dead come back and take no room. You say whether the living stay, and whether the dead dig or stand guard."
 };
 const ELEMENTS = { light: "light", fire: "fire", water: "water", stone: "stone", wind: "wind" };

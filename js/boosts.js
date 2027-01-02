@@ -15,13 +15,13 @@ import { hallSum } from "./halls.js";
 import { airSum } from "./humid.js";
 import { digBarred } from "./dig.js";
 import { trialBoost } from "./challenges.js";
-import { elementGives } from "./lives.js";
+import { orderGives } from "./lives.js";
 
 const PAID_BY_DIG = new Set(["food", "hatch"]);
 const fromMap = (game, pays) => PAID_BY_DIG.has(pays) ? 0 : airSum(game, pays);
 
 export function boost(game, pays) {
-  const mutants = (1 + mutantSum(game, pays)) * trialBoost(game, pays) * (pays === "food" ? 1 : 1 + elementGives(game, pays));
+  const mutants = (1 + mutantSum(game, pays)) * trialBoost(game, pays) * (pays === "food" ? 1 : 1 + orderGives(game, pays));
   return digBarred(game) ? mutants : mutants * (1 + hallSum(game, pays)) * (1 + fromMap(game, pays));
 }
 

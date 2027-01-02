@@ -155,6 +155,70 @@ export function trialDecides(challenge) {
   return (DECIDES[challenge.id] || "") + (pack ? " A pack lays every kind for the last test, not only soldiers: what one more costs rises with her own kind." : "");
 }
 
+// The row of the list: a few words while it is closed, a line once it is open. The
+// whole of it stays in trialDetail. A trial that has no entry here says the first
+// sentence of its rule, so a new one shows up without being added.
+const IN_SHORT = {
+  drought: ["little food", L => "All food is cut to " + pct(challengeDebuffAt(L)) + "."],
+  blight: ["a sickness spreads", () => "Sick ants gather nothing and do not count. At " + pct(BLIGHT_CEILING) + " sick the trial is lost."],
+  dulosis: ["only soldiers hatch", () => "Nobody lays workers. You take them in every raid you win."],
+  repletes: ["no granary", L => "Each ant holds " + fmt(repleteHolds(game, L)) + " food. The rest is lost."],
+  sealed: ["no digging", () => "The nest holds " + fmt(sealedRoom()) + " ants and never gets wider."],
+  barren: ["nurses are no help", L => "Nurses hurry no egg" + (L > 0 ? ", and every egg develops at × " + pct(Math.pow(BARREN_SCALE, top(L))) + " speed." : ".")],
+  siege: ["one attack after another", () => "An attack every " + SIEGE_INTERVAL + " seconds. Lose one and the trial is over, also while you are away."],
+  sterile: ["few adaptations", L => "Only " + (STERILE_ALLOWANCE[top(L)] || "no") + " adaptation levels in all."],
+  callow: ["only founders hatch", () => "Whatever you lay hatches as a founder, and founders fade faster the more there are."],
+  sp_atta: ["most leaves rot", L => "The garden uses " + pct(trialScaleAt("sp_atta", L) * masteryGarden(game)) + " of the leaves it should."],
+  sp_solenopsis: ["one queen lays", L => "One queen lays for the whole nest" + (L > 0 ? ", at × " + pct(trialScaleAt("sp_solenopsis", L)) + " speed" : "") + ". No royal chambers."],
+  sp_camponotus: ["no protein, slow brood", L => "A larva without protein develops at × " + pct(trialScaleAt("sp_camponotus", L)) + " speed."],
+  sp_eciton: ["the column stands still", L => "The column holds " + fmt(columnRoom(L)) + " ants, and what attacks it is stronger. Lose one attack and the trial is over."],
+  sp_myrmecocystus: ["the jars leak", L => "Each ant holds " + pct(trialScaleAt("sp_myrmecocystus", L) * masteryCrop(game)) + " of the food she should. The rest is lost."],
+  sp_polyergus: ["hardly any diggers", L => "Only " + pct(trialScaleAt("sp_polyergus", L)) + " of raids bring home diggers, and only they make room."],
+  k_lone: ["few ants, each a fighter", L => "The nest holds " + fig("k_lone", "room", L) + " ants, and each fights like " + trialFigures("k_lone").fight + ". You send every column yourself."],
+  k_pack: ["attacks come in packs", L => fmtTime(trialFigures("k_pack").quiet) + " of quiet, then " + fig("k_pack", "pack", L) + " attacks in a row. All of them have to be beaten."],
+  k_trail: ["food from one road", () => "Food comes from one road only. A lost attack wipes the road out."],
+  k_herd: ["a life on aphids", L => "Food that is not from aphids counts " + pct(fig("k_herd", "other", L)) + ". Every herd needs a soldier."],
+  k_skies: ["four skies take turns", () => "Every " + trialFigures("k_skies").lasts + " seconds the next sky takes one thing away: food, the mine, hatching or laying."],
+  k_root: ["room from regions only", L => "Room for " + trialFigures("k_root").base + " ants, and " + fig("k_root", "each", L) + " more for every region you hold."],
+  k_chain: ["whole chains count", L => "A chain is one each of " + listNames(CHAIN.slice(0, fig("k_chain", "kinds", L)).map(id => CASTES[id].name.toLowerCase())) + "."],
+  k_watch: ["the fight is outside", () => "Nobody in the nest fights. Ants you send outside do, and half of them are gone after " + fmtTime(trialFigures("k_watch").half) + "."],
+  great4: ["three trials in a row", () => listNames(challengeById("great4").stages.map(id => challengeById(id).name)) + ", one after the other with the same colony."]
+};
+const firstOf = text => text.split(/(?<=\.) /)[0];
+
+export function trialGist(challenge) {
+  return IN_SHORT[challenge.id] ? IN_SHORT[challenge.id][0] : firstOf(challenge.debuff).replace(/\.$/, "").toLowerCase();
+}
+
+export function trialShort(challenge, level) {
+  return IN_SHORT[challenge.id] ? IN_SHORT[challenge.id][1](level) : firstOf(trialRule(challenge, level));
+}
+
+export function trialGoalShort(challenge) {
+  if (challenge.stages && game.challenge !== challenge.id) return "pass all " + challenge.stages.length;
+  const kind = targetKind(challenge, game);
+  return fmt(challengeTargetAmount(game, challenge)) + " " + (kind.short || kind.noun);
+}
+
+// what the next level pays, and the automation that the first one keeps
+export function trialPaysShort(challenge) {
+  const level = challengeLevel(game, challenge.id), held = bestTrialLevel(game, challenge.id);
+  if (challenge.gives) {
+    const gives = challenge.gives[Math.min(level, challenge.gives.length - 1)];
+    return held > level ? "Level " + (level + 1) + " is yours already: " + gives.charAt(0).toLowerCase() + gives.slice(1) + "."
+      : "Level " + (level + 1) + " pays: " + gives.charAt(0).toLowerCase() + gives.slice(1) + ".";
+  }
+  const m = challenge.mastery, k = keeperOf(challenge.id);
+  return "Pays " + (PAYS[m.type] ? PAYS[m.type](m.step) : m.desc) + ", for good." +
+    (held > level ? " You hold " + held + (held === 1 ? " level" : " levels") + " of it, so it grows again from level " + (held + 1) + "."
+      : k && !held ? " Also keeps " + k.name + " running through every reset." : "");
+}
+
+export function trialRaisedShort(challenge) {
+  const up = goalRaisedBy(game, challenge);
+  return !up || up.again ? "" : "The goal is × " + fmt(up.by) + " for what your line has learned.";
+}
+
 // what one level of each mastery is worth, in words a player can use
 // 1.15 - 1 is a hair under 0.15, and a figure is cut and not rounded
 const share = n => pct(Math.round(n * 1e6) / 1e6);

@@ -39,7 +39,7 @@ export const TRIAL_FIGURES = {
   sp_eciton: { goals: [5, 7, 9, 11, 14],
     scale: [0.4, 0.24, 0.144, 0.086, 0.052], foes: [0.24, 0.24, 0.24, 0.24, 0.25],
     foesLearn: ["soldier", "food", "brood", "cap"], foesBy: [0.286, 0.27, 0.26, 0.24, 0.222] },
-  sp_myrmecocystus: { goals: [5.5e6, 7.5e6, 2e7, 4.8e7, 1.1e8], learns: GROWTH, power: [0.293, 0.312, 0.266, 0.23, 0.195],
+  sp_myrmecocystus: { goals: [5e6, 6e6, 1.25e7, 2.4e7, 5.5e7], learns: GROWTH, power: [0.293, 0.312, 0.266, 0.23, 0.195],
     scale: [0.25, 0.155, 0.096, 0.06, 0.037] },
   sp_polyergus: { goals: [1200, 2200, 3400, 5000, 6600], learns: GROWTH, power: [0.249, 0.238, 0.228, 0.229, 0.235],
     scale: [0.5, 0.42, 0.35, 0.3, 0.25] }

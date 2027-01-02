@@ -15,6 +15,29 @@ Every release, newest first. Versions are `epoch.layer.feature.fix`:
 
 ---
 
+## 0.7.5.0 — preview, January 2027
+
+Teiton, from pictures of three ways for each point: "1 B, is finest. 2 A, it should match
+others. so fair play is closer. 3 C, maybe need more look 4. new ones look fine. maybe keep
+number on green?"
+
+**Trials** are a list with one open at a time. The cards held 1,487 words for eleven
+trials; the list holds about a tenth of that and keeps the rest under "All the details".
+
+**Honeypot ants** had 330,000 ants after an hour of a grown line, the middle of the others
+77,000. Their eggs stopped getting dearer at 4,500 ants, because an egg dearer than the jars
+can hold is never laid. Now they get dearer as for everyone and an egg costs at most 80% of
+what the jars hold: 80,000 after an hour, 264,000 after three (others 145,000 to 295,000).
+The Broken Jars asks for 10, 20, 37, 50 and 50% less, and takes as long as it did.
+
+**Overgrown, Sleepers and Joined** say what the nest grows: food +15%, eggs 50% faster, or
+twice the strength at the nest. Food wins in a grown line in peace. Room is level with it for
+ten minutes, clears Barren Brood 13 to 15% sooner and is worse after that. Strength holds more
+ground in a weak line (18 regions against 13) and loses fewer attacks at danger 10. Room
+stops at 1.5 times ants and eggs, or at 4 under the second order; it stood at 600 times.
+
+**The Library** opens on what is new since the last look.
+
 ## 0.7.4.0 — preview, January 2027
 
 Teiton, choosing from six pictures: "1B looks better, but digging tab before diggers?? maybe

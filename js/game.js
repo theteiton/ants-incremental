@@ -2641,7 +2641,7 @@ export function tick(dt, background) {
   spillOver();
   waysTick(game, dt);
   lifeTick(game, dt, { closed: entranceClosed(game), winter, rally: game.rallyTime > 0, build: 1 / Math.sqrt(builderMult(game)),
-    meat: n => slaughter(n) });
+    room: () => populationCap(game) / Math.max(1, population(game) + game.eggs.length), meat: n => slaughter(n) });
   tallyTick(game, dt, steady);
   outsideTick(dt, background);
 }

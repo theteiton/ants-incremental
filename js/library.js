@@ -278,7 +278,7 @@ export const LIBRARY = [
     known: () => true,
     short: "Each caste has its own rising price curve, counted from how many of that caste already exist.",
     done: game => game.stats.eggsHatched >= 50,
-    full: "Up to 2,000 ants one caste's count never moves another's price. In a larger nest food has to be carried further to every larva, so all eggs cost more, in step with the whole colony: twice as much at 4,000 ants, ten times at 20,000. A colony that keeps its food in its own bodies stops at 4,500. The count includes eggs already in the brood as well as hatched ants, so laying a batch at once costs exactly what laying them one at a time would — before that rule, buying a hundred at once was half price." },
+    full: "Up to 2,000 ants one caste's count never moves another's price. In a larger nest food has to be carried further to every larva, so all eggs cost more, in step with the whole colony: twice as much at 4,000 ants, ten times at 20,000. A colony that keeps its food in its own bodies pays the same, but never more than most of what they can hold. The count includes eggs already in the brood as well as hatched ants, so laying a batch at once costs exactly what laying them one at a time would — before that rule, buying a hundred at once was half price." },
 
   { id: "rally", group: "colony", term: "Rallying",
     known: () => true,
@@ -524,7 +524,7 @@ export const LIBRARY = [
     known: game => !!game.life,
     short: "A colony lives like the ant who founded it. It decides which workers the queen lays, what is built and whether anybody digs.",
     done: game => !!game.life && (game.runTime || 0) > 1800,
-    full: "The Primordial ant hunts and fights with every worker. Lone hunters get better with age. Pack hunters live by their army. Trail makers keep one trail warm. Keepers breed, milk or eat their herd. Elementals wait for their hour and say what it feeds. The Overgrown and the Sleepers let a plant or the resin make the room. The Joined make room out of themselves. The Unburied have their dead dig or stand guard. Where nobody digs, what opens with depth opens with the size of the colony, and closing the entrance is learned at about 260 ants. A life begins at a landing and lasts as long as the colony; the traits of the line are untouched by it." },
+    full: "The Primordial ant hunts and fights with every worker. Lone hunters get better with age. Pack hunters live by their army. Trail makers keep one trail warm. Keepers breed, milk or eat their herd. Elementals wait for their hour and say what it feeds. The Overgrown and the Sleepers let a plant or the resin make the room, and the Joined make it out of themselves. All three say what the nest grows besides: food, warm places for the brood, or a stronger defence. The Unburied have their dead dig or stand guard. Where nobody digs, what opens with depth opens with the size of the colony, and closing the entrance is learned at about 260 ants. A life begins at a landing and lasts as long as the colony; the traits of the line are untouched by it." },
 
   { id: "garden", group: "matriline", term: "Fungus garden",
     known: game => gardenActive(game) || speciesFinished(game, "atta"),
@@ -697,6 +697,11 @@ export function libraryCounts(game) {
   return { known, expanded, total: LIBRARY.filter(e => !e.ant || entryState(game, e) >= 1).length };
 }
 
+// the pages met since she last looked: game.library keeps them in the order they came
+export function libraryNew(game) {
+  return Object.keys(game.library || {}).filter(id => INDEX[id] && game.library[id] >= 1).slice((game.seen && game.seen.library) || 0);
+}
+
 // what the player has not read yet, for the tab dot
 export function libraryUnread(game) {
   const seen = (game.seen && game.seen.library) || 0;
@@ -712,6 +717,15 @@ export function libraryUnread(game) {
 //
 // Newest first. A version stays on this list once it ships.
 export const UPDATES = [
+  { version: "0.7.5.0", name: "Trials at a glance",
+    changes: [
+      "The Trials tab is a list. Each trial has a row with its name, its levels, a few words on what it does and what it asks for. Press one and it opens in its place, one at a time. \"All the details\" has everything the cards used to say.",
+      "The eggs of Honeypot ants get dearer with the size of the nest, as they do for everyone. Theirs stopped at 4,500 ants, so they had four times as many ants as the others after an hour. An egg still never costs more than her jars can hold.",
+      "The Broken Jars asks for less, from 10% less at level 1 to half at level 5, so it takes about as long as before.",
+      "Overgrown ants, Sleepers and the Joined say what the nest grows, on the Ants tab: food, room for the brood, or a defence twice as strong. The nest makes room for 1.5 to 4 times her ants, not for hundreds of times as many.",
+      "The Library opens on the pages that are new since your last look, and marks them. The number on its tab counts those.",
+      "On the Dig tab a drop stands beside each percentage that says how damp a spot is."
+    ] },
   { version: "0.7.4.0", name: "One thing at a time",
     changes: [
       "In the first colony of a new game things open one by one. Diggers come first, at 16 ants, and the Dig tab opens when the first of them hatches. Excavators come once three different buildings stand. Nurses, the brood room, the royal chamber, instincts, soldiers, the guard chamber and scouts each have a size of their own.",

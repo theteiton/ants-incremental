@@ -26,10 +26,10 @@ export const TARGET_KINDS = {
   runFood: { noun: "food", verb: "Gather", gerund: "gathering", of: "with this one colony" },
   // food STANDING rather than food gathered: there is nowhere to put it, so
   // banking it is the test
-  banked: { noun: "food banked at once", verb: "Hold", gerund: "having", of: "in the bodies of living ants" },
+  banked: { noun: "food banked at once", short: "food at once", verb: "Hold", gerund: "having", of: "in the bodies of living ants" },
   // attacks on the nest itself. A column that wins out there has held nothing
-  held: { noun: "attacks on the nest", verb: "Beat back", gerund: "beating back", of: "with one colony" },
-  waves: { noun: "whole packs", verb: "Beat back", gerund: "beating back", of: "without a single defeat in them" },
+  held: { noun: "attacks on the nest", short: "attacks beaten", verb: "Beat back", gerund: "beating back", of: "with one colony" },
+  waves: { noun: "whole packs", short: "packs beaten", verb: "Beat back", gerund: "beating back", of: "without a single defeat in them" },
   hunted: { noun: "protein", verb: "Bring home", gerund: "bringing home", of: "with this one colony" },
   regions: { noun: "regions at once", verb: "Hold", gerund: "holding", of: "round the nest" },
   chains: { noun: "whole chains", verb: "Have", gerund: "having", of: "in one colony" }

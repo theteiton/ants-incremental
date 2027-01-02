@@ -49,7 +49,8 @@ import { nests as nestList } from "./supercolony.js";
 import { buildMoments, momentsSeen, renderMoments, renderNews } from "./momentsui.js";
 import { announce, closeMoment, closeMoments, tellPast, defineMoment, momentState } from "./moments.js";
 import { buildTrialStrip, renderTrialStrip, trialAsking, trialButtonText, trialConfirmed, trialDecides, trialDetail,
-  trialGoalRaised, trialGoalText, trialListed, trialLost, trialPays, trialRule, trialRunning, trialSetsBack } from "./trialcards.js";
+  trialGist, trialGoalRaised, trialGoalShort, trialListed, trialLost, trialPays, trialPaysShort, trialRaisedShort, trialRunning,
+  trialSetsBack, trialShort } from "./trialcards.js";
 import { AUTO, autoCan, autoLevels, autoMinutes, autoNext, autoOpen, autoRunning, autoState, startAuto, stopAuto, workAuto } from "./autotrial.js";
 import { CHALLENGE_REWARD_STEP, challengeById, challengeTop, levelsToRepeat, openTrialLevels } from "./challenges.js";
 import { buildSuper, renderSuper } from "./superpanel.js";
@@ -220,7 +221,7 @@ import { deepProtein, deepWaiting, fishers, nextLayerWork } from "./forks.js";
 import { FIRST_BUILDINGS, first, instinctsOpen } from "./firsthour.js";
 import { casteShown, hiding, lineageShown, lookAround, met, newsOf, nextBelow, nextRoom, nextText, open, prestigeOpen } from "./reveal.js";
 import { LIBRARY, LIBRARY_GROUPS, entryState, libraryCounts, libraryUnlocked,
-  libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
+  libraryNew, libraryUnread, UPDATES, latestVersion, updatesUnread } from "./library.js";
 // Everything renderHunt and renderTrophies actually USE. fmtFactor threw on
 // every frame, which killed render() before either panel wrote anything -- so
 // the static headings showed and none of the live content did.
@@ -388,6 +389,7 @@ function selectTab(name) {
     setHidden(el("huntMarch"), true);
     setHidden(el("huntRecall"), true);
   }
+  if (name !== "library") newPages = null;
   activeTab = name;
   momentsSeen(name);
   // the compact style shows the queen and the brood first only on the Ants tab
@@ -2083,13 +2085,14 @@ function buildLibrary() {
     LIBRARY.filter(entry => entry.group === group.id).forEach(entry => {
       const row = document.createElement("div");
       row.className = "library-entry";
-      row.innerHTML = '<b></b><span class="library-text"></span>' +
+      row.innerHTML = '<div class="library-term"><b></b><span class="library-new" hidden>new</span></div><span class="library-text"></span>' +
         '<span class="library-more" hidden></span>';
       watch(row, { title: entry.ant ? antBoth(entry.ant) : entry.term, body: entry.ant ? entry.behind : entry.short,
         note: () => entryState(game, entry) >= 2
           ? entry.full
           : "The colony knows of this but has not done it yet. Do it once and it is written up in full." });
       libraryRows[entry.id] = { row, section, term: row.querySelector("b"),
+        mark: row.querySelector(".library-new"),
         text: row.querySelector(".library-text"),
         more: row.querySelector(".library-more") };
       section.appendChild(row);
@@ -2103,9 +2106,21 @@ function buildLibrary() {
 // One page per category rather than one scroll through all of them. At 38
 // entries the single list already needed scrolling to reach the group you
 // wanted, and it only grows.
-const LIBRARY_TABS = LIBRARY_GROUPS.map(g => ({ id: g.id, name: g.name }))
+const LIBRARY_TABS = [{ id: "new", name: "New" }].concat(LIBRARY_GROUPS.map(g => ({ id: g.id, name: g.name })))
   .concat([{ id: "news", name: "News" }, { id: "updates", name: "What changed" }]);
-let libraryTab = LIBRARY_TABS[0].id;
+let libraryTab = LIBRARY_GROUPS[0].id;
+// The pages met since the Library was last open. They keep their mark for as long as
+// it stays open this time, and stand together on the page New.
+let newPages = null;
+function openLibrary() {
+  const before = game.seen.library || 0;
+  if (!newPages) {
+    // everything is new to somebody who has never been here, so nothing is marked
+    newPages = new Set(before ? libraryNew(game) : []);
+    if (newPages.size) selectLibraryTab("new"); else if (libraryTab === "new") selectLibraryTab(LIBRARY_GROUPS[0].id);
+  } else if (before) libraryNew(game).forEach(id => newPages.add(id));
+  markSeen("library", libraryCounts(game).known);
+}
 
 function selectLibraryTab(name) {
   libraryTab = name;
@@ -2140,9 +2155,13 @@ function buildLibraryTabs() {
     button.textContent = tab.name;
     button.dataset.tab = tab.id;
     button.onclick = () => selectLibraryTab(tab.id);
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.hidden = true;
+    button.appendChild(badge);
     el("libraryTabs").appendChild(button);
   });
-  selectLibraryTab(LIBRARY_TABS[0].id);
+  selectLibraryTab(LIBRARY_GROUPS[0].id);
 }
 
 function buildUpdates() {
@@ -2177,8 +2196,10 @@ function renderUpdates() {
 function renderLibraryTabs() {
   const known = {};
   for (const e of LIBRARY) if (!known[e.group] && entryState(game, e) >= 1) known[e.group] = true;
-  showSubTabs("libraryTabs", tab => !hiding(game) || tab === "updates" || (tab === "news" ? (momentState(game).past || []).length > 0 : !!known[tab]),
+  showSubTabs("libraryTabs", tab => tab === "new" ? !!newPages && newPages.size > 0 : !hiding(game) || tab === "updates" || (tab === "news" ? (momentState(game).past || []).length > 0 : !!known[tab]),
     libraryTab, selectLibraryTab);
+  markSubTab("libraryTabs", "new", newPages ? newPages.size : 0);
+  markSubTab("libraryTabs", "updates", updatesUnread(game) ? 1 : 0);
 }
 
 function renderLibrary() {
@@ -2193,8 +2214,10 @@ function renderLibrary() {
     LIBRARY.filter(e => e.group === group.id).forEach(entry => {
       const ui = libraryRows[entry.id];
       const at = entryState(game, entry);
-      ui.row.hidden = at < 1 || !onThisPage;
-      if (at >= 1) shown++;
+      const isNew = !!newPages && newPages.has(entry.id), here = at >= 1 && (libraryTab === "new" ? isNew : onThisPage);
+      ui.row.hidden = !here;
+      if (here) shown++;
+      ui.mark.hidden = !isNew;
       ui.row.classList.toggle("full", at >= 2);
       setText(ui.term, entry.ant ? antBoth(entry.ant) : entry.both ? bothWords(entry.both) : entry.term);
       setText(ui.text, entry.ant && at >= 2 ? ANT_WORDS[entry.ant][3] + " · tier " + tierOf(entry.ant) + " · " + entry.behind : entry.short);
@@ -2202,11 +2225,11 @@ function renderLibrary() {
       if (at >= 2) setText(ui.more, entry.full);
     });
     const any = LIBRARY.find(e => e.group === group.id);
-    if (any) libraryRows[any.id].section.hidden = shown === 0 || !onThisPage;
+    if (any) libraryRows[any.id].section.hidden = shown === 0;
   });
   // a page with nothing discovered on it yet says so, rather than being blank
   const here = LIBRARY.filter(e => e.group === libraryTab && entryState(game, e) >= 1).length;
-  el("libraryEmpty").hidden = here > 0;
+  el("libraryEmpty").hidden = here > 0 || libraryTab === "new";
 }
 
 function renderRaid() {
@@ -2696,20 +2719,27 @@ function buildChallenges() {
   };
 }
 
+// One row a trial, and one open at a time: the one being played, or the one the
+// player opened last, or the first that can be entered.
+let trialOpen = null, trialPlayed = null;
+
 function buildTrialCard(list, challenge) {
   const card = document.createElement("div");
   card.className = "challenge";
   card.innerHTML =
-    '<div class="challenge-head"><b></b><span class="challenge-level"></span></div>' +
-    '<span class="challenge-flavour"></span>' +
+    '<button class="challenge-row"><b></b><span class="challenge-dots"></span><i class="challenge-fold"></i>' +
+    '<span class="challenge-gist"></span><span class="challenge-target"></span></button>' +
+    '<div class="challenge-open">' +
     '<span class="challenge-rule"></span>' +
     '<span class="challenge-hint"></span>' +
-    '<span class="challenge-target"></span>' +
+    '<span class="challenge-raised"></span>' +
     '<span class="challenge-resets"></span>' +
     '<span class="challenge-reward"></span>' +
-    '<div class="challenge-do"></div>';
-  card.querySelector(".challenge-flavour").textContent = challenge.flavour;
+    '<div class="challenge-do"></div>' +
+    '<div class="challenge-more" hidden></div></div>';
 
+  const row = card.querySelector(".challenge-row"), more = card.querySelector(".challenge-more");
+  row.onclick = () => { trialOpen = trialOpen === challenge.id ? "" : challenge.id; more.hidden = true; render(); };
   const button = document.createElement("button");
   button.className = "challenge-enter";
   button.onclick = () => {
@@ -2724,9 +2754,12 @@ function buildTrialCard(list, challenge) {
   const auto = document.createElement("button");
   auto.className = "challenge-auto";
   auto.onclick = () => { startAuto([challenge.id]); render(); };
-  card.querySelector(".challenge-do").append(button, auto);
+  const all = document.createElement("button");
+  all.className = "challenge-all";
+  all.onclick = () => { more.hidden = !more.hidden; render(); };
+  card.querySelector(".challenge-do").append(button, auto, all);
 
-  watch(card, {
+  watch(row, {
     get title() { return challenge.name; },
     body: challenge.flavour,
     note: () => trialDetail(challenge),
@@ -2734,12 +2767,15 @@ function buildTrialCard(list, challenge) {
   });
 
   challengeCards[challenge.id] = {
-    card, button, auto,
+    card, row, button, auto, all, more,
     name: card.querySelector("b"),
-    level: card.querySelector(".challenge-level"),
+    dots: card.querySelector(".challenge-dots"),
+    gist: card.querySelector(".challenge-gist"),
+    target: card.querySelector(".challenge-target"),
+    body: card.querySelector(".challenge-open"),
     rule: card.querySelector(".challenge-rule"),
     hint: card.querySelector(".challenge-hint"),
-    target: card.querySelector(".challenge-target"),
+    raised: card.querySelector(".challenge-raised"),
     resets: card.querySelector(".challenge-resets"),
     reward: card.querySelector(".challenge-reward")
   };
@@ -2831,12 +2867,16 @@ function renderChallenges() {
   }
 
   const shown = {}, playing = autoRunning(), wait = (!!running || !!trialElsewhere() || playing);
+  const listed = CHALLENGES.filter(trialListed), toEnter = c => c.open && !challengeMastered(game, c.id) && challengeLevel(game, c.id) < openTrialLevels(game, c);
+  // entering one opens its row; what the player opens after that stays open
+  if ((running ? running.id : null) !== trialPlayed) { trialPlayed = running ? running.id : null; if (running) trialOpen = running.id; }
+  if (trialOpen === null || (trialOpen && !listed.some(c => c.id === trialOpen))) trialOpen = (listed.find(toEnter) || { id: null }).id;
   CHALLENGES.forEach(challenge => {
     const ui = challengeCards[challenge.id];
-    setHidden(ui.card, !trialListed(challenge));
+    setHidden(ui.card, !listed.includes(challenge));
     if (ui.card.hidden) return;
     const level = challengeLevel(game, challenge.id), top = challengeTop(challenge), open = openTrialLevels(game, challenge);
-    const mine = !!running && running.id === challenge.id;
+    const mine = !!running && running.id === challenge.id, unfolded = trialOpen === challenge.id;
     // the one being played stands above every heading
     if (!mine) shown[groupOf(challenge)] = (shown[groupOf(challenge)] || 0) + 1;
     setText(ui.name, challenge.name);
@@ -2844,19 +2884,26 @@ function renderChallenges() {
     ui.card.classList.toggle("running", mine);
     ui.card.classList.toggle("great", challenge.group === "great");
     ui.card.classList.toggle("failed", mine && challengeFailed(game));
+    ui.card.classList.toggle("unfolded", unfolded);
     const mastered = challengeMastered(game, challenge.id), done = !mastered && level >= open, live = challenge.open && !mastered && !done;
     ui.card.classList.toggle("mastered", mastered || done);
-    setText(ui.level, mastered ? "mastered" : level + " of " + top + " cleared" + (open < top && !done ? ", " + open + " open" : ""));
+    ui.row.setAttribute("aria-expanded", unfolded ? "true" : "false");
+    setText(ui.dots, "●".repeat(level) + "○".repeat(Math.max(0, open - level)) + "·".repeat(Math.max(0, top - Math.max(level, open))));
+    const cleared = level + " of " + top + " levels cleared" + (open < top && !done ? ", " + open + " open" : "");
+    if (ui.dots.title !== cleared) { ui.dots.title = cleared; ui.dots.setAttribute("aria-label", cleared); }
+    setText(ui.gist, trialGist(challenge));
+    setText(ui.target, !challenge.open ? "not open yet" : mastered ? "mastered" : done ? "level " + (open + 1) + " at the next tier"
+      : mine ? fmt(challengeCount()) + " of " + trialGoalShort(challenge) : trialGoalShort(challenge));
+    setHidden(ui.body, !unfolded);
+    if (!unfolded) return;
     setText(ui.rule, !challenge.open ? challenge.plan
       : mastered ? "Every level survived. Nothing here is left to prove."
       : done ? "Every level open to her is cleared. Level " + (open + 1) + " opens one tier up."
-      : trialRule(challenge, level) + (challengeFailKind(challenge) ? " " + challengeFailKind(challenge).rule : ""));
+      : trialShort(challenge, level));
     setText(ui.hint, live ? "What decides it: " + trialDecides(challenge) : "");
-    setText(ui.target, live
-      ? "Clear it by " + trialGoalText(challenge) + "." + goalWhy(challenge) + (mine ? " You have " + fmt(challengeCount()) + "." : "")
-      : "");
+    setText(ui.raised, live ? trialRaisedShort(challenge) : "");
     setText(ui.resets, live && !mine ? trialSetsBack(challenge) : "");
-    setText(ui.reward, live || challenge.gives ? trialPays(challenge) : "");
+    setText(ui.reward, live ? trialPaysShort(challenge) : challenge.open ? trialPays(challenge) : "");
     setHidden(ui.button, !live);
     ui.button.disabled = !live || (!!running && !mine) || (!mine && !!trialElsewhere());
     ui.button.classList.toggle("danger", mine && !met);
@@ -2864,11 +2911,12 @@ function renderChallenges() {
     const known = autoOpen(game) && live && !mine ? levelsToRepeat(game, challenge) : 0;
     setHidden(ui.auto, !known);
     ui.auto.disabled = wait;
-    setText(ui.auto, "Play " + known + " known " + (known === 1 ? "level by itself" : "levels by themselves"));
+    setText(ui.auto, "Play " + known + " known");
+    ui.auto.title = "Plays the " + (known === 1 ? "level" : "levels") + " you have cleared before by " + (known === 1 ? "itself" : "themselves");
+    setText(ui.all, ui.more.hidden ? "All the details" : "Fewer details");
+    if (!ui.more.hidden) setText(ui.more, challenge.flavour + "\n\n" + trialDetail(challenge));
   });
   for (const group of TRIAL_GROUPS) setHidden(groupHeads[group.id], !shown[group.id]);
-  // the only card of its kind takes the whole width
-  for (const challenge of CHALLENGES) challengeCards[challenge.id].card.classList.toggle("alone", running === challenge || shown[groupOf(challenge)] === 1);
   renderAutoTrial();
 }
 
@@ -3007,7 +3055,7 @@ function render() {
     // marked here rather than inside renderLibrary(), which only runs on the
     // terms sub-tab -- a player who left it on What changed never cleared the
     // dot at all, and it read as a badge that never goes away
-    markSeen("library", libraryCounts(game).known);
+    openLibrary();
     renderLibraryTabs();
     // libraryTab holds a GROUP id now, never "terms" -- checking for the old
     // value meant renderLibrary() never ran and pressing a category did nothing

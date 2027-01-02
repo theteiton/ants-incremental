@@ -36,11 +36,13 @@ export const LIFE = {
   elem: { turn: 480, swing: 0.5, source: 0.4, own: 1.5, food: 0.25, brood: 0.3, jaws: 0.4, pay: 0.95, well: 0.95, grow: 0.057 },
   // tender-seconds for the first level of the nest and how much dearer each is;
   // what a held region adds
-  rooted: { work: 45, step: 1.3, from: 3, region: 0.06, pay: 0.95, sap: 1.1, grow: 0.089 },
-  amber: { work: 45, step: 1.3, from: 3, region: 0.06, pay: 0.7, sap: 1.4, grow: 0.065 },
+  // `gives`: what each of her orders is worth (GROWS); `wide`: for how many times her
+  // ants the nest makes room under each, and then it rests
+  rooted: { work: 45, step: 1.3, from: 3, region: 0.06, pay: 0.9, sap: 1.04, grow: 0.089, gives: [0.15, 0.5, 1], wide: [1.5, 4, 1.5] },
+  amber: { work: 45, step: 1.3, from: 3, region: 0.06, pay: 0.66, sap: 1.32, grow: 0.065, gives: [0.15, 0.5, 1], wide: [1.5, 4, 1.5] },
   // ants one link holds, how that falls with their number, and what part of a link a
   // founder is
-  joined: { founder: 0.2, each: 15, by: 0.97, pay: 1.1, grow: 0.097 },
+  joined: { founder: 0.2, each: 15, by: 0.97, pay: 1.1, grow: 0.097, gives: [0.15, 0.5, 1], wide: [1.5, 4, 1.5], bare: 200 },
   // share of the dead who come back, seconds until half of them are gone, and the
   // workers let go each minute under each order; what the living bring while nobody
   // goes, what one of the dead mines, and what each fights like in soldiers
@@ -187,8 +189,13 @@ export function hourLeft(game) {
 export const ORDER_PAYS = ["food", "hatch", "army"];
 const OWN_ORDER = { light: 1, fire: 2, water: 0, stone: 2, wind: 0 };
 export const ownOrder = game => lives(game, "elem") ? OWN_ORDER[game.life.e] : -1;
-// what an element spent on this is worth now: only in her hour
-export function elementGives(game, pays) {
+// What the nest itself grows when it is a plant, resin or the ants: the first of her
+// orders feeds her, the second widens it for the brood, the third arms it.
+export const GROWS = ["food", "hatch", "gate"];
+// what her order adds to this now: an element's only in her hour
+export function orderGives(game, pays) {
+  const grows = game.life && LIFE[game.life.g].gives;
+  if (grows) return GROWS[game.life.o] === pays ? grows[game.life.o] : 0;
   if (!lives(game, "elem") || ORDER_PAYS[game.life.o] !== pays) return 0;
   const f = LIFE.elem, top = [f.food, f.brood, f.jaws][game.life.o] * (ownOrder(game) === game.life.o ? f.own : 1);
   return Math.max(0, hourNow(game)) * top;
@@ -205,9 +212,9 @@ function outside(game, calm) {
   if (life.g === "root") return fightsPay(game, calm);
   if (life.g === "lone") return f.young + (f.old - f.young) * life.x;
   if (life.g === "trail") return f.cold + (f.warm - f.cold) * life.x;
-  if (life.g === "elem") return f.pay * (1 + f.swing * hourNow(game)) * (1 + elementGives(game, "food"));
+  if (life.g === "elem") return f.pay * (1 + f.swing * hourNow(game)) * (1 + orderGives(game, "food"));
   if (life.g === "unburied") return f.pay * f.living[life.o];
-  return f.pay || 1;
+  return (f.pay || 1) * (1 + orderGives(game, "food"));
 }
 // what an ant at the working faces, or at what stands in their place, is worth
 export const sourceLife = (game, calm) => game.life ? grown(game) * source(game, calm) : 1;
@@ -216,7 +223,7 @@ function source(game, calm) {
   if (life.g === "pack") return f.cache * fightsPay(game, calm);
   if (life.g === "elem") return f.well * (1 - f.source * hourNow(game));
   if (life.g === "unburied") return f.mine[life.o];
-  return f.sap || 1;
+  return (f.sap || 1) * (1 + orderGives(game, "food"));
 }
 export const herdSize = game => lives(game, "keeper") ? game.life.x : 1;
 export const herdMilk = game => lives(game, "keeper") ? LIFE.keeper.milk[game.life.o] : 1;
@@ -251,6 +258,12 @@ export function linkRoom(game) {
   const n = lives(game, "joined") ? (game.ants.digger || 0) + (game.ants.nanitic || 0) * LIFE.joined.founder : 0;
   return n > 0 ? LIFE.joined.each * Math.pow(n, LIFE.joined.by) : 0;
 }
+// Her links would hold fifty times her ants. They reach as wide as she tells them to,
+// and never so close that they hold anybody back.
+export function linksHold(game, room, ants) {
+  const f = LIFE.joined;
+  return lives(game, "joined") ? Math.min(room, Math.max(f.bare, Math.ceil(f.wide[game.life.o] * ants))) : room;
+}
 // ants who are in the nest and take no room in it
 export const roomless = game => lives(game, "joined") || lives(game, "unburied") ? game.ants.digger || 0 : 0;
 
@@ -265,8 +278,8 @@ export function theDead(game, n) {
   return up;
 }
 
-// `env`: closed, winter, rally, build (what makes building cheaper), meat(n) for a
-// herd that is slaughtered
+// `env`: closed, winter, rally, build (what makes building cheaper), room() for how
+// many times her ants and eggs the nest has places, meat(n) for a herd that is slaughtered
 export function lifeTick(game, dt, env) {
   const life = game.life;
   if (!life) return;
@@ -290,6 +303,8 @@ export function lifeTick(game, dt, env) {
   } else if (life.g === "rooted" || life.g === "amber") {
     life.n += growthSpeed(game) * env.build * dt;
     for (let i = 0; i < 60 && life.n >= growthWork(game); i++) {
+      // wide enough: the next piece stands ready and waits for more ants
+      if (env.room() >= f.wide[life.o]) { life.n = growthWork(game); break; }
       life.n -= growthWork(game);
       game.dig.gallery++;
     }
@@ -308,12 +323,16 @@ export function lifeLost(game) {
   if (lives(game, "trail")) game.life.x *= LIFE.trail.lost;
 }
 
-export const ORDERED = ["pack", "keeper", "elem", "unburied"];
+export const ORDERED = ["pack", "keeper", "elem", "unburied", "rooted", "amber", "joined"];
 export function setLifeOrder(game, o) {
   if (!game.life || ORDERED.indexOf(game.life.g) < 0 || !(o >= 0 && o <= 2)) return false;
   game.life.o = Math.floor(o);
   return true;
 }
+
+// those whose third order is about the nest's own defence, and what they do otherwise
+export const closesUp = game => !!game.life && ["pack", "unburied", "rooted", "amber", "joined"].indexOf(game.life.g) >= 0;
+export const usualOrder = game => START[game.life.g] || 0;
 
 // shares the player set, kept for each group
 export function cleanLifeShares(data) {
