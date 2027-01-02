@@ -107,6 +107,8 @@ export function autoPlay() {
   if (ch.stages) {
     const army = trialStage(game, ch) === 1 || trialStage(game, ch) === 0 && challengeCount() > challengeTargetAmount(game, ch) * 0.6;
     if ((laysTo().soldier === FIGHTS.soldier) !== army) layTo({ soldier: army ? FIGHTS.soldier : 8 });
+    // those who take orders close their ranks for the siege, and only for it
+    if (lives(game, "pack") || lives(game, "unburied")) setLifeOrder(game, trialStage(game, ch) === 1 ? 2 : 1);
   }
   if (now.kind === "chain" && laysTo().soldier === GATHER.soldier && laysTo().nurse === GATHER.nurse && chainsNow()) layTo(chainShares());
   if (now.kind === "watch" && watchSize() > 0 && population(game) > 40 && combatPower(game) < monsterPower(game) * 1.3) sendWatch();

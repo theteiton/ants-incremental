@@ -712,7 +712,7 @@ function renderBrood() {
     const on = game.settings.feedBrood !== false;
     el("feedBrood").checked = on;
     el("feedBroodLabel").textContent = on
-      ? "Feed the brood protein — " + fmt(feedableEggs()) + (feedableEggs() === 1 ? " egg can" : " eggs can") + " hatch twice as fast"
+      ? "Feed the brood protein — enough for " + fmt(feedableEggs()) + (feedableEggs() === 1 ? " egg" : " eggs") + " to hatch twice as fast"
       : "Feed the brood protein — off, eggs cost food only";
   }
 
@@ -2755,7 +2755,8 @@ function renderChallenges() {
   const met = challengeMet();
   el("challengeTally").textContent = levels + (levels === 1 ? " level cleared" : " levels cleared");
   const soldierMastery = masterySoldier(game);
-  el("challengeReward").textContent = levels > 0
+  // what the levels taught stays when a new kind of ant or a great trial sets the levels back
+  el("challengeReward").textContent = levels > 0 || masteryFood(game) > 1 || soldierMastery > 1
     ? "× " + fmt(challengeReward(game) * masteryFood(game)) + " food in every colony — × " +
       fmt(challengeReward(game)) + " from levels cleared, × " + fmt(masteryFood(game)) +
       " from Deep Cisterns" +
@@ -2821,7 +2822,7 @@ function renderChallenges() {
     const known = autoOpen(game) && live && !mine ? levelsToRepeat(game, challenge) : 0;
     setHidden(ui.auto, !known);
     ui.auto.disabled = wait;
-    setText(ui.auto, "Play " + known + " known " + (known === 1 ? "level" : "levels") + " by itself");
+    setText(ui.auto, "Play " + known + " known " + (known === 1 ? "level by itself" : "levels by themselves"));
   });
   for (const group of TRIAL_GROUPS) setHidden(groupHeads[group.id], !shown[group.id]);
   // the only card of its kind takes the whole width
