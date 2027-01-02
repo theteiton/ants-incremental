@@ -83,11 +83,11 @@ function space() {
 function explain() {
   const k = 1.62, g = (say, h) => phone("save=B3&ORDER=B&only=guide&say=" + say, 390, h, k).replace('class="phone"', 'class="phone" data-g');
   const r = (l, title, what, right) => `<div style="display:flex;gap:26px;align-items:center;margin-bottom:18px"><div style="width:470px"><div class="top" style="margin-bottom:6px"><div class="letter">3${l}</div><h1 style="font-size:28px">${title}</h1></div><p class="sub">${what}</p></div><div>${right}</div></div>`;
-  P.style.height = "992px";
+  P.style.height = "1110px";
   P.innerHTML = head("3", "How a new thing is explained", "The same moment in all three: the map has just opened.") +
-    r("A", "She says it once", "As it is now. One line for 15 seconds, then it is in the Library.", g("A", 104)) +
-    r("B", "She stays until you tried it", "One short task. When it is done she says what it brought, in numbers.", g("B1", 122) + `<p class="cap" style="margin:8px 0">after the first region:</p>` + g("B2", 104)) +
-    r("C", "A card over the page", "A large picture, one line, one button. The game waits behind it.", `<div class="phone" style="width:632px;height:318px;background:rgba(8,5,5,.62);display:flex;align-items:center;justify-content:center"><div style="background:var(--panel);border:2px solid var(--accent);border-radius:16px;width:470px;padding:16px;text-align:center"><canvas id="big" class="sprite" style="margin:0 auto 10px"></canvas><h1 style="font-size:28px">The map</h1><p style="font-size:21px;color:var(--dim);margin:8px 0 16px">Each region you hold helps the nest. Send soldiers to a green one.</p><button style="font-size:20px;padding:10px 24px;background:var(--accent);color:#fff;border:0;border-radius:9px">Open the map</button></div></div>`);
+    r("A", "She says it once", "As it is now. One line for 15 seconds, then it is in the Library.", g("A", 112)) +
+    r("B", "She stays until you tried it", "One short task. When it is done she says what it brought, in numbers.", g("B1", 130) + `<p class="cap" style="margin:8px 0">after the first region:</p>` + g("B2", 112)) +
+    r("C", "A card over the page", "A large picture, one line, one button. The game waits behind it.", `<div class="phone" style="width:632px;height:330px;background:rgba(8,5,5,.62);display:flex;align-items:center;justify-content:center"><div style="background:var(--panel);border:2px solid var(--accent);border-radius:16px;width:470px;padding:16px;text-align:center"><canvas id="big" class="sprite" style="margin:0 auto 10px"></canvas><h1 style="font-size:28px">The map</h1><p style="font-size:21px;color:var(--dim);margin:8px 0 16px">Each region you hold helps the nest. Send soldiers to a green one.</p><button style="font-size:20px;padding:10px 24px;background:var(--accent);color:#fff;border:0;border-radius:9px">Open the map</button></div></div>`);
   drawSprite(document.getElementById("big"), "soldier", 6);
 }
 ({ time: timeline, A: ORDERS.A, B: ORDERS.B, C: ORDERS.C, space, explain })[pic]();
