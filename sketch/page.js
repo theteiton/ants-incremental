@@ -1,17 +1,17 @@
 // The sketch pages. ?p=A-pc | A-phone | B-... | C-... | all | level | life, or nothing
 // for the page that moves. It reads the game's own figures and no save.
-import * as S from "./shape.js?v=13"; import * as I from "./ink.js?v=13";
+import * as S from "./shape.js?v=14"; import * as I from "./ink.js?v=14";
 import { AIR } from "../js/humid.js?v=20270102e"; import { ROOMS } from "../js/dig.js?v=20270102e"; import { buildingName } from "../js/buildings.js?v=20270102e";
 const q = new URLSearchParams(location.search), which = q.get("p") || "", SEED = q.get("seed") || "k7", zoom = +(q.get("z") || 1), off = +(q.get("y") || 0);
 const page = document.getElementById("page");
 
 // [building, cm dug when it was begun, level young, grown, great]: one nest, three times
-const H = [["gallery",30,5,18,35],["scent",30,1,15,32],["brood",30,1,16,33],["royal",45,0,15,32],["garden",60,0,15,30],["aphids",70,0,15,32],["guard",90,0,15,31],["larder",100,0,13,30],["midden",120,0,12,29],["yard",130,0,12,29],["granary",150,0,13,30],["masons",170,0,12,29],
+export const H = [["gallery",30,5,18,35],["scent",30,1,15,32],["brood",30,1,16,33],["royal",45,0,15,32],["garden",60,0,15,30],["aphids",70,0,15,32],["guard",90,0,15,31],["larder",100,0,13,30],["midden",120,0,12,29],["yard",130,0,12,29],["granary",150,0,13,30],["masons",170,0,12,29],
  ["cistern",230,0,0,9],["infirmary",260,0,0,9],["jars",290,0,0,12],["bastion",320,0,0,9],["vault",360,0,0,9],["stone",420,0,0,9],["habit",480,0,0,6],["founders",560,0,0,6],["captives",640,0,0,6]];
 const L = {}, AGE = ["young", "grown", "great"]; AGE.forEach((st, i) => L[st] = H.filter(h => h[2 + i]).map(h => [h[0], h[2 + i], h[1]]));
-const P = { young: { cm: 60, ants: 104, faces: 3, title: "Young nest", say: "104 ants, 95 cm deep" }, grown: { cm: 180, ants: 4681, faces: 18, title: "Grown nest", say: "4,681 ants, 1.8 m deep" }, great: { cm: 1000, ants: 100725, faces: 35, title: "Great nest", say: "100,725 ants, 10 m deep" } };
+export const P = { young: { cm: 60, ants: 104, faces: 3, title: "Young nest", say: "104 ants, 95 cm deep" }, grown: { cm: 180, ants: 4681, faces: 18, title: "Grown nest", say: "4,681 ants, 1.8 m deep" }, great: { cm: 1000, ants: 100725, faces: 35, title: "Great nest", say: "100,725 ants, 10 m deep" } };
 // 27 ways below 2 m in a nest of 10 m: the last ones by name
-const WAYS = []; for (let i = 0; i < 27; i++) WAYS.push({ cm: 230 + i * 29.5, side: (i * 7 % 5) < 2 ? 1 : -1, small: i !== 26 && i !== 21 && i !== 17 && i !== 13, kind: ["stream", "cavern", "roots", "termites"][i % 4], name: ["Stream", "Held cavern", "Root hall", "Termites"][i % 4] });
+export const WAYS = []; for (let i = 0; i < 27; i++) WAYS.push({ cm: 230 + i * 29.5, side: (i * 7 % 5) < 2 ? 1 : -1, small: i !== 26 && i !== 21 && i !== 17 && i !== 13, kind: ["stream", "cavern", "roots", "termites"][i % 4], name: ["Stream", "Held cavern", "Root hall", "Termites"][i % 4] });
 
 export function nestAt(seed, d, st) {
   if (d !== "C" || st === "young") return S.build(seed, P[st].cm, d, L[st]);
@@ -24,9 +24,9 @@ const kept = {}; const nest = (d, st) => kept[d + st] || (kept[d + st] = nestAt(
 // ------------------------------------------------------------------ figures
 const num = n => n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : Math.round(n).toLocaleString("en");
 const price = (k, n) => num(ROOMS[k].cost * Math.pow(2, n)) + " food";
-const pc = x => (Math.round(x * 1000) / 10) + "%";
-const metres = y => { const c = S.cmOf(y); return c < 100 ? Math.round(c) + " cm" : (c / 100).toFixed(1) + " m"; };
-const tone = f => f >= 0.8 ? "good" : f >= 1 / 3 ? "fair" : "poor";
+export const pc = x => (Math.round(x * 1000) / 10) + "%";
+export const metres = y => { const c = S.cmOf(y); return c < 100 ? Math.round(c) + " cm" : (c / 100).toFixed(1) + " m"; };
+export const tone = f => f >= 0.8 ? "good" : f >= 1 / 3 ? "fair" : "poor";
 
 function draw(n, width, o) {
   const V = I.view(n, width), c = document.createElement("canvas"), k = Math.max(1, window.devicePixelRatio || 1) * zoom;
@@ -73,8 +73,8 @@ function tab(d, st, width, phone) {
   if (ch) box.append(cardBox(ch.card)); else if (lit) box.append(cardBox(standing(d, st, lit)));
   return box;
 }
-const NAME = { A: "The ants decide", B: "You choose where the tunnel goes on", C: "Free ground" };
-const SAY = {
+export const NAME = { A: "The ants decide", B: "You choose where the tunnel goes on", C: "Free ground" };
+export const SAY = {
   A: "You pick what to build. The ants dig it beside their winding shafts, the way harvester ants do, and a second shaft opens as the nest fills.",
   B: "You pick what to build, then one of three to five places where the nest can go on. Each choice gives the next places, so no two nests look alike.",
   C: "You lay a room anywhere the ants can reach. It spreads with its level until it meets a stone, a tunnel or its neighbour."
@@ -115,5 +115,5 @@ if (which === "level") {
     put([cap("+", "Nests that nobody digs", "The same rooms and rules, in another body. Instead of depth, the size of the colony opens more of it."), row], 1160);
   });
 }
-if (!which) import("./live.js?v=13");
+if (!which) import("./live.js?v=14");
 window.DONE = true;

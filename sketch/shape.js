@@ -98,7 +98,7 @@ export function deepen(nest, cm) {
   nest.shafts.forEach((s, i) => { const to = i ? Math.max(s.y0 + 40, nest.end * 0.93) : nest.end; for (let y = s.pts[s.pts.length - 1][1] + 4; y <= to; y += 4) s.pts.push([s.at(y), y]); s.y1 = s.pts[s.pts.length - 1][1]; });
   nest.walk = null; return nest;
 }
-function openSecond(nest) {
+export function openSecond(nest) {
   if (nest.shafts.length > 1 || !nest.second) return;
   const { line, from } = nest.second, main = nest.shafts[0], i = Math.round(from / 4), P = main.pts[i], pts = [];
   const E = [line.at(line.yTop), line.yTop];
@@ -270,7 +270,7 @@ export function antsDig(nest, k, level, how) {
   if (!list.length && nest.second && nest.shafts.length < 2) { openSecond(nest); list = placesFor(nest, k, level); }
   if (!list.length) return null;
   if (how === "any") return dig(nest, list[Math.floor(nest.rng() * list.length)], level);
-  if (how !== "best" && nest.design !== "B") {
+  if (how !== "best" && nest.design === "A") {
     const fair = list.filter(r => r.fit >= 1 / 3).sort((a, b) => a.y + a.way.cost - b.y - b.way.cost);
     if (fair.length) return dig(nest, fair[0], level);
   }
@@ -311,7 +311,18 @@ export function wayOut(line, i) {
 // Nests that nobody digs: half the width at each part of the height, 0 to 1
 const arc = x => Math.sqrt(Math.max(0, 1 - x * x));
 export const HULL = {
-  plant: t => 0.49 * arc((t - 0.56) / 0.585),
-  amber: t => t < 0.25 ? 0.44 + 0.18 * t : 0.485 * Math.pow(arc((t - 0.25) / 0.76), 0.85),
-  chain: t => t < 0.42 ? 0.485 : 0.485 * Math.pow(arc((t - 0.42) / 0.59), 0.8)
+  plant: t => 0.49 * arc(t < 0.56 ? (t - 0.56) / 0.585 : (t - 0.56) / 0.44),
+  amber: t => t < 0.25 ? 0.44 + 0.18 * t : 0.485 * Math.pow(arc((t - 0.25) / 0.75), 0.85),
+  chain: t => t < 0.42 ? 0.485 : 0.485 * Math.pow(arc((t - 0.42) / 0.58), 0.8)
 };
+
+// C: the free place nearest to a finger
+export function placeNear(nest, k, level, x, y) {
+  const [w, h] = measure(nest, k, level); let best = null, far = 60;
+  for (let dx = -44; dx <= 44; dx += 4) for (let dy = -44; dy <= 44; dy += 4) {
+    const q = Math.hypot(dx, dy); if (q >= far) continue;
+    const r = { k, x: x + dx, y: y + h / 2 + dy, w, h, level }; if (!freeFor(nest, r, 2)) continue;
+    const way = wayIn(nest, r, 200); if (!way) continue; r.way = way; r.fit = suits(nest, r); best = r; far = q;
+  }
+  return best;
+}
