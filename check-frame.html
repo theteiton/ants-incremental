@@ -41,7 +41,9 @@
     const pop = (document.getElementById("population") || {}).textContent;
     if (t && vis(t) && t.textContent !== was) log.push(((Date.now() - t0) / 1000).toFixed(0) + "s SAYS " + (was = t.textContent) + (vis(b) ? " [" + b.textContent + "]" : ""));
     const nx = n ? n.textContent.replace(/ [\d.KM]+ to go\.$/, "") : ""; if (nx !== wasNext) { wasNext = nx; log.push(((Date.now() - t0) / 1000).toFixed(0) + "s NEXT " + nx); }
-    if (q.get("guide") && vis(b) && !b.disabled) b.click();
+    if (q.get("guide")) { if (vis(b) && !b.disabled) b.click(); const bs = [...document.querySelectorAll("main button")].filter(x => vis(x) && !x.disabled);
+      for (const w of ["Shed her wings", "Strip a wing", "Rally the", "Lay max"]) { const x = bs.find(x => x.textContent.startsWith(w)); if (x) x.click(); }
+      if (Math.random() < 0.2) { const r = Math.random(), c = bs.filter(x => /^(Forager|Excavator|Digger|Nurse|Soldier|Scout|Herder|Gardener)$/.test(x.textContent.trim())); const x = r < 0.6 ? c[0] : c[Math.floor(Math.random() * c.length)]; if (x) x.click(); } }
   }, 200);
 })();
 </script>
